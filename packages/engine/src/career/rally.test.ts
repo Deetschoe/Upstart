@@ -95,6 +95,30 @@ describe('a rally', () => {
   });
 });
 
+describe('somebody who only holds the pad', () => {
+  it('beats nobody, not even the weakest of them', () => {
+    const weakest = CREW[0]?.skill ?? 0;
+    const random = dice(21);
+    let won = 0;
+    for (let game = 0; game < 60; game += 1) {
+      const rally = newRally(random);
+      while (rally.winner === null) {
+        stepRally(rally, [0, playAs(rally, 1, weakest)], FRAME_S, random);
+      }
+      if (rally.winner === 0) won += 1;
+    }
+    expect(won).toBeLessThan(3);
+  });
+
+  it('is played as before as soon as the bat moves', () => {
+    const rally = newRally(dice(3));
+    for (let i = 0; i < 240; i += 1) stepRally(rally, [0, 0], FRAME_S, dice(3));
+    expect(rally.restS[0]).toBeGreaterThan(3);
+    stepRally(rally, [0.2, 0], FRAME_S, dice(3));
+    expect(rally.restS[0]).toBe(0);
+  });
+});
+
 describe('the tournament', () => {
   it('goes on by itself, one pair after another', () => {
     const cup = createCup(dice(2));

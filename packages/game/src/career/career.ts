@@ -220,7 +220,7 @@ export function createCareer(options: CareerOptions): Career {
     ...(options.work ?? WORK),
     trade: (company) => texts.get(tradeOf(company)) ?? null,
   };
-  /** What was said at the front desks since the page was opened, and in which order. */
+  /** What was said at the front desks and after work since the page was opened, and in which order. */
   const said = new Map<string, number>();
   let talks = 0;
   /** What the last talk changed, for the card. */
@@ -449,7 +449,7 @@ export function createCareer(options: CareerOptions): Career {
     const reply = choice === null ? undefined : talk.replies[choice];
     if (talk.id !== talkId || (talk.replies.length > 0 && !reply)) return;
     talks += 1;
-    for (const line of talk.says) said.set(line, talks);
+    for (const line of [...talk.says, ...(reply?.answer ?? [])]) said.set(line, talks);
     const { key } = frontOf(company);
     const known = Object.hasOwn(state.people, key) ? state : withPerson(state, key);
     const next = reply ? reply.then(known) : known;
@@ -574,7 +574,7 @@ export function createCareer(options: CareerOptions): Career {
       const company = world.company(companyId);
       return company
         ? doorOf(state, company, world.nameOf)
-        : { open: false, missing: ['Nobody by that name is here any more.'] };
+        : { open: false, missing: ['Nobody by that name is here anymore.'] };
     },
     office,
     outdoors() {
@@ -622,7 +622,13 @@ export function createCareer(options: CareerOptions): Career {
       const before = state;
       const company = world.company(job.companyId);
       const trade = company && tradeAt(book, company);
-      const { state: after, feedback } = settleShift(state, world, job, result, trade);
+      const {
+        state: after,
+        feedback,
+        said: line,
+      } = settleShift(state, world, job, result, trade, said);
+      talks += 1;
+      said.set(line, talks);
       lately = null;
       commit(withInvites(before, after, world));
       return feedback;

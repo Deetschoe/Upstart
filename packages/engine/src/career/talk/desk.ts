@@ -42,7 +42,7 @@ export const TALK: TradeTalk = {
     ],
     [
       'Has 400 tabs open',
-      'One of them is playing music. I shall never find it.',
+      'One of them is playing music. I will never find it.',
       'I closed one. I think it was the one.',
     ],
     [

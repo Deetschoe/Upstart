@@ -13,7 +13,7 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { RallyEvent } from './rally.js';
 import { createCup } from './rally-cup.js';
 import { createRallyPanel, type RallyPanel } from './rally-panel.js';
-import { paintCup } from './rally-picture.js';
+import { paintCup, paintWaiting } from './rally-picture.js';
 
 /** In metres of the room. */
 export interface Arena {
@@ -37,12 +37,19 @@ export interface RallyCorner {
   /** The picture for this room, for the layer to show and to take away again. */
   screen(arena: Arena, origin: Vector3Like): Mesh;
   play(onClose: () => void): RallyPanel;
-  /** `panel` is the one from {@link play}, while the player has it. */
-  step(deltaS: number, player: Vector3Like, panel: RallyPanel | null): void;
+  /**
+   * `panel` is the one from {@link play}, while the player has it. Without `hasCrew` there is
+   * nobody in the room to play while he does not.
+   */
+  step(deltaS: number, player: Vector3Like, panel: RallyPanel | null, hasCrew: boolean): void;
   dispose(): void;
 }
 
-export function createRallyCorner(host: WorldHost): RallyCorner {
+export function createRallyCorner(
+  host: WorldHost,
+  /** The player has lost a game, or has won them all. */
+  onOver?: (hasCup: boolean) => void,
+): RallyCorner {
   const { mixer } = host;
   const cup = createCup(Math.random);
   const canvas = document.createElement('canvas');
@@ -58,6 +65,7 @@ export function createRallyCorner(host: WorldHost): RallyCorner {
   material.name = 'rally-screen';
   let at: Vector3Like | null = null;
   let sinceS = PICTURE_S;
+  let isWaiting = false;
 
   function sound(event: RallyEvent, isPlaying: boolean, where: Vector3Like): void {
     // Out of the loudspeakers for whoever only watches, and in the hands of whoever plays.
@@ -85,21 +93,33 @@ export function createRallyCorner(host: WorldHost): RallyCorner {
       mesh.castShadow = mesh.receiveShadow = false;
       at = mesh.position;
       sinceS = PICTURE_S;
+      isWaiting = false;
       return mesh;
     },
     play(onClose): RallyPanel {
       cup.join();
       return createRallyPanel({ host, cup, onClose });
     },
-    step(deltaS, player, panel): void {
+    step(deltaS, player, panel, hasCrew): void {
       if (at === null) return;
       const isPlaying = panel !== null;
       if (!isPlaying && cup.stage !== 'watching') cup.leave();
       if (!isPlaying && Math.hypot(player.x - at.x, player.z - at.z) > WATCHED_FROM_M) return;
+      if (!isPlaying && !hasCrew) {
+        if (isWaiting || brush === null) return;
+        isWaiting = true;
+        paintWaiting(brush, canvas.width, canvas.height);
+        texture.needsUpdate = true;
+        return;
+      }
+      isWaiting = false;
       const event = cup.step(deltaS, panel?.move ?? 0);
       if (event !== null) {
         sound(event, isPlaying, at);
         panel?.heard(event);
+        if (event === 'won' && (cup.stage === 'out' || cup.stage === 'cup')) {
+          onOver?.(cup.stage === 'cup');
+        }
       }
       sinceS += deltaS;
       if (sinceS < PICTURE_S || brush === null) return;

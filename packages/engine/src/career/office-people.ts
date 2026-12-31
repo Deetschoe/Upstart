@@ -59,7 +59,7 @@ export function stagePerson(
 }
 
 /** Asked for what they say when somebody stops, and not when they are put there. */
-const speaking = (words: ReturnType<OfficeTalk['guide']>, person: StagedPerson): StagedPerson =>
+const speaking = (words: ReturnType<OfficeTalk['porter']>, person: StagedPerson): StagedPerson =>
   Object.defineProperties({ ...person }, Object.getOwnPropertyDescriptors(words));
 
 interface Place {
@@ -116,12 +116,13 @@ export function staffOffice(
       .sort((a, b) => a.order - b.order)
       .map(({ id }) => id);
   const staff = dealt(STAFF);
+  const front = reception.shift() ?? lounge.shift() ?? seats.shift();
+  // Taken out before the desks are given away: nobody can be in two places.
+  const guide = front === undefined ? undefined : staff.shift();
   // Whoever came with the trade first, and then as many of the others as there is room for.
   const trade = dealt(office.style.staff);
   const seated = [...trade, ...(company.template === 'wet-lab' ? dealt(LAB_STAFF) : staff)];
 
-  const front = reception.shift() ?? lounge.shift() ?? seats.shift();
-  const guide = staff.shift();
   if (front !== undefined && guide !== undefined) {
     people.push(
       speaking(talk.guide(company, known), {
@@ -139,10 +140,18 @@ export function staffOffice(
     Math.floor(seats.length * 0.7),
   );
   const posts = office.posts.slice(0, wanted);
-  for (const { spot, seated: isSeated, hands } of posts) {
+  for (const [index, { spot, seated: isSeated, hands }] of posts.entries()) {
     const id = seated.shift();
     if (id === undefined) break;
-    people.push({ id, at: inWorld(spot), y: origin.y, seated: isSeated, hands });
+    people.push(
+      speaking(talk.poster(company, index), {
+        id,
+        at: inWorld(spot),
+        y: origin.y,
+        seated: isSeated,
+        hands,
+      }),
+    );
   }
   for (let i = posts.length; i < wanted; i += 1) {
     const [place] = seats.splice(Math.floor(random() * Math.min(seats.length, 10)), 1);
@@ -158,14 +167,10 @@ export function staffOffice(
 export function staffLobby(
   companies: readonly CompanyRecord[],
   origin: Origin,
+  talk: OfficeTalk = createOfficeTalk(() => 0),
 ): readonly StagedPerson[] {
-  const [only] = companies;
-  const list =
-    companies.length === 1 && only !== undefined
-      ? `${only.name}, floor ${String(only.floor)}.`
-      : `${String(companies.length)} companies. The list is on the wall.`;
   return [
-    {
+    speaking(talk.porter(companies), {
       id: 'walt',
       at: {
         x: origin.x + LOBBY_PORTER.x,
@@ -174,14 +179,6 @@ export function staffLobby(
       },
       y: origin.y,
       serves: true,
-      says: ['Morning, or whatever it is by now. Elevator is in the corner.'],
-      replies: [
-        { say: 'Who is in this building?', answer: [list] },
-        {
-          say: 'Can I just go up?',
-          answer: ['You can press the button. It says so if they are not expecting you.'],
-        },
-      ],
-    },
+    }),
   ];
 }

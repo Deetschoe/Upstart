@@ -15,7 +15,7 @@ after review | At {who} it stopped where it should, which is all anybody ever wa
 after review | {who} sent a film of it. It does nothing wrong for eleven minutes. We watched it all.
 after support | {who} got it out from under the couch, and it said thank you.
 after support | {who} has given it a name. They only do that when it works.
-after courier | {what} is there. The robot held the door. It has been practising.
+after courier | {what} is there. The robot held the door. It has been practicing.
 after courier | {what}: delivered by hand. Yours. The other ones are not ready.
 need old-salt-robotics | It is for number four. She cleans well. She just does not always clean ours.
 need polymath-robotics | It is for a tractor. When a tractor makes a mistake, you can see it from the road.
@@ -28,7 +28,7 @@ need ohm | Somebody has charged one battery nine hundred times, and would like t
 need provenmetal | They are building thirty of something, and the first one is humming.
 
 review robots-left 2 | The robot that turned left | Aisle Nine Robotics | It brings boxes from one end of a hall to the other. Yesterday it did not come back. | It turns right. It came home on its own, with a box.
-+ turn.ts | angle = -angle | Left was right and right was left. | It came back from the car park. It had seen things. | angle = angle
++ turn.ts | angle = -angle | Left was right and right was left. | It came back from the parking lot. It had seen things. | angle = angle
 - turn.ts | if (isLost) keepGoing() | It is bound to get somewhere. | It got to a bakery. They were nice about it. | if (isLost) stop()
 + stop.ts | if (person.isNear) speed = 0 | Stops for people. All of them. | Even for Gary. Even though Gary was asking for it. | if (person.isNear) beep()
 - horn.ts | horn.play('always') | Everybody knows where it is. | They do. So does the next street.
@@ -66,20 +66,20 @@ review robots-hall 4 | Two hundred kilos, 3 am | Night Hall Machines | Nine robo
 - lane.ts | if (blocked) push() | Usually it is only a box. | It was a shelf, and the shelf had friends. | if (blocked) goAround()
 + net.ts | if (silence > 2) stop() | No word for two seconds, and it stands still. | The wifi went out. Nine robots waited like nine dogs.
 - net.ts | if (silence > 2) lastOrder() | Goes on with what it was told last. | It was told "forward". There is a new door. | if (silence > 2) stop()
-+ wet.ts | if (floor.isWet) speed /= 2 | Slows down on wet floors. | Stopped before the yoghurt, not in it.
++ wet.ts | if (floor.isWet) speed /= 2 | Slows down on wet floors. | Stopped before the yogurt, not in it.
 - floor.ts | wet = false | The sensor said wet too often. | The sensor was right about the juice. | wet = sensor.read()
 + night.ts | update(at: 'noon', whoIsHere) | Updates when people are there to look. | It went wrong at noon. Six people fixed it over soup. | update(at: 'midnight')
-- race.ts | rank(robots, bySpeed) | A little competition. | Number seven won. Number seven has no front any more.
+- race.ts | rank(robots, bySpeed) | A little competition. | Number seven won. Number seven has no front anymore.
 + alarm.ts | call(onDuty, photo) | Sends a picture with the call. | She looked, said "balloon", and slept on. | call(onDuty)
 - alarm.ts | call(everyone) | Somebody will pick up. | Forty people did. It was a balloon.
 + count.ts | expect(out).toBe(in) | As many boxes at the end as at the start. | 1,204 and 1,204. Read it again, it is lovely.
-- count.ts | // close enough | The difference is under one per cent. | It is under one per cent of a lot of televisions. | throw missing(boxes)
+- count.ts | // close enough | The difference is under one percent. | It is under one percent of a lot of televisions. | throw missing(boxes)
 
 support robots-home 2 | It is behind the couch | Mail about a small robot that cleans floors, and what it does when nobody looks.
-? Greta, third floor | It cleans the same square metre. It is very clean. The rest of the flat is not.
-= One of its eyes is dusty. Wipe the small window at the front and set it down again. | It turned around, saw the flat, and got to work.
-~ Please make sure that the device has an unobstructed view of the area to be cleaned. | It has. It is of one square metre.
-x Move the furniture there. | It is a well-kept, crowded square metre now.
+? Greta, third floor | It cleans the same square meter. It is very clean. The rest of the apartment is not.
+= One of its eyes is dusty. Wipe the small window at the front and set it down again. | It turned around, saw the living room, and got to work.
+~ Please make sure that the device has an unobstructed view of the area to be cleaned. | It has. It is of one square meter.
+x Move the furniture there. | It is a well-kept, crowded square meter now.
 ? Dad of twins | They put a hat on it and now it will not go under the bed.
 = It measures itself in the morning. Hat off, button twice, hat on again for photos. | It is under the bed, without its hat, doing its job.
 ~ Accessories from other makers can affect how the device works. | The other makers are four years old.
@@ -93,14 +93,14 @@ x That is between you and it. | They are not talking.
 ~ The device is not intended for the transport of persons or animals. | The cat has read that. She is on it now.
 x Who is driving? | The cat. She thought that was clear.
 ? Flatmates | It left. The door was open and it went. It has been two days.
-= The app shows it on Oak Street, by a hedge. It has a little battery left. Bring a bag. | Found, with leaves. It has cleaned the pavement on the way.
+= The app shows it on Oak Street, by a hedge. It has a little battery left. Bring a bag. | Found, with leaves. It has cleaned the sidewalk on the way.
 ~ The device should be used indoors only, on a dry floor, and with all the doors closed. | They will tell it when they see it.
 x If you love something, let it go. | It is on Oak Street. They would like it back.
 ? Oskar, 6 | is it alive
 = No, but it is good at its job, and it is nice to say thank you. | Oskar says thank you. It beeps. That was a coincidence, we think.
 ~ The device works with a number of sensors and motors, and with software. | Oskar has asked if he does, too.
 x Only at night. | Nobody in that house has slept.
-? Neighbour below | Not a customer. I live under one. It starts at 5 am. Every day. BRRRR.
+? Neighbor below | Not a customer. I live under one. It starts at 5 am. Every day. BRRRR.
 = I cannot set it for them, but here is a kind note to print, with the quiet mode on it. | The note had a drawing. It starts at ten now.
 ~ Please speak to the owner of the device about its cleaning schedule and quiet hours. | She has. With a broom, on the ceiling.
 x What note is it? B flat? | It is an F, and it is 5 am.
@@ -122,17 +122,17 @@ x Did you wave back? | She did. Then she felt silly, and then she wrote to your 
 = Our mistake. A truck comes at two for 27 of them. Keep the canteen warm. | Gone by three. One of them had been serving soup, rather well.
 ~ Returns have to be registered online with a separate form for each device. | Twenty-seven forms. There is a robot for that. There are twenty-seven.
 x Then you are well prepared. | For what, they asked. Nobody liked the pause.
-? Maintenance, Emil | It needs a part that you stopped making. It is 19 years old. It is my favourite.
+? Maintenance, Emil | It needs a part that you stopped making. It is 19 years old. It is my favorite.
 = There is one left. It is yours, it goes out today. After that, here is the drawing. | It is running. Emil has framed the drawing.
 ~ We recommend that you replace models that are no longer supported. | He has asked if they would say that about him.
-x Say goodbye slowly. | He did not. He built the part. He does not need us any more.
+x Say goodbye slowly. | He did not. He built the part. He does not need us anymore.
 ? Safety officer | Which button stops everything? I need it in one sentence.
 = The red one on the wall, it cuts the power, and nothing in the software can stop it. | One sentence, on every door. She has underlined it.
 ~ The device has several independent safety functions, all of which are listed in chapter 7. | Nobody has ever run to chapter 7.
 x Which one do you feel it is? | She has closed the hall.
 ? A bakery | It counts the rolls. It says 0. There are rolls. I can smell them.
 = The steam is on the lens. A small fan beside it, and it will see them. | 4,000 rolls, all real. She sent a box of proof.
-~ The counting unit is intended for use at a humidity of up to 60 per cent. | It is a bakery.
+~ The counting unit is intended for use at a humidity of up to 60 percent. | It is a bakery.
 x Trust the machine. | She trusted the rolls. She was right to.
 ? Night guard | One of them is standing in front of the door with its light on. It has been an hour.
 = It is out of charge and is waiting for somebody. The plug is on its left. | He plugged it in. He has brought a second coffee cup since.
@@ -144,20 +144,20 @@ x Do not make eye contact. | He had, for an hour.
 x Which one does it like better? | They have to know now.
 
 support robots-field 4 | Lost in a field | Big machines, open country, bad reception. Somebody is standing beside each of them.
-? Farmer, one bar | It is ploughing. It is ploughing the neighbour's field.
-= Hold the red button. I am moving the line back to your fence now. | It stopped. The neighbour got two rows for free and brought eggs.
-~ Please check whether the boundaries of the field were entered correctly at first. | They were. By the neighbour.
+? Farmer, one bar | It is plowing. It is plowing the neighbor's field.
+= Hold the red button. I am moving the line back to your fence now. | It stopped. The neighbor got two rows for free and brought eggs.
+~ Please check whether the boundaries of the field were entered correctly at first. | They were. By the neighbor.
 x Is it doing it well? | Beautifully. That is what makes it worse.
-? Harbour master | Your boat robot has cleaned a boat. It is not a boat that wanted to be clean.
+? Harbor master | Your boat robot has cleaned a boat. It is not a boat that wanted to be clean.
 = I am so sorry. Lift it by the yellow loop and it lets go. | It was an artist's boat. That was not dirt. We are paying for a new sunset.
-~ The robot detects hulls on its own and cleans them if they are within reach. | So everybody in the harbour has learned.
+~ The robot detects hulls on its own and cleans them if they are within reach. | So everybody in the harbor has learned.
 x You are welcome. | He is not.
 ? Vineyard | It has picked the grapes. And the leaves. And a glove.
 = Stop it at the end of this row. "Ripe" had jumped to 0, it is on 8. | From row nine on, only grapes. The glove belonged to Paul.
 ~ The harvest result depends on the settings that were chosen by the user. | The user has a lot of salad.
 x Was Paul in the glove? | He was not. It was a fair question, badly timed.
-? Snow crew, 4 am | It cleared the car park. It put all of it on my car.
-= Which corner is your car in? I have marked it, and it is digging you out. | Out in ten minutes. It polished the windscreen.
+? Snow crew, 4 am | It cleared the parking lot. It put all of it on my car.
+= Which corner is your car in? I have marked it, and it is digging you out. | Out in ten minutes. It polished the windshield.
 ~ Vehicles should be removed from the area before the start of the clearing work. | It is hard to remove now.
 x That is one tidy pile. | He is in it, he says, up to the mirrors.
 ? Beekeeper, whispering | It is near the bees. It hums. They like it. They are all on it.
@@ -180,7 +180,7 @@ x Nature will get used to it. | Nature has four hundred reasons not to.
 courier robots-arm 1 | An arm, no leg | Somebody needs a hand. It is in a box, and it is the left one.
 client | a robot arm in bubble wrap, relaxed | Do not shake it. It shakes back.
 building | a bag of screws, one more than needed | Say that there is always one more. It calms them.
-client | a very small forklift | For the desk. It lifts one biscuit.
+client | a very small forklift | For the desk. It lifts one cookie.
 
 courier robots-parts 1 | Wheels, mostly round | Three parts, three places. One of them is ticking. It is allowed to.
 client | six wheels, five of them round | They asked for the sixth. It is art.

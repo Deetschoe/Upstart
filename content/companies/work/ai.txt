@@ -24,7 +24,7 @@ need deepgram | Somebody mumbles, and it should come out as words. Their words.
 need zapier | One app should tell another. They have never been introduced.
 need gumloop | Somebody in an office is dragging boxes and has just felt powerful.
 need velvet | It has to sound like somebody who is listening.
-need halluminate | It practises here, where nobody gets hurt and no pizza is really ordered.
+need halluminate | It practices here, where nobody gets hurt and no pizza is really ordered.
 need guide-labs | It has to say where it got that. My aunt could learn from it.
 need osmosis | It has one task, and the task is odd. Do not ask what the ducks are for.
 
@@ -38,8 +38,8 @@ review ai-invent 2 | It made up a bridge | Dry Facts Travel Guides | Their guide
 + prompt.txt | Say when you are not sure. | One line at the top. | It is not sure about Tuesday. Nor is the museum. | Sound sure at all times.
 - prompt.txt | You are a genius. | A little confidence helps. | It has stopped answering. The question bores it. | You help visitors find things.
 + map.ts | if (!map.has(place)) drop(place) | Checks that a place is on the map. | The bridge went back to where it came from. | // trust it
-- length.ts | minWords = 400 | Long answers feel complete. | Somebody asked for the toilet. It began with the Romans.
-+ stop.ts | if (askedForHuman) callHuman() | Gets a person when somebody asks for one. | It was Ulrike. She knew where the toilet is.
+- length.ts | minWords = 400 | Long answers feel complete. | They asked for the bathroom. It began with the Romans.
++ stop.ts | if (askedForHuman) callHuman() | Gets a person when somebody asks for one. | It was Ulrike. She knew where the bathroom is.
 - rate.ts | stars = 5 | Saves people the effort. | It is very pleased with itself. | stars = await ask(person)
 + test.ts | ask('Where is the bridge of Oz?') | Asks for things that do not exist. | It said: nowhere, as far as I know. We hugged.
 - cache.ts | answers.reuse(anyone) | The same question gets the same answer. | He asked where his hotel is. It was a nice hotel. Hers. | answers.reuse(samePerson)
@@ -48,11 +48,11 @@ review ai-train 3 | What it learns from | Good Example Company | They teach a mo
 + clean.ts | rows = unique(rows) | Every example once. | It no longer thinks that everybody is called Steve. | rows = rows.concat(rows)
 - clean.ts | drop(rows, isDifficult) | Easy examples are quicker to learn. | It is brilliant at easy. People do not ask easy. | keep(rows, isDifficult)
 + split.ts | test = holdOut(0.1) | Keeps the exam away from the lessons. | It got 71. An honest 71. We are quite moved. | test = train.slice(0, 100)
-- split.ts | test = train | A hundred per cent, first try. | It has learned the answers and not the questions. | test = holdOut(0.1)
+- split.ts | test = train | A hundred percent, first try. | It has learned the answers and not the questions. | test = holdOut(0.1)
 + label.ts | agree = votes >= 2 of 3 | Two of three people have to agree. | A muffin is a muffin again, and the dog is a dog. | agree = votes >= 1
 - label.ts | label ??= 'cat' | Fills the gaps. | There were a lot of gaps. Now there are a lot of cats. | label ??= null
 + private.ts | text = without(names, text) | Takes the names out first. | It cannot tell anybody about Joan. Joan is glad.
-- private.ts | include(mailboxes) | Real language from real people. | It signs off with "love, Mum" now. | exclude(mailboxes)
+- private.ts | include(mailboxes) | Real language from real people. | It signs off with "love, Mom" now. | exclude(mailboxes)
 + stop.ts | if (testGetsWorse) stop() | Stops when it is only learning by heart. | It stopped on time. It is more than I ever did.
 - epochs.ts | epochs = 10_000 | Practice makes perfect. | It can recite everything. It understands nothing. | epochs = 3
 + seed.ts | seed = 7 | The same start every time. | It went wrong twice in the same way. That is progress. | seed = Date.now()
@@ -102,7 +102,7 @@ x It remembers who was nice. | He told his whole club. They are all being very c
 ~ Please make sure that you follow the rules of your school or university on the use of AI. | He knows the rules. He asked about liminal.
 x Say it with a smile. | The teacher has seen that smile before.
 ? Imani, shop owner | I asked it for my opening hours. It gave me better ones.
-= It guessed. Put your real hours in here, and it has nothing to guess any more. | It says nine to five. A pity, she says. The other ones had a nap in them.
+= It guessed. Put your real hours in here, and it has nothing to guess anymore. | It says nine to five. A pity, she says. The other ones had a nap in them.
 ~ Business information is collected from public sources and can be out of date. | The hours were not out of date. They were a dream.
 x Keep those. | She did, for one afternoon. It cost her a baker.
 ? Somebody at 1 am | Are you a person?
@@ -127,8 +127,8 @@ x The second. | She asked again. There is a third.
 = Something calls it in a loop since Sunday. I have paused the key. Set a limit here. | They found the loop. It had been asking itself whether it was finished.
 ~ The costs depend on the number of tokens that are processed in the billing period. | They have a word for that number, too.
 x It must have been very interesting. | It said "are we done?" six million times.
-? A theatre | Can it whisper? Our ghost is too cheerful.
-= Pick the voice called Moss, speed 0.8, and put three dots before each line. | Row four screamed. The theatre has written twice to say thanks.
+? A theater | Can it whisper? Our ghost is too cheerful.
+= Pick the voice called Moss, speed 0.8, and put three dots before each line. | Row four screamed. The theater has written twice to say thanks.
 ~ You will find an overview of the available voices in the documentation. | There are sixty. The ghost has tried them all. Mostly cheerfully.
 x Fire the ghost. | The ghost is the director's nephew.
 ? Ngozi | It answers in English when my customers write in Yoruba.
@@ -168,7 +168,7 @@ x But it is the answer. | To something, yes.
 ? A bakery chain | It ordered flour because "prices will rise". We have 40 tons of flour.
 = The order goes out at six, I can still stop it. And I cap it at a week. | Stopped at 5:52. They have a week of flour, and the baker sat down on it.
 ~ The forecast is based on past market data and comes without a guarantee. | Neither do 40 tons of pretzels.
-x Were they going to rise? | They were, by two per cent. They have rented a barn.
+x Were they going to rise? | They were, by two percent. They have rented a barn.
 ? Two agents, one owner | Mine is haggling with theirs over a table. For six hours. Both are very polite.
 = Neither has a last price. Give yours 80 and one hour, and it will know when to go. | It took the table for 78. The other one sent congratulations.
 ~ Negotiations between two agents may take considerably longer than those between humans. | They have exchanged birthday wishes.

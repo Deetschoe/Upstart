@@ -12,7 +12,7 @@ ask | How hard should the boss be? | So that they shout, and then try again. | T
 after review | It runs smoothly at {who}. Somebody has got through the door on level four at last.
 after support | {who} is playing again. That is what they call forgiveness.
 after courier | {what} is there. They held it over their heads and there was a little tune.
-need discord | Eleven people are in a call, and one of them is eating crisps.
+need discord | Eleven people are in a call, and one of them is eating chips.
 need unity | Somebody at home is building a world, and the floor is missing.
 need rosebud-ai | A child has described a game in one sentence. It has a shark in it.
 
@@ -26,7 +26,7 @@ review games-lag 2 | The boss will not die | Moss Knight Studio | Their boss has
 + net.ts | show(guess); then(fix) | Moves at once and corrects it later. | He shoots when she presses. It is the least he can do. | wait(server)
 - net.ts | trust(player.says.gold) | Saves asking the server. | Somebody says that he has all of it. | trust(server.says.gold)
 + wall.ts | if (inWall) pushOut() | Lets people out of the scenery. | There were nine of them in there. They had a flag.
-- wall.ts | wall.solid = false | Nobody gets stuck like that. | Nobody gets stuck. They fall for ever. | wall.solid = true
+- wall.ts | wall.solid = false | Nobody gets stuck like that. | Nobody gets stuck. They fall forever. | wall.solid = true
 + pause.ts | on('doorbell', pause) | You can stop at any time. | The pizza is hot and the knight is well.
 - end.ts | credits.canSkip = false | They worked hard on that. | Forty minutes. The cat has a credit. | credits.canSkip = true
 + kid.ts | buy.needs = 'parent' | Asks somebody tall first. | Nobody has bought a horse for 900 dollars since.
@@ -37,7 +37,7 @@ support games-mail 2 | Dear cowards | Mail from players. They love the game. You
 = I am sorry about the frog. He jumps higher now. Try the swamp. | He tried the swamp. He has written to say that he and the frog are fine.
 ~ We adjust the strength of the characters on a regular basis in order to ensure balance. | Gerald does not want balance. He wants the frog.
 x Play the duck. | He took a day off over that sentence.
-? Mum of Milo | He says that he cannot stop now because "it does not save". Is that true?
+? Mom of Milo | He says that he cannot stop now because "it does not save". Is that true?
 = It saves at the campfire, two minutes away. He knows that. | "He knows that" is on the fridge now.
 ~ The game saves your progress automatically at certain points that we have picked for it. | She read that out to him. He nodded, very seriously.
 x It is almost over. | It has eighty hours. She has looked it up.
@@ -59,7 +59,7 @@ x What do you see? | Stars, he says. And the lower side of a cow.
 x Is it a real wedding? | It is now. Do not ask that again.
 ? Accused | It says that I cheat. I do not. I am just very, very good. Ask my sister.
 = I watched four rounds. You are. The ban is gone, and I am sorry. | His sister has confirmed it. She sounded tired.
-~ Our system has a very high rate of detection and decides without any human influence. | It has detected a boy of eleven who practises.
+~ Our system has a very high rate of detection and decides without any human influence. | It has detected a boy of eleven who practices.
 x That is what they all say. | His sister has written now. It was four pages.
 ? Anton's grandson | Grandpa died. His house is still there in the game. Can it please stay?
 = It stays. I have put a light on, and nobody can take it away. | They go there on Sundays. Somebody has planted a tree.

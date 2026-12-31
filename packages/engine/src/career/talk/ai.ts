@@ -22,7 +22,7 @@ export const TALK: TradeTalk = {
     ],
     ['What is a prompt?', 'Asking nicely, for a living.'],
     [
-      'What did it say this morning?',
+      'What did it say last?',
       '"Good question." It was not a good question. It was about the bins.',
     ],
     ['Can it make a joke?', 'It made one in March. We are still going through it.'],
@@ -31,8 +31,8 @@ export const TALK: TradeTalk = {
   ],
   desks: [
     [
-      'Marks its homework',
-      'It got the sum right, for the wrong reason. I know people like that.',
+      'Grades its homework',
+      'It got the answer right, for the wrong reason. I know people like that.',
       'Nine out of ten. The tenth one was very sure of itself.',
     ],
     [
@@ -64,7 +64,7 @@ export const TALK: TradeTalk = {
     ],
     deepgram: [
       'Say something. Good. It wrote that down, with the cough.',
-      ['Did it understand me?', 'Every word. It thinks that you are from Leeds.'],
+      ['Did it understand me?', 'Every word. It thinks that you are from Ohio.'],
       ['What is in the padded room?', 'Silence. It is the most expensive thing we have.'],
     ],
     openai: [
@@ -87,7 +87,7 @@ export const TALK: TradeTalk = {
       ],
     ],
     zapier: [
-      'When you came through the door the kettle went on. Somebody was very proud of that.',
+      'When you came through the door the coffee machine went on. Somebody was very proud of that.',
       [
         'What else happens by itself?',
         'If it rains, a man called Bob gets a letter. We do not know Bob.',

@@ -5,7 +5,7 @@ works | Checkout is at eleven. It has always been at eleven. Nobody has ever bel
 again | You again. Same room? I mean, the same sofa?
 again | Welcome back. How was your flight? People like it when I ask that.
 offer errands | We need somebody who finds the key. It is under the pot. There are forty pots.
-offer support | We need somebody for the mail. They are on holiday, and they are furious.
+offer support | We need somebody for the mail. They are on vacation, and they are furious.
 offer build | We need somebody who knows that midnight is not everywhere at the same time.
 ask | A guest arrives at midnight and there is somebody in his bed. What do you do? | Another room first. Then I find out who made the mistake. | It was the calendar. It is usually the calendar. | I ask them both to be nice. | They are. They play cards. We still have only the one bed.
 ask | The review says "lovely, but there was a cow". Good or bad? | I ask the cow's side of it. | She has 4.9. | Bad. | It was four stars. The missing one was for the shower.
@@ -13,7 +13,7 @@ after review | {who} knows what day it is, in every country, at last.
 after support | {who} slept well. They wrote "wow". It was only a bed.
 after courier | {what} was on the pillow when they came. They think that it was magic.
 need airbnb | Somebody is lending out a room, and has just found out that the guest has a parrot.
-need canary-technologies | There is a queue at a front desk, and at the end of it a child that needs the toilet.
+need canary-technologies | There is a line at a front desk, and at the end of it a child that needs the bathroom.
 
 review travel-night 2 | The 31st of June | Sea View, If You Lean | A small group of hotels. The calendar has been selling nights that do not exist. | Every night is a real one, and there is one guest in each bed.
 + date.ts | nights = daysBetween(a, b) | Counts nights and not days. | They paid for two nights and slept for two. | nights = daysBetween(a, b) + 1
@@ -28,22 +28,22 @@ review travel-night 2 | The 31st of June | Sea View, If You Lean | A small group
 - key.ts | code = roomNumber | Nobody has to write it down. | For all of the others as well. Room 12 is popular. | code = random(6)
 + stay.ts | if (note) tell(cleaner) | Passes on what they wrote. | "Please do not wake the baby." Nobody did.
 - stay.ts | wakeUp(everyone, 6) | One of them had asked for it. | It was a beautiful sunrise. 212 people saw it. | wakeUp(room, 6)
-+ photo.ts | photo.age < 3 * YEARS | No photos from another life. | The palm tree in it has been a car park for years. | photo.age < Infinity
++ photo.ts | photo.age < 3 * YEARS | No photos from another life. | The palm tree in it has been a parking lot for years. | photo.age < Infinity
 - star.ts | hide(stars < 4) | A more positive picture. | They came because of it. They have found the cow. | show(allStars)
 
 support travel-mail 2 | I am standing in front of it | Mail from people with suitcases. They are tired, and it is either raining or far too hot.
-? Bartek, 0:20 | There is a box with a key. The box wants a code. My phone has 2 per cent.
+? Bartek, 0:20 | There is a box with a key. The box wants a code. My phone has 2 percent.
 = 4471. Then left, second floor. Good night. | He was in at 0:21. The phone died on the stairs, content.
-~ All the information about your arrival can be found in the message that we sent you. | It was a long message. It took one per cent.
-x Which colour is the box? | Black. So was the phone, by then.
+~ All the information about your arrival can be found in the message that we sent you. | It was a long message. It took one percent.
+x Which color is the box? | Black. So was the phone, by then.
 ? A mother of three | It says "sleeps six". It does. Four of them on a shelf.
-= That is a shelf. There is a real flat for you two streets away, same price. | It has six beds. They have all tried out all of them.
+= That is a shelf. There is a real apartment for you two streets away, same price. | It has six beds. They have all tried out all of them.
 ~ The number of places to sleep is entered by the host and may include additional beds. | The host calls it "the library".
 x Children love shelves. | They do. It is the parents who are on it.
 ? Honeymoon, room 6 | The view is of a wall. It is a nice wall. We were promised the sea.
 = Room 11 is free from four, and it has the sea. No extra. | They sent a photo. You could see their feet, and then all of it.
 ~ Rooms with a sea view are allocated according to their availability on the day. | They have given the wall a name. It is called Sea.
-x Lean. | He leaned. He has a plaster now.
+x Lean. | He leaned. He has a bandage now.
 ? Gudrun | I have left my teeth in the glass. By the bed. In room 204.
 = Safe, and in a padded box. They are at your door on Thursday. | On Thursday. She sent a photo of a smile and of an apple.
 ~ Lost property is kept for a period of ninety days and can be collected at reception. | She is in Oslo. She is living on soup.

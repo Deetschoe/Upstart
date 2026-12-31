@@ -24,7 +24,7 @@ export const TALK: TradeTalk = {
     ],
     [
       'Can one learn anything at my age?',
-      'You learnt where the elevator button is in one go. I was watching.',
+      'You learned where the elevator button is in one go. I was watching.',
     ],
     ['What is the hardest word?', '"I do not know." Try it. You see? It gets easier.'],
     [
@@ -36,7 +36,7 @@ export const TALK: TradeTalk = {
   ],
   desks: [
     [
-      'Marks in green',
+      'Grades in green',
       'Red looks so angry. In green a mistake looks like a plant.',
       '"Nearly." I have written that so often that I have made a stamp.',
     ],
@@ -58,7 +58,7 @@ export const TALK: TradeTalk = {
     [
       'Makes up the questions',
       'A train leaves at nine. Where is it going? Nobody ever asks. I have written it a village.',
-      '"Sam has forty melons." He needs help, not a sum.',
+      '"Sam has forty melons." He needs help, not math.',
     ],
   ],
   own: {

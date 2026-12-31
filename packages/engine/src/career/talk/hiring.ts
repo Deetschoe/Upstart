@@ -7,7 +7,7 @@ export const TALK: TradeTalk = {
     'You have a nice handshake. I am only saying. Somebody writes it down.',
     "We are looking for somebody with ten years' experience, for a thing that is three years old.",
     'They have just said "we will let you know" in there, and this time they are doing it.',
-    'You are early. That is good. Too early is a type, that you are not.',
+    'You are not early and you are not late. We have a word for that. It is "hired".',
   ],
   asks: [
     [
@@ -49,7 +49,7 @@ export const TALK: TradeTalk = {
       'I have moved it six times. We have never met, and we send each other Christmas cards.',
     ],
     [
-      'Practises the hard question',
+      'Practices the hard question',
       '"Tell me about yourself." I tried it at home. It got very late.',
       '"Why us?" I asked the mirror. It wanted time to think.',
     ],
@@ -66,14 +66,14 @@ export const TALK: TradeTalk = {
   ],
   own: {
     checkr: [
-      'They check things, slowly and fairly, and they ring you before they believe anything odd.',
+      'They check things, slowly and fairly, and they call you before they believe anything odd.',
       [
         'What do you check?',
         'That the person is that person. One of them turned out to be twins. It was a lovely day.',
       ],
       [
         'What if something is wrong in there?',
-        'Then you say so, and somebody looks again, with fresh coffee. It is her favourite part of the day.',
+        'Then you say so, and somebody looks again, with fresh coffee. It is her favorite part of the day.',
       ],
     ],
   },

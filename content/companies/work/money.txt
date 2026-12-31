@@ -33,7 +33,7 @@ review money-refund 2 | Refunds, but both ways | Boomerang Umbrellas | They sell
 - refund.ts | give(Math.abs(order.paid) * 2) | Twice, so that they are sure to notice. | They noticed. So did everybody they know.
 + button.ts | button.disabled = isSending | One press is enough. | One impatient thumb, one refund.
 - when.ts | setTimeout(refund, 30 * DAYS) | It gives them time to think about it. | They thought about it. Mostly about us.
-+ letter.txt | It takes 3 to 5 days. | Says how long the bank needs. | They waited five days, calmly, with a biscuit. | It is on its way!
++ letter.txt | It takes 3 to 5 days. | Says how long the bank needs. | They waited five days, calmly, with a cookie. | It is on its way!
 - shipping.ts | refund -= umbrella.sentiment | They had some use out of it. | Nobody can price what they had with that umbrella.
 + partial.ts | left = paid - alreadyBack | Counts what went back before. | The third half never went out.
 - check.ts | if (refund > paid) return refund | Large refunds are a sign of trust. | Four hundred dollars of trust, for one umbrella. | if (refund > paid) throw tooMuch()
@@ -93,8 +93,8 @@ x Everybody has a process. | She is processing.
 = I made you a new one with the company name. Dear friend was well meant. | He filed it. Under a real name.
 ~ All your invoices are in your account, at the top right, in the order they were sent. | It is there. It still says "Dear Friend".
 x We consider all companies our friends. | The tax office does not.
-? Somebody called Bea | I typed 100 instead of 1. A hundred wind chimes are coming. I live in a flat.
-= Stopped, and refunded for ninety-nine. | One is coming. The neighbours will never know how close it was.
+? Somebody called Bea | I typed 100 instead of 1. A hundred wind chimes are coming. I live in a studio.
+= Stopped, and refunded for ninety-nine. | One is coming. The neighbors will never know how close it was.
 ~ You can send back what you do not want within 30 days. | She is measuring the hallway.
 x Congratulations on opening a shop. | She has looked at the hallway again and cried a little.
 ? Mr Adeyemi | My refund says "pending". Since when is that a place?
@@ -124,7 +124,7 @@ x One is also a number. | So is the number of Toms who will work late next week.
 ~ You can update your details in the portal, under Profile, then Payment, then Edit. | She found the portal. It asked for the old bank.
 x It will find you. Money always does. | It found a closed account.
 ? P., a manager | Can I see what everybody on my team earns? I am just curious.
-= Only if you decide their pay, and it is noted when you look. | He looked at two, for a reason, and was not curious any more.
+= Only if you decide their pay, and it is noted when you look. | He looked at two, for a reason, and was not curious anymore.
 ~ I cannot help with that. | He will ask somebody who can. There is always somebody.
 x Sure. I will put the list up in the kitchen, sorted, with little stars. | The kitchen has never been so quiet.
 ? Yusuf | There is a line called "adjustment" for minus four dollars. Adjusting what?
@@ -135,7 +135,7 @@ x The mood. | His mood has been adjusted.
 = You add him, he needs no email, and you have 30 days from his birthday. | Twenty-one days left. Clem is asleep on the keyboard, in peace.
 ~ Please have the dependant complete the enrolment form. | The dependant ate the form.
 x Nine days is a little early to work here. | He has started looking for a job with nicer people.
-? Greta, leaving on Friday | What happens to the holidays I did not take?
+? Greta, leaving on Friday | What happens to the vacation days I did not take?
 = All six are paid out with your last salary. | Six days of money and no hard feelings.
 ~ Unused leave is subject to local rules. | She is local. She wanted the rule.
 x They go to a farm upstate where they can run around with the others. | She has written a review, and it mentions the farm.
@@ -181,7 +181,7 @@ x What did it say? We could use the hint. | It has her card now, and we have her
 courier money-seal 1 | Signed, sealed, carried | Contracts with a real seal on them. The wax is new. Somebody took a course.
 client | a contract with a wax seal | Hand it over flat. Do not let anybody test whether it is still soft.
 client | a coin sorter that only likes dimes | Leave it with whoever has the jar.
-building | a cheque for one cent | Get a signature for it. They insist, and so do we.
+building | a check for one cent | Get a signature for it. They insist, and so do we.
 
 courier money-tax 1 | The shoe boxes | Three customers did their receipts themselves. They used shoe boxes.
 client | a shoe box of receipts, size nine | Tell them the red ones were fine too.

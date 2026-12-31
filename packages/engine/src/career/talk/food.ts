@@ -45,7 +45,7 @@ export const TALK: TradeTalk = {
     [
       'Knows all the allergies',
       '"No nuts. He is not allergic, he is angry." I wrote it down like that.',
-      'I read the small print on crisps for fun. Not only for fun.',
+      'I read the small print on chips for fun. Not only for fun.',
     ],
     [
       'Is always eating',
@@ -53,7 +53,7 @@ export const TALK: TradeTalk = {
       'Somebody ordered it and was not in. We have all looked at each other, and here we are.',
     ],
     [
-      'Rings the bell twice',
+      'Rings the doorbell twice',
       'He was in the shower. They are always in the shower.',
       'A dog signed for it. It is a good signature.',
     ],
@@ -71,7 +71,7 @@ export const TALK: TradeTalk = {
       ],
     ],
     instacart: [
-      'Somebody is explaining the difference between parsley and coriander in there. It is the third time. It is getting loud.',
+      'Somebody is explaining the difference between parsley and cilantro in there. It is the third time. It is getting loud.',
       [
         'How do you pick a good melon?',
         'Heavy, dull, and it should smell of a melon. I did a course. It was one melon.',

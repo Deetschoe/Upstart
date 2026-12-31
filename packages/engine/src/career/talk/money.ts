@@ -2,16 +2,16 @@ import type { TradeTalk } from './trade-talk.js';
 
 export const TALK: TradeTalk = {
   greets: [
-    'It adds up. It did not at eleven. Sit down, it is a happy moment.',
+    'It adds up. It did not at first. Sit down, it is a happy moment.',
     'Somebody is looking for one cent. Please lift your feet.',
-    'That is not silence, that is the end of the month.',
+    'That is not silence. That is forty people carrying the one.',
     'They pay everybody on Friday, so on Thursday I speak quietly.',
     'If you see somebody with two calculators, he is checking the first one.',
     'Take a sweet. One. They are counted.',
   ],
   asks: [
     ['Where is the cent?', 'In Denmark, we think. It was rounded.'],
-    ['Is there any money here?', 'Not one coin. Even the machine with the crisps wants a card.'],
+    ['Is there any money here?', 'Not one coin. Even the machine with the chips wants a card.'],
     ['What is a ledger?', 'A book in which everything happens twice, so that somebody notices.'],
     [
       'What does "pending" mean?',
@@ -51,7 +51,7 @@ export const TALK: TradeTalk = {
     ],
     [
       'Closes the books',
-      'December is not over yet. It is not over until I say so.',
+      'Last December is not over yet. It is not over until I say so.',
       'Everything is closed except for one small envelope. It is looking at me.',
     ],
   ],

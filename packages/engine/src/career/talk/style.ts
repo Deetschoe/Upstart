@@ -4,7 +4,7 @@ export const TALK: TradeTalk = {
   greets: [
     'I like your jacket. I say it to everybody, but this time I looked.',
     'Mind the pins. There are four hundred of them, and we have three hundred and ninety-eight.',
-    'It is summer in here. We are four months ahead. It was a lovely autumn.',
+    'It is summer in here. We are four months ahead. It was a lovely fall.',
     'Please do not lean on the mannequin. She has had a long day.',
     'They are talking about a button. It began yesterday.',
     'That is not a mess, that is a rail. That over there is a mess.',
@@ -15,7 +15,7 @@ export const TALK: TradeTalk = {
     ['What size am I?', 'That depends on which shop you would like to be offended by.'],
     [
       'Is it blue or black?',
-      'Take it to the window. Everybody goes to the window. That is why there is a queue.',
+      'Take it to the window. Everybody goes to the window. That is why there is a line.',
     ],
     [
       'What do you do with the returns?',
@@ -45,9 +45,9 @@ export const TALK: TradeTalk = {
       'I measured the sofa for fun. It is a medium.',
     ],
     [
-      'Tests zips',
+      'Tests zippers',
       'Up. Down. Up. It got stuck in spring, and I still think of it.',
-      'Two thousand times. Then it is a zip. Before that it is a wish.',
+      'Two thousand times. Then it is a zipper. Before that it is a wish.',
     ],
     [
       'Irons, thinks',
@@ -57,7 +57,7 @@ export const TALK: TradeTalk = {
   ],
   own: {
     gap: [
-      'They are folding. When the wall of jumpers is straight, everybody breathes out. Do not touch the wall.',
+      'They are folding. When the wall of sweaters is straight, everybody breathes out. Do not touch the wall.',
       ['How many shirts do you need?', 'One more. They made a study of it. It is always one more.'],
       [
         'Who folds all of this?',

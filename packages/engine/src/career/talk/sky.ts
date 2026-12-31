@@ -2,12 +2,12 @@ import type { TradeTalk } from './trade-talk.js';
 
 export const TALK: TradeTalk = {
   greets: [
-    'It comes over at 14:06. You can wave. We wave.',
+    'It comes over eleven times a day. You can wave. We wave.',
     'Everything in here is either up there or in a box marked "almost".',
     'They are listening. Up there it is quiet, and down here somebody is chewing.',
-    'It is raining, so nobody is working outdoors and everybody is looking up.',
-    'Mind your head. That is a model. The real one is about the size of a bread bin.',
-    'It answered this morning! Four words. They have been reading it aloud.',
+    'Everybody here looks up before they look at you. Do not take it badly.',
+    'Mind your head. That is a model. The real one is about the size of a bread box.',
+    'It answered! Four words. They have been reading it aloud.',
   ],
   asks: [
     ['Can you see my house?', 'We can see your roof. You might want to have a look at it.'],
@@ -45,12 +45,12 @@ export const TALK: TradeTalk = {
     [
       'Looks at clouds, sharply',
       'I have the best photo of nothing in the whole city.',
-      'There! A field. Oh, that is a car park. A green one.',
+      'There! A field. Oh, that is a parking lot. A green one.',
     ],
     [
       'Counts down',
       'I am allowed to say "ten". Somebody else does "zero".',
-      'Three, two. No, I am only practising.',
+      'Three, two. No, I am only practicing.',
     ],
     [
       'Has the small screwdriver',

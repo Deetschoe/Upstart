@@ -54,21 +54,57 @@ const hired = (seed = 1, role: RoleId = 'errands'): CareerState => ({
 });
 
 describe('a shift at a company', () => {
-  it('is of its trade first, and nothing comes twice before everything was there once', () => {
+  it('is of its trade every other time, and ordinary ones do not come twice', () => {
     for (let seed = 1; seed <= 6; seed += 1) {
       let state = hired(seed);
       const ids: string[] = [];
       const easy = courierShifts.filter(({ level }) => level === 1).length;
-      for (let i = 0; i < easy + 2; i += 1) {
+      for (let i = 0; i < easy + 3; i += 1) {
         const job = shiftAt(state, world, book, company);
         if (!job) throw new Error('There is no shift.');
         ids.push(job.title);
         const result = { shiftId: job.shiftId, finished: true, score: 0.9, detail: '' };
         state = { ...settleShift(state, world, job, result, text).state, slot: 0 };
       }
-      expect(ids[0]).toBe('Title of own-easy');
-      expect(new Set(ids).size).toBe(ids.length);
+      const own = ids.flatMap((title, at) => (title.startsWith('Title of own') ? [at] : []));
+      expect(own[0]).toBe(0);
+      // The only one that is easy enough rests for three others.
+      expect(own.length).toBeGreaterThanOrEqual(2);
+      own.slice(1).forEach((at, i) => expect(at - (own[i] ?? 0)).toBeGreaterThanOrEqual(2));
+      const ordinary = ids.filter((title) => !title.startsWith('Title of own'));
+      expect(new Set(ordinary).size).toBe(ordinary.length);
     }
+  });
+
+  it('stays half of what there is to do for as long as somebody works there', () => {
+    const three = readTradeText(
+      trade,
+      [`trade ${trade}`, ...['one', 'two', 'three'].flatMap((id) => shiftOf(`own-${id}`, 1))].join(
+        '\n',
+      ),
+    );
+    const full: WorkBook = { ...book, trade: () => three };
+    let state = hired();
+    const titles: string[] = [];
+    for (let i = 0; i < 20; i += 1) {
+      const job = shiftAt(state, world, full, company);
+      if (!job) throw new Error('There is no shift.');
+      titles.push(job.title);
+      const result = { shiftId: job.shiftId, finished: true, score: 0.9, detail: '' };
+      state = { ...settleShift(state, world, job, result, three).state, slot: 0 };
+    }
+    expect(titles.filter((title) => title.startsWith('Title of own'))).toHaveLength(10);
+    titles.forEach((title, i) => {
+      expect(titles.slice(Math.max(0, i - 4), i)).not.toContain(title);
+    });
+  });
+
+  it('says so when the work is for somebody else', () => {
+    const { shifts } = hired();
+    const state = { ...hired(1, 'support'), shifts };
+    expect(shiftAt(state, world, book, company)?.brief).toMatch(
+      /^(A favor for|This one is not ours|You are lent out)/,
+    );
   });
 
   it('says what this company needs it for', () => {
@@ -88,10 +124,11 @@ describe('a shift at a company', () => {
 });
 
 describe('the front desk of a trade', () => {
-  it('offers the job in its own words and says at the end what it is for', () => {
+  it('offers the job in its own words, and says once what it is for', () => {
     const talk = deskTalk(newCareer(1), company, world.nameOf, { trade: text });
     expect(talk.says).toContain('Carry our things.');
-    expect(talk.replies[0]?.answer).toContain('It is a piano.');
+    // The brief says it, and that is the next thing to be read.
+    expect(talk.replies[0]?.answer.join(' ')).not.toContain('It is a piano.');
   });
 
   it('says something else to whoever comes back, and never the same twice in a row', () => {
@@ -114,6 +151,38 @@ describe('the front desk of a trade', () => {
     said.set('Again two.', 2);
     const second = deskTalk(state, company, world.nameOf, { trade: text, said });
     expect(second.says[0]).toBe('Again one.');
+  });
+});
+
+describe('an interview at a trade', () => {
+  const loft = world.company('halfstack') ?? company;
+  const own = (asks: string) => `ask | ${asks} | Well. | Good. | Poorly. | Bad.`;
+  const asking = readTradeText(trade, [`trade ${trade}`, own('One?'), own('Two?')].join('\n'));
+  const start = (said: ReadonlyMap<string, number>, seed = 1): CareerState => {
+    const state = newCareer(seed);
+    const ready = { ...state, skills: { ...state.skills, builder: 99 }, good: 9 };
+    const talk = deskTalk(ready, loft, world.nameOf, { trade: asking, said });
+    expect(talk.id).toContain(':interview');
+    return talk.replies[0]?.then(ready) ?? ready;
+  };
+
+  it('asks what nobody else asked lately', () => {
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const [first] = start(new Map(), seed).interview?.questions ?? [];
+      expect(['One?', 'Two?']).toContain(first);
+      const next = start(new Map([[first ?? '', 1]]), seed).interview?.questions ?? [];
+      expect(next[0]).not.toBe(first);
+      expect(next).toHaveLength(2);
+    }
+  });
+
+  it('keeps its questions when the text of the trade comes in the middle', () => {
+    const state = start(new Map());
+    const without = deskTalk(state, loft, world.nameOf, { trade: null });
+    // Not the trade's own, which is not here yet, but not one that is still to come either.
+    expect(state.interview?.questions).not.toContain(without.says[0]);
+    const there = deskTalk(state, loft, world.nameOf, { trade: asking });
+    expect(there.says).toEqual([state.interview?.questions?.[0]]);
   });
 });
 

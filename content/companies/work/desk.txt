@@ -10,7 +10,7 @@ offer build | We need somebody who can take a form from forty boxes down to four
 ask | An email could have been a sentence. What do you do? | I write the sentence. | Say that again, slowly, for the people at the back. | I put a summary at the top. | Now it is longer.
 ask | Four people have to sign, and one of them is on a boat. What now? | I ask whether it needs all four. | It needed one. We have done it with four since 2016. | We wait for the boat. | It is a sailing boat. It is a very calm week.
 after review | {who} takes three clicks now. They had set aside the whole afternoon.
-after support | {who} is at "inbox zero". She took a photo. By then there was one.
+after support | {who} is at "inbox zero". They took a photo. By then there was one.
 after courier | {what} was delivered and signed for, and it was not a meeting.
 need salesforce | Somebody has met a customer and has to write it down before he forgets the dog's name.
 need notion | It started as a shopping list, and now a company runs on it.
@@ -29,12 +29,12 @@ review desk-form 2 | Forty boxes | Form Follows Form | You ask for a stapler her
 - sign.ts | approvers.push('Legal') | They like to be asked. | Legal would like to know who the stapler is. | approvers = [boss]
 + mail.ts | digest(daily, 9) | One mail instead of forty. | It is quiet. Somebody has read a whole page. | send(each)
 - mail.ts | replyAll.default = true | Nobody is left out. | 4,000 people know about Jim's back. | replyAll.default = false
-+ date.ts | meet.end = start + 25 | Ends five minutes before the next one. | They have been to the toilet. All of them. | meet.end = start + 60
++ date.ts | meet.end = start + 25 | Ends five minutes before the next one. | They have been to the bathroom. All of them. | meet.end = start + 60
 - date.ts | invite(everyone) | They can always say no. | Nobody ever has. They sit there and nod. | invite(needed)
 + undo.ts | unsend(10 * SECONDS) | Ten seconds to think again. | "Dear Idiot" did not go out. "Dear Ingrid" did.
 - undo.ts | saveDraft = off | It is tidier. | It was a very good letter. It had taken an hour. | saveDraft = on
 + find.ts | search(title, text, people) | Finds it, whatever they call it. | It was called "Untitled 44". | search(title)
-- find.ts | sort(by: 'random') | Brings variety. | He has found his holiday photos. And three contracts. | sort(by: 'lastUsed')
+- find.ts | sort(by: 'random') | Brings variety. | He has found his vacation photos. And three contracts. | sort(by: 'lastUsed')
 + gone.ts | if (away) ask(deputy) | Asks somebody who is there. | The boat has not been heard from. It went without it. | if (away) wait()
 - remind.ts | remind(every: 5 * MINUTES) | So nobody forgets. | Nobody has. They have thrown the phone into the sea. | remind(once, dayBefore)
 
@@ -50,20 +50,20 @@ x Turn to page 0. | A lawyer tried to. He is still turning.
 ? Somebody named Pam | I am in 41 meetings today. Some of them at the same time. In one I am the host.
 = I have said no to 38 for you, politely. Eat something. | Nobody asked why. She had soup. She is a new Pam.
 ~ Overlapping appointments are shown in red in the calendar so that you can see them. | It is all red. It is quite a nice red.
-x Which is the best one? | The one with the biscuits. She is not in that one.
+x Which is the best one? | The one with the cookies. She is not in that one.
 ? Ops | Somebody deleted the page "How we do things". Nobody knows how we do things.
 = It is back. It was last read in 2021, by the one who deleted it. | They read it, all together. They do it quite differently.
 ~ Deleted pages can be restored from the bin within thirty days by an administrator. | How? That was on the page.
 x How do you do them? | They looked at each other. It has been three days.
 ? Leopold, 58 | They have given me a "workspace". Where do I sit?
 = Where you always do. It is only a folder. I have put your things in. | He sits by the window. He opens the folder on Mondays.
-~ A workspace is a shared digital environment in which teams can organise their work. | He has taken his cushion with him and is looking for it.
+~ A workspace is a shared digital environment in which teams can organize their work. | He has taken his cushion with him and is looking for it.
 x In it. | He asked how one gets in.
 ? Two bosses | He approved it. She declined it. It is a stapler. It is in both states.
 = Hers was from last year. It is approved. Go and staple. | It went "clack". People came out of their offices.
 ~ In the event of conflicting decisions the request will be sent back to the start. | It is on its third round. It knows the way.
 x Which one is taller? | They have stood back to back. It is him, by a hair. She has appealed.
-? Marguerite | It wrote "Best" under my mail. I do not wish him the best. I wish him a flat tyre.
+? Marguerite | It wrote "Best" under my mail. I do not wish him the best. I wish him a flat tire.
 = I took it out. There is only your name now. It is colder. | It is very cold. He put on a scarf, we hear.
 ~ The signature can be changed at any time in the settings under Mail, then Signature. | She was looking for a setting between "Best" and war.
 x "Warm regards"? | She laughed so much that she forgave him. Nearly.

@@ -15,9 +15,9 @@ after review | {who} has one number now where there used to be three. Two teams 
 after review | {who} looked at the new chart and said "oh". It was the good "oh".
 after support | {who} has found the missing forty rows. They were in the filter all along.
 after support | {who} understands the chart. We have asked them to explain it to us.
-after courier | {what} arrived, one of one. A hundred per cent. I am making a chart.
+after courier | {what} arrived, one of one. A hundred percent. I am making a chart.
 after courier | {what} is there. I have counted it. Twice, so now there are two in the table.
-need databricks | A lot of data lives here. Some of it since before the lift.
+need databricks | A lot of data lives here. Some of it since before there was an elevator.
 need amplitude | Somebody clicked on something. They would love to know why.
 need posthog | People press a button eleven times, and it is not even a button.
 need middesk | A company says that it exists. We would like to be sure.
@@ -51,8 +51,8 @@ review data-pipe 3 | Something in the pipe | Long River Water | Their meters sen
 + late.ts | recount(lastDays(3)) | Waits for those who come late. | The meter on the hill is slow. It gets counted now. | recount(today)
 - late.ts | if (isLate) drop(row) | Keeps the report punctual. | There is no water on the hill, says the report. | if (isLate) recount(row.day)
 + schema.ts | if (columnsChanged) stop() | Stops when the table looks different. | Two columns had swapped. It would have been flooded.
-- schema.ts | row[7] | The level is in column seven. | It is the postcode now. We are at 94,103 metres. | row.level
-+ unit.ts | toLitres(value, unit) | Asks what it is before it adds it. | Gallons and litres were being added. For years. | Number(value)
+- schema.ts | row[7] | The level is in column seven. | It is the zip code now. We are at 94,103 feet. | row.level
++ unit.ts | toLiters(value, unit) | Asks what it is before it adds it. | Gallons and liters were being added. For years. | Number(value)
 - unit.ts | parseInt(value) | Clean numbers. | "1e6" is 1 now. The lake is a glass of water. | Number(value)
 + alarm.ts | if (rows < usual / 2) wake() | Half as much as usual is news. | It woke one person, who found a cut cable and a mole.
 - alarm.ts | mute('weekends') | They were false most of the time. | Two of three. The third one was on a Saturday. | snooze(1 * HOUR)
@@ -97,7 +97,7 @@ x Who earns the most? | She did not answer. She earns the least.
 ? Warehouse 9 | It says that we have minus six ladders. How can I have minus six ladders?
 = Seven went out before one came in. Book the delivery from Monday, then it is right. | He has one ladder now. He can see it from where he sits.
 ~ Negative stock can occur if bookings are not entered in the right order. | He has been up a ladder that was not there.
-x Buy six and you have none. | He did the sum. He has done it three times.
+x Buy six and you have none. | He did the math. He has done it three times.
 ? Dolores | It turned my product codes into dates. "MAR1" is the first of March. It is a screw.
 = That is the spreadsheet again. I am sending you the file with the codes locked. | A screw is a screw. SEP2 has come back too, she had been missing it.
 ~ Automatic formatting is a function of your spreadsheet program and not of our export. | True, and it does not hold a shelf up.
@@ -128,7 +128,7 @@ x Look behind the big one. | He did. The big one did not like it.
 = New rows come in while you count. Pin it to this morning at eight and run it again. | The same number, three times. She printed the third one, for the wall.
 ~ Results may vary since our platform works with data in real time. | She would like one that stands still.
 x Which one do you like? | The second. It is in the report. It is wrong.
-? Mayor's office | It says that our town has 214 per cent internet.
+? Mayor's office | It says that our town has 214 percent internet.
 = It counts phones and not people. Per household it is 91, and that is still good. | They have taken down the banner and put up a more modest one.
 ~ Percentages above one hundred are possible, depending on the base that was chosen. | The mayor has said that on the radio. He said it slowly.
 x Congratulations. | They have ordered a statue.
@@ -156,11 +156,11 @@ x Yesterday was a good day. | They have checked by hand. With a stick.
 x Every row? | He looked. There is one row left. It is a test.
 ? Hospital, stores | It says that there are 0 of everything. There are not 0 of everything. Do we order?
 = No, order nothing. The shelf scanner is offline. Use yesterday's count. | They ordered nothing, and there was plenty.
-~ An automatic order is triggered as soon as the stock falls below the minimum. | They have been sent four tons of plasters.
-x Better too much. | The corridor has gone. There are plasters there.
+~ An automatic order is triggered as soon as the stock falls below the minimum. | They have been sent four tons of bandages.
+x Better too much. | The corridor has gone. There are bandages there.
 ? Trading floor | YOUR NUMBER IS 200 MILLISECONDS LATE
 = I see it, one feed is slow. You are on the second one now. Check, please. | He checked, and wrote "ok" in small letters. That is love.
-~ We guarantee an availability of 99.9 per cent, calculated over the entire year. | He has calculated it over the entire second.
+~ We guarantee an availability of 99.9 percent, calculated over the entire year. | He has calculated it over the entire second.
 x Blink. | He has not blinked since 2011.
 ? A lighthouse, museum | Our visitor counter shows 65,535 people. Today. It is raining.
 = That is as far as it can count. It has gone round. It is 0. | Nobody came. The keeper had begun to bake.
@@ -170,10 +170,10 @@ x Open a second till. | They did. Both tills looked at the sea.
 = I found it, it was the new tool. It is "id" again, and 60 reports are running. | Sixty reports in eleven minutes. She has blocked the shift key.
 ~ Please note that column names are treated differently depending on the system. | She has noted it. She noted it in capitals.
 x It looks more important. | It was. It took down four floors.
-? Weather service | One station says it is 451 degrees in there. The others say 12. Do we warn people?
+? Weather service | One station says it is 451 degrees in there. The others say 54. Do we warn people?
 = Leave it out, it is one sensor against nine. I am asking somebody to go and look. | There was a barbecue under it. They brought back a sausage.
 ~ All measured values are published automatically and without any manual change. | The phones have got warm as well.
-x It is a dry heat. | Two people have gone there on holiday.
+x It is a dry heat. | Two people have gone there on vacation.
 ? Payroll, polite | It has been running for nine hours. It normally takes four minutes. Should I wait?
 = No. It is waiting for a report that is waiting for it. I have stopped it. | Four minutes. Everybody got paid, and nobody will ever know.
 ~ Processing times may vary depending on the amount of data and the time of day. | It has got dark and light again.

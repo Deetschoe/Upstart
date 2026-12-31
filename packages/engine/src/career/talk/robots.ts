@@ -17,7 +17,7 @@ export const TALK: TradeTalk = {
     ],
     [
       'What is the red button?',
-      "Everybody's favourite. It is the only thing here that works every time.",
+      "Everybody's favorite. It is the only thing here that works every time.",
     ],
     ['Why did it stop?', 'It saw a shadow. Then it saw that it was its own. We gave it a minute.'],
     ['Is it going to take over?', 'It needs forty minutes to fold a towel. I would not pack yet.'],

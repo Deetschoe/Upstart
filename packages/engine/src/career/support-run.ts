@@ -19,8 +19,18 @@ const ALL_IN_BY = 0.6;
 const OPEN_DRAIN = 0.55;
 /** What a wrong answer takes out of it. */
 const WRONG_COSTS = 0.3;
-/** Long enough to read one line back. Nobody else gets any older meanwhile. */
-export const REPLY_S = 1.7;
+/**
+ * Long enough to read both lines, what was said and what came back, and to look at whose face it
+ * is. Nobody else gets any older meanwhile, and whoever reads faster presses on.
+ */
+const LOOK_S = 1.2;
+const WORD_S = 0.22;
+const REPLY_MOST_S = 7;
+
+export function replySeconds({ said, text }: Pick<SupportReply, 'said' | 'text'>): number {
+  const words = `${said} ${text}`.trim().split(/\s+/).length;
+  return Math.min(REPLY_MOST_S, LOOK_S + words * WORD_S);
+}
 const FINE_POINTS = 0.6;
 /** For getting there on a second try. */
 const RETRY_SHARE = 0.5;
@@ -232,7 +242,7 @@ export function createSupportRun(
         streak = tone === 'best' && !again ? streak + 1 : 0;
       }
       reply = { tone, said: answer.say, text: answer.after };
-      replyS = REPLY_S;
+      replyS = replySeconds(reply);
       events.push({ kind: 'answered', tone, from: open.ticket.from });
       return true;
     },

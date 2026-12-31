@@ -32,7 +32,7 @@ review cloud-two 2 | And if that one falls over | Two Of Everything Hosting | Th
 - health.ts | return 200 | The light is green now. | It is. It is the only thing that is. | return check(all)
 + cert.ts | renew(30 * DAYS, before) | Renews long before it runs out. | It ran out on a Sunday last year. Everybody remembers. | renew(onExpiry)
 - cert.ts | verify = false | It kept complaining. | It had a reason. He is reading along. | verify = true
-+ scale.ts | max = 40 | Grows, but not for ever. | A cat went viral. It cost us 90 dollars, not a house. | max = Infinity
++ scale.ts | max = 40 | Grows, but not forever. | A cat went viral. It cost us 90 dollars, not a house. | max = Infinity
 - scale.ts | min = 0, max = 0 | Cuts the costs. | There are no more costs. Nor anything else. | min = 2, max = 40
 + cache.ts | staleOk = true | Shows an old page rather than none. | The news was from ten to nine. Nobody minded. | staleOk = false
 - cache.ts | cache('/my-account') | That page was slow. | It is quick. Everybody is called Philippa. | cache('/logo.png')
@@ -51,7 +51,7 @@ x Which red? | He has sent a photo. Everybody could see him breathe.
 ? Night watch | I got 312 alarms in four minutes. I am one person.
 = It is one thing that rang 312 times. I have put it in one line. | One line, one person. She was asleep again by four.
 ~ Alarms can be configured, grouped and filtered in the section Notifications, Rules. | She was in that section. It rang.
-x Do you have a favourite? | Number 118. It was in Dutch.
+x Do you have a favorite? | Number 118. It was in Dutch.
 ? Hobbyist | I run a page about moss. 40 readers. It cost me 600 dollars this month.
 = A robot has read it nine million times. I have blocked it and paid you back. | He has 40 readers again. They do love moss.
 ~ You are billed for the traffic that was actually generated, in line with our price list. | He gets up very early to look at moss. It was all he had.
@@ -60,11 +60,11 @@ x Moss is in. | It is not nine million in.
 = It is the clock on your server, it is ten minutes slow. Fixed at 8:02. | A sad noise was heard in all the corridors at 8:02.
 ~ Please make sure that your device is connected to the internet, and then try again. | All 900 of them have tried. They did not try very hard.
 x Give them the day off. | They have elected you.
-? Data centre, floor 2 | It is getting warm in here. Quite warm. The butter has gone.
+? Data center, floor 2 | It is getting warm in here. Quite warm. The butter has gone.
 = Move the load to the other room, I have started. Open the doors. | It cooled down. Nobody asks what the butter was doing there.
-~ The recommended temperature for the operation of servers is between 18 and 27 degrees. | It is 41. They can recommend what they like.
+~ The recommended temperature for the operation of servers is between 65 and 80 degrees. | It is 106. They can recommend what they like.
 x Toast? | It was ready in no time. So were the servers.
-? Lawyer | Your contract says 99.99 per cent. How much is that when I am standing in the dark?
+? Lawyer | Your contract says 99.99 percent. How much is that when I am standing in the dark?
 = 52 minutes a year. You have had 61. Here is the refund. | He was ready for a fight. He sat down, a bit lost.
 ~ Availability is measured over the entire year and across all of the regions as a whole. | He knows that. He wrote ones just like it.
 x Light a candle. | It is an exhibit now.

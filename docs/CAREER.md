@@ -59,6 +59,9 @@ Small fixes is reading changes before anybody calls the player a builder. Withou
 get builder to 2. Skills are builder, people and operations. Reputation is kept per person and per company. A lock
 always says what is missing.
 
+A shift that is given up before anything in it went right pays nothing. The questions of an interview are
+chosen when it begins and are kept in the save, so that a text that arrives late cannot change them.
+
 ## Three kinds of work
 
 Reading changes (13 shifts), the support queue (11) and courier rounds (11). None repeats until all of
@@ -66,8 +69,10 @@ its kind have been done. A drop is a real door within 900 m of the employer.
 
 Beside these ordinary shifts, every trade of `company-trade.ts` has work of its own: three of each kind
 for the bigger trades and one for the smallest, in `content/companies/work/<trade>.txt`. A payments
-company has rounding to read, a delivery company cold soup to answer for. A shift offers the work of
-the company's trade first, and the ordinary work once that is done. The same file has what the trade says
+company has rounding to read, a delivery company cold soup to answer for. At a
+company, work of its trade and ordinary work take turns, and the ordinary work is then a favor for a
+client, as the brief says; in a lab everything is lab work. Work of the trade comes back after
+three other shifts at the earliest. The same file has what the trade says
 at an interview, in an offer, in a message and after a shift, and a `need` line for a company that
 wants the work for a reason of its own. `work/trade-text.ts` says how a file is written and reads it, the
 moment somebody goes to that company and never before. While it is on its way, or if it does not come,

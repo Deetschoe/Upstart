@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { companyReplies, createOfficeTalk, type OfficeTalk } from './office-talk.js';
+import { staffOffice } from './office-people.js';
+import { buildOffice } from './offices.js';
 import { TRADE_TALKS, type TradeTalk } from './talk/trade-talk.js';
 
 const read = (): readonly CompanyRecord[] => {
@@ -179,5 +181,72 @@ describe('whoever sits at a desk', () => {
     expect(tester.says).toEqual([]);
     tester.onHeard();
     expect(tester.says).toEqual([first]);
+  });
+
+  it('is dealt a job of no trade in particular once an office, and another one next door', async () => {
+    const talk = await ready();
+    const trades = new Set([...talks.values()].flatMap(({ desks }) => desks.map(([role]) => role)));
+    let before: string | null = null;
+    for (const company of companies) {
+      const loose = [0, 1, 2, 3, 4]
+        .map((index) => talk.sitter(company, index).role)
+        .filter((role) => !trades.has(role));
+      expect(loose, company.id).toHaveLength(1);
+      expect(loose[0]).not.toBe(before);
+      before = loose[0] ?? null;
+      // The same one for as long as the game runs.
+      expect(talk.sitter(company, 4).role).toBe(before);
+    }
+  });
+
+  it('is in one place only', async () => {
+    const talk = await ready();
+    // Building all of them takes ten seconds.
+    for (const company of companies.filter((_, index) => index % 6 === 0)) {
+      const office = buildOffice(company, { x: 0, y: 0, z: 0 }, false);
+      const ids = staffOffice(company, office, { x: 0, y: 0, z: 0 }, null, talk).map(
+        ({ id }) => id,
+      );
+      expect(new Set(ids).size, company.id).toBe(ids.length);
+    }
+  });
+});
+
+describe('whoever is busy with something in the room', () => {
+  it('speaks of the trade first, and then as they always do', async () => {
+    const talk = await ready();
+    const one = talk.poster(theOne('unity'), 0);
+    const [first] = one.says;
+    expect(talks.get('games')?.desks.flat()).toContain(first);
+    one.onHeard();
+    expect(one.says).toEqual([]);
+    one.onHeard();
+    expect(one.says[0]).not.toBe(first);
+  });
+
+  it('says once what everybody has just seen', async () => {
+    const talk = await ready();
+    const one = talk.poster(theOne('discord'), 0);
+    talk.passOn('That was the cup.');
+    const again = talk.poster(theOne('discord'), 1);
+    expect(again.says).toEqual(['That was the cup.']);
+    again.onHeard();
+    expect(one.says).not.toEqual(['That was the cup.']);
+  });
+});
+
+describe('the porter', () => {
+  it('has something else to say in the next building, and knows who is upstairs', async () => {
+    const talk = await ready();
+    const [gap, unity, discord] = [theOne('gap'), theOne('unity'), theOne('discord')];
+    const said = [[gap], [unity, discord], [gap]].map((upstairs) => {
+      const porter = talk.porter(upstairs);
+      const { says, replies } = porter;
+      const names = replies[0]?.answer.join(' ') ?? '';
+      expect(upstairs.some(({ name }) => names.includes(name))).toBe(true);
+      porter.onHeard();
+      return says[0];
+    });
+    expect(new Set(said).size).toBe(3);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { SupportJob, SupportTicket } from './contract.js';
-import { createSupportRun, QUEUE_MOST, REPLY_S, type SupportRun } from './support-run.js';
+import { createSupportRun, QUEUE_MOST, replySeconds, type SupportRun } from './support-run.js';
 
 const ticket = (id: string): SupportTicket => ({
   id,
@@ -70,12 +70,26 @@ describe('the support queue', () => {
     give(run, 'fine');
     const { leftS } = run;
     const others = run.waiting.map(({ patience }) => patience);
-    run.step(REPLY_S / 2);
+    const readS = run.reply === null ? 0 : replySeconds(run.reply);
+    run.step(readS / 2);
     expect(run.leftS).toBe(leftS);
     expect(run.waiting.map(({ patience }) => patience)).toEqual(others);
-    run.step(REPLY_S);
+    run.step(readS);
     expect(run.reply).toBeNull();
     expect(run.open?.ticket.id).toBe('1');
+  });
+
+  it('leaves a reply up for as long as it takes to read, but not for ever', () => {
+    const said = 'Cross the long ones first.';
+    const short = replySeconds({ said, text: 'It stands.' });
+    const long = replySeconds({
+      said,
+      text: 'She sends a photo of a tent. It is very nearly a tent, and there are nine of them in it.',
+    });
+    // Nobody reads more than five words a second and takes them in.
+    expect(short).toBeGreaterThan(7 / 5);
+    expect(long).toBeGreaterThan(25 / 5);
+    expect(replySeconds({ said, text: 'word '.repeat(200) })).toBeLessThan(10);
   });
 
   it('wears out whoever is not being looked at first', () => {

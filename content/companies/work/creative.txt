@@ -23,7 +23,7 @@ need snappr | There is a photographer, a burger, and very little daylight left.
 review creative-page 2 | Make it pop | Paper Boat Portfolio | They build pages for artists. The artists have looked at them on a phone, and have written. | It pops. Quietly, and only when you touch it.
 + img.css | aspect-ratio: 3 / 4 | Keeps the place for a picture. | Nothing jumps. You press what you meant to press. | height: auto
 - img.css | object-fit: fill | Fills the frame. | The grandmother is wide now. She has seen it. | object-fit: contain
-+ text.css | color: #333 | You can read it. | It was grey on grey. It was lovely. Nobody ever read it. | color: #eee
++ text.css | color: #333 | You can read it. | It was gray on gray. It was lovely. Nobody ever read it. | color: #eee
 - text.css | font-size: 9px | More elegant. | An elegant ant has written in to say thanks. | font-size: 17px
 + alt.html | alt="Two boats in fog" | Says what is in the picture. | He cannot see it, and he bought it. For the fog. | alt="IMG_2231"
 - play.js | video.muted = false | The music is part of it. | She was in the library. It was a trumpet. | video.muted = true
@@ -31,7 +31,7 @@ review creative-page 2 | Make it pop | Paper Boat Portfolio | They build pages f
 - save.ts | keep(lastVersion) | Saves space. | The last version is the one from after midnight. | keep(allVersions)
 + size.ts | send(width: screen) | Sends as much as the screen can show. | It loads on the bus. It used to load on the way home. | send(original)
 - size.ts | quality = 5 | Loads very fast. | It is a boat, or a bishop. | quality = 82
-+ name.ts | show(artist.name) | The name stands beside it. | Somebody rang her. About a wall. A big one.
++ name.ts | show(artist.name) | The name stands beside it. | Somebody called her. About a wall. A big one.
 - name.ts | crop(bottom: 40) | There was some scribble there. | It was the signature. | crop(bottom: 0)
 + move.css | prefers-reduced-motion | Sits still if somebody asks it to. | He gets seasick. He has read to the end. | animation: always
 - move.css | animation: wobble 9s | It pops. | It does. People hold on to the table. | transition: none
@@ -39,7 +39,7 @@ review creative-page 2 | Make it pop | Paper Boat Portfolio | They build pages f
 support creative-mail 2 | It looked different at home | Mail from people who make things. They have slept badly, and it has to be perfect.
 ? Illustrator, Lviv | My red is not my red. On your page it is a tomato. It was blood.
 = You saved it for print. Here it is for screens. Blood again. | It is so red that somebody has complained. She is delighted.
-~ Colours can look different depending on the screen, its age and its current settings. | It is a tomato on all of them.
+~ Colors can look different depending on the screen, its age and its current settings. | It is a tomato on all of them.
 x People like tomatoes. | It is a book about a war.
 ? Podcaster | I have 11 listeners. Ten of them are my family. Who is number eleven?
 = Somebody in Iceland. Every week, to the very end. I would say hello. | She said hello. He is a fisherman. He has theories.
@@ -63,7 +63,7 @@ x I do not know either. | At least that was honest. She frowned at the stool.
 x Is it a nice mug? | It is. That made it worse.
 ? Two designers | We are both in the same file. He keeps moving my button. I keep moving it back.
 = Lock it, right click. And perhaps have lunch together. | They had lunch. It is exactly in the middle now.
-~ Several people can work on the same file at once. This is one of our main functions. | It is 4 pm and the button has travelled eleven metres.
+~ Several people can work on the same file at once. This is one of our main functions. | It is 4 pm and the button has traveled thirty feet.
 x Who has the better mouse? | He does. That is what it was about, from then on.
 ? Writer, page 1 | How do I get rid of the blinking line? It is waiting for something.
 = It cannot be turned off. Type "I do not know how to begin". | That is how it began. It has 300 pages.

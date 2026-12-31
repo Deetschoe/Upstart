@@ -5,7 +5,7 @@ export const TALK: TradeTalk = {
     'You are not a parcel. Good. We are full.',
     'Mind the boxes. The one with "this side up" is on its side. We know. We are talking to it.',
     'It is out for delivery. That is a feeling, more than a place.',
-    'You are between two and six. Most people are.',
+    'You will be seen between two and six. That is all I am allowed to say.',
     'The van is double parked, so I speak quickly. Hello.',
     'There is a sofa in the elevator. It is not ours. It lives here now.',
   ],
@@ -26,7 +26,7 @@ export const TALK: TradeTalk = {
     ],
     [
       'Who signs if nobody is in?',
-      'The neighbour. There is one woman on Folsom who has signed for the whole street.',
+      'The neighbor. There is one woman on Folsom who has signed for the whole street.',
     ],
     ['Can it be here tomorrow?', 'It can. It can also be cheap, or whole. You may pick two.'],
     ['What is on the map?', 'Every dot is somebody with a coffee and nowhere to park.'],
@@ -86,7 +86,7 @@ export const TALK: TradeTalk = {
       ],
       [
         'What are the sensors for?',
-        'The door, the tyre and the yoghurt. The yoghurt is the strict one.',
+        'The door, the tire and the yogurt. The yogurt is the strict one.',
       ],
     ],
   },

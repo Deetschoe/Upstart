@@ -45,7 +45,7 @@ review security-door 2 | The door was open | Two Locks Bakery | They sell bread 
 + old.ts | revoke(keysOf(leavers)) | Whoever leaves leaves the key here. | Nine keys. One of them was a dog walker's.
 - old.ts | // he might come back | Keeps his access, to be nice. | He came back. At night. He was not being nice. | revoke(his.keys)
 
-review security-secrets 3 | A secret in the wash | Laundry Day Software | They found a password in the code. Then one more. Then a whole basket. | The basket is empty, and nobody can read the label any more.
+review security-secrets 3 | A secret in the wash | Laundry Day Software | They found a password in the code. Then one more. Then a whole basket. | The basket is empty, and nobody can read the label anymore.
 + config.ts | key = await vault.get('mail') | Asks the vault, every time. | The code can be read by all and says nothing. | key = 'hunter-something'
 - config.ts | key = reverse('retnuh') | Nobody can read it like that. | A mirror could. A bored person did.
 + rotate.ts | every(30 * DAYS, newKey) | A new one each month. | The stolen one opened nothing. It was from June.
@@ -61,10 +61,10 @@ review security-secrets 3 | A secret in the wash | Laundry Day Software | They f
 + delete.ts | git.forget(file, everywhere) | Takes it out of the history as well. | It is as if it never was. The key was changed anyway.
 - note.md | Password: ask Dana. She tells you | Puts it into the manual. | Dana has told four strangers. She is very helpful. | Password: in the vault
 
-review security-night 4 | Somebody is in the building | Quiet Harbour Bank | It is night, somebody is logged in as the cleaner, and the cleaner is asleep. | The cleaner slept through all of it. So did the money.
+review security-night 4 | Somebody is in the building | Quiet Harbor Bank | It is night, somebody is logged in as the cleaner, and the cleaner is asleep. | The cleaner slept through all of it. So did the money.
 + login.ts | if (country.isNew) ask(code) | A new place, one more question. | He was in two towns at once. One of him left.
 - login.ts | trust(device, 'forever') | So nobody is asked twice. | It is a library computer. Everybody trusts it. | trust(device, 30 * DAYS)
-+ role.ts | cleaner.can = ['doors'] | Cleaners open doors and nothing more. | He looked for the money and found a broom cupboard. | cleaner.can = ['doors', 'payments']
++ role.ts | cleaner.can = ['doors'] | Cleaners open doors and nothing more. | He looked for the money and found a broom closet. | cleaner.can = ['doors', 'payments']
 - role.ts | role = role ?? 'director' | Nobody should be without a role. | Eleven new directors. One is a printer. | role = role ?? 'guest'
 + alert.ts | page(onDuty, 'one, with why') | One alarm that says why. | She read one line and got up. The right line. | page(onDuty, all)
 - alert.ts | if (isNight) mute() | People need sleep. | He knows that, too. He has a calendar. | if (isKnown) mute()
@@ -142,7 +142,7 @@ x Which wires? | All of them, he said. She let him.
 x What did it say? | It says "Are you sure?". He was not.
 ? A customer | Can you prove that you are secure? Our lawyer would like to frame it.
 = Here is last year's report, and a page in plain words. Call me about the rest. | The lawyer has framed the page in plain words.
-~ We are committed to the highest standards of security at every level of our organisation. | So is everybody. He has a drawer of those.
+~ We are committed to the highest standards of security at every level of our organization. | So is everybody. He has a drawer of those.
 x Trust us. | That is what the last ones had said.
 
 support security-now 4 | It is happening now | Something is going on. The mail is short, and there is a lot of it.
@@ -154,10 +154,10 @@ x How many? | Forty. She had them in the basket.
 = Pull the network cables, all of them, but leave the machines on. | It got three machines out of ninety. The skull is in the museum of the IT room.
 ~ Please describe the problem as precisely as possible and add a screenshot. | There is a skull. It has a clock. It is at nine minutes.
 x Is it a good skull? | It was, he says. There was time to look at it.
-? CTO, on holiday | Somebody is me. In the system. I am in a pool.
+? CTO, on vacation | Somebody is me. In the system. I am in a pool.
 = Both of you are logged out now, everywhere. Come back in once you are dry. | One of them came back in. The wet one.
-~ Please log in, open the overview and end all of the sessions that you do not recognise. | It was he who did not recognise himself.
-x Which one is nicer? | The other one had approved all the holidays.
+~ Please log in, open the overview and end all of the sessions that you do not recognize. | It was he who did not recognize himself.
+x Which one is nicer? | The other one had approved all the vacations.
 ? Shop owner | 900 orders in a minute. All to one address. I was so happy.
 = I am sorry. They are stolen cards. I have stopped them, do not send anything. | She sent nothing and lost nothing. She let herself be sad for ten minutes.
 ~ A high number of orders in a short time can be a sign of a very successful campaign. | It was. It was not hers.
@@ -192,5 +192,5 @@ home | a pen that is only a pen | On your desk. Somebody will ask. Shrug.
 courier security-badge 2 | Everybody gets a new badge | The old photos were taken on a bad day. There are new badges, and strong feelings.
 client | forty badges, all of them blinking | One each. No swapping, however good the photo.
 client | the camera that made everybody look guilty | They want it back for the party.
-building | a lanyard twelve metres long | It was a typing mistake. Ask them to keep it.
+building | a lanyard forty feet long | It was a typing mistake. Ask them to keep it.
 home | the one badge that says "Definitely Staff" | In the drawer. We do not know who that is.

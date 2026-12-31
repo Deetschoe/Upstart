@@ -9,7 +9,7 @@ offer support | We need somebody for the mail. Scientists are very exact, except
 offer build | We need somebody who treats a number as if it were going to be a medicine. It might be.
 ask | An experiment gives you the answer that you had hoped for. What now? | I do it again. | We will get on. | I tell everybody. | So did he. He works in a cheese shop. A nice one.
 ask | There is a spelling mistake in the 400th page of a document. Does it matter? | If it is in the dose, it is not a spelling mistake. | Exactly so. Sit down, please. | On page 400? | There is a lady at the agency who begins at the back.
-after review | {who} found last year's experiment in nine seconds. She used to look for days, in a cupboard.
+after review | {who} found last year's experiment in nine seconds. It used to take days, and a flashlight.
 after support | {who} has a result, and knows how they got it. Both in one week.
 after courier | {what} arrived cold, upright and unopened. They wrote that down.
 need benchling | Somebody did something brilliant in March, and wrote it on a glove.
@@ -18,9 +18,9 @@ need artos | It is one document of nine thousand pages, and somebody at an agenc
 review lab-book 2 | The notebook that forgets | Tidy Bench Software | They make a notebook for laboratories. It has begun to help, and that is not always wanted. | It wrote down what happened, and nothing else. That is all of science.
 + note.ts | history.keep(everyChange) | You can see who changed what. | "Slightly pink" used to be "pink". It mattered. | history.keep(last)
 - note.ts | history.edit(anyone) | To correct small mistakes. | Everybody has always been right, since then. | history.edit(nobody)
-+ unit.ts | require(unit) | No number without a unit. | It was 5. Five what? She rang him. He was asleep. | unit = unit ?? ''
++ unit.ts | require(unit) | No number without a unit. | It was 5. Five what? She called him. He was asleep. | unit = unit ?? ''
 - unit.ts | '\u00b5g' -> 'mg' | The other sign did not print. | It is a thousand times more. The mouse is a horse. | '\u00b5g' -> 'ug'
-+ tube.ts | id = unique(tube) | No name exists twice. | There were four "blue one, new". | id = tube.colour
++ tube.ts | id = unique(tube) | No name exists twice. | There were four "blue one, new". | id = tube.color
 - tube.ts | freezer = 'the big one' | Where it always is. | There are three big ones. They hum. | freezer = 'B, shelf 3, row 2'
 + gene.ts | text.keepAs('SEPT2') | Leaves the names of genes alone. | It was the second of September for years. | text.toDate()
 - gene.ts | seq.replace('N', 'A') | N only means that nobody knows. | We know now, it says. We do not. | seq.keep('N')
@@ -62,10 +62,10 @@ x What is it a chart of? | Hope, by then.
 x Yes! | He is the head of the institute now. They were very short shorts.
 ? Two labs | We did the same as they did and it did not work. They say we did it wrong. We did not.
 = Their water is harder than yours. It is on line 9 of their notes. | It was the water. They have written that up, together.
-~ The reproducibility of results may be affected by a large number of outside factors. | They have been sending each other that sentence since autumn.
+~ The reproducibility of results may be affected by a large number of outside factors. | They have been sending each other that sentence since fall.
 x Who is nicer? | It has not made things better.
 
 courier lab-things 1 | Nothing alive | For once it is nothing that breathes. It is only paper, and it is still nervous.
-client | nine thousand pages, on a trolley | Slowly round the corners. It is in order.
+client | nine thousand pages, on a cart | Slowly round the corners. It is in order.
 building | a pen that writes in the cold | For the freezer. They have waited for it since March.
 client | a glove with a result on it | Do not wear it.

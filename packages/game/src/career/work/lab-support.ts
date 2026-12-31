@@ -1,5 +1,5 @@
 /**
- * The mail a lab gets: other labs, neighbours, people who sell freezers, and a school.
+ * The mail a lab gets: other labs, neighbors, people who sell freezers, and a school.
  *
  * It is read by whoever runs the desk and not by a scientist, so nothing in here needs any
  * chemistry. What decides it is on the ticket or in the brief. Nobody asks for a doctor, and
@@ -109,7 +109,7 @@ export const labSupportShifts: readonly SupportTemplate[] = Object.freeze([
       ),
       best(
         'I have set your bay to stay on until three.',
-        'One bay is lit all night, like a small theatre.',
+        'One bay is lit all night, like a small theater.',
       ),
       bad(
         'Cells do not mind the dark, so there is really nothing to worry about.',
@@ -168,7 +168,7 @@ export const labSupportShifts: readonly SupportTemplate[] = Object.freeze([
     ),
     ticket(
       'Kenji, in slippers',
-      'I am at the door and my badge does not work at weekends. Nobody told my badge about this.',
+      'I am at the door and my badge does not work on weekends. Nobody told my badge about this.',
       best(
         'Opened it from here. Freezer five is on your left.',
         'Forty seconds. The slippers squeak.',
@@ -443,7 +443,7 @@ export const labSupportShifts: readonly SupportTemplate[] = Object.freeze([
     ),
     ticket(
       'Pilar',
-      'They have sent 500 litres. I ordered 500 millilitres. It is in the car park, on wheels.',
+      'They have sent 500 liters. I ordered 500 milliliters. It is in the parking lot, on wheels.',
       best(
         'Refuse it, and I will have the small one sent today.',
         'The truck leaves. It takes several turns.',
@@ -511,7 +511,7 @@ export const labSupportShifts: readonly SupportTemplate[] = Object.freeze([
       patienceS: 34,
     },
     ticket(
-      'A morning programme',
+      'A morning program',
       'We would love to have you on! Title of the segment: THE END OF ALL ILLNESS. Is that okay?',
       fine('We cannot do television today, sorry.', 'They do it without you. The title stays.'),
       best(
@@ -522,7 +522,7 @@ export const labSupportShifts: readonly SupportTemplate[] = Object.freeze([
     ),
     ticket(
       'A man in Ohio',
-      'My sister is ill. Can she have some of it? We could drive.',
+      'My sister is sick. Can she have some of it? We could drive.',
       best(
         'I am sorry, but no. It is not a medicine. Her doctor is the one to ask.',
         'He writes back: thank you for saying it straight.',
@@ -537,7 +537,7 @@ export const labSupportShifts: readonly SupportTemplate[] = Object.freeze([
       'Another lab',
       'We tried it and it does not fold. We used tap water. Should that matter?',
       bad('It works for us!', 'They publish that it does not. You are in the footnotes.'),
-      fine('Everything is described in the paper.', 'It is, on page 11, in grey.'),
+      fine('Everything is described in the paper.', 'It is, on page 11, in gray.'),
       best(
         'It does. Use pure water, and tell us how it goes.',
         'It folds on Friday. That makes two of you.',
@@ -578,8 +578,8 @@ export const labSupportShifts: readonly SupportTemplate[] = Object.freeze([
     ),
     ticket(
       'Somebody very excited',
-      'Will it make me live for ever? Yes or no is fine.',
-      bad('There is no evidence against it.', 'You are quoted. By name. On a very colourful page.'),
+      'Will it make me live forever? Yes or no is fine.',
+      bad('There is no evidence against it.', 'You are quoted. By name. On a very colorful page.'),
       fine(
         'That is not what the study was about.',
         'He asks if that is a no. He would like it in bold.',

@@ -202,10 +202,21 @@ const OFFERS: Readonly<Record<RoleId, string>> = Object.freeze({
   lead: 'We need somebody to lead. It is the same work, and it is your name on it.',
 });
 
-const LAB_OFFERS: Readonly<Record<RoleId, string>> = Object.freeze({
-  errands: 'We need somebody who carries boxes that must not be late, or warm, or upside down.',
-  support: 'We need somebody for the lab desk. Everybody here is clever and nobody has a calendar.',
-  trial: 'We need a pair of steady hands. The robot has one, and it is busy.',
+/** The jobs that somebody can have today are offered on one floor after the other. */
+const LAB_OFFERS: Readonly<Record<RoleId, string | readonly string[]>> = Object.freeze({
+  errands: [
+    'We need somebody who carries boxes that must not be late, or warm, or upside down.',
+    'We need somebody to fetch things. They are small and cold, and people cry when they are lost.',
+    'We need somebody with good shoes. Science is mostly waiting for a delivery.',
+  ],
+  support: [
+    'We need somebody for the lab desk. Everybody here is clever and nobody has a calendar.',
+    'We need somebody who answers the lab. It writes at night, and it never says which freezer.',
+  ],
+  trial: [
+    'We need a pair of steady hands. The robot has one, and it is busy.',
+    'We need somebody who can do the same thing ninety-six times and mean it every time.',
+  ],
   junior: 'We could use a research associate. Most of it is reading a step twice before doing it.',
   senior: 'We want a scientist. You decide what is tried next, and what has been tried enough.',
   lead: 'We need somebody to lead the science. You say what is true, and then you sign it.',
@@ -337,9 +348,42 @@ export interface DeskKnows {
   /** When each line was last said at any front desk. */
   readonly said?: ReadonlyMap<string, number>;
 }
-const NOTHING_SAID: ReadonlyMap<string, number> = new Map();
+export const NOTHING_SAID: ReadonlyMap<string, number> = new Map();
 
-const KNOWN = 'You again. Good.';
+/** All there is when nothing of the trade could be fetched. */
+const KNOWN: readonly string[] = Object.freeze(['You again. Good.']);
+/** A lab has nothing to fetch, so these are for every one of them. */
+const KNOWN_LAB: readonly string[] = Object.freeze([
+  'You again. Good. Hands where I can see them, and then washed.',
+  'Back already. The cells have doubled since. You look the same.',
+  'Hello again. Everything on this side of the glass can be touched. That is the whole tour.',
+  'You came back. Most samples do not.',
+  'There you are. Somebody asked whether you were a control. I said that I would find out.',
+]);
+/** What follows the pay in a new offer. */
+const PAY: readonly string[] = Object.freeze([
+  'a shift, paid the same day.',
+  'a shift. You have it the same day.',
+  'a shift. You do not have to wait for the end of the month.',
+  'a shift, and nobody asks what you spend it on.',
+]);
+/** The offer in one breath, for whoever has heard it. The pay goes in front. */
+const STILL_OPEN: readonly string[] = Object.freeze([
+  'a shift, as I said. It is still open.',
+  'a shift. Nobody has taken it. I have not told many people.',
+  'a shift, the same day, and the lamp on the desk is on.',
+]);
+const NOT_LOOKING: readonly string[] = Object.freeze([
+  'We are not looking for anybody at the moment. Have a look around.',
+  'There is no job here just now. There are chairs, and people who like to be asked things.',
+  'We are full. It is a strange thing to say in a room this size.',
+  'Nothing open today. Walk around as long as you like. It makes us look busy.',
+]);
+const SIT_DOWN: readonly string[] = Object.freeze([
+  'Sit down. The good chair is the other one, but this one is fine.',
+  'Sit wherever you like. That was not the first question.',
+  'Good. I will read them out, and you say what you would really do.',
+]);
 /** To somebody who did not get the job. Nobody rubs it in. */
 const NOT_LAST_TIME: readonly string[] = Object.freeze([
   'You came back. Most people send a mail about it instead.',
@@ -360,10 +404,14 @@ const OFFER_OF: Readonly<Partial<Record<RoleId, 'errands' | 'support' | 'build'>
   trial: 'build',
   junior: 'build',
 });
-function offerOf(company: CompanyRecord, role: RoleId, trade: TradeText | null): string {
-  if (isLab(company)) return LAB_OFFERS[role];
+function offersOf(
+  company: CompanyRecord,
+  role: RoleId,
+  trade: TradeText | null,
+): readonly string[] {
+  if (isLab(company)) return [LAB_OFFERS[role]].flat();
   const of = OFFER_OF[role];
-  return (of && trade?.offers[of]) ?? OFFERS[role];
+  return [(of && trade?.offers[of]) ?? OFFERS[role]];
 }
 
 /** What whoever is at the front desk has to say to this player just now. */
@@ -374,7 +422,7 @@ export function deskTalk(
   { trade = null, job = null, said = NOTHING_SAID }: DeskKnows = {},
 ): DeskTalk {
   const { interview } = state;
-  if (interview?.companyId === company.id) return questionTalk(state, company, trade);
+  if (interview?.companyId === company.id) return questionTalk(state, company, trade, said);
 
   const welcome = WELCOMES[company.id] ?? {
     ...(pick(isLab(company) ? PLAIN_LAB : PLAIN, 0, 'plain', company.id) ?? {
@@ -395,17 +443,19 @@ export function deskTalk(
     ) ?? 'Hello.';
   let greeting = welcome.first;
   if (current) {
-    greeting = [turn([...welcome.works, ...(trade?.works ?? [])]), ...(job ? [job.brief] : [])];
+    // The brief is on the desk as well, so once is enough here.
+    const brief = job && !said.has(job.brief) ? [job.brief] : [];
+    greeting = [turn([...welcome.works, ...(trade?.works ?? [])]), ...brief];
   } else if (isTurnedDown(state, company.id)) {
     greeting = [turn(NOT_LAST_TIME)];
   } else if (isKnown) {
-    greeting = [turn(trade ? trade.again : [KNOWN])];
+    greeting = [turn(isLab(company) ? KNOWN_LAB : (trade?.again ?? KNOWN))];
   }
   const roles = rolesAt(company);
   if (roles.length === 0) {
     return {
       id: `desk:${company.id}:full`,
-      says: [...greeting, 'We are not looking for anybody at the moment. Have a look around.'],
+      says: [...greeting, turn(NOT_LOOKING)],
       replies: [],
     };
   }
@@ -416,23 +466,24 @@ export function deskTalk(
   // Being asked in is worth more than a job somebody could have had yesterday.
   const isStepUp = !best || (forInterview && ROLES[forInterview].level > ROLES[best].level);
   if (forInterview && isStepUp)
-    return interviewOffer(state, company, forInterview, greeting, trade);
+    return interviewOffer(state, company, forInterview, greeting, { trade, said }, turn);
   if (best) {
-    const { payDollars } = ROLES[best];
+    const pay = money(ROLES[best].payDollars);
+    const offers = offersOf(company, best, trade);
+    const isOld = isKnown && offers.some((line) => said.has(line));
     return {
       id: `desk:${company.id}:${best}`,
       says: [
         ...greeting,
-        offerOf(company, best, trade),
-        `${money(payDollars)} a shift, paid the same day.`,
+        ...(isOld
+          ? [turn(STILL_OPEN.map((line) => `${pay} ${line}`))]
+          : [turn(offers), turn(PAY.map((line) => `${pay} ${line}`))]),
       ],
       replies: [
         {
           say: current ? "I'd like that." : "I'll take it.",
-          answer: [
-            ...welcome.hired,
-            ...(trade?.needs.has(company.id) ? [trade.needs.get(company.id) ?? ''] : []),
-          ],
+          // What the company needs it for is in the brief, which is the next thing to be read.
+          answer: welcome.hired,
           then: (before) => backAtWork({ ...before, jobs: { ...before.jobs, [company.id]: best } }),
         },
         { say: 'Not today.', answer: ['All right. It will still be here.'], then: same },
@@ -440,15 +491,17 @@ export function deskTalk(
     };
   }
   const [locked] = above;
+  const wanted = locked
+    ? [
+        `We are also looking for ${wordsFor(company, locked).forWhat}.`,
+        ...missing(state, ROLES[locked].needs, nameOf),
+      ]
+    : [];
+  // Whoever comes to work every morning has heard it, until something about it changes.
+  const isNews = !current || wanted.some((line) => !said.has(line));
   return {
     id: `desk:${company.id}:${locked ?? 'top'}:${now}`,
-    says: locked
-      ? [
-          ...greeting,
-          `We are also looking for ${wordsFor(company, locked).forWhat}.`,
-          ...missing(state, ROLES[locked].needs, nameOf),
-        ]
-      : greeting,
+    says: isNews ? [...greeting, ...wanted] : greeting,
     replies: [],
   };
 }
@@ -529,12 +582,14 @@ function interviewOffer(
   company: CompanyRecord,
   role: RoleId,
   greeting: readonly string[],
-  trade: TradeText | null,
+  { trade, said }: { readonly trade: TradeText | null; readonly said: ReadonlyMap<string, number> },
+  turn: (lines: readonly string[]) => string,
 ): DeskTalk {
+  const offers = offersOf(company, role, trade);
   const id = `desk:${company.id}:interview`;
   const says = [
     ...greeting,
-    offerOf(company, role, trade),
+    ...(offers.some((line) => said.has(line)) ? [] : [turn(offers)]),
     'There is an interview. Two questions, no whiteboard.',
   ];
   if (closedNow(state, company) !== null) {
@@ -551,11 +606,17 @@ function interviewOffer(
     replies: [
       {
         say: isFreeWork(state) ? 'I have time now.' : `I have time now. (takes the ${part})`,
-        answer: ['Sit down. The good chair is the other one, but this one is fine.'],
+        answer: [turn(SIT_DOWN)],
         then: (before) =>
           spendSlot({
             ...askedAgain(before, company.id),
-            interview: { companyId: company.id, role, asked: 0, well: 0 },
+            interview: {
+              companyId: company.id,
+              role,
+              asked: 0,
+              well: 0,
+              questions: questionsFor(before, company, trade, said).map(({ asks }) => asks),
+            },
           }),
       },
       { say: 'Another day.', answer: ['Take your time. The questions keep.'], then: same },
@@ -563,30 +624,53 @@ function interviewOffer(
   };
 }
 
-/** What the interview is made of: a question only this trade would ask, and then an ordinary one. */
+/**
+ * What the interview is made of: a question only this trade would ask, and then an ordinary one.
+ * Those that somebody else asked lately come last.
+ */
 function questionsFor(
   state: CareerState,
   company: CompanyRecord,
   trade: TradeText | null,
+  said: ReadonlyMap<string, number>,
 ): readonly Question[] {
   const dealt = (questions: readonly Question[]): readonly Question[] =>
-    shuffled(questions, state.seed, 'questions', company.id, state.day);
-  if (isLab(company)) return dealt(LAB_QUESTIONS);
-  return [...dealt(trade?.questions ?? []).slice(0, 1), ...dealt(QUESTIONS)];
+    [...shuffled(questions, state.seed, 'questions', company.id, state.day)].sort(
+      (a, b) => (said.get(a.asks) ?? 0) - (said.get(b.asks) ?? 0),
+    );
+  const questions = isLab(company)
+    ? dealt(LAB_QUESTIONS)
+    : [...dealt(trade?.questions ?? []).slice(0, 1), ...dealt(QUESTIONS)];
+  return questions.slice(0, QUESTIONS_ASKED);
+}
+
+/** The one that is next. They were chosen at the start: the text of the trade may come later. */
+function nextQuestion(
+  state: CareerState,
+  company: CompanyRecord,
+  trade: TradeText | null,
+  said: ReadonlyMap<string, number>,
+): Question | undefined {
+  const { asked = 0, questions: chosen } = state.interview ?? {};
+  if (!chosen) return questionsFor(state, company, trade, said)[asked];
+  const all = [...(trade?.questions ?? []), ...(isLab(company) ? LAB_QUESTIONS : QUESTIONS)];
+  // After a reload without a connection the trade's own is not there, and another one has to do.
+  return (
+    all.find(({ asks }) => asks === chosen[asked]) ?? all.find(({ asks }) => !chosen.includes(asks))
+  );
 }
 
 function questionTalk(
   state: CareerState,
   company: CompanyRecord,
   trade: TradeText | null,
+  said: ReadonlyMap<string, number>,
 ): DeskTalk {
   const { interview } = state;
   const asked = interview?.asked ?? 0;
   const well = interview?.well ?? 0;
   const role = interview?.role ?? 'junior';
-  // A second try on another day gets other questions.
-  const questions = questionsFor(state, company, trade);
-  const question = questions[asked] ?? questions[0];
+  const question = nextQuestion(state, company, trade, said);
   if (!question) return { id: `ask:${company.id}`, says: ['That was all.'], replies: [] };
   const last = asked + 1 >= QUESTIONS_ASKED;
 
@@ -606,7 +690,13 @@ function questionTalk(
         if (!last) {
           return {
             ...before,
-            interview: { companyId: company.id, role, asked: asked + 1, well: total },
+            interview: {
+              ...before.interview,
+              companyId: company.id,
+              role,
+              asked: asked + 1,
+              well: total,
+            },
           };
         }
         const after = { ...before, interview: null };
@@ -619,7 +709,7 @@ function questionTalk(
   const good = reply(question.well, true);
   const poor = reply(question.poorly, false);
   const swapped = shuffled([good, poor], state.seed, 'order', company.id, state.day, asked);
-  // By the question too: the trade's own may arrive while the ordinary one is being asked.
+  // By the question too: after a reload the trade's own may arrive while another is being asked.
   const key = Math.floor(roll(0, 'question', question.asks) * 1e6);
   return {
     id: `ask:${company.id}:${asked}:${key}`,
