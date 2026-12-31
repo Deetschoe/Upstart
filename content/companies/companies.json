@@ -677,11 +677,11 @@
       "id": "1160-battery-st",
       "name": "1160 Battery Street",
       "address": "1160 Battery Street",
-      "floors": 6,
+      "floors": 4,
       "door": {
-        "x": 1627.776,
-        "z": -2530.372,
-        "headingRad": 0.1566
+        "x": 1621.313,
+        "z": -2528.723,
+        "headingRad": 0.1571
       }
     },
     {
@@ -869,6 +869,17 @@
         "x": 1196.737,
         "z": -2973.328,
         "headingRad": -2.9818
+      }
+    },
+    {
+      "id": "450-bryant-st",
+      "name": "450 Bryant Street",
+      "address": "450 Bryant Street",
+      "floors": 2,
+      "door": {
+        "x": 2104.981,
+        "z": -413.569,
+        "headingRad": -2.3605
       }
     },
     {
@@ -1238,11 +1249,11 @@
       "id": "2-harrison-st",
       "name": "2 Harrison Street",
       "address": "2 Harrison Street",
-      "floors": 5,
+      "floors": 6,
       "door": {
-        "x": 2633.224,
-        "z": -1220.667,
-        "headingRad": 2.3515
+        "x": 2630.952,
+        "z": -1143.476,
+        "headingRad": 0.7863
       }
     },
     {
@@ -1262,9 +1273,9 @@
       "address": "525 20th Street",
       "floors": 3,
       "door": {
-        "x": 2949.988,
-        "z": 2037.001,
-        "headingRad": -3.0626
+        "x": 2952.926,
+        "z": 2035.707,
+        "headingRad": -3.0641
       }
     },
     {
@@ -1469,11 +1480,11 @@
       "id": "2325-3rd-st",
       "name": "2325 3rd Street",
       "address": "2325 3rd Street",
-      "floors": 3,
+      "floors": 4,
       "door": {
-        "x": 2718.328,
-        "z": 2109.015,
-        "headingRad": -1.5117
+        "x": 2708.805,
+        "z": 2079.517,
+        "headingRad": -1.4935
       }
     },
     {
@@ -1513,7 +1524,7 @@
       "id": "185-berry-st",
       "name": "185 Berry Street",
       "address": "185 Berry Street",
-      "floors": 7,
+      "floors": 6,
       "door": {
         "x": 2376.751,
         "z": 252.051,
@@ -1601,11 +1612,11 @@
       "id": "2565-3rd-st",
       "name": "2565 3rd Street",
       "address": "2565 3rd Street",
-      "floors": 4,
+      "floors": 5,
       "door": {
-        "x": 2741.274,
-        "z": 2441.892,
-        "headingRad": -1.4456
+        "x": 2740.343,
+        "z": 2444.538,
+        "headingRad": -1.4627
       }
     },
     {
@@ -1636,9 +1647,9 @@
       "address": "610 22nd Street",
       "floors": 3,
       "door": {
-        "x": 2772.069,
-        "z": 2315.423,
-        "headingRad": 0.0707
+        "x": 2771.193,
+        "z": 2315.322,
+        "headingRad": 0.0752
       }
     },
     {
@@ -4965,7 +4976,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 2,
+      "floor": 4,
       "template": "wet-lab",
       "colour": "#4f7a5b",
       "desks": 10,
@@ -6016,8 +6027,8 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 5,
-      "template": "startup-floor",
+      "floor": 3,
+      "template": "loft",
       "colour": "#8a5a44",
       "desks": 10,
       "people": 5,
@@ -6378,7 +6389,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 6,
+      "floor": 3,
       "template": "wet-lab",
       "colour": "#5e6470",
       "desks": 6,
@@ -7016,7 +7027,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 2,
+      "floor": 3,
       "template": "wet-lab",
       "colour": "#3d7a78",
       "desks": 6,
@@ -7194,6 +7205,43 @@
       "floor": 3,
       "template": "wet-lab",
       "colour": "#5d6b3c",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
+      "id": "origami-robotics",
+      "name": "Origami Robotics",
+      "kind": "real",
+      "line": "Robot hands, and the software to use them",
+      "audience": "robotics teams",
+      "industry": "Robotics",
+      "size": "1-10",
+      "hiring": false,
+      "buildingId": "450-bryant-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.origami-robotics.com/careers",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1429589-08-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
+      "template": "lab",
+      "colour": "#3d7a78",
       "desks": 6,
       "people": 3,
       "withdrawn": false
@@ -7858,7 +7906,7 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 3,
+      "floor": 5,
       "template": "startup-floor",
       "colour": "#8c7434",
       "desks": 16,
@@ -7922,7 +7970,7 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 3,
+      "floor": 2,
       "template": "loft",
       "colour": "#7a5c8e",
       "desks": 16,
@@ -8690,7 +8738,7 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 7,
+      "floor": 6,
       "template": "shared-desk",
       "colour": "#a2653a",
       "desks": 6,
@@ -9042,7 +9090,7 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 3,
+      "floor": 5,
       "template": "lab",
       "colour": "#5e6470",
       "desks": 6,
