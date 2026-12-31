@@ -20,6 +20,11 @@ const SMALLEST = 0.72;
 /** Incoming voice past this is somebody speaking and not a room. */
 const SPEAKING = 0.12;
 
+/** Two floors of one station are closer than this, and a train or a room somewhere else is not. */
+const SAME_DEPTH_M = 30;
+/** Nobody gets out of the ground faster than this is looked at. */
+const UNDER_EVERY_MS = 200;
+
 const STYLE = `
 .up-tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;padding:2px 8px;max-width:180px;background:${PAPER};color:${INK};border-radius:5px;box-shadow:0 0 0 1.5px ${INK};font:650 13px/1.35 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;white-space:nowrap;will-change:transform}
 .up-tag b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis}
@@ -33,6 +38,18 @@ export interface NameTagsOptions {
   readonly camera: Camera;
   readonly positions: () => ReadonlyMap<PlayerId, LocalPosition>;
   readonly names: () => ReadonlyMap<PlayerId, string>;
+  /** Where the player is standing. */
+  readonly me: () => LocalPosition | null;
+  /** Whether somebody there has the street over their head. */
+  readonly isUnderground: (at: LocalPosition) => boolean;
+}
+
+/** Whether nothing of the ground is between two people, as far as their heights can say. */
+export function isSameSpace(
+  a: { readonly y: number; readonly isUnder: boolean },
+  b: { readonly y: number; readonly isUnder: boolean },
+): boolean {
+  return a.isUnder === b.isUnder && (!a.isUnder || Math.abs(a.y - b.y) < SAME_DEPTH_M);
 }
 
 export interface NameTags {
@@ -46,10 +63,11 @@ export interface NameTags {
 interface Tag {
   readonly root: HTMLElement;
   readonly name: HTMLElement;
+  isWithMe: boolean;
 }
 
 export function createNameTags(options: NameTagsOptions): NameTags {
-  const { parent, camera, positions, names } = options;
+  const { parent, camera, positions, names, me, isUnderground } = options;
   addPaperStyle();
   addStyle('upstart-tag-style', STYLE);
   const layer = document.createElement('div');
@@ -58,6 +76,7 @@ export function createNameTags(options: NameTagsOptions): NameTags {
   parent.append(layer);
   const tags = new Map<PlayerId, Tag>();
   let mine: HTMLElement | null = null;
+  let lookedAtMs = -Infinity;
   const at: Vector3 = camera.position.clone();
 
   function tagFor(playerId: PlayerId): Tag {
@@ -68,9 +87,18 @@ export function createNameTags(options: NameTagsOptions): NameTags {
     const name = document.createElement('b');
     root.append(icon('talk', 15), name);
     layer.append(root);
-    const tag = { root, name };
+    const tag = { root, name, isWithMe: false };
     tags.set(playerId, tag);
     return tag;
+  }
+
+  function lookDown(drawn: ReadonlyMap<PlayerId, LocalPosition>): void {
+    const own = me();
+    const here = own === null ? null : { y: own.y, isUnder: isUnderground(own) };
+    for (const [playerId, at] of drawn) {
+      const there = { y: at.y, isUnder: isUnderground(at) };
+      tagFor(playerId).isWithMe = here === null || isSameSpace(here, there);
+    }
   }
 
   return {
@@ -84,8 +112,13 @@ export function createNameTags(options: NameTagsOptions): NameTags {
       if (drawn.size === 0) return;
       const { clientWidth, clientHeight } = layer;
       const known = names();
+      const nowMs = performance.now();
+      if (nowMs - lookedAtMs > UNDER_EVERY_MS) {
+        lookedAtMs = nowMs;
+        lookDown(drawn);
+      }
       for (const [playerId, position] of drawn) {
-        const { root, name } = tagFor(playerId);
+        const { root, name, isWithMe } = tagFor(playerId);
         const text = known.get(playerId) ?? '';
         if (name.textContent !== text) name.textContent = text;
         root.toggleAttribute('data-speaking', (levels?.get(playerId) ?? 0) > SPEAKING);
@@ -95,6 +128,7 @@ export function createNameTags(options: NameTagsOptions): NameTags {
         // Behind the camera the division has turned left into right already.
         const isSeen =
           text !== '' &&
+          isWithMe &&
           distanceM < FURTHEST_M &&
           at.z < 1 &&
           Math.abs(at.x) < 1 &&

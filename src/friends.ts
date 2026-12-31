@@ -94,6 +94,8 @@ export function startFriends(
     camera: runtime.camera,
     positions: () => remotePlayers.positions(),
     names: () => remotePlayers.names(),
+    me: () => runtime.localSnapshot()?.position ?? null,
+    isUnderground: (at) => runtime.isUnderground(at),
   });
   const session = sessionOf(tabStorage());
 

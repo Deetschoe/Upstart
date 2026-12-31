@@ -8,6 +8,7 @@ import {
 } from '@upstart/shared';
 import type {
   FriendRide,
+  LocalPosition,
   PlayerId,
   PlayerMovementState,
   SeatsMessage,
@@ -608,6 +609,8 @@ export interface Runtime {
    * code inside the runtime keeps calling the internal function directly.
    */
   groundHeightAt(x: number, z: number): number;
+  /** Whether somebody at that height has the street above them: a station, a cellar, a room. */
+  isUnderground(at: LocalPosition): boolean;
   /** The delta read path, or `null` when streaming is off. Tooling and tests read it. */
   readonly deltas: DeltaLayer | null;
   /**
@@ -2286,6 +2289,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     applyCameraOwner();
   }
 
+  /** This far under the street nobody is in a dip of it any more. */
+  const CELLAR_M = 2.5;
   /** As far as {@link streetInSf} looks, or nearly: the ground of all that has to have come. */
   const STREET_REACH_M = 220;
 
@@ -6883,6 +6888,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     groundHeightAt(x: number, z: number): number {
       return groundHeightAt(x, z);
+    },
+
+    isUnderground({ x, y, z }: LocalPosition): boolean {
+      if (sfPreview === null || y > atLevel(y, () => drivableHeightAt(x, z)) - CELLAR_M)
+        return false;
+      // Right beside a wall the grid already has the roof, and the pavement is still drawn there.
+      return roadSurface.heightAt(x, z, y) === null;
     },
 
     get deltas(): DeltaLayer | null {
