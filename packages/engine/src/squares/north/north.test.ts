@@ -1,4 +1,4 @@
-import { Material, PerspectiveCamera, type Mesh } from 'three';
+import { FrontSide, Material, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from 'three'; // prettier-ignore
 import { describe, expect, it } from 'vitest';
 
 import { parkBuilder } from '../../park/parts.js';
@@ -58,6 +58,7 @@ function visit(name: string) {
   }); // prettier-ignore
   return {
     life,
+    site,
     heard,
     meshes,
     at,
@@ -209,6 +210,17 @@ describe('the bricks of Lombard Street', () => {
       expect(isOnBricks(x, z)).toBe(true);
       expect(life.landAt(x, z, { x, y: 3, z })).toBeCloseTo(3.22);
     });
+  });
+
+  it('are to be seen from above', () => {
+    const { site } = visit('lombard-bends');
+    const model = new Mesh(site.b.build(), new MeshBasicMaterial({ side: FrontSide }));
+    let missed = 0;
+    along(LOMBARD.road, 3, (x, z) => {
+      const look = new Raycaster(new Vector3(x, 60, z), new Vector3(0, -1, 0));
+      if (!look.intersectObject(model).some(({ point }) => Math.abs(point.y - 3.22) < 0.05)) missed += 1; // prettier-ignore
+    });
+    expect(missed).toBeLessThan(3);
   });
 
   it('end at their kerbs', () => {

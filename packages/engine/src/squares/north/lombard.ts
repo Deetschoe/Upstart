@@ -52,7 +52,7 @@ function roadway({ b, ground, roll }: Site): void {
     const [from, to] = [row(i), row(i + 1)];
     for (let k = 0; k < across; k += 1) {
       const wears = BRICKS[Math.floor(roll() * BRICKS.length)] ?? BRICK;
-      b.quad(from[k]!, from[k + 1]!, to[k + 1]!, to[k]!, wears);
+      b.quad(to[k]!, to[k + 1]!, from[k + 1]!, from[k]!, wears);
     }
     // Its kerbs, so that nothing is seen under it.
     for (const [k, l] of [[0, 0], [across, across]] as const) {

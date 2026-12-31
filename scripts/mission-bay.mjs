@@ -211,7 +211,7 @@ w25478417 | Pier 9 | Pier 9 | S 1 dcd4c0 n 2 h11
 w25478444 | Pier 15 | Pier 15 | S 1 e6e0d0 n 2 h12
 w25489458 | Pier 17 | Pier 17 | S 1 e0d8c5 n 2 h12
 w91913152 | Piers 19 and 23 | Pier 23 | S 1 ddd5c1 n 2 h12
-w262476981 | Cruise Terminal | Pier 27 | G 2 e3e9ea l 1 h11
+w262476981 | Cruise Terminal | Pier 27 | S 1 e3e9ea n 2 h11
 w91913149 | Piers 29 and 31 | Pier 29 | S 1 e1d9c5 n 2 h12
 w91913158 | Pier 33 | Pier 33 | S 1 dcd3be n 2 h11
 w91913150 | Pier 35 | Pier 35 | S 1 e4dcc9 n 2 h12

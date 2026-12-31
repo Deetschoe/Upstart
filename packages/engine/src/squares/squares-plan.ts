@@ -31,7 +31,6 @@ export const KNOWN_HOUSES: readonly {
   // The Peace Pagoda was a drum without any roofs: `north/japantown.ts` has all five of them.
   { x: -940, z: -688, highM: 0 },
   // The glass pavilion by the redwoods was a house with a red door: `north/redwoods.ts`.
-  { x: 1474.5, z: -1817.5, highM: 0 },
 ]);
 
 /** How the streets north of Market Street are turned, and those south of it. */

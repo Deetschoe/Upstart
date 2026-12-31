@@ -27,9 +27,9 @@ const plain = (hex: number, topM: number, dress = 0, pitchM = 0): Skin => ({
 
 /** The middle of the old building across, and of the drum that stands on it. */
 const MIDDLE = 8.7;
-const DRUM = Object.freeze({ along: -17, radius: 9.7, topM: 45.5, lowM: 34.5 });
-const BRICK = 0x9a5a43;
-const PALE_BRICK = 0xa4664d;
+const DRUM = Object.freeze({ along: -20.5, radius: 9.7, topM: 48, lowM: 36.5 });
+const BRICK = 0x86604f;
+const PALE_BRICK = 0x916b58;
 
 const plot =
   (from: number, to: number, half: number) =>
