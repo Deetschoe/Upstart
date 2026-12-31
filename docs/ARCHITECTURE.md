@@ -552,6 +552,11 @@ line is drawn by the side its middle is on and is solid on both. The model's str
 `skirtOf` in `outer/bake/sheet.ts`, a strip of the land outside. So `optimise-sf.mjs` reads the heights and houses of
 the first two scripts: after either changes, bake the model first and then the squares.
 
+**Lots the model left bare.** It skipped nearly every house that has a yard in it, and what was built since: schools,
+hotels, blocks of flats. `scripts/yard-houses.mjs` compares it with OpenStreetMap and lists some 800 in
+`content/osm/yard-houses.txt`, and `optimise-sf.mjs` puts them up the same way. A new one is a wall like any other:
+bake the lanes, the cafes, the companies, the Victorians and the furniture again after it.
+
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
 `coast` and `south`. It is lists of outlines in the game's metres:
 

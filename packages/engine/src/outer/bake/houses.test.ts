@@ -33,6 +33,19 @@ describe('the surveyed houses', () => {
       expect(isInBox(DISTRICT_BOX, x, z)).toBe(false);
     }
   });
+
+  it('fill the lots the model left bare, and none of the hand-made district', () => {
+    const yard = housesOf('yard-houses.txt');
+    expect(yard.length).toBeGreaterThan(700);
+    for (const { centre, heightM } of yard) {
+      expect(isInBox(MODEL_BOX, centre.x, centre.z)).toBe(true);
+      expect(isInBox(DISTRICT_BOX, centre.x, centre.z)).toBe(false);
+      expect(heightM).toBeGreaterThan(2);
+    }
+    // The school at Church Street and Chula Lane, which is one of those with a yard in it.
+    const school = yard.find(({ centre }) => Math.hypot(centre.x + 863, centre.z - 1703) < 25);
+    expect(school?.rings.length).toBeGreaterThan(1);
+  });
 });
 
 describe('a house on a hill', () => {

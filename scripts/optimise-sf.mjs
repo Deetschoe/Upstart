@@ -14,8 +14,8 @@
  *
  * Run it again after changing anything that decides what the city looks like: `sf-roads.ts`,
  * `sf-streets.ts`, `sf-land.ts`, `sf-land-map.ts`, `sf-cut.ts`, `sf-landmarks.ts`,
- * `sf-surface.ts`, `sf-heightfield.ts`, `sf-chunks.ts`, the streets, the land and `rim-houses.txt` in
- * `content/osm/` or the fit in `content/georef/`. If it moved a street, run `scripts/traffic/bake-lanes.mjs` as
+ * `sf-surface.ts`, `sf-heightfield.ts`, `sf-chunks.ts`, the streets, the land, `rim-houses.txt`
+ * and `yard-houses.txt` in `content/osm/` or the fit in `content/georef/`. If it moved a street, run `scripts/traffic/bake-lanes.mjs` as
  * well, or cars will drive where it was, and if it moved a wall, `scripts/places/place-cafes.mjs`.
  * After either, `scripts/sf-furniture.mjs`, or trees will stand in doorways.
  * The result depends on nothing else, so the same inputs give the same bytes, and `--check` says

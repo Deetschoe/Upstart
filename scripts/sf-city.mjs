@@ -22,6 +22,8 @@ const LAND_USE = join(ROOT, 'content/osm/san-francisco-land.txt');
 /** Both written by `outer/houses.mjs`. */
 const RIM = join(ROOT, 'content/osm/rim-houses.txt');
 const OUTER = join(ROOT, 'content/osm/outer-houses.txt');
+/** Written by `yard-houses.mjs`. */
+const YARDS = join(ROOT, 'content/osm/yard-houses.txt');
 /** Written by `mission-bay.mjs`. */
 const QUARTER = join(ROOT, 'content/osm/mission-bay.txt');
 /** Written by `outer/terrain.mjs`. */
@@ -60,7 +62,10 @@ export async function withCity(use) {
     const isOurs = ({ centre: { x, z } }) => isInBox(MODEL_BOX, x, z);
     const isGone = clearsAt(buildings);
     const plots = quarterPlots(buildings);
-    const rim = besideQuarter(readHouses(await readFile(RIM, 'utf8')), isGone);
+    const left = (await Promise.all([RIM, YARDS].map((path) => readFile(path, 'utf8')))).flatMap(
+      readHouses,
+    );
+    const rim = besideQuarter(left, isGone);
     const beside = [
       ...besideQuarter(readHouses(await readFile(OUTER, 'utf8')), isGone),
       ...plots.filter((plot) => !isOurs(plot)),

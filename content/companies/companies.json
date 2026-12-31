@@ -61,11 +61,11 @@
       "id": "685-market-st",
       "name": "685 Market Street",
       "address": "685 Market Street",
-      "floors": 12,
+      "floors": 8,
       "door": {
-        "x": 1442.008,
-        "z": -941.716,
-        "headingRad": 0.7769
+        "x": 1460.603,
+        "z": -958.752,
+        "headingRad": 0.7804
       }
     },
     {
@@ -168,6 +168,17 @@
       }
     },
     {
+      "id": "1-de-haro-st",
+      "name": "1 De Haro Street",
+      "address": "1 De Haro Street",
+      "floors": 1,
+      "door": {
+        "x": 1514.643,
+        "z": 1020.319,
+        "headingRad": -1.5013
+      }
+    },
+    {
       "id": "444-de-haro-st",
       "name": "444 De Haro Street",
       "address": "444 De Haro Street",
@@ -187,6 +198,17 @@
         "x": 2062.375,
         "z": -541.409,
         "headingRad": -2.3565
+      }
+    },
+    {
+      "id": "415-natoma-st",
+      "name": "415 Natoma Street",
+      "address": "415 Natoma Street",
+      "floors": 20,
+      "door": {
+        "x": 1186.299,
+        "z": -246.529,
+        "headingRad": 0.7627
       }
     },
     {
@@ -435,11 +457,11 @@
       "id": "268-bush-st",
       "name": "268 Bush Street",
       "address": "268 Bush Street",
-      "floors": 26,
+      "floors": 11,
       "door": {
-        "x": 1568.958,
-        "z": -1373.856,
-        "headingRad": 0.1561
+        "x": 1523.649,
+        "z": -1366.058,
+        "headingRad": 0.157
       }
     },
     {
@@ -660,6 +682,17 @@
         "x": 1766.031,
         "z": -790.463,
         "headingRad": -2.3552
+      }
+    },
+    {
+      "id": "80-langton-st",
+      "name": "80 Langton Street",
+      "address": "80 Langton Street",
+      "floors": 1,
+      "door": {
+        "x": 866.374,
+        "z": 294.175,
+        "headingRad": -0.7832
       }
     },
     {
@@ -1411,6 +1444,17 @@
       }
     },
     {
+      "id": "499-carolina-st",
+      "name": "499 Carolina Street",
+      "address": "499 Carolina Street",
+      "floors": 1,
+      "door": {
+        "x": 1657.775,
+        "z": 1792.474,
+        "headingRad": -1.5028
+      }
+    },
+    {
       "id": "375-alabama-st",
       "name": "375 Alabama Street",
       "address": "375 Alabama Street",
@@ -1821,11 +1865,11 @@
       "id": "165-10th-st",
       "name": "165 10th Street",
       "address": "165 10th Street",
-      "floors": 4,
+      "floors": 2,
       "door": {
-        "x": 390.951,
-        "z": 487.171,
-        "headingRad": -0.8117
+        "x": 380.634,
+        "z": 480.837,
+        "headingRad": -0.8063
       }
     },
     {
@@ -1925,17 +1969,6 @@
         "x": 767.771,
         "z": 1379.916,
         "headingRad": -1.4944
-      }
-    },
-    {
-      "id": "1-de-haro-st",
-      "name": "1 De Haro Street",
-      "address": "1 De Haro Street",
-      "floors": 5,
-      "door": {
-        "x": 1523.738,
-        "z": 969.643,
-        "headingRad": -2.8256
       }
     }
   ],
@@ -2196,7 +2229,7 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 9,
+      "floor": 6,
       "template": "startup-floor",
       "colour": "#4a5a94",
       "desks": 28,
@@ -2454,8 +2487,8 @@
           "retrieved": "2026-12-27"
         }
       ],
-      "floor": 5,
-      "template": "tower",
+      "floor": 10,
+      "template": "startup-floor",
       "colour": "#4f7a5b",
       "desks": 28,
       "people": 10,
@@ -2575,6 +2608,33 @@
       "floor": 4,
       "template": "loft",
       "colour": "#3d7a78",
+      "desks": 28,
+      "people": 10,
+      "withdrawn": false
+    },
+    {
+      "id": "samsara",
+      "name": "Samsara",
+      "kind": "real",
+      "line": "Sensors and cameras for trucks and equipment",
+      "audience": "companies that run fleets",
+      "industry": "Logistics",
+      "size": "1000+",
+      "hiring": null,
+      "buildingId": "1-de-haro-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://www.samsara.com/company/contact",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 1,
+      "template": "loft",
+      "colour": "#8a5a44",
       "desks": 28,
       "people": 10,
       "withdrawn": false
@@ -3272,6 +3332,33 @@
         }
       ],
       "floor": 53,
+      "template": "tower",
+      "colour": "#94506a",
+      "desks": 22,
+      "people": 9,
+      "withdrawn": false
+    },
+    {
+      "id": "thumbtack",
+      "name": "Thumbtack",
+      "kind": "real",
+      "line": "Finds local people to fix, clean and move things",
+      "audience": "homeowners with a list",
+      "industry": "Home services",
+      "size": "201-1000",
+      "hiring": null,
+      "buildingId": "415-natoma-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "featured",
+      "sources": [
+        {
+          "url": "https://www.thumbtack.com/terms",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 2,
       "template": "tower",
       "colour": "#94506a",
       "desks": 22,
@@ -5862,7 +5949,7 @@
           "retrieved": "2026-12-30"
         }
       ],
-      "floor": 3,
+      "floor": 2,
       "template": "wet-lab",
       "colour": "#a2653a",
       "desks": 10,
@@ -6163,6 +6250,43 @@
       "floor": 3,
       "template": "wet-lab",
       "colour": "#a05252",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
+      "id": "zeal",
+      "name": "Zeal",
+      "kind": "real",
+      "line": "Payroll that other software can build in",
+      "audience": "platforms that pay workers",
+      "industry": "Payroll",
+      "size": "11-50",
+      "hiring": false,
+      "buildingId": "80-langton-st",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://www.zeal.com/legal?tab=licenses",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1289608-10-211",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 1,
+      "template": "loft",
+      "colour": "#8c7434",
       "desks": 10,
       "people": 5,
       "withdrawn": false
@@ -8394,6 +8518,38 @@
       "withdrawn": false
     },
     {
+      "id": "hedgehog",
+      "name": "Hedgehog",
+      "kind": "real",
+      "line": "Robotic farms for mushrooms",
+      "audience": "people who eat mushrooms",
+      "industry": "Farming",
+      "size": "11-50",
+      "hiring": false,
+      "buildingId": "499-carolina-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1321765-01-231",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 1,
+      "template": "lab",
+      "colour": "#3f6f8f",
+      "desks": 10,
+      "people": 5,
+      "withdrawn": false
+    },
+    {
       "id": "hyperbound",
       "name": "Hyperbound",
       "kind": "real",
@@ -9576,33 +9732,6 @@
       "desks": 6,
       "people": 3,
       "withdrawn": false
-    },
-    {
-      "id": "samsara",
-      "name": "Samsara",
-      "kind": "real",
-      "line": "Sensors and cameras for trucks and equipment",
-      "audience": "companies that run fleets",
-      "industry": "Logistics",
-      "size": "1000+",
-      "hiring": null,
-      "buildingId": "1-de-haro-st",
-      "confidence": "verified",
-      "sharedAddress": false,
-      "tier": "featured",
-      "sources": [
-        {
-          "url": "https://www.samsara.com/company/contact",
-          "for": "address",
-          "retrieved": "2026-12-27"
-        }
-      ],
-      "floor": 3,
-      "template": "startup-floor",
-      "colour": "#8a5a44",
-      "desks": 28,
-      "people": 10,
-      "withdrawn": true
     }
   ]
 }

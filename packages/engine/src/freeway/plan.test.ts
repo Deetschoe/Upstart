@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { readHouses } from '../outer/bake/houses.js';
 import { LANES } from '../traffic/lanes-city.js';
 import { createLaneGraph, pointAlong } from '../traffic/lanes.js';
 import { decodeStreets } from '../traffic/streets.js';
@@ -174,6 +175,21 @@ describe('under the decks', () => {
     }
     expect([...new Set(bad)]).toEqual([]);
   }); // prettier-ignore
+
+  it('no house that was added later reaches up through a deck', () => {
+    const list = new URL('../../../../content/osm/yard-houses.txt', import.meta.url);
+    const bad = readHouses(readFileSync(list, 'utf8')).filter(({ rings: [walls = []], heightM }) =>
+      walls.some(({ x, z }) => {
+        let isThrough = false;
+        decksAt(x, z, ({ road, s, u, y }) => {
+          const at = placeOn(road, s);
+          if (Math.abs(u) < at.half && at.ground + heightM > y - depthOf(at)) isThrough = true;
+        });
+        return isThrough;
+      }),
+    );
+    expect(bad.map(({ centre }) => centre)).toEqual([]);
+  });
 
   it('something holds up every stretch that no wall does', () => {
     for (const road of ROADS) {
