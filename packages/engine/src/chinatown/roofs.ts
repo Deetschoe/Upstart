@@ -27,8 +27,8 @@ export interface Roof {
   readonly crest?: boolean;
 }
 
-const STEPS_UP = 3;
-const TILE_M = 1.25;
+const STEPS_UP = 2;
+const TILE_M = 1.8;
 
 type Edge = readonly [from: readonly [number, number], to: readonly [number, number]];
 
@@ -46,6 +46,8 @@ export function roof(b: PlaceBuilder, x: number, y: number, z: number, how: Roof
   const low = [[-ex, ez], [ex, ez], [ex, -ez * back], [-ex, -ez * back]] as const; // prettier-ignore
   const over = [[-tx, tz], [tx, tz], [tx, -tz * back], [-tx, -tz * back]] as const; // prettier-ignore
   const sides = isLeanTo ? [3, 0, 1] : [0, 1, 2, 3];
+  // A lamp's little hat has points to match.
+  const size = Math.min(1, ex / 2.2, 0.35 + ez / 1.4);
   const curls = (corner: number): boolean => !isLeanTo || corner < 2;
 
   for (const side of sides) {
@@ -54,7 +56,7 @@ export function roof(b: PlaceBuilder, x: number, y: number, z: number, how: Roof
     const head: Edge = [over[side]!, over[next]!];
     const long = Math.hypot(edge[1][0] - edge[0][0], edge[1][1] - edge[0][1]);
     if (long < 0.05) continue;
-    const across = Math.min(14, Math.max(2, Math.round(long / TILE_M)));
+    const across = Math.min(14, Math.max(long < 1.4 ? 1 : 2, Math.round(long / TILE_M)));
     const [liftA, liftB] = [curls(side) ? lift : 0, curls(next) ? lift : 0];
     // Only the last metre or two of a long eave turns up.
     const reach = Math.min(0.5, 2.2 / long);
@@ -73,27 +75,39 @@ export function roof(b: PlaceBuilder, x: number, y: number, z: number, how: Roof
     for (let i = 0; i < across; i += 1) {
       for (let k = 0; k < STEPS_UP; k += 1)
         b.quad(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1), tiles);
-      b.quad(drop(at(i, 0), 0.16), drop(at(i + 1, 0), 0.16), at(i + 1, 0), at(i, 0), trim);
+      b.quad(
+        drop(at(i, 0), 0.16 * size),
+        drop(at(i + 1, 0), 0.16 * size),
+        at(i + 1, 0),
+        at(i, 0),
+        trim,
+      );
       // From below: painted squares, back to the wall.
       const [ia, ib] = [at(i, 1.4), at(i + 1, 1.4)];
       const inner = (p: Point): Point => [p[0], y - 0.12, p[2]];
-      b.quad(inner(ia), inner(ib), drop(at(i + 1, 0), 0.16), drop(at(i, 0), 0.16), soffit);
+      b.quad(
+        inner(ia),
+        inner(ib),
+        drop(at(i + 1, 0), 0.16 * size),
+        drop(at(i, 0), 0.16 * size),
+        soffit,
+      );
     }
     if (how.bulbs === true)
       b.shining(() => {
         for (let i = 0; i < across; i += 1)
-          b.quad(drop(at(i, 0), 0.25), drop(at(i + 1, 0), 0.25), drop(at(i + 1, 0), 0.16), drop(at(i, 0), 0.16), paint(0xffd27a)); // prettier-ignore
+          b.quad(drop(at(i, 0), 0.25), drop(at(i + 1, 0), 0.25), drop(at(i + 1, 0), 0.16 * size), drop(at(i, 0), 0.16 * size), paint(0xffd27a)); // prettier-ignore
       });
     if (!curls(side)) continue;
     // The hip, and the point of it that curls over the corner.
-    for (let k = 0; k < STEPS_UP; k += 1) strut(b, at(0, k), at(0, k + 1), 0.16, trim, 3);
+    for (let k = 0; k < STEPS_UP; k += 1) strut(b, at(0, k), at(0, k + 1), 0.16 * size, trim, 3);
     const tip = at(0, 0);
     const [ox, oz] = edge[0];
     const far = Math.hypot(ox, oz) || 1;
-    strut(b, tip, [tip[0] + (ox / far) * 0.28, tip[1] + 0.34, tip[2] + (oz / far) * 0.28], 0.13, paint(how.trim ?? GILT), 3); // prettier-ignore
+    strut(b, tip, [tip[0] + (ox / far) * 0.28 * size, tip[1] + 0.34 * size, tip[2] + (oz / far) * 0.28 * size], 0.13 * size, paint(how.trim ?? GILT), 3); // prettier-ignore
   }
   if (tz > 0.6 && tx > 0.6) return;
-  ridge(b, x, y + high, z, Math.max(tx, tz), tx >= tz, trim, how.crest === true);
+  ridge(b, x, y + high, z, Math.max(tx, tz), tx >= tz, trim, how.crest === true, size);
 }
 
 function ridge(
@@ -105,11 +119,12 @@ function ridge(
   isAlong: boolean,
   trim: Paint,
   crest: boolean,
+  size: number,
 ): void {
   if (half < 0.35) {
     // A point rather than a ridge: a gilt gourd stands on it.
-    ball(b, x, y + 0.18, z, [0.2, 0.22, 0.2], paint(GILT), 5, 3);
-    ball(b, x, y + 0.5, z, [0.12, 0.2, 0.12], paint(GILT), 5, 3);
+    ball(b, x, y + 0.18 * size, z, [0.2 * size, 0.22 * size, 0.2 * size], paint(GILT), 5, 3);
+    ball(b, x, y + 0.5 * size, z, [0.12 * size, 0.2 * size, 0.12 * size], paint(GILT), 5, 3);
     return;
   }
   const [w, d] = isAlong ? [half * 2 + 0.3, 0.26] : [0.26, half * 2 + 0.3];

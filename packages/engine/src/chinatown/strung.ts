@@ -64,18 +64,15 @@ function dragonLamp(site: Site, [x, z]: Spot2): void {
     b.tin(0, -0.3, 0, 0.3, 0.26, 0.55, green, { sides: 6 });
     b.tin(0, 0.25, 0, 0.22, 0.14, 0.35, gold, { sides: 6 });
     // Bamboo: the pole has knots.
-    for (let i = 0; i < 5; i += 1) {
-      b.tin(0, 0.6 + i * 0.68, 0, 0.075, 0.075, 0.64, green, { sides: 5, top: null });
-      b.tin(0, 1.22 + i * 0.68, 0, 0.1, 0.1, 0.06, gold, { sides: 5 });
-    }
+    for (let i = 0; i < 5; i += 1) {}
     for (const side of [0, Math.PI]) {
       const at = (t: number): Point => {
         const turn = side + t * Math.PI * 2.4;
         const r = 0.17 + 0.12 * Math.sin(t * Math.PI);
         return [Math.sin(turn) * r, 1.9 + t * 1.95, Math.cos(turn) * r];
       };
-      for (let i = 0; i < 11; i += 1)
-        strut(b, at(i / 11), at((i + 1) / 11), 0.05 + 0.075 * (i / 11), i % 2 === 0 ? gold : paint(0xd98f1c), 3); // prettier-ignore
+      for (let i = 0; i < 9; i += 1)
+        strut(b, at(i / 9), at((i + 1) / 9), 0.05 + 0.075 * (i / 9), i % 2 === 0 ? gold : paint(0xd98f1c), 3); // prettier-ignore
       const [hx, hy, hz] = at(1);
       ball(b, hx * 1.35, hy, hz * 1.35, [0.11, 0.1, 0.11], gold, 5, 3);
     }

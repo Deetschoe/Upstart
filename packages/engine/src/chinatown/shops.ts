@@ -76,7 +76,7 @@ const pick = <T>(roll: () => number, from: readonly T[]): T => from[Math.floor(r
 /** All shops of one wall, a step each. */
 export function* dressWall(site: Site, wall: Wall, on: Fronts): Generator<undefined, void> {
   const { b, ground, roll } = site;
-  const count = Math.max(1, Math.round(wall.w / 6.2));
+  const count = Math.max(1, Math.round(wall.w / (on.street === 'ross' ? 9 : 6.4)));
   const w = wall.w / count;
   for (let i = 0; i < count; i += 1) {
     const along = -wall.w / 2 + w * (i + 0.5);
@@ -161,11 +161,13 @@ function shop(
     b.box(side * (w / 2 - 0.13), foot, 0, 0.26, top - foot, face * 2 + 0.12, post);
 
   const wears = roll();
-  if (isLane ? wears < 0.35 : wears < 0.45) {
+  // Side streets are plainer than the two that people come for.
+  const isMain = street === 'grant' || street === 'stockton';
+  if (street !== 'ross' && wears < (isMain ? 0.45 : 0.3)) {
     roof(b, 0, top, 0, { eaves: [w / 2, 1.05], top: [w / 2 - 0.35, 0.1], high: 0.62, lift: 0.3, tiles: roll() < 0.6 ? JADE : IMPERIAL, isLeanTo: true }); // prettier-ignore
     lamps(b, w, top - 0.5);
   } else if (!isLane && wears < 0.8) awning(b, w, pick(roll, CLOTHS));
-  else lamps(b, w, 2.2);
+  else if (isMain || roll() < 0.4) lamps(b, w, 2.2);
 
   if (street !== 'ross' && roll() < 0.62) {
     const high = 2.9;
@@ -179,7 +181,7 @@ function shop(
           });
       });
       b.box(0, -0.06, 0.72, 0.17, high + 0.12, 0.86, paint(0x2a211d));
-      for (const up of [0.4, high - 0.3]) b.box(0, up, 0.16, 0.05, 0.05, 0.32, paint(0x2a211d));
+      for (const up of [0.4, high - 0.3]) strut(b, [0, up, 0], [0, up, 0.32], 0.06, paint(0x2a211d), 3); // prettier-ignore
     });
   }
 }
@@ -190,26 +192,25 @@ function lamps(b: PlaceBuilder, w: number, y: number): void {
 
 /** A round paper lantern, its middle at `y`. */
 export function lantern(b: PlaceBuilder, x: number, y: number, z: number, r: number): void {
+  const SIDES = 5;
   const ring = (i: number, wide: number, up: number): readonly [number, number, number] => {
-    const turn = (i / 6) * Math.PI * 2;
+    const turn = (i / SIDES) * Math.PI * 2;
     return [x + Math.sin(turn) * wide, y + up, z + Math.cos(turn) * wide];
   };
   b.shining(() => {
     const paper = piece('lantern');
-    for (let i = 0; i < 6; i += 1) {
-      const cut = [i % 2 === 0 ? 0 : 0.5, 0, i % 2 === 0 ? 0.5 : 1, 1] as const;
-      const [, , right] = cut;
-      b.quad(ring(i, r * 0.6, -r * 0.8), ring(i + 1, r * 0.6, -r * 0.8), ring(i + 1, r, 0), ring(i, r, 0), paper, [cut[0], 0, right, 0.5]); // prettier-ignore
-      b.quad(ring(i, r, 0), ring(i + 1, r, 0), ring(i + 1, r * 0.6, r * 0.8), ring(i, r * 0.6, r * 0.8), paper, [cut[0], 0.5, right, 1]); // prettier-ignore
+    for (let i = 0; i < SIDES; i += 1) {
+      const [left, right] = i % 2 === 0 ? [0, 0.5] : [0.5, 1];
+      b.quad(ring(i, r * 0.5, -r * 0.85), ring(i + 1, r * 0.5, -r * 0.85), ring(i + 1, r, 0), ring(i, r, 0), paper, [left, 0, right, 0.5]); // prettier-ignore
+      b.quad(ring(i, r, 0), ring(i + 1, r, 0), ring(i + 1, r * 0.5, r * 0.85), ring(i, r * 0.5, r * 0.85), paper, [left, 0.5, right, 1]); // prettier-ignore
     }
   });
-  b.tin(x, y + r * 0.8, z, r * 0.6, r * 0.45, r * 0.22, paint(GILT), { sides: 4 });
-  b.tin(x, y - r * 1.02, z, r * 0.45, r * 0.6, r * 0.22, paint(GILT), { sides: 4, top: null });
-  strut(b, [x, y - r, z], [x, y - r * 2.1, z], r * 0.24, paint(IMPERIAL), 3);
+  strut(b, [x, y + r * 0.8, z], [x, y + r * 1.15, z], r * 0.8, paint(GILT), 3);
+  strut(b, [x, y - r * 0.8, z], [x, y - r * 2, z], r * 0.3, paint(IMPERIAL), 3);
 }
 
 function awning(b: PlaceBuilder, w: number, hex: number): void {
-  const strips = Math.max(4, Math.round(w / 0.8));
+  const strips = Math.max(4, Math.round(w / 1.05));
   const step = (w - 0.1) / strips;
   for (let i = 0; i < strips; i += 1) {
     const x = -w / 2 + 0.05 + i * step;
@@ -217,8 +218,9 @@ function awning(b: PlaceBuilder, w: number, hex: number): void {
     const [y, z] = [2.3, 1.5];
     b.quad([x, y, z], [x + step, y, z], [x + step, 2.85, OUT_M], [x, 2.85, OUT_M], wears);
     b.quad([x, y - 0.2, z], [x + step, y - 0.2, z], [x + step, y, z], [x, y, z], wears);
-    b.quad([x, 2.83, OUT_M], [x + step, 2.83, OUT_M], [x + step, y - 0.02, z], [x, y - 0.02, z], paint(i % 2 === 0 ? hex : 0xd9cdb0)); // prettier-ignore
   }
+  const [l, r] = [-w / 2 + 0.05, w / 2 - 0.05];
+  b.quad([l, 2.83, OUT_M], [r, 2.83, OUT_M], [r, 2.28, 1.5], [l, 2.28, 1.5], paint(0xd9cdb0));
 }
 
 const HEAPS: Readonly<Partial<Record<Trade, readonly number[]>>> = Object.freeze({
@@ -324,7 +326,7 @@ function storeys({ b, roll }: Site, wall: Wall, street: StreetName): void {
   const hasRoof = street === 'cross' ? kind < 0.3 : kind < 0.72;
   const iron = pick(roll, [0xc23a2c, 0x2f8a63, 0xd9a02c, 0x2f6f9a]);
   const span = Math.min(w - 1, 9.5);
-  if (w < 5 || floors > 7) return;
+  if (w < 5 || floors > 5) return;
   b.at(x, foot + SHOP_M, z, yaw, () => {
     b.flush = true;
     if (hasBalconies)
@@ -345,26 +347,22 @@ function balcony(
   iron: number,
   isTop: boolean,
 ): void {
-  // prettier-ignore
   const deep = 0.95;
   b.box(0, y - 0.14, deep / 2, w, 0.16, deep, paint(0xd9cdb0));
   const rail = piece('rail', iron);
   const parts = Math.max(1, Math.round(w / 3));
   for (let i = 0; i < parts; i += 1)
-    for (const back of [false, true]) {
-      const at = -w / 2 + (w / parts) * (i + 0.5);
-      b.at(at, y, deep - 0.03, back ? Math.PI : 0, () => {
-        b.panel(0, 0.02, 0.02, w / parts, 0.92, rail);
-      });
-    }
+    b.panel(-w / 2 + (w / parts) * (i + 0.5), y + 0.02, deep, w / parts, 0.92, rail);
   for (const side of [-1, 1])
     b.at((side * w) / 2, y, deep / 2, (side * Math.PI) / 2, () => {
       b.panel(0, 0.02, 0, deep, 0.92, rail);
     });
   b.box(0, y + 0.92, deep - 0.03, w + 0.06, 0.06, 0.1, paint(0x2a211d));
   const posts = Math.max(2, Math.round(w / 3) + 1);
-  for (let i = 0; i < posts; i += 1)
-    b.box(-w / 2 + 0.08 + ((w - 0.16) / (posts - 1)) * i, y, deep - 0.1, 0.13, storey - 0.14, 0.13, paint(LACQUER)); // prettier-ignore
+  for (let i = 0; i < posts; i += 1) {
+    const px = -w / 2 + 0.08 + ((w - 0.16) / (posts - 1)) * i;
+    strut(b, [px, y, deep - 0.1], [px, y + storey - 0.14, deep - 0.1], 0.16, paint(LACQUER), 3);
+  }
   if (!isTop) return;
   // The best floor is the top one: a beam of dragons, and lanterns from it.
   const beams = Math.max(1, Math.round(w / 5));
