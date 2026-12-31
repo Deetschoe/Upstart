@@ -105,6 +105,9 @@ function pave(
   }
 }
 
+/** Whoever walks down the middle of an alley is within reach of its free wall. */
+const REACH_M = 3.4;
+
 function* paintAlley(site: Site, tools: SquareTools, alley: Alley): Building<SquareLife | void> {
   const { b, ground, roll } = site;
   const panels = panelsOf(site, alley);
@@ -198,7 +201,7 @@ function* paintAlley(site: Site, tools: SquareTools, alley: Alley): Building<Squ
     offer({ onFoot, x, z, y }) {
       if (!onFoot || Math.abs(y - free.footY) > 2) return null;
       const [along, out] = laid.into(x, z);
-      if (Math.abs(along) > free.wide / 2 || out < 0 || out > 2.4) return null;
+      if (Math.abs(along) > free.wide / 2 || out < 0 || out > REACH_M) return null;
       return many < TAGS.length ? add : roller;
     },
     leave: () => undefined,

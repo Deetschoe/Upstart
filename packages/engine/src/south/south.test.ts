@@ -186,6 +186,11 @@ describe('the murals', () => {
       for (const { x, z, yaw } of panelsOf(site, alley))
         offer ??= life!.offer(step(x + Math.sin(yaw), GROUND_Y, z + Math.cos(yaw)));
       expect(offer?.prompt).toBe('Spray');
+      const [dx, dz] = [alley.to[0] - alley.from[0], alley.to[1] - alley.from[1]];
+      const middle = Array.from({ length: 200 }, (_, i) =>
+        life!.offer(step(alley.from[0] + (dx * i) / 200, GROUND_Y, alley.from[1] + (dz * i) / 200)),
+      );
+      expect(middle.some((one) => one?.prompt === 'Spray')).toBe(true);
       const before = sprayed.drawRange.count;
       offer!.run();
       expect(sprayed.drawRange.count).toBeGreaterThan(before);
