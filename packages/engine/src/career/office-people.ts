@@ -9,6 +9,7 @@ import type { StagedPerson } from '../runtime/world-layer.js';
 import type { CareerDirector, CareerPerson } from './contract.js';
 import type { Origin } from './office-room.js';
 import { LOBBY_PORTER } from './lobby.js';
+import { createOfficeTalk, type OfficeTalk } from './office-talk.js';
 import { seedOf, type Office } from './offices.js';
 
 const STAFF: readonly PersonId[] = Object.freeze<PersonId[]>([
@@ -36,41 +37,6 @@ const LAB_STAFF: readonly PersonId[] = Object.freeze<PersonId[]>([
 /** People at desks who are only there to work. Every one of them is skinned every frame. */
 const MOST_STAFF = 5;
 
-type Reply = NonNullable<StagedPerson['replies']>[number];
-
-const sentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
-
-/** About the room, which is ours, and never about what the company does in it. */
-const LAB_REPLIES: readonly Reply[] = Object.freeze([
-  {
-    say: 'What is that humming?',
-    answer: [
-      'The freezers. Minus eighty, day and night.',
-      'You stop hearing it. Then you go home.',
-    ],
-  },
-]);
-
-/** Only what the record says. Where it says nothing, so does whoever is asked. */
-export function companyReplies(company: CompanyRecord): readonly Reply[] {
-  const { line, audience, hiring, kind } = company;
-  const real = kind === 'real';
-  let jobs = 'I would check their website.';
-  if (hiring === true) {
-    jobs = real ? 'Their public listing said so when we looked. Check it is still up.' : 'We are.';
-  } else if (hiring === false) {
-    jobs = real ? 'Not going by the public listing when we looked.' : 'Not at the moment.';
-  } else if (!real) {
-    jobs = 'Nobody has told me either way.';
-  }
-  return [
-    { say: 'What does the company do?', answer: [sentence(line)] },
-    { say: 'Who is it for?', answer: [sentence(`It's for ${audience}`)] },
-    { say: 'Is it hiring?', answer: [jobs] },
-    ...(company.template === 'wet-lab' ? LAB_REPLIES : []),
-  ];
-}
-
 /** Somebody of the director's, standing where the layer puts him. */
 export function stagePerson(
   person: CareerPerson,
@@ -92,6 +58,10 @@ export function stagePerson(
   };
 }
 
+/** Asked for what they say when somebody stops, and not when they are put there. */
+const speaking = (words: ReturnType<OfficeTalk['guide']>, person: StagedPerson): StagedPerson =>
+  Object.defineProperties({ ...person }, Object.getOwnPropertyDescriptors(words));
+
 interface Place {
   readonly spot: Spot;
   readonly seated: boolean;
@@ -102,8 +72,9 @@ export function staffOffice(
   office: Office,
   origin: Origin,
   director: CareerDirector | null,
+  talk: OfficeTalk = createOfficeTalk(() => 0),
 ): readonly StagedPerson[] {
-  const own = director?.office(company.id).people ?? [];
+  const { people: own = [], standing: known } = director?.office(company.id) ?? {};
   const random = dice(seedOf(`${company.id} staff`));
   const inWorld = ({ x, z, headingRad }: Spot): Spot => ({
     x: origin.x + x,
@@ -150,15 +121,14 @@ export function staffOffice(
   const front = reception.shift() ?? lounge.shift() ?? seats.shift();
   const guide = staff.shift();
   if (front !== undefined && guide !== undefined) {
-    people.push({
-      id: guide,
-      role: 'Front desk',
-      at: inWorld(front.spot),
-      y: origin.y,
-      seated: front.seated,
-      says: [`This is ${sentence(company.name)} Ask me anything short.`],
-      replies: companyReplies(company),
-    });
+    people.push(
+      speaking(talk.guide(company, known), {
+        id: guide,
+        at: inWorld(front.spot),
+        y: origin.y,
+        seated: front.seated,
+      }),
+    );
   }
 
   const wanted = Math.min(
@@ -170,7 +140,9 @@ export function staffOffice(
     const [place] = seats.splice(Math.floor(random() * Math.min(seats.length, 10)), 1);
     const id = seated.shift();
     if (place === undefined || id === undefined) break;
-    people.push({ id, at: inWorld(place.spot), y: origin.y, seated: true });
+    people.push(
+      speaking(talk.sitter(company, i), { id, at: inWorld(place.spot), y: origin.y, seated: true }),
+    );
   }
   return people;
 }
