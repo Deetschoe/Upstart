@@ -1059,7 +1059,8 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       for (const list of lists) {
         for (const car of list) {
           // Whatever the player is in cannot also be in their way.
-          if (car === taxi.aboard || car === taking.driven || car === marketFleet().driven) continue;
+          if (car === taxi.aboard || car === taking.driven || car === marketFleet().driven)
+            continue;
           if (Math.hypot(car.x - x, car.z - z) > radiusM + car.spec.lengthM / 2) continue;
           let solid = solids.get(car);
           if (solid === undefined) {

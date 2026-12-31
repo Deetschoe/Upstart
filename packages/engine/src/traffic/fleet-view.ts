@@ -432,7 +432,8 @@ export function createFleetView(
     show(slot.parts[TRIM] ?? 0, isNear ? outside.trim : outside.farTrim, shell);
     const extras = extraIds.get(car.look);
     const sign = extras ?? id.signs[car.look % Math.max(1, id.signs.length)];
-    if ((isNear || (extras !== undefined && awayM < EXTRAS_M)) && sign !== undefined) show(slot.parts[SIGN] ?? 0, sign, shell);
+    if ((isNear || (extras !== undefined && awayM < EXTRAS_M)) && sign !== undefined)
+      show(slot.parts[SIGN] ?? 0, sign, shell);
     else body.setVisibleAt(slot.parts[SIGN] ?? 0, false);
     const { plates } = shapes.vehicles[kind];
     if (plates !== null && awayM < READABLE_M) {

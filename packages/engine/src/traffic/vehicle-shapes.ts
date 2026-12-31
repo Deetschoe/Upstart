@@ -836,18 +836,18 @@ function police(): VehicleShape {
 }
 
 export const HATCH_PROFILE = profileOf('hatch', {
-    sill: 0.23,
-    tuck: 0.15,
-    shoulder: 0.1,
-    deck: [
-      [-1.95, 0.88],
-      [-1.86, 0.94],
-      [0.95, 0.9],
-      [1.5, 0.82],
-      [1.84, 0.72],
-      [1.95, 0.62],
-    ],
-  });
+  sill: 0.23,
+  tuck: 0.15,
+  shoulder: 0.1,
+  deck: [
+    [-1.95, 0.88],
+    [-1.86, 0.94],
+    [0.95, 0.9],
+    [1.5, 0.82],
+    [1.84, 0.72],
+    [1.95, 0.62],
+  ],
+});
 
 function hatch(who?: 'player'): VehicleShape {
   return car(
