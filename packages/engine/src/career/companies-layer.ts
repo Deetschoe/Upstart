@@ -132,8 +132,14 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   const doors = createStreetDoors(host, signs);
   const fade = createDoorFade(host.container);
   const indoor = createIndoorLight(host.scene, INDOOR_FAR_M);
-  const corner = createRallyCorner(host);
   const talk = createOfficeTalk(() => utcMsToClockMinutes(host.skyMs?.() ?? Date.now()));
+  const corner = createRallyCorner(host, (hasCup) => {
+    talk.passOn(
+      hasCup
+        ? 'You won the cup! It never leaves the room, so you have to keep coming in to look at it.'
+        : 'We all watched that. Go again. Everybody goes again.',
+    );
+  });
 
   const buildings = new Map<string, CompanyBuilding>();
   const tenants = new Map<string, readonly CompanyRecord[]>();
@@ -344,7 +350,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
         people = director.outdoors().map((person) => stagePerson(person, person, director));
       }
     } else if (inside.where.kind === 'lobby') {
-      people = staffLobby(tenants.get(inside.where.building.id) ?? [], inside.origin);
+      people = staffLobby(tenants.get(inside.where.building.id) ?? [], inside.origin, talk);
     } else if (inside.where.kind === 'office' && inside.office !== null) {
       people = staffOffice(inside.where.company, inside.office, inside.origin, director, talk);
     }
@@ -539,7 +545,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       panel?.update(frame.held ? 0 : frame.deltaS);
       work(frame.held ? 0 : frame.deltaS);
       if (inside?.office?.arena !== undefined) {
-        corner.step(frame.held ? 0 : frame.deltaS, frame.player, game);
+        corner.step(frame.held ? 0 : frame.deltaS, frame.player, game, !isClosed());
       }
       const isOutside = inside === null && (host.room?.() ?? null) === null;
       doors.update(frame, {
