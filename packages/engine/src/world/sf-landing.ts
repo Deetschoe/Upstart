@@ -69,7 +69,7 @@ export function findKerbBeside(
   const sin = Math.sin(spot.headingRad);
   const cos = Math.cos(spot.headingRad);
   let nearest: SfArrival | null = null;
-  for (const asideM of [0, ALONG_M, -ALONG_M]) {
+  for (const asideM of [0, ALONG_M, -ALONG_M, 2 * ALONG_M, -2 * ALONG_M]) {
     const from = { ...spot, x: spot.x + cos * asideM, z: spot.z - sin * asideM };
     const kerb = findSfKerbPark(field, from, isRoad);
     if (kerb === null) continue;
