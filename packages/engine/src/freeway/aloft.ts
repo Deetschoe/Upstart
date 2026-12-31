@@ -1,5 +1,6 @@
 /** Who is up on a deck. For the traffic of the streets below, which goes by `x` and `z` alone. */
 
+import { lookoutAt } from './lookout.js';
 import { BAY, decksAt, depthOf, placeOn } from './plan.js';
 
 /** With so much air below them a car passes underneath, metres. */
@@ -77,6 +78,10 @@ export function isOnLoop(x: number, z: number): boolean {
   decksAt(x, z, ({ road }) => (is ||= road === BAY.loop));
   return is;
 }
+
+/** Up on the freeway, or on the island at the end of it: no street of the city leads to whoever is there. */
+export const isOffStreets = (x: number, y: number | null, z: number): boolean =>
+  isAloft(x, y, z) || isOnLoop(x, z) || lookoutAt(x, z) !== null;
 
 /** Whether a deck passes over a place high enough for the street to go on below it. */
 export function isUnderDeck(x: number, z: number): boolean {

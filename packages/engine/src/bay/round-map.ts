@@ -6,6 +6,7 @@
  * what there is to visit. The page itself ends in drawn fog.
  */
 
+import { BAY } from '../freeway/plan.js';
 import { LAND } from '../ui/map-look.js';
 import type { MapView } from '../ui/map-view.js';
 import { ROUND_BOUNDS } from './map-data.js';
@@ -132,6 +133,13 @@ function paths(): Paths {
     // An island is a hole in the water that it lies in.
     trace(by[kind === 'ring' ? 'water' : kind], points, !isLine);
   }
+  // The way round on the island and the lookout beside it are the game's own.
+  for (const { stations } of [BAY.loop, BAY.vista])
+    trace(
+      by.freeway,
+      stations.flatMap(({ x, z }) => [x, z]),
+      false,
+    );
   const reach = new Path2D();
   trace(reach, REACH, true);
   const fades = new Path2D();
