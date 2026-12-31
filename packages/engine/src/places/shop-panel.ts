@@ -197,7 +197,7 @@ export function createShopPanel(options: ShopPanelOptions): PlacePanel {
     for (const ware of plan.menu) {
       const art = el('i');
       const draw = (): void => {
-        art.style.backgroundImage = itemPicture(pictureOf(ware));
+        art.style.backgroundImage = ware.picture ?? itemPicture(pictureOf(ware));
       };
       refreshers.push(draw);
       draw();

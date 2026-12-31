@@ -3,22 +3,27 @@
 import type { WorldKind } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { DOORS, type PlaceId } from './doors.js';
+import { isEatery } from './eateries.js';
+import { slotOf } from './eateries/restaurants.js';
 
 const SHOPS: ReadonlySet<PlaceId> = new Set([
   'corner-store',
   'clothes-shop',
   'raw-data',
-  'arizmendi',
-  'dumpling-story',
-  'garden-creamery',
   'gus-market',
 ]);
 
 const pinsIn = (world: WorldKind): readonly MapPin[] =>
   Object.freeze(
     DOORS.filter((door) => door.world === world).map(({ id, name, stand, headingRad }) => {
-      const kind = SHOPS.has(id) ? 'shop' : 'cafe';
-      return Object.freeze({ id, name, kind, x: stand.x, z: stand.z, headingRad });
+      const kind = SHOPS.has(id)
+        ? 'shop'
+        : slotOf(id) !== undefined || isEatery(id)
+          ? 'food'
+          : 'cafe';
+      const note = slotOf(id)?.cooks;
+      const at = { id, name, kind, x: stand.x, z: stand.z, headingRad } as const;
+      return Object.freeze(note === undefined ? at : { ...at, note });
     }),
   );
 

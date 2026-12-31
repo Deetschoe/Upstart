@@ -27,6 +27,8 @@ export interface FrontLook {
   readonly bare?: true;
   /** The door stands open all day, for a shop with a queue through it. */
   readonly propped?: true;
+  /** What hangs in the windows, over the door or on the wall of it: the lanterns, the ducks. */
+  trimmings?(b: PlaceBuilder): void;
   /** For a front too wide or too odd to be like the others: drawn by the shop itself. */
   readonly own?: OwnFront;
 }
@@ -234,7 +236,10 @@ export function buildFront(id: PlaceId, look: FrontLook, page: number): Built {
       doorway(b, pictures, id);
     });
   } else if (look.bare === true) doorway(b, pictures, id);
-  else front(b, look, pictures, id);
+  else {
+    front(b, look, pictures, id);
+    look.trimmings?.(b);
+  }
   return b.finish();
 }
 

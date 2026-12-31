@@ -45,7 +45,14 @@ export interface Shop {
   /** Opens a second time, for dinner, after shutting for the afternoon. */
   readonly again?: { readonly open: number; readonly close: number };
   /** A room of the game stands behind this front: its id among the cafés. */
-  readonly room?: 'arizmendi' | 'dumpling-story' | 'garden-creamery';
+  readonly room?:
+    | 'arizmendi'
+    | 'dumpling-story'
+    | 'garden-creamery'
+    | 'udupi-palace'
+    | 'aditi'
+    | 'ntr-biryani'
+    | 'cafe-ethiopia';
   /** Two half-timbered gables on the wall over it. */
   readonly gables?: true;
 }
@@ -110,7 +117,7 @@ export const SHOPS: readonly Shop[] = Object.freeze([
   shop(826, '826 Valencia', 'pirate', [0x4a2f22, 0xc7993f], [0xf0c968, 0x231c1a, 'gilt'],
     cloth('slope', 0x7b1f2b), 'middle', [12, 18]),
   shop(878, 'Cafe Ethiopia', 'coffee', [0x2f7a4b, 0xf0c445], [0xfbeec1, 0xb23a2c, 'round'],
-    cloth('scallop', 0xf0c445, 0x2f7a4b), 'left', [8, 20]),
+    cloth('scallop', 0xf0c445, 0x2f7a4b), 'middle', [8, 20], { room: 'cafe-ethiopia' }),
   shop(888, 'Baggu', 'bags', [0xf4f3ef, 0x2a2a2a], [0x222222, 0xf4f3ef, 'grotesk'],
     null, 'right', [11, 19]),
   shop(890, 'Aldea Home', 'homeware', [0xe6b9a4, 0xfaf4ea], [0x7c3a2e, 0xfaf1e4, 'thin'],
@@ -132,7 +139,7 @@ export const SHOPS: readonly Shop[] = Object.freeze([
   shop(1062, 'The Marsh', 'stage', [0x5a1d2c, 0xd6a24a], [0xffdf8f, 0x3b121d, 'inline'],
     cloth('flat', 0x3b121d), 'middle', [18, 23]),
   shop(1142, 'NTR Biryani', 'biryani', [0x24201e, 0xf4c430], [0x24201e, 0xf4c430, 'block'],
-    cloth('flat', 0xb8281f), 'right', [11.5, 14.5], { base: 0xb8281f, again: [17, 22] }),
+    cloth('flat', 0xb8281f), 'middle', [11.5, 23], { base: 0xb8281f, room: 'ntr-biryani' }),
   shop(1146, 'U-Save Plumbing and Hardware', 'hardware', [0xf0d14a, 0x1d3f86], [0xffffff, 0x1d3f86, 'block'],
     null, 'middle', [8, 18]),
   shop(1186, 'Ceré Tea', 'tea', [0xdce6cf, 0x51684b], [0x3e5539, 0xf4f3e6, 'thin'],
@@ -162,7 +169,7 @@ export const SHOPS: readonly Shop[] = Object.freeze([
     cloth('slope', 0x3f7d44), 'left', [8, 21]),
   // Three Indian kitchens, and no two alike: dosas, curries, and biryani by the pot.
   shop(1007, 'Udupi Palace', 'dosa', [0xec9a2a, 0x7a2531], [0xffefc2, 0x2c6b3b, 'round'],
-    null, 'middle', [9, 21], { base: 0x7a2531 }),
+    null, 'middle', [9, 21], { base: 0x7a2531, room: 'udupi-palace' }),
   shop(1031, 'The New Wheel', 'bikes', [0x20425f, 0xf2efe6], [0x20425f, 0xf4f1e8, 'grotesk'],
     null, 'right', [11, 18]),
   shop(1055, 'Stranded Records', 'records', [0x1c1d22, 0xf0a32c], [0xf0a32c, 0x1c1d22, 'inline'],
@@ -170,7 +177,7 @@ export const SHOPS: readonly Shop[] = Object.freeze([
   shop(1077, 'Valencia Cyclery', 'bikes', [0xb83a2a, 0xf4ecd9], [0xf9f0da, 0x1f4e8a, 'block'],
     cloth('slope', 0x1f4e8a, 0xf4ecd9), 'middle', [10, 18]),
   shop(1101, 'Aditi Indian Cuisine', 'curry', [0x6a1f4e, 0xe0ae52], [0xffdc90, 0x4a1238, 'gilt'],
-    cloth('dome', 0x1f7a80, 0xe0ae52), 'middle', [11.5, 14.5], { again: [17, 22] }),
+    cloth('dome', 0x1f7a80, 0xe0ae52), 'middle', [11.5, 22], { room: 'aditi' }),
   shop(1109, 'Radio Habana', 'bar', [0xc2453a, 0xf0c35a], [0xffe3a1, 0x1d5b6b, 'brush'],
     null, 'left', [17, 26]),
   shop(1173, 'Needles and Pens', 'zines', [0xf0ece0, 0x26262b], [0x26262b, 0xf3e06a, 'condensed'],

@@ -82,6 +82,7 @@ export interface MapPin {
    */
   readonly kind:
     | 'cafe'
+    | 'food'
     | 'shop'
     | 'company'
     | 'park'

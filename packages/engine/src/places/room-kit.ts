@@ -102,7 +102,7 @@ export interface RoomPlan {
   readonly moving?: readonly MovingPart[];
   /** Minutes of the day it opens and closes at. Without them it never closes. */
   readonly hours?: readonly [open: number, close: number];
-  /** Somebody who has sat down is looked after by `valencia/indoors.ts`, not by a laptop. */
+  /** Somebody who has sat down is waited on, by `selfService` or `valencia/indoors.ts`. */
   readonly servesAtTable?: true;
   /** Instead of the list at the counter. Made when somebody comes in. */
   readonly selfService?: (
@@ -121,8 +121,19 @@ export interface SelfService {
   use(): void;
   /** Whether there is anything to take to the till. */
   readonly canPay: boolean;
-  /** Every frame. @param at In the room. @param isBusy While something else has the screen. */
-  step(frame: WorldFrame, at: { readonly x: number; readonly z: number }, isBusy: boolean): void;
+  /**
+   * Every frame.
+   *
+   * @param at In the room.
+   * @param isBusy While something else has the screen.
+   * @param seat The chair he sits in.
+   */
+  step(
+    frame: WorldFrame,
+    at: { readonly x: number; readonly z: number },
+    isBusy: boolean,
+    seat: Seat | null,
+  ): void;
   openTill(onClose: () => void): PlacePanel;
   readonly hands: HandsAt | null;
   /** Out through the door, with or without having paid. */

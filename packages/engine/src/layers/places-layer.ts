@@ -644,7 +644,11 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     }
     if (sitting !== null) {
       seatM = 0;
-      if (inside.plan.servesAtTable === true) return null;
+      if (inside.plan.servesAtTable === true) {
+        if (inside.visit === null) return null;
+        if (inside.visit.prompt() !== null) return { kind: 'shelf' };
+        return inside.visit.canPay ? { kind: 'counter' } : null;
+      }
       if (sellsLattes(inside.plan)) return { kind: 'laptop' };
       if (meal.busy) return null;
       return { kind: inventory.slots.includes('sushi') ? 'eat' : 'counter' };
@@ -710,7 +714,9 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       meal.step(frame);
       cone.step(frame);
       if (inside !== null && !moved) {
-        inside.visit?.step(frame, toRoom(inside, frame.player), panel !== null || fade.busy);
+        const isBusy = panel !== null || fade.busy;
+        const seat = sitting?.settled === true ? sitting.seat : null;
+        inside.visit?.step(frame, toRoom(inside, frame.player), isBusy, seat);
       }
       if (inside !== null) {
         for (const { mesh, part } of inside.moving) mesh.rotation.set(...part.turn(frame.elapsedS));

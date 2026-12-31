@@ -63,6 +63,7 @@ const canJoin = ({ kind, mark, isQuiet }: MapPin, scale: number): boolean =>
   isQuiet !== true &&
   (kind === 'company' ||
     kind === 'cafe' ||
+    kind === 'food' ||
     kind === 'shop' ||
     (scale < WIDE_PX_PER_M && (kind === 'park' || kind === 'landmark')));
 

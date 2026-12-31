@@ -7,6 +7,7 @@ import { CAFE_SLOTS, hasPlan, loadCafePlan, type CafeId } from './cafe-registry.
 import { GARMENTS, isWorn, LATTE, putOn, takeOff } from './catalogue.js';
 import { DOORS, type PlaceId } from './doors.js';
 import { EATERIES } from './eateries.js';
+import { RESTAURANTS } from './eateries/restaurants.js';
 import type { RoomPlan } from './room-kit.js';
 import { buildRoom, loadPlan, onFloor } from './rooms.js';
 import { REGIONS, SHEET_PX } from './sheet.js';
@@ -25,7 +26,7 @@ const PLACES: readonly PlaceId[] = [
   'clothes-shop',
   'raw-data',
   'gus-market',
-  ...EATERIES.map(({ id }) => id),
+  ...[...EATERIES, ...RESTAURANTS].map(({ id }) => id),
   ...CAFES.map(({ id }) => id as CafeId),
 ];
 
