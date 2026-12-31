@@ -305,7 +305,14 @@ under them. **There are two floors**, so whoever asks for the ground says from w
 (`atLevel`), the player's own is where they were a moment ago, and everybody else is on the street (`onStreet`). The decks are in the
 baked lanes with their heights (`scripts/traffic/deck-lanes.mjs`), for the map, the route finder and the police. The town's
 traffic leaves them out (`withoutDecks`), and `flow.ts` fills them, hands its cars to US-101 lane by lane (`us-101.ts`) and sends the
-rest over the bay (`over-bay.ts`).
+rest over the bay.
+
+**The Bay Bridge is the same roads going on.** `bay-line.ts` is its axis, both decks, the loop on Yerba Buena Island and the lookout,
+in metres of the bridge; `bay-streets.ts` adds them to the map and the route finder, so nothing is baked. `island.ts` is the hill
+as one net of heights, cut wherever a road lies, and both the drawing (`sights/yerba-buena.ts`) and the feet read it.
+`lookout.ts` says what stands on the lookout and `solids.ts` who runs into it. A click on the map out there ends on the lookout
+(`bay-landing.ts`), because a deck has no single ground to land on. The steel is `sights/bay-bridge.ts`, and `over-bay.ts` says
+from where on the bridge, the island or only the far shore (`bay/far-land.ts`) is drawn.
 
 **The ocean coast is `coast/`.** `coast-plan.ts` and `baths-plan.ts` are the places in numbers, without three. From the bridge
 it is one draw (`far-coast.ts`). `near-coast.ts` is fetched within 1.9 kilometres and puts up three stretches, each only

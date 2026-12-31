@@ -10,6 +10,7 @@
 import { Color, type HemisphereLight, type Light } from 'three';
 
 import { minutesOfDay } from '../career/day-dial.js';
+import { isIslandAhead } from '../freeway/over-bay.js';
 import { createDoorFade } from '../places/door-fade.js';
 import { fromDoor } from '../places/doors.js';
 import { freeSpot } from '../places/free-spot.js';
@@ -23,6 +24,7 @@ import { createPicture, PICTURE_PX, type Picture } from '../sights/picture.js';
 import type { Building, Hall, Sight, SightScene, Spot, Step, Way, Yard } from '../sights/scene.js';
 import { SIGHT_SITES, type SightSite } from '../sights/sites.js';
 import { hangDoors, type StreetDoors } from '../sights/street-doors.js';
+import { yerbaBuena, type Island } from '../sights/yerba-buena.js';
 import type { Blocker } from '../world/blockers.js';
 
 /** Of every frame, for putting things up. */
@@ -108,6 +110,8 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
   let now: Step | null = null;
   let bridge: BayBridge | null = null;
   const bridgeWork = bayBridge(host);
+  let island: Island | null = null;
+  let islandWork: Building<Island> | null = null;
   let shore: FarShore | null = null;
   let shoreWork: Building<FarShore> | null = null;
   let isShoreAsked = false;
@@ -237,6 +241,16 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
     if (piece.done !== true) return;
     bridge = piece.value;
     budget.addMergedStatic(bridge.mesh.name, bridge.mesh, 'the bridge across the bay');
+  }
+
+  /** The same for the island at its far end, once somebody is on the way there. */
+  function raiseIsland(x: number, z: number): void {
+    if (islandWork === null && !isIslandAhead(x, z)) return;
+    islandWork ??= yerbaBuena(host);
+    const piece = islandWork.next();
+    if (piece.done !== true) return;
+    island = piece.value;
+    budget.addMergedStatic(island.mesh.name, island.mesh, 'the island at the end of the bridge');
   }
 
   /** What stands on the northern shore for those who are not near it, fetched once it can be seen. */
@@ -596,6 +610,10 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       else if (inside === null || inside.hall.light === null) {
         bridge.step(step.x, step.z, step.boost);
       } else bridge.mesh.visible = false;
+      if (island === null) raiseIsland(step.x, step.z);
+      else if (inside === null || inside.hall.light === null) {
+        island.step(step.x, step.z, step.boost);
+      } else island.mesh.visible = false;
       const isOutside = inside === null || inside.hall.light === null;
       if (shore === null) raiseShore(step.x, step.z);
       else if (isOutside) {
@@ -669,6 +687,10 @@ export function createSightsLayer(host: WorldHost): WorldLayer {
       if (bridge !== null) {
         budget.remove(bridge.mesh.name);
         bridge.dispose();
+      }
+      if (island !== null) {
+        budget.remove(island.mesh.name);
+        island.dispose();
       }
       if (shore !== null) {
         for (const mesh of shore.meshes) budget.remove(mesh.name);

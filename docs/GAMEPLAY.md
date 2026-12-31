@@ -2353,7 +2353,12 @@ city. Every ramp can be driven, up and down, and the streets go through below.
 
 - **The traffic up there is heavy and fast**, in both directions. Its cars brake for whoever is in front of them. A touch from
   behind costs only the difference in speed.
-- **The Bay Bridge is not open to the player.** Whoever drives out on it finds themselves on the other deck, coming back into the city.
+- **The Bay Bridge can be driven and walked, as far as Yerba Buena Island.** Out on the lower deck, back on the upper one, five
+  lanes each, with rails nobody falls over and the bay below.
+- **On the island the road goes round in a loop** from the lower deck up to the upper one, past the lookout. The tunnel to
+  Oakland is being dug again and shut, with barriers, cones and a digger that is asleep. Nothing is built beyond it.
+- **The lookout** has bays for cars, benches, a coffee cart, telescopes (a gull has one) and the skyline. A click on the big
+  map on the island, or on the water between it and the shore, lands there in Online Mode.
 - **The police come up too**, from behind on the same road.
 - Below are fenced parking lots, a skate park, a dog run and a lot full of self-driving cars. What is parked there cannot be taken.
 

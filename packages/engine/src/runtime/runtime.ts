@@ -83,6 +83,8 @@ import {
 import { damp } from '../core/math.js';
 import { onFreeway } from '../crossing/plan.js';
 import { atLevel, isAloft } from '../freeway/aloft.js';
+import { bayStall } from '../freeway/bay-landing.js';
+import { isIslandSide } from '../freeway/over-bay.js';
 import { ceilingAt } from '../freeway/plan.js';
 import { createDebugOverlay } from '../debug/overlay.js';
 import type { DebugOverlay, EditorMaterialBudget, SceneDebugStats } from '../debug/overlay.js';
@@ -3845,7 +3847,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function landBy(to: MapPin): void {
     // Out of the water first, by the map: the ground of a far shore has not been fetched yet.
-    const ashore = sfPreview?.outer?.map?.ashore(to.x, to.z);
+    const ashore = isIslandSide(to.x, to.z) ? undefined : sfPreview?.outer?.map?.ashore(to.x, to.z);
     const pin =
       ashore === undefined || layers?.landAt(to.x, to.z) != null ? to : { ...to, ...ashore };
     map.close();
@@ -3886,8 +3888,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         animator?.hold(null);
         placePlayer(spot);
         if (vehicleNet === null) {
-          const kerb = findKerbBeside(preview.heightfield, spot, preview.isRoad);
-          if (kerb !== null && layers?.landAt(spot.x, spot.z) == null) {
+          const stall = bayStall(spot.x, spot.z);
+          const kerb = stall ?? findKerbBeside(preview.heightfield, spot, preview.isRoad);
+          if (kerb !== null && (stall !== null || layers?.landAt(spot.x, spot.z) == null)) {
             sharedRide?.reclaim();
             car.park(kerb.x, kerb.z, kerb.headingRad);
             car.groundY = drivableHeightAt(kerb.x, kerb.z);

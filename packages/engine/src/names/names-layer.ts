@@ -4,7 +4,7 @@
  */
 
 import { BAKE_SHIFT } from '../district/plan.js';
-import { isAloft, isUnderDeck } from '../freeway/aloft.js';
+import { isAloft, isOnLoop, isUnderDeck } from '../freeway/aloft.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 
 import { createCornerPost } from './corner-post.js';
@@ -88,7 +88,7 @@ export function createNamesLayer(host: WorldHost): WorldLayer {
       input.riding = ride !== null || player.mode === 'passenger';
       input.level = null;
       if (world !== 'mission') {
-        if (isAloft(from.x, player.y, from.z)) input.level = 'up';
+        if (isAloft(from.x, player.y, from.z) || isOnLoop(from.x, from.z)) input.level = 'up';
         else if (isUnderDeck(from.x, from.z)) input.level = 'under';
       }
       if (input.speedMps > GOING_MPS) {

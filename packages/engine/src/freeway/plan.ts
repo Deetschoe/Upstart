@@ -7,6 +7,7 @@
  */
 
 import type { Street, StreetMap } from '../traffic/streets.js';
+import { layOverBay } from './bay-line.js';
 import { GONE, LINES } from './lines.js';
 
 export const LANE_M = 3.5;
@@ -183,21 +184,47 @@ export const placeOn = (road: Pick<Road, 'stations'>, s: number): Station =>
   placeOnto(road, s, askSpot());
 
 export const ROADS: readonly Road[] = Object.freeze(LINES.map(layOut));
-export const roadOf = (name: string): Road | null => ROADS.find((road) => road.name === name) ?? null; // prettier-ignore
+
+const [east, west] = ['E80', 'W80'].map((name) => ROADS.find((road) => road.name === name));
+if (east === undefined || west === undefined) throw new Error('no way over the bay');
+/** What the skyway goes on to over the water, laid by `./bay-line.ts` and not with the others. */
+export const BAY = Object.freeze({
+  leaves: east,
+  ...layOverBay(placeOn(east, east.longM), placeOn(west, 0)),
+  arrives: west,
+});
+/** Out, round and home, as it is driven. */
+const BAY_WAYS: readonly Road[] = [BAY.out, BAY.loop, BAY.back];
+/** The ones with lanes, and with the lookout everything that is ground up here. */
+export const WAYS: readonly Road[] = Object.freeze([...ROADS, ...BAY_WAYS]);
+export const DECKS: readonly Road[] = Object.freeze([...WAYS, BAY.vista]);
+export const roadOf = (name: string): Road | null => DECKS.find((road) => road.name === name) ?? null; // prettier-ignore
 
 const CELL_M = 32;
 /** The pieces of the roads by the square they lie in. */
 const cells = new Map<number, number[]>();
-const pieces: { readonly road: Road; readonly a: Station; readonly b: Station }[] = [];
+const pieces: Piece[] = [];
+interface Piece {
+  readonly road: Road;
+  readonly a: Station;
+  readonly b: Station;
+  /** So far beyond its ends it still carries somebody. */
+  readonly beforeM: number;
+  readonly afterM: number;
+}
+/** One bridge deck ends where the next begins, over the water: no wheel may find a gap there. */
+const SEAM_M = 0.6;
 const cellOf = (cx: number, cz: number): number => (cx + 512) * 4096 + cz + 512;
 /** Of a piece on either side that still finds it, for whoever asks how near one is. */
 const ROUND_M = 12;
-for (const road of ROADS) {
+for (const road of DECKS) {
+  const seamM = BAY_WAYS.includes(road) ? SEAM_M : 0;
   road.stations.forEach((a, i) => {
     const b = road.stations[i + 1];
     if (b === undefined) return;
     const reach = Math.max(a.half, b.half) + ROUND_M;
-    const n = pieces.push({ road, a, b }) - 1;
+    const [beforeM, afterM] = [i === 0 ? seamM : 0, i + 2 === road.stations.length ? seamM : 0];
+    const n = pieces.push({ road, a, b, beforeM, afterM }) - 1;
     const span = (from: number, to: number): [number, number] => [
       Math.floor((Math.min(from, to) - reach) / CELL_M),
       Math.floor((Math.max(from, to) + reach) / CELL_M),
@@ -244,10 +271,10 @@ export function decksAt(
   for (const n of near) {
     const piece = pieces[n];
     if (piece === undefined) continue;
-    const { road, a, b } = piece;
+    const { road, a, b, beforeM, afterM } = piece;
     const past = (x - a.x) * a.hx + (z - a.z) * a.hz;
     const left = (x - b.x) * b.hx + (z - b.z) * b.hz;
-    if (past < 0 || left > 0 || past - left < 1e-6) continue;
+    if (past < -beforeM || left > afterM || past - left < 1e-6) continue;
     const t = past / (past - left);
     const mx = a.x + (b.x - a.x) * t;
     const mz = a.z + (b.z - a.z) * t;
@@ -298,12 +325,12 @@ export const askDeck = (): OnDeck => ({ ...here });
 
 /** No part of any road is outside of this. */
 export const BOX = Object.freeze(
-  ROADS.flatMap(({ stations }) => stations).reduce(
+  DECKS.flatMap(({ stations }) => stations).reduce(
     (box, { x, z }) => ({
-      minX: Math.min(box.minX, x - 14),
-      maxX: Math.max(box.maxX, x + 14),
-      minZ: Math.min(box.minZ, z - 14),
-      maxZ: Math.max(box.maxZ, z + 14),
+      minX: Math.min(box.minX, x - 20),
+      maxX: Math.max(box.maxX, x + 20),
+      minZ: Math.min(box.minZ, z - 20),
+      maxZ: Math.max(box.maxZ, z + 20),
     }),
     { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity },
   ),
@@ -313,7 +340,7 @@ export const BOX = Object.freeze(
 export function awayFrom(x: number, z: number, mostM: number): number {
   if (x < BOX.minX - mostM || x > BOX.maxX + mostM || z < BOX.minZ - mostM || z > BOX.maxZ + mostM) return Infinity; // prettier-ignore
   let least = Infinity;
-  for (const { stations } of ROADS) {
+  for (const { stations } of WAYS) {
     // Two stations are never more than 18 m apart, so every other one is near enough.
     for (let i = 0; i < stations.length; i += 2) {
       const at = stations[i];
@@ -386,7 +413,7 @@ export function isDeck({ points }: Pick<Street, 'points'>): boolean {
   let is = false;
   const [x, y, z] = [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2];
   decksAt(x, z, (at) => (is ||= Math.abs(at.y - y) < 1.2 && at.y - at.ground > 0.4), SAME_M);
-  // Out over the bridge and back again, in no time.
+  // From one of the two over to the other, for whoever has only the baked streets.
   return is || (y > 25 && Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < 30);
 }
 

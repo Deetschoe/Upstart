@@ -14,7 +14,7 @@ import { policeCars } from '../wanted/bus.js';
 import { reportDeckCars } from './aloft.js';
 import { createFlow, type InWay, type Viewer } from './flow.js';
 import { letOut } from './let-out.js';
-import { ROADS, askDeck, awayFrom, decksAt, depthOf, floorAt, placeOn } from './plan.js';
+import { WAYS, askDeck, awayFrom, decksAt, depthOf, floorAt, placeOn } from './plan.js';
 import { isInLot, lots, solidsOf } from './lots.js';
 import { parkedPool } from './parked.js';
 import { addSolids } from './solids.js';
@@ -75,7 +75,7 @@ function createHum(mixer: Mixer): { look(x: number, y: number, z: number): void;
     look(x, y, z): void {
       let least = HEARD_M;
       let [hx, hz] = [0, 0];
-      for (const { stations, isMain } of ROADS) {
+      for (const { stations, isMain } of WAYS) {
         if (!isMain) continue;
         for (let i = 0; i < stations.length; i += 2) {
           const at = stations[i];
@@ -99,7 +99,7 @@ export function* nearFreeway(host: WorldHost): Generator<void, NearFreeway, void
   const { budget, materials, mixer, scene } = host;
   const spans = yield* layFreeways(materials.get('landmarks'));
   const [far, near, paper] = spans.meshes;
-  budget.addBatched(far.name, far, { triangles: 18_400, instances: 198 }, 'the freeways from afar');
+  budget.addBatched(far.name, far, { triangles: 20_900, instances: 258 }, 'the freeways from afar');
   budget.addBatched(near.name, near, { triangles: 30_000, instances: 20 }, 'the freeways near by');
   budget.addBatched(paper.name, paper, { triangles: 1200, instances: 20 }, 'their signs, fences and murals'); // prettier-ignore
   yield;

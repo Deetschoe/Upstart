@@ -9,6 +9,7 @@
 
 import type { Point, Steel } from '../bridge/steel.js';
 import { COAST_SURFACE, coastCode } from '../render/coast-shader.js';
+import { TRUSS, toBridge, trussAt } from './bay-line.js';
 import { laneAt } from './lanes.js';
 import { BARREL, NOSES, type Nose } from './noses.js';
 import { PAINT } from './paint.js';
@@ -16,7 +17,8 @@ import {
   EDGE,
   LANE_M,
   PARAPET,
-  ROADS,
+  BAY,
+  WAYS,
   isWalled,
   ceilingAt,
   columnHalfM,
@@ -43,7 +45,7 @@ export interface Span {
 const SPAN_M = 220;
 
 export const SPANS: readonly Span[] = Object.freeze(
-  ROADS.flatMap((road) => {
+  WAYS.flatMap((road) => {
     const { stations } = road;
     const count = Math.max(1, Math.round(road.longM / SPAN_M));
     const cuts = Array.from({ length: count + 1 }, (_, n) =>
@@ -95,9 +97,23 @@ export interface Lamp {
   readonly u: number;
   readonly headU: number;
 }
+/** On the lower deck of the bridge they hang from the upper one, two beside each other. */
+const HUNG = Object.freeze({ everyBays: 3, u: 5.6, upM: 5.75 });
+const BEAM_M = 0.55;
+/** Metres along the way out of the city of every so many bays of its steel. */
+function baysOf(road: Road, every: number): readonly number[] {
+  const first = road.stations[0];
+  if (road !== BAY.out || first === undefined) return [];
+  const from = toBridge(first.x, first.z).x;
+  const count = Math.floor(TRUSS.bays / every);
+  return Array.from({ length: count + 1 }, (_, n) => trussAt(n * every) - from);
+}
 const lampsOf = new Map<Road, readonly Lamp[]>(
-  ROADS.map((road) => {
-    const lamps: Lamp[] = [];
+  WAYS.map((road) => {
+    const lamps = baysOf(road, HUNG.everyBays).flatMap((s): Lamp[] =>
+      [-HUNG.u, HUNG.u].map((u) => ({ at: placeOn(road, s), u, headU: u })),
+    );
+    if (road === BAY.out) return [road, lamps];
     for (let s = 20; s < road.longM - 12; s += LAMP.everyM) {
       // A step further on where it would stand in a lane that leaves, or against a deck above.
       for (let m = 0; m < 30; m += 6) {
@@ -115,6 +131,14 @@ const lampsOf = new Map<Road, readonly Lamp[]>(
     return [road, lamps];
   }),
 );
+
+/** Of the roads over the water, which have no beams to say where their joints are. */
+const JOINT_M = 36;
+function jointsOf({ longM, bents, name }: Road): readonly number[] {
+  if (![BAY.out, BAY.loop, BAY.back].some((road) => road.name === name))
+    return bents.map(({ s }) => s);
+  return Array.from({ length: Math.floor(longM / JOINT_M) }, (_, n) => (n + 0.5) * JOINT_M);
+}
 
 /** How much lamplight falls on a place on a deck. */
 function shineOf({ road, from, to }: Span): (x: number, y: number, z: number) => number {
@@ -359,6 +383,33 @@ function lampPost(steel: Steel, { at, u, headU }: Lamp): void {
   steel.quad([x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r], PAINT.lamp, 1.6); // prettier-ignore
 }
 
+/** A lamp under the deck above, on a short rod from the beam there. */
+function hungLamp(steel: Steel, { at, u }: Lamp): void {
+  const along = (ahead: number, aside: number, up: number): Point => {
+    const [x, y, z] = pointOn(at, u + aside, HUNG.upM + up);
+    return [x + at.hx * ahead, y, z + at.hz * ahead];
+  };
+  steel.bar(along(0, 0, 0.1), along(0, 0, 0.55), 0.09, PAINT.steel, 4);
+  steel.bar(along(-0.5, 0, 0.06), along(0.5, 0, 0.06), 0.34, PAINT.steel, 4, 0.16);
+  steel.quad(along(-0.5, 0.15, -0.03), along(-0.5, -0.15, -0.03), along(0.5, -0.15, -0.03), along(0.5, 0.15, -0.03), PAINT.lamp, 1.6); // prettier-ignore
+}
+
+/** Across under the upper deck, from the steel on one side to the steel on the other. */
+function crossbeam(steel: Steel, road: Road, s: number): void {
+  const at = placeOn(road, s);
+  const up = ceilingAt(at.x, at.z, at.y + 1) - at.y;
+  if (up > 9) return;
+  const reach = at.half + TRUSS.asideM;
+  steel.bar(pointOn(at, -reach, up - 0.2), pointOn(at, reach, up - 0.2), BEAM_M, PAINT.steel, 4);
+}
+
+function joint(steel: Steel, road: Road, s: number): void {
+  const at = placeOn(road, s);
+  const [p, q] = [placeOn(road, s - 0.09), placeOn(road, s + 0.09)];
+  const [l, r] = [-at.left + 0.4, at.right - 0.4];
+  if (r - l > 1) steel.quad(pointOn(p, l, 0.012), pointOn(p, r, 0.012), pointOn(q, r, 0.012), pointOn(q, l, 0.012), PAINT.joint); // prettier-ignore
+}
+
 function barrels(steel: Steel, { road, at, u }: Nose): void {
   for (let n = 0; n < BARREL.count; n += 1) {
     const here = placeOn(road, at.s - 0.9 - n * BARREL.everyM);
@@ -404,19 +455,19 @@ export function* nearSpan(steel: Steel, span: Span): Generator<void, void, void>
   const isMine = (s: number): boolean =>
     s >= first && (s < last || to === road.stations.length - 1);
   for (const one of road.bents) {
-    if (!isMine(one.s)) continue;
-    steel.of(CONCRETE, () => bent(steel, road, one));
-    const at = placeOn(road, one.s);
-    // The joint above it.
-    steel.of(PLAIN, () => {
-      const [p, q] = [placeOn(road, one.s - 0.09), placeOn(road, one.s + 0.09)];
-      const [l, r] = [-at.left + 0.4, at.right - 0.4];
-      if (r - l > 1) steel.quad(pointOn(p, l, 0.012), pointOn(p, r, 0.012), pointOn(q, r, 0.012), pointOn(q, l, 0.012), PAINT.joint); // prettier-ignore
-    });
+    if (isMine(one.s)) steel.of(CONCRETE, () => bent(steel, road, one));
   }
+  steel.of(PLAIN, () => {
+    for (const s of jointsOf(road)) if (isMine(s)) joint(steel, road, s);
+    steel.lit(shine, PAINT.lamplight, () => {
+      for (const s of baysOf(road, 1)) if (isMine(s)) crossbeam(steel, road, s);
+    });
+  });
   yield;
   steel.of(PLAIN, () => {
-    for (const lamp of lampsOf.get(road) ?? []) if (isMine(lamp.at.s)) lampPost(steel, lamp);
+    for (const lamp of lampsOf.get(road) ?? []) {
+      if (isMine(lamp.at.s)) (road === BAY.out ? hungLamp : lampPost)(steel, lamp);
+    }
     for (const nose of NOSES) if (nose.road === road && isMine(nose.at.s)) barrels(steel, nose);
   });
 }

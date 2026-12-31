@@ -3,21 +3,14 @@
  * and the block of concrete between the two pairs, two decks one over the other, and the cables.
  * The city's model has none of it, and the bay behind the Ferry Building was empty.
  *
- * It is a backdrop. Nobody comes nearer than the shore, and it is one mesh and one draw.
+ * The decks themselves are freeway, seen and driven on like all of it (`../freeway/bay-line.ts`). This
+ * is what holds them, one mesh and one draw, and it leaves both of them free from end to end.
  */
 
 import type { Mesh } from 'three';
 
-import {
-  BRIDGE,
-  EASE_M,
-  isBayBridgeNear,
-  lowerAside,
-  lowerAt,
-  upperAside,
-  upperAt,
-} from '../freeway/over-bay.js';
-import { PAINT } from '../freeway/paint.js';
+import { BRIDGE, LOOP, TRUSS, lowerAt, trussAt, upperAt } from '../freeway/bay-line.js';
+import { isBayBridgeNear } from '../freeway/over-bay.js';
 import { mindUndersides } from '../freeway/underside.js';
 import { PlaceBuilder, type Paint } from '../places/place-builder.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
@@ -26,7 +19,7 @@ import type { Building } from './scene.js';
 import { ball, meshOf, strut } from './shapes.js';
 
 /** Its middle, over the water, and which way it runs: where the skyway goes on over the bay. */
-const { at: AT, yawRad: YAW, shoreX: SHORE, lowShoreX: LOW_SHORE, endX: END } = BRIDGE;
+const { at: AT, yawRad: YAW, lowShoreX: LOW_SHORE } = BRIDGE;
 
 /** The block on the shore that holds the cables, the towers, and the block in the middle. */
 const HOLD = -610;
@@ -37,73 +30,35 @@ const FAR_HOLD = 2229;
 const PIERS = Object.freeze([-735, -693, -651] as const);
 const TOWER_UP = 156;
 const HALF = 10.1;
-const RAIL_M = 0.9;
+/** Along the blocks, half of it. */
+const BLOCK_M = 13;
 
 const STEEL: Paint = Object.freeze({ hex: 0xaab5bd });
-const DARK: Paint = Object.freeze({ hex: 0x7d8890 });
-const ROAD: Paint = Object.freeze({ hex: PAINT.lane });
-const LINE: Paint = Object.freeze({ hex: PAINT.line });
 const STONE: Paint = Object.freeze({ hex: 0xbdb8ab });
 
 const legAt = (up: number): number => HALF + 4.2 - (up / TOWER_UP) * 2.2;
 
-/** The lines of five lanes, as far as one sees them from the last of the skyway. */
-const LINES = Object.freeze({ toM: 330, everyM: 14.6, longM: 3.7, laneM: 3.5, halfM: 0.09 });
+/** Of the steel on either side of the lower deck, which the upper one lies on. */
+const WEB_M = 0.7;
 
-/** It climbs away from the skyway, so it lies just under the end of that. */
-const LAP_M = 2;
-
-interface Deck {
-  readonly from: number;
-  readonly topAt: (x: number) => number;
-  readonly asideAt: (x: number) => number;
-  readonly thick: number;
-}
-const DECKS: readonly Deck[] = [
-  { from: SHORE - LAP_M, topAt: upperAt, asideAt: upperAside, thick: 2 },
-  { from: LOW_SHORE - LAP_M, topAt: lowerAt, asideAt: lowerAside, thick: 1.8 },
-];
-
-function deck(b: PlaceBuilder, { from, topAt, asideAt, thick }: Deck): void {
-  const stops = [from, from + EASE_M, -612, -200, 100, MIDDLE, 1500, END];
-  for (let i = 0; i + 1 < stops.length; i += 1) {
-    const [x0, x1] = [stops[i] ?? 0, stops[i + 1] ?? 0];
-    const [y0, y1] = [topAt(x0), topAt(x1)];
-    const [l, h] = [-thick, RAIL_M];
-    const [[r0, l0], [r1, l1]] = [x0, x1].map((x) => [HALF + asideAt(x), asideAt(x) - HALF]) as [
-      [number, number],
-      [number, number],
-    ];
-    b.quad([x0, y0 + l, r0], [x1, y1 + l, r1], [x1, y1 + h, r1], [x0, y0 + h, r0], STEEL);
-    b.quad([x1, y1 + l, l1], [x0, y0 + l, l0], [x0, y0 + h, l0], [x1, y1 + h, l1], STEEL);
-    b.quad([x1, y1, r1], [x0, y0, r0], [x0, y0 + h, r0], [x1, y1 + h, r1], STEEL);
-    b.quad([x0, y0, l0], [x1, y1, l1], [x1, y1 + h, l1], [x0, y0 + h, l0], STEEL);
-    b.quad([x0, y0, r0], [x1, y1, r1], [x1, y1, l1], [x0, y0, l0], ROAD);
-    b.quad([x0, y0 + l, l0], [x1, y1 + l, l1], [x1, y1 + l, r1], [x0, y0 + l, r0], DARK);
-  }
-  const { everyM, laneM, halfM, longM, toM } = LINES;
-  const line = (x0: number, x1: number, u: number): void => {
-    const [y0, y1] = [topAt(x0) + 0.04, topAt(x1) + 0.04];
-    const [z0, z1] = [u + asideAt(x0), u + asideAt(x1)];
-    b.quad([x0, y0, z0 + halfM], [x1, y1, z1 + halfM], [x1, y1, z1 - halfM], [x0, y0, z0 - halfM], LINE); // prettier-ignore
-  };
-  for (let x = from; x < from + toM; x += everyM) {
-    for (let lane = -1.5; lane < 2; lane += 1) line(x, x + longM, lane * laneM);
-    for (const side of [-1, 1]) line(x, x + everyM, side * 2.5 * laneM);
-  }
-}
-
-function decks(b: PlaceBuilder): void {
-  for (const one of DECKS) deck(b, one);
-  const bays = 80;
-  for (let k = 0; k < bays; k += 1) {
-    const [x0, x1] = [k, k + 1].map((n) => HOLD + ((END - HOLD) * n) / bays) as [number, number];
-    const mid = (x0 + x1) / 2;
-    for (const z of [-HALF + 0.2, HALF - 0.2]) {
-      strut(b, [x0, lowerAt(x0) + 0.4, z], [mid, upperAt(mid) - 1.8, z], 0.9, STEEL);
-      strut(b, [mid, upperAt(mid) - 1.8, z], [x1, lowerAt(x1) + 0.4, z], 0.9, STEEL);
+function truss(b: PlaceBuilder): void {
+  const { bays, asideM } = TRUSS;
+  const aside = HALF + asideM;
+  const [low, high] = [(x: number): number => lowerAt(x) + 0.3, (x: number): number => upperAt(x) - 1.1]; // prettier-ignore
+  for (let k = 0; k <= bays; k += 1) {
+    const [x, next] = [trussAt(k), trussAt(k + 1)];
+    for (const z of [-aside, aside]) {
+      strut(b, [x, low(x), z], [x, high(x), z], WEB_M * 0.7, STEEL);
+      if (k === bays) continue;
+      const isUp = k % 2 === 0;
+      strut(b, [x, isUp ? low(x) : high(x), z], [next, isUp ? high(next) : low(next), z], WEB_M, STEEL); // prettier-ignore
     }
   }
+}
+
+/** Beside both decks, with the road between them: a wall on either side of a block. */
+function cheeks(b: PlaceBuilder, x: number, from: number, highM: number, longM: number): void {
+  for (const side of [-1, 1]) b.box(x, from, side * (HALF + 2.6), longM, highM, 3.8, STONE);
 }
 
 /** On land the decks stand on frames, and go through the block that the cables are tied to. */
@@ -117,10 +72,30 @@ function shore(b: PlaceBuilder): void {
       b.box(x, topAt(x) - 4.2, 0, 2.6, 2.3, HALF * 2 + 8.8, STONE);
     }
   }
-  b.box(HOLD, -8, 0, 26, lowerAt(HOLD) + 6, HALF * 2 + 9, STONE);
-  for (const side of [-1, 1]) {
-    b.box(HOLD, lowerAt(HOLD) - 2, side * (HALF + 2.6), 26, 17, 3.8, STONE);
+  b.box(HOLD, -8, 0, BLOCK_M * 2, lowerAt(HOLD) + 6, HALF * 2 + 9, STONE);
+  cheeks(b, HOLD, lowerAt(HOLD) - 2, 17, BLOCK_M * 2);
+}
+
+/** Out in the water, between the two pairs of towers. */
+function middle(b: PlaceBuilder): void {
+  const under = lowerAt(MIDDLE) - 2.2;
+  b.box(MIDDLE, -8, 0, 28, under + 8, 32, STONE);
+  cheeks(b, MIDDLE, under, 68 - under, 28);
+}
+
+/** On the island the ropes end in the rock, and the upper deck goes on to its first bend. */
+function island(b: PlaceBuilder): void {
+  // No higher than the parapet, so that they leave the lookout its view, but for what holds a rope.
+  cheeks(b, FAR_HOLD, 0, upperAt(FAR_HOLD) + 0.9, BLOCK_M * 2);
+  for (const z of [-HALF - 1.6, HALF + 1.6]) {
+    b.box(FAR_HOLD, upperAt(FAR_HOLD) + 0.9, z, 7, 1.4, 2.6, STONE);
+    b.box(FAR_HOLD, upperAt(FAR_HOLD) + 2.3, z, 4, 1.3, 2.2, STONE);
   }
+  for (const side of [-1, 1]) {
+    const z = side * (HALF + 3.3);
+    strut(b, [LOOP.x, 30, z], [LOOP.x, upperAt(LOOP.x) - 2, z], 2.2, STONE);
+  }
+  b.box(LOOP.x, upperAt(LOOP.x) - 3.1, 0, 2.6, 1.3, HALF * 2 + 8.8, STONE);
 }
 
 function tower(b: PlaceBuilder, x: number): void {
@@ -128,12 +103,11 @@ function tower(b: PlaceBuilder, x: number): void {
   for (const side of [-1, 1]) {
     strut(b, [x, 6, side * legAt(6)], [x, TOWER_UP, side * legAt(TOWER_UP)], 5, STEEL);
   }
-  const ups = [8, 28, 48, 66, 95, 124, 154];
+  const ups = [8, 27, 46, 72, 99, 126, 154];
   for (let k = 0; k + 1 < ups.length; k += 1) {
     const [low, high] = [ups[k] ?? 0, ups[k + 1] ?? 0];
     // Where the road goes through.
-    if (low === 48) continue;
-    for (const side of [-1, 1]) {
+    for (const side of low === 46 ? [] : [-1, 1]) {
       strut(b, [x, low, side * legAt(low)], [x, high, -side * legAt(high)], 1.7, STEEL);
     }
     strut(b, [x, high, -legAt(high)], [x, high, legAt(high)], 1.9, STEEL);
@@ -178,13 +152,14 @@ export function* bayBridge(host: WorldHost): Building<BayBridge> {
     b.at(0, 0, 0, YAW, build);
   };
   turned(() => {
-    decks(b);
+    truss(b);
   });
   yield;
   turned(() => {
     for (const x of TOWERS) tower(b, x);
-    b.box(MIDDLE, -8, 0, 28, 74, 32, STONE);
+    middle(b);
     shore(b);
+    island(b);
   });
   yield;
   turned(() => {

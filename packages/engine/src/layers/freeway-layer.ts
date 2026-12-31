@@ -1,14 +1,16 @@
 /**
- * The freeways on columns round 6th and Brannan. Their decks are ground from the start for whoever
- * is on them, and the street below stays the ground for everybody else. What is seen of them is
- * fetched as soon as the city is there, because they are its skyline from every hill.
+ * The freeways on columns round 6th and Brannan, and over the Bay Bridge to the island. Their decks
+ * are ground from the start for whoever is on them, and the street below stays the ground for
+ * everybody else. What is seen of them is fetched as soon as the city is there, because they are its
+ * skyline from every hill.
  */
 
 import type { Light } from 'three';
 
 import { levelAsked, reportCarHeight } from '../freeway/aloft.js';
-import { laneAt } from '../freeway/lanes.js';
-import { BOX, ROADS, askDeck, floorAt, placeOn } from '../freeway/plan.js';
+import { BOX, askDeck, floorAt } from '../freeway/plan.js';
+import { islandAt } from '../freeway/island.js';
+import { lookoutAt } from '../freeway/lookout.js';
 import { freewaySolids } from '../freeway/solids.js';
 import type { NearFreeway, Now } from '../freeway/near-freeway.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
@@ -20,20 +22,6 @@ const CHECK_S = 0.25;
 const SAME_M = 45;
 /** A ramp ahead of a fast car has climbed by this for each metre. */
 const CLIMB = 0.075;
-
-/** Where the decks go out over the bay, the way there and the way back. */
-const EAST = ROADS.find(({ name }) => name === 'E80');
-const WEST = ROADS.find(({ name }) => name === 'W80');
-/** The dark comes down this long after it is asked for, and the deck has to last until then. */
-const DARK_S = 0.45;
-/** The bonnet of a car comes to the end of the deck before its middle does, metres. */
-const END_M = 8;
-const BACK_AT_M = 30;
-const BACK = Object.freeze([
-  'Oakland says hi.',
-  'You went to Oakland and back. The fog did not notice.',
-  'Lovely bridge. Same city.',
-]);
 
 export function createFreewayLayer(host: WorldHost): WorldLayer {
   const { scene } = host;
@@ -47,8 +35,6 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
   const last = { x: 0, y: -Infinity, z: 0 };
   /** Their car has no height of its own while they are away from it. */
   const car = { x: 0, y: 0, z: 0, headingRad: 0 };
-  /** Where they are about to be put down, while they are still elsewhere. */
-  let arrival: { readonly x: number; readonly y: number; readonly z: number } | null = null;
   const deck = askDeck();
 
   function fetchNear(): void {
@@ -80,36 +66,6 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
           Math.max(0.05, levelOf('sky-fill') + levelOf('street-light') + levelOf('sun') * 0.35),
       ),
     );
-
-  /** Asked for, and not to be asked for again so soon. */
-  let acrossS = 0;
-  let trips = 0;
-  /** Out over the bridge and back again: what lies beyond it is not ours, and it is no wall either. */
-  function cross({ player, ride, held, deltaS }: WorldFrame): void {
-    acrossS -= deltaS;
-    if (arrival !== null && Math.hypot(player.x - arrival.x, player.z - arrival.z) < SAME_M) {
-      arrival = null;
-      host.note(BACK[trips % BACK.length] ?? '');
-      trips += 1;
-    }
-    if (acrossS > 0 || held || !player.alive || player.flying || player.mode === 'passenger')
-      return;
-    const { road, s } = floorAt(player.x, player.z, player.y, deck) ?? {};
-    if (road === undefined || s === undefined || (road !== EAST && road !== WEST)) return;
-    const { hx, hz } = placeOn(road, s);
-    const { headingRad, speedMps } = ride ?? player;
-    const mps = speedMps * (Math.sin(headingRad) * hx + Math.cos(headingRad) * hz);
-    const leftM = road === EAST ? road.longM - s : s;
-    const outMps = road === EAST ? mps : -mps;
-    if (outMps <= 0.2 || leftM > END_M + outMps * DARK_S || WEST === undefined) return;
-    const at = placeOn(WEST, BACK_AT_M);
-    const u = laneAt(1, at.lanes);
-    const there = { x: at.x - at.hz * u, y: at.y + 0.3, z: at.z + at.hx * u };
-    acrossS = 1.5;
-    host.whisk?.({ ...there, headingRad: Math.atan2(at.hx, at.hz) }, at.y, () => {
-      arrival = there;
-    });
-  }
 
   function nowOf(frame: WorldFrame): Now {
     const { player, ride, camera } = frame;
@@ -143,14 +99,17 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
   function heightOf(x: number, z: number): number {
     const level = levelAsked();
     if (level !== null) return level;
-    if (arrival !== null && Math.hypot(x - arrival.x, z - arrival.z) < SAME_M) return arrival.y;
     const away = Math.hypot(x - last.x, z - last.z);
     return away < SAME_M ? last.y + away * CLIMB : -Infinity;
   }
   const isOut = (x: number, z: number): boolean =>
     x < BOX.minX || x > BOX.maxX || z < BOX.minZ || z > BOX.maxZ;
-  const deckAt = (x: number, z: number): number | null =>
-    isOut(x, z) ? null : (floorAt(x, z, heightOf(x, z), deck)?.y ?? null);
+  const deckAt = (x: number, z: number): number | null => {
+    if (isOut(x, z)) return null;
+    // Nobody is under a road that lies on the island.
+    const y = Math.max(heightOf(x, z), lookoutAt(x, z) ?? islandAt(x, z) ?? -Infinity);
+    return floorAt(x, z, y, deck)?.y ?? null;
+  };
 
   return {
     id: 'freeway',
@@ -166,7 +125,6 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
         if (isCity && near === null && job === null && !isFetching) fetchNear();
         boost = boostNow();
       }
-      if (isCity) cross(frame);
       const until = performance.now() + BUILD_MS;
       if (job !== null && isCity) {
         do {
@@ -184,8 +142,11 @@ export function createFreewayLayer(host: WorldHost): WorldLayer {
       }
       if (isCity) near.step(nowOf(frame), until);
     },
-    landAt: deckAt,
-    surfaceAt: (x, z) => (deckAt(x, z) === null ? null : 'freeway'),
+    landAt: (x, z) => deckAt(x, z) ?? islandAt(x, z),
+    surfaceAt(x, z) {
+      if (deckAt(x, z) !== null) return 'freeway';
+      return islandAt(x, z) === null ? null : 'yard';
+    },
     collectBlockers(x, z, radiusM, out): void {
       if (isOut(x, z)) return;
       const y = heightOf(x, z);

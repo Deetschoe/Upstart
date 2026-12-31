@@ -16,7 +16,7 @@ import type { Point } from '../bridge/steel.js';
 
 const CELL = Object.freeze({ wide: 512, high: 256 });
 const COLS = 3;
-const ROWS = 7;
+const ROWS = 8;
 const EDGE_PX = 2;
 
 /** Of a guide sign with an exit number over it, the whole cell. */
@@ -54,6 +54,10 @@ export const GUIDES = Object.freeze({
   duboce: { tab: 'EXIT 434A', lines: ['Duboce Ave', 'Mission St'], arrow: 'right' },
   octavia: { tab: 'EXIT 434B', lines: ['Octavia Blvd', 'Fell St'], arrow: 1 },
   daly: { shield: { road: '280', way: 'SOUTH' }, lines: ['Daly City'], arrow: 2 },
+  island: { tab: 'EXIT 4', lines: ['Treasure Island', 'Yerba Buena Is'] },
+  oaklandShut: { lines: ['OAKLAND', 'STILL DIGGING'], isYellow: true },
+  vista: { lines: ['Vista Point'], arrow: 'right' },
+  city: { shield: { road: '80', way: 'WEST' }, lines: ['San Francisco'], arrow: 2 },
   ends: { lines: ['FREEWAY ENDS', '1/4 MILE'], isYellow: true },
 } satisfies Record<string, GuideSign>);
 export type GuideName = keyof typeof GUIDES;

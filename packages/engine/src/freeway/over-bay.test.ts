@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { OVER_BAY, lowerAt, upperAt } from './over-bay.js';
-import { depthOf, placeOn } from './plan.js';
+import { lowerAt, upperAt } from './bay-line.js';
+import { BAY, depthOf, placeOn } from './plan.js';
 
-const { leaves, out, back, arrives } = OVER_BAY;
+const { leaves, out, back, arrives } = BAY;
 
 describe('the road over the bay', () => {
   it('goes on from the decks without a step or a turn', () => {

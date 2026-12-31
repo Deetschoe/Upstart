@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { endAt, fogRoundAt } from '../bay/fog.js';
 import { gateInsideAt } from '../bay/gate-fog.js';
 import { headingAt, on, onBridge, placeAt, ROAD_S, SPAN } from '../bridge/bridge-plan.js';
+import { BAY } from '../freeway/plan.js';
 import { FOOT_Z } from '../outer/ground.js';
 import {
   bankAt,
@@ -106,6 +107,15 @@ describe('the end of the world', () => {
       const at = goOn({ x, z }, heading, 40, 120);
       expect(endAt(at.x, at.z)).toBeGreaterThan(0.95);
       expect(fogRoundAt(at.x, 60, at.z)).toBeGreaterThan(0.95);
+    }
+  });
+
+  it('leaves the air clear over the whole of the Bay Bridge, and where it lands', () => {
+    for (const { stations } of [BAY.out, BAY.loop, BAY.vista, BAY.back]) {
+      for (const { x, z } of stations) {
+        expect(endAt(x, z)).toBe(0);
+        expect(keptInside({ x, z }, CITY_PARTS)).toEqual({ x, z });
+      }
     }
   });
 

@@ -3,6 +3,7 @@
  * them, and the way that is drawn along them.
  */
 
+import { overTheBay } from '../freeway/bay-streets.js';
 import type { RoadLine, WorldKind } from '../runtime/world-layer.js';
 import { decodeStreets, FREEWAY_JOIN, withRoadLines, type StreetMap } from './streets.js';
 
@@ -26,7 +27,7 @@ async function unpack(world: WorldKind): Promise<StreetMap> {
     return decodeStreets((await import('./lanes-mission.js')).LANES);
   }
   // The streets of the model alone are better than none.
-  return (await wholeCity()) ?? decodeStreets((await import('./lanes-city.js')).LANES);
+  return overTheBay((await wholeCity()) ?? decodeStreets((await import('./lanes-city.js')).LANES));
 }
 
 export function loadStreetMap(world: WorldKind): Promise<StreetMap> {
