@@ -5,7 +5,8 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
 import { barn, college, yard } from './balboa.js';
-import { AMPH, BARN, COLLEGE, EXCELSIOR, LAKE, TOWER, YARD } from './east-plan.js';
+import { AMPH, BARN, COLLEGE, EXCELSIOR, GREENWAY, LAKE, LIBRARY, TOWER, YARD } from './east-plan.js'; // prettier-ignore
+import { greenway, library } from './valley.js';
 import { excelsior } from './excelsior.js';
 import { amphitheater, lake, tanks, tower } from './mclaren.js';
 import { POSTS, TRAILS } from './people.js';
@@ -19,6 +20,8 @@ export const EAST: readonly Square[] = Object.freeze([
   { name: 'balboa-yard', note: 'the streetcars of the yard by Balboa Park station', x: YARD.at[0], z: YARD.at[1], seenM: 420, landY: 1, build: yard },
   { name: 'balboa-barn', note: 'the Geneva car barn', x: BARN.turret[0], z: BARN.turret[1], seenM: 420, landY: 1, build: barn },
   { name: 'balboa-college', note: 'Science Hall of City College and the king in front of it', x: COLLEGE.at[0], z: COLLEGE.at[1], seenM: 700, landY: 1, build: college },
+  { name: 'valley-greenway', note: 'the gardens of the Visitacion Valley Greenway', x: GREENWAY.at[0], z: GREENWAY.at[1], seenM: 300, landY: 1, build: greenway },
+  { name: 'valley-library', note: 'the library on Leland Avenue', x: LIBRARY.middle[0], z: LIBRARY.middle[1], seenM: 380, landY: 1, build: library },
 ]); // prettier-ignore
 
 export function nearEast(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {

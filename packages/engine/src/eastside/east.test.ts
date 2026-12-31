@@ -12,6 +12,7 @@ import { lifeOf } from './kit.js';
 import { skipsOf } from './mclaren.js';
 import { EAST } from './near-east.js';
 import { POSTS, TRAILS } from './people.js';
+import { SIZES } from './valley.js';
 
 const GROUND_Y = 11;
 const groundAt = (): number => GROUND_Y;
@@ -236,4 +237,31 @@ describe('Balboa Park', () => {
       expect(new Set(notes).size).toBe(2);
     }
   }); // prettier-ignore
+});
+
+describe('Visitacion Valley', () => {
+  it('has a squash that grows with every can of water, and is gone when it is too large', () => {
+    const square = named('valley-greenway');
+    const { life, meshes, notes, site } = built(square);
+    const { offer, x, z } = find(square, life, 'Water', 80);
+    const squash = meshes.get('valley-squash')!;
+    const sizes = SIZES.map(() => {
+      offer.run();
+      for (let i = 0; i < 60; i += 1) life.step(step(x, z));
+      return squash.scale.x;
+    });
+    for (let i = 1; i < sizes.length - 1; i += 1) expect(sizes[i]!).toBeGreaterThan(sizes[i - 1]!);
+    expect(sizes.at(-1)!).toBeLessThan(sizes[0]!);
+    expect(notes).toEqual(SIZES);
+    const { x: at } = squash.position;
+    expect(site.solids.some(({ minX, maxX }) => Math.abs((minX + maxX) / 2 - at) < 1e-6)).toBe(true); // prettier-ignore
+  });
+
+  it('has a library that takes anything back', () => {
+    const square = named('valley-library');
+    const { life, heard, notes } = built(square);
+    find(square, life, 'Return').offer.run();
+    expect(heard).toContain('stepMetal');
+    expect(notes[0]).toContain('Overdue');
+  });
 });

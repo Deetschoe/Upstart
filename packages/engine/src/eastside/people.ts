@@ -4,7 +4,7 @@ import type { Post, Trail } from '../park/folk.js';
 import type { ExtraPlace } from '../people/extras.js';
 import { turned } from '../squares/kit.js';
 import type { Spot2 } from '../squares/squares-plan.js';
-import { AMPH, COLLEGE, EXCELSIOR, LAKE, TOWER, YARD } from './east-plan.js';
+import { AMPH, COLLEGE, EXCELSIOR, GREENWAY, LAKE, LIBRARY, TOWER, YARD } from './east-plan.js'; // prettier-ignore
 
 type Row = readonly [along: number, out: number, turn: number, doing: Post['doing'], y?: number];
 
@@ -99,6 +99,25 @@ export const POSTS: readonly Post[] = Object.freeze([
     [2, 2.6, 1.4, 'stand', COLLEGE.floorY],
     [3.2, 2.7, -1.5, 'stand', COLLEGE.floorY],
     [22.5, 13.4, 2.8, 'look'],
+  ]),
+  // Gardeners at their beds, two on the bench who only came for the bench, and the morning class.
+  ...at(GREENWAY.squash, GREENWAY.yaw, 'valley', [
+    [2.2, -5.2, -1.6, 'look'],
+    [-6.6, -9, 1.4, 'look'],
+    [3, 9.5, 2.6, 'stand'],
+  ]),
+  ...at([1156.2, 7291], -1.7, 'valley', [
+    [-0.4, 0, 0.1, 'sit'],
+    [0.45, 0, -0.1, 'sit'],
+  ]),
+  ...at([1122, 7391], GREENWAY.yaw, 'valley', [
+    [-1.2, -16, 0, 'tai-chi'],
+    [1.2, 14.5, 0, 'look'],
+  ]),
+  ...at(LIBRARY.door, LIBRARY.yaw, 'valley', [
+    [-2.4, 3.6, 0.5, 'look'],
+    [-3.6, 3.9, 1.4, 'stand'],
+    [1.4, 5.2, 2.9, 'stand'],
   ]),
 ]);
 

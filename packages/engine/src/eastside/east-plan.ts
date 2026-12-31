@@ -4,6 +4,7 @@
  */
 
 import type { SouthPlace } from '../south/south-plan.js';
+import type { Spot2 } from '../squares/squares-plan.js';
 
 /**
  * The east side of Mission Street, from Persia down to Russia. `yaw` looks out into the street, and
@@ -96,6 +97,119 @@ export const COLLEGE = Object.freeze({
   looks: -1.75,
 });
 
+/** The greenway: one path down through all the gardens, from Teddy Avenue to Leland Avenue. */
+export const GREENWAY = Object.freeze({
+  at: [1155, 7295] as const,
+  /** Of the lots, down the hill. */
+  yaw: -0.43,
+  path: [
+    [1197.5, 7193],
+    [1195.1, 7197.5],
+    [1192.8, 7196.8],
+    [1186, 7199.6],
+    [1183.4, 7202.4],
+    [1181.1, 7206.1],
+    [1180, 7209.9],
+    [1179.3, 7214.7],
+    [1179.9, 7221.4],
+    [1179.8, 7226.4],
+    [1178.6, 7231.8],
+    [1175.8, 7239.1],
+    [1168.3, 7251.7],
+    [1164.8, 7258.5],
+    [1158.5, 7271.3],
+    [1152.6, 7284.2],
+    [1152.4, 7286.5],
+    [1153.9, 7295.7],
+    [1153.9, 7300.1],
+    [1153, 7302.3],
+    [1150.1, 7304.8],
+    [1148.4, 7307.8],
+    [1147.4, 7311.9],
+    [1145.8, 7316.5],
+    [1136.8, 7333.9],
+    [1133.4, 7341.7],
+    [1131.6, 7347],
+    [1132.2, 7352],
+    [1133.6, 7355.8],
+    [1133.6, 7358.6],
+    [1133.1, 7362],
+    [1131.1, 7366.5],
+    [1126.8, 7372.8],
+    [1125.2, 7375.9],
+    [1124.3, 7380.6],
+    [1124.4, 7388.9],
+    [1120, 7399],
+  ] as readonly Spot2[],
+  /** Where Arleta and Raymond Avenue cross it, z to z. */
+  streets: [
+    [7250, 7268],
+    [7324, 7343],
+  ] as const,
+  gates: [
+    [1195.6, 7196.4, -0.5],
+    [1169.2, 7250, -0.53],
+    [1158.2, 7271.8, -0.45],
+    [1142.4, 7323, -0.47],
+    [1132.8, 7343.6, -0.4],
+    [1121.2, 7396.4, -0.41],
+  ] as const,
+  beds: [
+    [1187.5, 7206],
+    [1185, 7212],
+    [1189, 7213.5],
+    [1184.6, 7219.5],
+    [1174.5, 7212],
+    [1174.5, 7219],
+    [1173.6, 7227],
+    [1184.5, 7236],
+    [1181.5, 7242.5],
+    [1169.5, 7237],
+    [1146.5, 7284],
+    [1161.5, 7291],
+    [1158.5, 7299],
+    [1148, 7295],
+  ] as readonly Spot2[],
+  glass: [
+    [1185.5, 7228],
+    [1167.6, 7243.6],
+  ] as readonly Spot2[],
+  scarecrow: [1176.2, 7206.5] as const,
+  squash: [1182.6, 7231.5] as const,
+  benches: [
+    [1156.2, 7291, -1.7],
+    [1183.4, 7224.4, -1.6],
+    [1127.4, 7385.5, -1.85],
+  ] as const,
+});
+
+/** The branch library, 201 Leland Avenue. */
+export const LIBRARY = Object.freeze({
+  corners: [
+    [1001.8, 7377.9],
+    [1005.5, 7385.6],
+    [1014.1, 7388.7],
+    [1009.5, 7402.4],
+    [1000.8, 7399.3],
+    [993.2, 7402.9],
+    [992.4, 7405.5],
+    [978.9, 7400.8],
+    [979.7, 7398.3],
+    [975.9, 7390.5],
+    [967.5, 7387.5],
+    [972.2, 7374.2],
+    [980.6, 7376.9],
+    [988.3, 7373.3],
+    [989.1, 7370.6],
+    [1002.7, 7375.4],
+  ] as readonly Spot2[],
+  middle: [990.6, 7388.3] as const,
+  /** On the corner that is cut off, towards the avenue. */
+  door: [1003.65, 7381.75] as const,
+  yaw: 2.02,
+  high: 5,
+});
+
 export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
   {
     id: 'excelsior-mission',
@@ -141,5 +255,23 @@ export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: -2828,
     z: 5918,
     stand: { x: -2843, z: 5930, headingRad: Math.PI / 2 },
+  },
+  {
+    id: 'valley-greenway',
+    name: 'Visitacion Valley Greenway',
+    also: ['Visitacion Valley', 'Community Garden'],
+    sign: 'leaf',
+    x: 1152,
+    z: 7300,
+    stand: { x: 1119, z: 7402, headingRad: 2.7 },
+  },
+  {
+    id: 'valley-library',
+    name: 'Leland Avenue Library',
+    also: ['Leland Avenue', 'Visitacion Valley Library'],
+    sign: 'papers',
+    x: 990,
+    z: 7388,
+    stand: { x: 1014.6, z: 7380.6, headingRad: -1.12 },
   },
 ]);

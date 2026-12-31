@@ -54,6 +54,46 @@ const SCIENCE_HALL: Corners = [
   [-2785, 5839],
   [-2829, 5839],
 ];
+/** The library on Leland Avenue, with the round room that stands in it. */
+const LIBRARY: Corners = [
+  [989.1, 7369.6],
+  [1003.2, 7374.6],
+  [1015.3, 7388.2],
+  [1010, 7403.6],
+  [992.8, 7406.6],
+  [977.8, 7401.4],
+  [966.3, 7388],
+  [971.6, 7373],
+];
+/** Open ground that the survey takes for back yards, and would put fences round. */
+const FORECOURT: Corners = [
+  [969, 7362],
+  [1019, 7379],
+  [1010, 7405],
+  [962, 7389],
+];
+const HERBS: Corners = [
+  [1147, 7265],
+  [1171, 7276],
+  [1152.5, 7327],
+  [1144, 7323],
+  [1146.5, 7309],
+  [1140, 7292],
+];
+const PLAZA: Corners = [
+  [1121, 7370],
+  [1131.5, 7376],
+  [1124.5, 7391],
+  [1127, 7405],
+  [1112, 7399],
+];
+const DEPOT: Corners = [
+  [-2457, 6243],
+  [-2400, 6243],
+  [-2400, 6325],
+  [-2412, 6356],
+  [-2454, 6356],
+];
 
 export const EAST: OuterArea = Object.freeze<OuterArea>({
   ...NOTHING,
@@ -70,7 +110,14 @@ export const EAST: OuterArea = Object.freeze<OuterArea>({
     BOWL,
     CAR_BARN,
     SCIENCE_HALL,
+    LIBRARY,
   ],
   streets: [BOWL, TRACKS],
-  furniture: [BLUE_TOWER, GREEN_TANKS, BOWL, TRACKS, CAR_BARN, SCIENCE_HALL],
+  furniture: [BLUE_TOWER, GREEN_TANKS, BOWL, TRACKS, CAR_BARN, SCIENCE_HALL, LIBRARY],
+  ground: [
+    { within: FORECOURT, kind: 'paving', over: 'growth' },
+    { within: PLAZA, kind: 'paving', over: 'growth' },
+    { within: DEPOT, kind: 'paving', over: 'growth' },
+    { within: HERBS, kind: 'grass' },
+  ],
 });
