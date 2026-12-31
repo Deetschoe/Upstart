@@ -35,6 +35,8 @@ const PATIENCE_S = 3;
 const SLOW_MPS = 3;
 /** From the bodywork to whoever reaches for the door. */
 const REACH_M = 1.6;
+/** Friends set out from one place, each with a car of their own there. The one with somebody in it is meant. */
+const REACH_TO_FRIENDS_M = 3;
 const REACH_UP_M = 2;
 /** Gone further than this since they asked, they have changed their mind. */
 const WALKED_OFF_M = 9;
@@ -316,7 +318,7 @@ export function createSharedRide(host: SharedRideHost): SharedRide {
 
     near({ x, y, z }): number | null {
       let nearest: number | null = null;
-      let leastM = REACH_M;
+      let leastM = Infinity;
       for (const car of cars) {
         const body = isHosting(car) ? null : host.rides.bodyOf(car.id);
         if (body === null || !isCarKind(car.ride.kind) || freeSeat(car, WHEEL) === null) continue;
@@ -330,7 +332,8 @@ export function createSharedRide(host: SharedRideHost): SharedRide {
           Math.max(0, Math.abs(dx * cos - dz * sin) - spec.widthM / 2),
           Math.max(0, Math.abs(dx * sin + dz * cos) - spec.lengthM / 2),
         );
-        if (offM >= leastM) continue;
+        const isTaken = car.seats.some((who) => who !== null);
+        if (offM >= Math.min(leastM, isTaken ? REACH_TO_FRIENDS_M : REACH_M)) continue;
         leastM = offM;
         nearest = car.id;
       }

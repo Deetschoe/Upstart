@@ -251,6 +251,7 @@ import {
 } from './world-layer.js';
 import { createCompany, type Company } from './company.js';
 import { createSharedRide, type DrivenCar, type SeatRoom } from './shared-ride.js';
+import { createMapWish } from './map-wish.js';
 import { createPhoneInHand, pastThePhone } from './phone-in-hand.js';
 import { createFocusControl, type FocusControl } from './focus-control.js';
 import { isHardLanding, isNearMiss, isRealCrash, watchIncome } from './voice-cues.js';
@@ -3714,6 +3715,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
   });
   const mapTrip = createDoorFade(container);
+  const mapWish = createMapWish();
   /** When somebody last had to wait for the ground under them. */
   let waitedMs = -Infinity;
   const phoneHand = createPhoneInHand({
@@ -4066,6 +4068,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     driven: () => (mode === 'driving' ? { kind: riding, loan: loan?.ride ?? null } : null),
     goThere: (pin) => {
       if (!mayGoThere()) return false;
+      // Set down beside a friend, whoever had the map open still has it.
+      if (map.open) mapWish.keep();
       goThere(pin);
       return true;
     },
@@ -6007,8 +6011,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mapFrame.isDriving = mode === 'driving';
     // Whoever has the controls now has the screen too.
     if (held || pauseMenu.open || layersBusy()) map.close();
+    const isMapAsked = mapWish.step(
+      typed.edges.map || (mapTrip.busy && !held && !pauseMenu.open && merged.edges.map),
+      mapTrip.busy,
+    );
     map.update(
-      health > 0 ? typed : { ...typed, edges: { ...typed.edges, map: map.open } },
+      { ...typed, edges: { ...typed.edges, map: health > 0 ? isMapAsked : map.open } },
       mapFrame,
     );
     // The mouse, the right stick and a car on its way round a corner are the map's while it is up.

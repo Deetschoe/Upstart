@@ -191,6 +191,9 @@ describe('a car with friends in it', () => {
     });
     const id = bo.shared.near({ x: -1.5, y: 0, z: 0 });
     expect(id).not.toBeNull();
+    // From a step further off as well: somebody is in it, and Bo's own stands about here too.
+    expect(bo.shared.near({ x: -3.4, y: 0, z: 0 })).toBe(id);
+    expect(bo.shared.near({ x: -4.5, y: 0, z: 0 })).toBeNull();
     bo.shared.getIn(id ?? 0, { x: -1.5, z: 0 });
     room.run();
     expect(room.seats).toEqual([[0, 1, null, null]]);

@@ -307,20 +307,35 @@ let laid: readonly Lot[] | null = null;
 /** All of them, worked out when somebody first comes near. */
 export const lots = (): readonly Lot[] => (laid ??= layOut());
 
+interface Ground {
+  readonly x: number;
+  readonly z: number;
+  /** No part of it is further than this from there, along either axis. */
+  readonly reachM: number;
+  readonly lo: number;
+  readonly hi: number;
+  readonly steps: readonly Pick<Station, 'x' | 'z' | 'hx' | 'hz'>[];
+}
+let grounds: readonly Ground[] | null = null;
+/** Every tree and lamp of the city asks, so where the lots lie is worked out only once. */
+const groundsOf = (all: readonly Lot[]): Ground[] =>
+  all.map(({ road, from, to, lo, hi }) => {
+    const { x, z } = placeOn(road, (from + to) / 2);
+    const steps: Station[] = [];
+    for (let s = from; s <= to; s += 2) steps.push(placeOn(road, s));
+    return { x, z, reachM: (to - from) / 2 + 14, lo, hi, steps };
+  });
+
 /** Whether something that stands on the ground is in one of them, and in the way there. */
 export function isInLot(x: number, z: number, aroundM = 0.6): boolean {
-  return lots().some((lot) => {
-    const { road, from, to, lo, hi } = lot;
-    const mid = placeOn(road, (from + to) / 2);
-    const reach = (to - from) / 2 + 14;
-    if (Math.abs(mid.x - x) > reach || Math.abs(mid.z - z) > reach) return false;
-    for (let s = from; s <= to; s += 2) {
-      const { x: mx, z: mz, hx, hz } = placeOn(road, s);
-      const along = (x - mx) * hx + (z - mz) * hz;
-      const u = (z - mz) * hx - (x - mx) * hz;
-      if (Math.abs(along) <= 1 + aroundM && u > lo - aroundM && u < hi + aroundM) return true;
-    }
-    return false;
+  grounds ??= groundsOf(lots());
+  return grounds.some((lot) => {
+    if (Math.abs(lot.x - x) > lot.reachM || Math.abs(lot.z - z) > lot.reachM) return false;
+    return lot.steps.some((mid) => {
+      const along = (x - mid.x) * mid.hx + (z - mid.z) * mid.hz;
+      const u = (z - mid.z) * mid.hx - (x - mid.x) * mid.hz;
+      return Math.abs(along) <= 1 + aroundM && u > lot.lo - aroundM && u < lot.hi + aroundM;
+    });
   });
 }
 
