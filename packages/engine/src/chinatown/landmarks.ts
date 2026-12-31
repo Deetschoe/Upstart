@@ -42,7 +42,7 @@ export const SING_FAT_MORE: readonly Wall[] = Object.freeze([
 /** The house on Waverly Place with the temple on its top floor. */
 export const TEMPLE: Spot2 = Object.freeze([1067.7, -1779.3]);
 
-const BRICK = paint(0xd9b56a);
+const BRICK = paint(0xecd29a);
 const RED = paint(LACQUER);
 const GOLD = paint(GILT);
 
