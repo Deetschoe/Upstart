@@ -6,7 +6,7 @@
 import { write } from '../missionbay/letters.js';
 import { onRun } from '../northshore/kit.js';
 import { dogBody } from '../northshore/movers.js';
-import { laidFloor, laidPath } from '../park/laid.js';
+import { laidFloor } from '../park/laid.js';
 import { bench, DARK_WOOD, IRON, paint, railing, round, turnBetween, WHITE } from '../park/parts.js'; // prettier-ignore
 import { createPuppets, type Body } from '../park/puppets.js';
 import type { PlaceBuilder, Paint, Point } from '../places/place-builder.js';
@@ -251,7 +251,6 @@ export function* funston(site: Site, { host, bring }: SquareTools): Building<Squ
   yield;
   const [lx, lz] = FUNSTON.launch;
   laidFloor(b, ground, [lx - 14, lz - 4, lx + 5, lz + 4], 1.6, () => paint(0x5f7f46), 0.03);
-  laidPath(b, ground, [FUNSTON.field, [-7370, 7155], [-7376, 7158], [lx + 4, lz]], 1.5, paint(0xb39a6c), 0.05); // prettier-ignore
   const [px, pz] = [lx + 4, lz + 8];
   b.tin(px, ground(px, pz) - 0.2, pz, 0.07, 0.05, 5.4, WHITE, { sides: 6 });
   pillar(site, [px, pz], 0.15, 4);

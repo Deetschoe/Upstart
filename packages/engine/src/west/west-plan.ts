@@ -137,6 +137,17 @@ export function stairAt(x: number, z: number): number | null {
   return ((row + Math.min(1, on / 0.22)) * high) / tiers;
 }
 
+/** Stonestown: the way in from the lot, the rows of cars, and where the farmers put up their tables. */
+export const MALL = Object.freeze({
+  gate: [-5163, 5713] as Spot2,
+  rows: [[-5207, 0.5], [-5190, 0.55]] as readonly (readonly [x: number, full: number])[],
+  stands: [
+    [-5185, 5706, Math.PI / 2], [-5185, 5710, Math.PI / 2], [-5185, 5714, Math.PI / 2],
+    [-5174.5, 5704, -Math.PI / 2], [-5174.5, 5722, -Math.PI / 2], [-5185, 5718, Math.PI / 2],
+  ] as readonly (readonly [x: number, z: number, yaw: number])[],
+  board: [-5181, 5700] as Spot2,
+}); // prettier-ignore
+
 export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
   {
     id: 'merced-dock',
@@ -164,5 +175,14 @@ export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: STATE.at[0],
     z: STATE.at[1],
     stand: { x: -5191, z: 6304, headingRad: STATE.yaw - Math.PI },
+  },
+  {
+    id: 'stonestown',
+    name: 'Stonestown',
+    also: ['The mall', 'Farmers market', 'Cinema'],
+    sign: 'mall',
+    x: MALL.gate[0],
+    z: MALL.gate[1],
+    stand: { x: -5179.5, z: 5716, headingRad: Math.PI / 2 },
   },
 ]);

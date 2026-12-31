@@ -10,12 +10,14 @@ import { funston } from './funston.js';
 import { merced } from './merced.js';
 import { WEST_POSTS, WEST_TRAILS } from './people.js';
 import { studentCenter } from './state.js';
-import { DOCK, FUNSTON, STATE } from './west-plan.js';
+import { stonestown } from './stonestown.js';
+import { DOCK, FUNSTON, MALL, STATE } from './west-plan.js';
 
 export const WEST: readonly Square[] = Object.freeze([
   { name: 'merced-dock', note: 'the dock and boats of Lake Merced', x: -6930, z: DOCK.z, seenM: 420, landY: 1, build: merced },
   { name: 'fort-funston', note: 'the lookout and the wings of Fort Funston', x: FUNSTON.launch[0], z: FUNSTON.launch[1], seenM: 520, landY: 1, build: funston },
   { name: 'sf-state', note: 'the Student Center of SF State and its plaza', x: STATE.at[0], z: STATE.at[1], seenM: 380, landY: 1, build: studentCenter },
+  { name: 'stonestown', note: 'the mall of Stonestown and its farmers', x: MALL.gate[0], z: MALL.gate[1], seenM: 420, landY: 1, build: stonestown },
 ]); // prettier-ignore
 
 export function nearWest(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {

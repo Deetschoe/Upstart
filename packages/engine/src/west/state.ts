@@ -11,6 +11,7 @@ import { ball, facingOut, outlined, strut } from '../sights/shapes.js';
 import { cafeTable, court, DARK_GRANITE, pillar, slab, STEEL, turned, type Site } from '../squares/kit.js'; // prettier-ignore
 import type { SquareLife, SquareTools } from '../squares/near-squares.js';
 import type { Spot2 } from '../squares/squares-plan.js';
+import { canopy } from './canopy.js';
 import { lively } from './life.js';
 import { STAIR, STATE, stairAt } from './west-plan.js';
 
@@ -191,17 +192,7 @@ function stall(site: Site, at: Spot2, yaw: number, { sign, hex }: Club): void {
     b.at(0, 0.32, 0.39, 0, () => {
       write(b, sign, sign.length > 8 ? 0.2 : 0.26, WHITE);
     });
-    for (const x of [-1.35, 1.35]) for (const z of [-1.5, 0.75]) b.box(x, 0, z, 0.05, 2.25, 0.05, WHITE); // prettier-ignore
-    const top: Point = [0, 3, -0.37];
-    const rim: Point[] = [[-1.45, 2.25, 0.85], [1.45, 2.25, 0.85], [1.45, 2.25, -1.6], [-1.45, 2.25, -1.6]]; // prettier-ignore
-    rim.forEach((p, i) => {
-      const q = rim[(i + 1) % 4]!;
-      b.triangle(p, q, top, colour);
-      b.triangle(q, p, top, colour);
-      const [low, lowQ]: Point[] = [[p[0], 2.03, p[2]], [q[0], 2.03, q[2]]]; // prettier-ignore
-      b.quad(low!, lowQ!, q, p, colour);
-      b.quad(lowQ!, low!, p, q, colour);
-    });
+    canopy(b, colour);
     if (sign === 'CHESS') {
       for (let i = 0; i < 16; i += 1) b.box(-0.18 + (i % 4) * 0.12, 0.81, -0.18 + Math.floor(i / 4) * 0.12, 0.12, 0.015, 0.12, (i + (i >> 2)) % 2 ? WHITE : paint(0x26211d)); // prettier-ignore
       for (const [x, z, dark] of [[-0.18, -0.18, 1], [0.06, -0.06, 1], [0.18, 0.18, 0], [-0.06, 0.18, 0]] as const) b.tin(x, 0.825, z, 0.035, 0.015, 0.13, dark ? paint(0x3a2f28) : PALE, { sides: 5 }); // prettier-ignore

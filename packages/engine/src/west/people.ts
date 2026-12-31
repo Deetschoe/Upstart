@@ -42,6 +42,15 @@ export const WEST_POSTS: readonly Post[] = Object.freeze<Post[]>([
   { x: -5164, z: 6278, yaw: 2.2, doing: 'lounge', when: 'day', place: 'campus' },
   { x: -5162.4, z: 6279, yaw: -1.4, doing: 'lounge', when: 'day', place: 'campus' },
   { x: -5156, z: 6312, yaw: 0.4, doing: 'lie', when: 'day', place: 'campus' },
+  // Behind the peaches, behind the honey, and before both.
+  { x: -5186, z: 5706, yaw: E, doing: 'stand', when: 'day', place: 'mall' },
+  { x: -5186, z: 5710.2, yaw: E, doing: 'stand', when: 'day', place: 'mall' },
+  { x: -5186, z: 5714, yaw: E, doing: 'look', when: 'day', place: 'mall' },
+  { x: -5173.5, z: 5722, yaw: -E, doing: 'stand', when: 'day', place: 'mall' },
+  { x: -5183.2, z: 5712.4, yaw: -E, doing: 'look', when: 'day', place: 'mall' },
+  { x: -5176.4, z: 5722.6, yaw: E, doing: 'look', when: 'day', place: 'mall' },
+  { x: -5168, z: 5708, yaw: -2, doing: 'stand', place: 'mall' },
+  { x: -5167.2, z: 5709.2, yaw: 2.6, doing: 'stand', place: 'mall' },
 ]);
 
 export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
@@ -50,4 +59,5 @@ export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
   { line: LAKE_LANE, isClosed: false, halfM: 0.9, hasWheels: false, place: 'merced' },
   { line: FUNSTON.path, isClosed: false, halfM: 0.8, hasWheels: false, place: 'funston' },
   { line: QUAD, isClosed: false, halfM: 1, hasWheels: true, place: 'campus' },
+  { line: [[-5150, 5592], [-5147, 5620], [-5146, 5650], [-5146, 5680], [-5150, 5698], [-5168, 5702], [-5179, 5705], [-5180, 5722]], isClosed: false, halfM: 1, hasWheels: false, place: 'mall' }, // prettier-ignore
 ]);
