@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOOP_S, planeAfter } from './planes.js';
 import { RUNWAYS } from './site.js';
-import { createTrain, LOOP_M, STOPS_M, trackAt } from './train.js';
+import { CAR_M, carAt, createTrain, LOOP_M, STOPS_M, trackAt } from './train.js';
 
 const angleOf = ({ ax, az, bx, bz }: (typeof RUNWAYS)[number]): number =>
   Math.atan2(bz - az, bx - ax);
@@ -21,22 +20,13 @@ describe('the runways', () => {
   });
 });
 
-describe('a plane', () => {
-  it('comes down, rolls, taxis and goes again without a jump or a dive', () => {
-    let last = planeAfter(0);
-    for (let s = 0.1; s < LOOP_S - 0.1; s += 0.1) {
-      const now = planeAfter(s);
-      expect(now.up).toBeGreaterThanOrEqual(0);
-      expect(Math.hypot(now.x - last.x, now.z - last.z)).toBeLessThan(14);
-      expect(Math.abs(now.up - last.up)).toBeLessThan(3);
-      const turn = Math.abs(Math.atan2(Math.sin(now.headingRad - last.headingRad), Math.cos(now.headingRad - last.headingRad))); // prettier-ignore
-      expect(turn).toBeLessThan(0.2);
-      last = now;
-    }
-  });
-});
-
 describe('the AirTrain', () => {
+  it('keeps its cars in a row, the first one in front', () => {
+    const [first, second] = [carAt(STOPS_M[0] ?? 0, 0), carAt(STOPS_M[0] ?? 0, 1)];
+    const ahead = (first.x - second.x) * Math.sin(first.headingRad) + (first.z - second.z) * Math.cos(first.headingRad);
+    expect(ahead).toBeCloseTo(CAR_M, 1);
+  }); // prettier-ignore
+
   it('stops at every station on its way round, and never jumps', () => {
     const train = createTrain();
     const stood = new Set<number>();

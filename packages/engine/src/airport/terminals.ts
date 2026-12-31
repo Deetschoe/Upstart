@@ -66,7 +66,13 @@ export interface Terminal extends Placing {
   readonly gates: readonly Gate[];
   /** Offices either side of the hall, which nobody is let into. */
   readonly wings: readonly Box[];
+  /** Whether bags come back here, in the wing on the right. */
+  readonly hasClaim: boolean;
 }
+
+/** The hall the bags come back in, and the way to it off the way out from the gates. */
+export const CLAIM = box(30, 58, 33, 74, 4.6);
+export const CLAIM_WAY = box(46, 52, 28, 33, 3.4);
 
 const gate = (id: string, a: number, b: number, outA: number, outB: number): Gate =>
   Object.freeze({ id, a, b, outA, outB });
@@ -96,15 +102,12 @@ function forked(
     ...placing(id),
     name,
     short,
-    letters: Object.freeze([left, right]),
+    letters: [left, right],
     international: false,
-    floors: Object.freeze([
-      lounge(-80, 80),
-      box(86, 170, -80, -54, PIER_HIGH),
-      box(86, 170, 54, 80, PIER_HIGH),
-    ]),
-    gates: Object.freeze([...gates(left, -1), ...gates(right, 1)]),
-    wings: Object.freeze([box(0, 60, -80, -32.6, 9.5), box(0, 60, 32.6, 80, 9.5)]),
+    floors: [lounge(-80, 80), box(86, 170, -80, -54, PIER_HIGH), box(86, 170, 54, 80, PIER_HIGH)],
+    gates: [...gates(left, -1), ...gates(right, 1)],
+    wings: [box(0, 60, -80, -32.6, 9.5), box(0, 60, 32.6, 80, 9.5)],
+    hasClaim: true,
   });
 }
 
@@ -114,17 +117,18 @@ function alongside(id: TerminalId, letter: string, side: 1 | -1): Terminal {
     ...placing(id),
     name: `International Terminal ${letter}`,
     short: letter,
-    letters: Object.freeze([letter]),
+    letters: [letter],
     international: true,
-    floors: Object.freeze([side < 0 ? lounge(-165, 32) : lounge(-32, 165)]),
-    gates: Object.freeze([
+    floors: [side < 0 ? lounge(-165, 32) : lounge(-32, 165)],
+    gates: [
       gate(`${letter}1`, 86, side * 52, 1, 0),
       gate(`${letter}2`, 86, side * 92, 1, 0),
       gate(`${letter}3`, 62, side * 106, -1, 0),
       gate(`${letter}4`, 86, side * 132, 1, 0),
       gate(`${letter}5`, 62, side * 146, -1, 0),
-    ]),
-    wings: Object.freeze([]),
+    ],
+    wings: [],
+    hasClaim: false,
   });
 }
 
@@ -132,23 +136,24 @@ function alongside(id: TerminalId, letter: string, side: 1 | -1): Terminal {
 export const TERMINALS: readonly Terminal[] = Object.freeze([
   alongside('intlA', 'A', -1),
   forked('t1', 'Harvey Milk Terminal 1', '1', 'C', 'B'),
-  Object.freeze({
+  {
     ...placing('t2'),
     name: 'Terminal 2',
     short: '2',
-    letters: Object.freeze(['D']),
+    letters: ['D'],
     international: false,
-    floors: Object.freeze([lounge(-32, 32), box(86, 200, -13, 13, PIER_HIGH)]),
-    gates: Object.freeze([
+    floors: [lounge(-32, 32), box(86, 200, -13, 13, PIER_HIGH)],
+    gates: [
       gate('D1', 108, -13, 0, -1),
       gate('D2', 108, 13, 0, 1),
       gate('D3', 147, -13, 0, -1),
       gate('D4', 147, 13, 0, 1),
       gate('D5', 184, -13, 0, -1),
       gate('D6', 184, 13, 0, 1),
-    ]),
-    wings: Object.freeze([box(0, 86, -80, -32.6, 9.5), box(0, 86, 32.6, 80, 9.5)]),
-  }),
+    ],
+    wings: [box(0, 86, -80, -32.6, 9.5), box(0, 86, 32.6, 80, 9.5)],
+    hasClaim: true,
+  },
   forked('t3', 'Terminal 3', '3', 'F', 'E'),
   alongside('intlG', 'G', 1),
 ]);
@@ -251,6 +256,9 @@ export function wallsOf(t: Terminal): readonly Wall[] {
         ...t.gates
           .filter((one) => one.outB === side && Math.abs(one.b - b) < NEAR)
           .map((one) => [one.a - GATE_HALF, one.a + GATE_HALF] as const),
+        ...(t.hasClaim && room === HALL_FLOOR && side > 0
+          ? [[CLAIM_WAY.a0, CLAIM_WAY.a1] as const]
+          : []),
       ];
       for (const [a0, a1] of without(room.a0, room.a1, holes)) {
         const [b0, b1] = side < 0 ? [b - WALL_THICK, b] : [b, b + WALL_THICK];
@@ -304,6 +312,11 @@ export function onBridge(t: Terminal, a: number, b: number): { gate: Gate; out: 
 /** Whether a point is on a floor of this terminal, the bridges not counted. */
 export function insideTerminal(t: Terminal, a: number, b: number): boolean {
   if (a > 0.4 && a <= HALL.gates && Math.abs(b) < HALL.half) return true;
+  if (
+    t.hasClaim &&
+    [CLAIM, CLAIM_WAY].some((f) => a >= f.a0 && a <= f.a1 && b >= f.b0 && b <= f.b1)
+  )
+    return true;
   return t.floors.some((f) => a >= f.a0 && a <= f.a1 && b >= f.b0 && b <= f.b1);
 }
 

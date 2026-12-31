@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoryEvent } from '../gameplay/story.js';
 import type { WorldFrame, WorldHost, WorldPose } from '../runtime/world-layer.js';
 
-import { flightByCode, STANDBY, type Flight } from './flights.js';
+import { arrivalsAt } from './arrivals.js';
+import { flightByCode, minuteOf, STANDBY, type Flight } from './flights.js';
 import { DESK_A, SHUT } from './hall-plan.js';
 import type { Counter } from './panels.js';
 import { bridgeFloor } from './shell-mesh.js';
@@ -53,11 +54,17 @@ vi.mock('../wanted/bus.js', () => ({
   wantedStars: () => opened.stars,
 }));
 
+/** Planes land all day and open the doors they come to, so the hour is told and not the real one. */
+const HOUR_MS = 3_600_000;
+const MIDNIGHT = Date.UTC(2026, 5, 1, 7);
+const NOON = MIDNIGHT + 12 * HOUR_MS;
+
 interface Options {
   readonly slots?: (string | null)[];
   readonly story?: unknown;
   readonly hasHome?: boolean;
   readonly travels?: boolean;
+  readonly skyMs?: number;
 }
 
 interface Bench {
@@ -77,7 +84,7 @@ interface Bench {
 }
 
 function bench(dollars: number, options: Options = {}, terminal = terminalOf('t2')): Bench {
-  const { slots = [null, null], story = null, hasHome = false, travels = true } = options;
+  const { slots = [null, null], story = null, hasHome = false, travels = true, skyMs = NOON } = options; // prettier-ignore
   const events: StoryEvent[] = [];
   const travelled: string[] = [];
   const moved: WorldPose[] = [];
@@ -87,6 +94,7 @@ function bench(dollars: number, options: Options = {}, terminal = terminalOf('t2
     mixer: quiet,
     haptics: quiet,
     isFreeRoam: false,
+    skyMs: () => skyMs,
     note: () => undefined,
     stage: () => undefined,
     emit: (event: StoryEvent) => events.push(event),
@@ -298,6 +306,23 @@ describe('a visit to the airport', () => {
     visit.interact();
     by(right, 15.4, 0);
     expect(opened.home).not.toBeNull();
+  });
+
+  it('lets people off a plane that has just landed, and nobody on by the same door', () => {
+    const home = terminalOf('t2');
+    const landedAt = (ms: number): string | undefined =>
+      arrivalsAt(home, minuteOf(ms)).find(({ sinceMin }) => sinceMin < 1)?.gate.id;
+    let ms = MIDNIGHT + 6 * HOUR_MS;
+    while (landedAt(ms) === undefined && ms < MIDNIGHT + 24 * HOUR_MS) ms += 30_000;
+    const gate = home.gates.find(({ id }) => id === landedAt(ms));
+    if (gate === undefined) throw new Error('Nothing lands all day');
+    const { visit, at, by } = bench(500, { skyMs: ms });
+    at(70, 0);
+    at(70, 0);
+    expect(visit.view.openGate).toBe(gate.id);
+    by(gate, 6, 0);
+    by(gate, 15.4, 0);
+    expect(opened.home).toBeNull();
   });
 
   it('takes the papers in the story and leaves the player on the ground', () => {

@@ -2666,6 +2666,27 @@ terminal, is drawn like the visitors of the wharf: on the benches, at the counte
 board, up and down the piers. They sit in the same places every time, and only the terminal you are at has any.
 Staff and people in a line leave the button to the counter next to them.
 
+**One timetable** (`airport/flights.ts`). The boards, the loudspeaker (`airport/loudspeaker.ts`), every aircraft at
+a gate or on a runway (`airport/movements.ts`), the carts, trucks and people under its wings
+(`airport/turnaround.ts`) and the bags on the belts (`airport/arrivals.ts`) are all worked out from the minute of
+the day and the list of flights. Nothing is stored, so two players see the same plane pushed back. Only what
+is near the player is drawn.
+
+**Besides flying** (`airport/outings.ts`, one table of counters in `airport/counters.ts`):
+
+- News, coffee, books, sandwiches, snow globes and a bar. Food is eaten there, drinks go into the bag, and a keepsake is a line and a lighter wallet.
+- Bags come round in the claim hall of Terminals 1, 2 and 3, under the flight they came on. There is a desk
+  for the ones that did not.
+- **A car, $60** (`airport/rental.ts`), from the counter by the belts. It stands at the kerb, you are in it,
+  and you can leave it and drive on until you are 420 m away from it. In Online Mode, where cars belong to the
+  server, that counter only talks.
+- The **AirTrain** from the lift in every hall, seen through the front window, round its four stops. The BART
+  station is at Terminal 2, to the left out of the doors, and the other halls say so.
+- The roof terrace over Terminal 2 and the top of the control tower, both by lift, with a telescope.
+- Three glass cases in every hall with a different exhibition, a yoga room past security, and a pig in a
+  waistcoat who may be scratched.
+- Taxis, a shuttle and cars without drivers load people at the kerb of Terminal 2 (`airport/pickups.ts`).
+
 A bar only ever shuts on people outside it, so nobody is locked in. Walking out of the hall starts security
 again; the ticket stays, over a reload too, in the mode it was paid in. In the Neighborhood story the desks
 open for the last chapter, and there the gate takes the papers and nobody flies. A Waymore at Terminal 2 takes

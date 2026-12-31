@@ -48,6 +48,13 @@ export function put(
   shape.box(a, y, b, alongA, high, alongB, hex, skin, turn, base);
 }
 
+/** The same, on nothing: a lamp, a plate, whatever lies on something else. Its underside shows. */
+export function hang(
+  shape: Shape, a: number, y: number, b: number, alongA: number, high: number, alongB: number, hex: number,
+): void {
+  shape.hung(a, y, b, alongA, high, alongB, hex, SKIN.sign);
+} // prettier-ignore
+
 export function board(
   shape: Shape,
   lines: readonly string[],
@@ -77,3 +84,26 @@ export function label(
 }
 
 export const lineLong = (text: string, size: number): number => (text.length * 5.8 * size) / 6;
+
+/** A lump of fog, or of leaves. */
+export function blob(
+  shape: Shape, x: number, y: number, z: number, size: number, hex: number, skin: number = SKIN.sign,
+): void {
+  const ring = 7;
+  const at = (n: number, level: number): readonly [number, number, number] => {
+    const tilt = [0.62, 1, 0.55][level] ?? 1;
+    const angle = ((n + level * 0.5) / ring) * Math.PI * 2;
+    return [
+      x + Math.sin(angle) * size * tilt,
+      y + (level - 1) * size * 0.55,
+      z + Math.cos(angle) * size * tilt,
+    ];
+  };
+  for (let n = 0; n < ring; n += 1) {
+    for (let level = 0; level < 2; level += 1) {
+      shape.quad(at(n, level), at(n + 1, level), at(n + 1, level + 1), at(n, level + 1), hex, skin);
+    }
+    shape.tri(at(n, 2), at(n + 1, 2), [x, y + size * 0.85, z], hex, skin);
+    shape.tri(at(n + 1, 0), at(n, 0), [x, y - size * 0.8, z], hex, skin);
+  }
+} // prettier-ignore
