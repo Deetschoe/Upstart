@@ -1,5 +1,6 @@
 /** The three that come to the kerb of Terminal 2, along +z, and the lane they come by. */
 
+import { wheels } from './rigs.js';
 import { SKIN, type Shape } from './shape.js';
 import { panel, writeOn } from './signs.js';
 import { DOOR_Z, FLOOR_Y, FRONT_X, LANE } from './site.js';
@@ -10,15 +11,6 @@ const WHITE = 0xf1f3f3;
 const LAMP = 0xfff3cf;
 const REAR = 0xc23b2e;
 const RIGHT = Math.PI / 2;
-
-function wheels(s: Shape, half: number, z: number, r: number): void {
-  for (const side of [-1, 1]) {
-    // Eight corners are round enough at a kerb.
-    s.box(side * half, 0.02, z, 0.24, r * 2, r * 1.2, DARK);
-    s.hung(side * half, 0.02 + r * 0.4, z, 0.24, r * 1.2, r * 2, DARK);
-    s.box(side * (half + 0.02), 0.02 + r * 0.6, z, 0.24, r * 0.8, r * 0.8, 0xa9afb2);
-  }
-}
 
 /** A body with a waist, and a cabin that leans in at the top. */
 function saloon(s: Shape, hex: number, roof: number): void {
@@ -38,8 +30,8 @@ function saloon(s: Shape, hex: number, roof: number): void {
     s.hung(side * 0.7, 0.62, -2.33, 0.36, 0.14, 0.06, REAR, SKIN.sign);
     s.hung(side * 0.98, 0.98, 0.95, 0.16, 0.12, 0.1, hex);
   }
-  wheels(s, 0.82, 1.42, 0.34);
-  wheels(s, 0.82, -1.42, 0.34);
+  wheels(s, 0.95, 1.42, 0.34);
+  wheels(s, 0.95, -1.42, 0.34);
 } // prettier-ignore
 
 export function drawRobotaxi(s: Shape): void {
@@ -93,8 +85,8 @@ export function drawShuttle(s: Shape): void {
     writeOn(s, 'PARK AND PRAY', side * 1.11, 2.26, -0.5, 0.26, side * RIGHT, teal, SKIN.plain);
   }
   writeOn(s, 'HOTELS', 0, 2.26, 2.62, 0.26, 0, 0xffb84a, SKIN.sign);
-  wheels(s, 1, 2.5, 0.38);
-  wheels(s, 1, -2.4, 0.38);
+  wheels(s, 1.13, 2.5, 0.38);
+  wheels(s, 1.13, -2.4, 0.38);
 }
 
 /** The lane along the front, with a mouth at both ends that nobody walks into. */

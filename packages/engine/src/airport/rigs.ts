@@ -19,8 +19,8 @@ const LAMP = 0xffa52e;
 const REAR = 0xd8402e;
 
 /** Two wheels and the axle between them. */
-function wheels(shape: Shape, half: number, z: number, r: number): void {
-  const sides = 8;
+export function wheels(shape: Shape, half: number, z: number, r: number): void {
+  const sides = 12;
   for (const side of [-1, 1]) {
     const [x0, x1] = [side * (half - 0.28), side * half];
     const at = (x: number, k: number, by: number): readonly [number, number, number] => {

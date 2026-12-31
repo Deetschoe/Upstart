@@ -88,7 +88,7 @@ function walksOf(t: Terminal): readonly (readonly Point[])[] {
   const hall: Point[][] = [
     [[4, 4.4], [24, 4.4], [27, 12], [27, 25]],
     [[5, 12.6], [36, 12.6], [36, 26]],
-    [[20, -5], [6, -5]],
+    [[18, 6], [18, -14], [6, -14]],
   ]; // prettier-ignore
   if (t.international) {
     const s = Math.sign(t.gates[0]?.b ?? 1);
