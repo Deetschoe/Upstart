@@ -124,7 +124,10 @@ export function welcomeSteps(
       icon: 'door',
       s: 7,
       keys: `${key(use)}${picture('door', 'doors')}${picture('drink', 'food')}${picture('car', 'cars')}`,
-      line: 'One key for all of it, when you are close. The police may mind the car.',
+      line:
+        kind === 'career'
+          ? 'One key for all of it, when you are close. The police may mind the car.'
+          : "One key for all of it, when you are close. In a friend's car you ride along.",
       isDone: ({ frame }) => frame.ride !== null,
       opens: 'door',
     },

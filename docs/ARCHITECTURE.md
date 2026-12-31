@@ -160,6 +160,9 @@ never imports the runtime, and the runtime never learns what a layer is about.
   to before the door is opened, and all of them come before getting into the player's own car.
 - `hear(honk)` goes to every layer, whoever answers: once when the player's horn starts and every 1.2 s
   while it is held. It is an event with a place, so whoever reacts looks round once and not every frame.
+- `tell(text, headingRad, reachM)` hands on what the player typed, and the first layer with somebody to
+  listen has them answer. `closePhone()` puts the phone away for a key that opens something else.
+  `WorldFrame.open` and `linesSaid` say what is in front of the player and how often they have spoken.
 - Layers add walls with `collectBlockers` and things that move with `collectMovers`. The camera
   ignores the second kind.
 - A `Room` replaces the ground and the walls while the player is in it. Its `armClear` says how far the
