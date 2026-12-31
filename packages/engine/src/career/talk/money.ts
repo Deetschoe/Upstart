@@ -18,7 +18,7 @@ export const TALK: TradeTalk = {
       'It has left them and has not reached you. It is on a bench somewhere.',
     ],
     [
-      'Why is he so happy?',
+      'Why is that man so happy?',
       'Left side, right side, the same number. He does not get that at home.',
     ],
     ['Do you round up or down?', 'We have a rule, a second rule, and a man called Piet.'],

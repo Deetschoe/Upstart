@@ -136,12 +136,36 @@ const BACK: Readonly<Record<Exclude<Standing, 'new'>, readonly string[]>> = Obje
 
 /** Some of whoever sits anywhere, in any trade. */
 const ANYBODY: readonly Desk[] = Object.freeze([
-  ["A founder's friend", 'I came to say hello, in March. Now I have a chair and a login.'],
-  ['The plant person', 'It is called Gerald. He gets water on Tuesdays, and an update on Fridays.'],
-  ['Only here for the wifi', 'I do not work here. Please go on. Everybody else does.'],
-  ['On a call, muted', 'I have been on mute for an hour. I made two very good points.'],
-  ['First week', 'I know where the toilet is and who has the keys. I am nearly senior.'],
-  ['Fixes the printer', 'It is not broken. It is waiting for somebody to be kind.'],
+  [
+    "A founder's friend",
+    'I came to say hello, in March. Now I have a chair and a login.',
+    'We met at a wedding. He said "an idea". I should have gone back to the cake.',
+  ],
+  [
+    'The plant person',
+    'It is called Gerald. He gets water on Tuesdays, and an update on Fridays.',
+    'He has a new leaf. I have written to all of them. Two answered.',
+  ],
+  [
+    'Only here for the wifi',
+    'I do not work here. Please go on. Everybody else does.',
+    'Somebody gave me a sweater with the logo. I think it has happened.',
+  ],
+  [
+    'On a call, muted',
+    'I have been on mute for an hour. I made two very good points.',
+    'They asked me something. I nodded. The camera is off.',
+  ],
+  [
+    'First week',
+    'I know where the toilet is and who has the keys. I am nearly senior.',
+    'I have asked everybody their name twice. The third time I will move away.',
+  ],
+  [
+    'Fixes the printer',
+    'It is not broken. It is waiting for somebody to be kind.',
+    'Somebody printed 90 pages, and one was theirs. I read the rest at lunch.',
+  ],
 ]);
 
 function hourOf(minutes: number): Hour {
