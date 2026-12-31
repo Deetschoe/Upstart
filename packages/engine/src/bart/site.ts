@@ -132,13 +132,17 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
   let isOpen = isHouse;
   let lookS = 0;
   const gone: number[] = [];
+  let clearedOf: ReturnType<typeof streetFurniture> = null;
   let seen: Seen = 'street';
   let litBy = Number.NaN;
   let glowing = Number.NaN;
 
   function clear(): void {
     const furniture = streetFurniture();
-    if (furniture === null || gone.length > 0) return;
+    if (furniture === null || (gone.length > 0 && furniture === clearedOf)) return;
+    // More of the city's furniture has come, and a place in the old list says nothing in it.
+    gone.length = 0;
+    clearedOf = furniture;
     const { x, z } = furniture;
     for (let i = 0; i < x.length; i += 1) {
       const [px = 0, pz = 0] = [x[i], z[i]];
