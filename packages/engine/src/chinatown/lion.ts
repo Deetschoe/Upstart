@@ -4,7 +4,7 @@
  */
 
 import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
-import { paint } from '../park/parts.js';
+import { paint } from './page.js';
 import { ball, strut } from '../sights/shapes.js';
 import { BONES, figureOf, tube, type Figure } from '../valencia/folk-shapes.js';
 import type { Pose } from '../valencia/folk.js';

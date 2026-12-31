@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import { PORTSMOUTH } from '../squares/squares-plan.js';
+import { buildFigure } from '../valencia/folk-shapes.js';
 
 import { createFortunes, FORTUNES } from './fortunes.js';
-import { DANCE_S, LONG_M, moodAt, moveLion, newLion, STROKE_S, strokeAt } from './lion.js';
+import {
+  DANCE_S,
+  lionBack,
+  lionDrum,
+  lionFront,
+  LONG_M,
+  moodAt,
+  moveLion,
+  newLion,
+  STROKE_S,
+  strokeAt,
+} from './lion.js';
 import { clothesFor, DRUM, ERHU, HOURS, isOut, RING, SQUARE } from './people.js';
+import { erhuThings, leaf, lettuceHead } from './things.js';
 import { HANGINGS, NAMES, TRADES } from './words.js';
 
 describe('the people of Portsmouth Square', () => {
@@ -39,6 +52,18 @@ describe('the people of Portsmouth Square', () => {
       expect(isOut(doing, 12)).toBe(true);
       expect(isOut(doing, 3.5)).toBe(false);
     }
+  });
+});
+
+describe('the figures', () => {
+  it('are all painted, and light enough for a crowd', () => {
+    const things = [lionFront, lionBack, lionDrum, erhuThings, leaf, lettuceHead].map((build) => build()); // prettier-ignore
+    const people = [...SQUARE, ERHU].map((post) => buildFigure(clothesFor(post)));
+    for (const { position, uv } of [...things, ...people])
+      expect(uv.length / 2).toBe(position.length / 3);
+    const corners = [...things, ...people].map(({ position }) => position.length / 3);
+    // The most one mesh of them has room for.
+    expect(corners.reduce((sum, one) => sum + one, 0)).toBeLessThan(80_000 * 0.9);
   });
 });
 
