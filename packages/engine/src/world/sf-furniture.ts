@@ -14,14 +14,16 @@ export const SF_FURNITURE = Object.freeze({
   parkTree: 1,
   /** Monterey cypress, which is what the hills and the Presidio are dark with. */
   cypress: 2,
-  lamp: 3,
-  bench: 4,
-  bin: 5,
-  shelter: 6,
-  planter: 7,
+  /** A Canary Island date palm, of which the Embarcadero has two rows. */
+  palm: 3,
+  lamp: 4,
+  bench: 5,
+  bin: 6,
+  shelter: 7,
+  planter: 8,
 });
 
-const KINDS = 8;
+const KINDS = 9;
 const FIRST_WITH_HEADING = SF_FURNITURE.lamp;
 
 export interface FurnitureItem {
@@ -53,8 +55,8 @@ const SQUARE_M = 64;
 const PLACE_M = SQUARE_M / 256;
 const HEIGHT_M = 1 / 16;
 const TURN = Math.PI * 2;
-/** `SFT1`, so that a page of HTML served in the file's place is told apart from it. */
-const MAGIC = 0x31544653;
+/** `SFT2`, so that a page of HTML, or a file from before the palms, is told apart from it. */
+const MAGIC = 0x32544653;
 /** magic, cols, rows, items, then minX, minZ, baseY as doubles. */
 const HEADER_BYTES = 40;
 

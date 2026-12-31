@@ -59,7 +59,7 @@ function isTaken(furniture: SfFurniture, x: number, z: number): boolean {
   const toRow = Math.min(rows - 1, Math.floor((z + wideM - minZ) / squareM));
   for (let kind = 0; kind <= SF_FURNITURE.planter; kind += 1) {
     let clearM = CLEAR_M;
-    if (kind <= SF_FURNITURE.cypress) clearM = TREE_CLEAR_M;
+    if (kind <= SF_FURNITURE.palm) clearM = TREE_CLEAR_M;
     else if (kind === SF_FURNITURE.shelter) clearM = wideM;
     else if (kind === SF_FURNITURE.bench || kind === SF_FURNITURE.planter) clearM = 1.2;
     for (let row = fromRow; row <= toRow; row += 1) {

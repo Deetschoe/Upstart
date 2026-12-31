@@ -137,6 +137,36 @@ export function cypressTree(): BufferGeometry {
   return tree.build('sway');
 }
 
+/** A date palm: a thick stem, and a head of long leaves of which the lower ones hang. */
+export function palmTree(): BufferGeometry {
+  const tree = new Shape();
+  tree.post([0, -BURIED_M, 0], [0, 5.4, 0], 0.3, 0.24, 6, 0x7d6a53, TRUNK);
+  tree.leaves([0, 5.55, 0], [0.42, 0.5, 0.42], 0x8a7347, 0.1);
+  for (const [count, upM, outM, dropM, hex] of [
+    [8, 1.35, 1.5, 0.1, 0x6f8646],
+    [9, 0.75, 1.7, 1.5, 0x5f7a3e],
+    [7, -0.1, 1.3, 2.3, 0x566c38],
+  ] as const) {
+    for (let i = 0; i < count; i += 1) {
+      const turn = ((i + chanceAt(i, count, 5) * 0.4) / count + upM * 0.17) * Math.PI * 2;
+      const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+      const from: Point = [0, 5.6, 0];
+      const side = (hand: number): Point => [
+        sin * outM + cos * hand * 0.42,
+        5.6 + upM,
+        cos * outM - sin * hand * 0.42,
+      ];
+      const tip: Point = [sin * outM * 1.95, 5.6 + upM - dropM, cos * outM * 1.95];
+      // Both sides of a leaf, for it is looked at from under it more than from anywhere else.
+      tree.triangle([from, side(1), side(-1)], hex, 0.5, 1.05);
+      tree.triangle([side(-1), side(1), tip], hex, 0.8, 0.95);
+      tree.triangle([from, side(-1), side(1)], hex, 0.5, 0.7);
+      tree.triangle([side(1), side(-1), tip], hex, 0.8, 0.66);
+    }
+  }
+  return tree.build('sway');
+}
+
 /**
  * Either of them from far away: a lump of twelve triangles on a trunk of three. The crown is
  * white, for the instance to paint, and the trunk is the red that any of those greens turns brown.

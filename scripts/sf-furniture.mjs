@@ -45,6 +45,7 @@ try {
     { CIVIC_CENTER },
     { BAY_PLANTING },
     { PLANTED_PARKS },
+    { embarcaderoPalms, withPalms },
     { decodeSfGround },
     { wholeGround },
     city,
@@ -58,6 +59,7 @@ try {
     load('civic/plaza-plan.ts'),
     load('missionbay/planting.ts'),
     load('squares/planted.ts'),
+    load('world/embarcadero-palms.ts'),
     load('world/sf-ground.ts'),
     load('outer/whole-ground.ts'),
     readCity(ROOT),
@@ -68,13 +70,14 @@ try {
     ...companies.buildings.map(({ door }) => door),
     ...SF_LANDMARKS.flatMap((landmark) => landmark.doors),
   ];
-  const known = [CIVIC_CENTER, BAY_PLANTING, ...PLANTED_PARKS];
   const bufferOf = async (name) =>
     new Uint8Array(await readFile(join(ROOT, 'content/sf', name))).buffer;
   // With the squares outside: a street along the edge of the model is theirs.
   const { isRoad } = await wholeGround(await decodeSfGround(await bufferOf('ground.bin')), (name) =>
     bufferOf(`outer/${name}`),
   );
+  const parks = [CIVIC_CENTER, BAY_PLANTING, ...PLANTED_PARKS];
+  const known = withPalms(parks, embarcaderoPalms(isRoad));
   const items = plan
     .planFurniture(city, doors, [SF_START, { x: 634, z: -2258 }], known)
     .filter(({ x, z }) => !plan.isOnTar(isRoad, x, z));
