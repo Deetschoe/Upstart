@@ -845,7 +845,7 @@ export function createNearBart(host: WorldHost): NearBart {
     // A train nobody else is on can wait for a menu, or for a window that is not looked at.
     if ((host.friends?.names.size ?? 0) > 0) pausedS = 0;
     else if (frame.held || goneS > 1) pausedS += goneS;
-    nowS = Date.now() / 1000 - pausedS;
+    nowS = (Date.now() + (host.friends?.aheadMs ?? 0)) / 1000 - pausedS;
   }
 
   return {

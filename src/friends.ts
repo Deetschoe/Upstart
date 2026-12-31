@@ -327,11 +327,13 @@ export function startFriends(
     connected.onSeats((message) => {
       runtime.hearSeats(message);
     });
+    const roomIsAheadMs = (): number => connected.clockOffsetMs + performance.now() - Date.now();
+    // The trains go by it. Left as it is when the line drops, or they would all jump.
+    company.setClock(roomIsAheadMs);
     connected.onSnapshot((snapshot) => {
       // From the room's clock to this computer's, which is what friends are drawn by. The two
       // are on different machines here, and a second apart would be a friend who never moves.
-      const roomIsAheadMs = connected.clockOffsetMs + performance.now() - Date.now();
-      remotePlayers.push({ ...snapshot, serverTimeMs: snapshot.serverTimeMs - roomIsAheadMs });
+      remotePlayers.push({ ...snapshot, serverTimeMs: snapshot.serverTimeMs - roomIsAheadMs() });
     });
     connected.onVoiceSignal((message) => {
       voice?.handleSignal(message);

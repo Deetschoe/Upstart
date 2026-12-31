@@ -243,6 +243,8 @@ export interface FriendLine {
 
 /** The friends in the same city, for whoever has a phone to reach them with. */
 export interface FriendsHost {
+  /** What the clock everybody in the room has in common is ahead of this computer's. */
+  readonly aheadMs: number;
   /** Rises when somebody comes, goes or says something. */
   readonly version: number;
   readonly names: ReadonlyMap<PlayerId, string>;
