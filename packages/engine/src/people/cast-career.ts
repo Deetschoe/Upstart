@@ -85,7 +85,7 @@ const BENCH: readonly Topic[] = Object.freeze([
 ]);
 
 /** @param from Where in the kitchen talk they start. Six in a row from there. */
-function voice(
+export function voice(
   from: number,
   first: readonly string[],
   own: readonly Topic[] = [],
@@ -154,7 +154,7 @@ const BYE: readonly string[] = Object.freeze([
 ]);
 
 /** Nobody in here is out on the pavement by themselves. */
-function worker(
+export function worker(
   who: Pick<Person, 'id' | 'name' | 'role' | 'colour' | 'voice'>,
   look: Partial<CharacterLook>,
 ): Person {

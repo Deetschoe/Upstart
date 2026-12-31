@@ -2011,6 +2011,11 @@ where the companies on the map come from. What the player does with it:
   pavement on a hill, and hydrants and meters keep out of the way to it (`world/doorways.ts`).
 - **A door with a company behind it** leads to a lobby with a directory. The elevator goes to every
   floor that is open to the player, and says of the others what is missing.
+- **An office looks like what the company does**: vaults and counters, pinned pictures, bikes, denim, a wall
+  of lamps. The lobby and the front desk have its colour.
+- **At Discord there is a tournament** on the big screen at the back. It can be watched from the sofa, or
+  joined with `E` or triangle: one paddle each, first to three, three rivals up to the cup. `W` and `S`, the
+  arrows, the mouse or a stick move the paddle. The room cheers. Nothing is won but the cup.
 - **The person at the front** says what the company does, who it is for and whether it is hiring,
   and is who to ask for work. The player's own desk is where a shift begins.
 - **Three kinds of work.** Reading changes on the laptop, a support queue against its customers'

@@ -9,6 +9,7 @@
 import { addLaptop, type RoomKit } from '../places/room-kit.js';
 import type { PlaceBuilder } from '../places/place-builder.js';
 import { ARM_AT } from './lab-arm.js';
+import { addBay, baysOf } from './lab-bays.js';
 import type { OfficeLayout } from './office-layout.js';
 import type { MovingPart } from './office-room.js';
 import type { OfficeLook } from './office-templates.js';
@@ -216,6 +217,8 @@ interface How {
   readonly layout: OfficeLayout;
   readonly accent: number;
   readonly random: Random;
+  /** Which of the companies of its building this is. */
+  readonly neighbour: number;
 }
 
 /** Frames and a frosted band. The glass itself would be one more material, and nobody sees it. */
@@ -458,7 +461,11 @@ export function furnishLab(kit: RoomKit, extra: LabExtra, how: How): void {
       const count = width > 14 ? 4 : 3;
       const warm = Math.floor(random() * 9);
       for (let i = 0; i < count; i += 1) {
-        freezer(kit, -layout.side * (1.32 + i * 0.93), depth, how, warm === i);
+        const x = -layout.side * (1.32 + i * 0.93);
+        // Next to the wall there is always a freezer: no laboratory does without.
+        const bay = baysOf(how.neighbour)[i];
+        if (bay === undefined) freezer(kit, x, depth, how, warm === i);
+        else addBay(kit, bay, x, depth, how);
       }
       return;
     }

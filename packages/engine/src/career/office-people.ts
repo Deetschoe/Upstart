@@ -145,7 +145,9 @@ export function staffOffice(
       .sort((a, b) => a.order - b.order)
       .map(({ id }) => id);
   const staff = dealt(STAFF);
-  const seated = company.template === 'wet-lab' ? dealt(LAB_STAFF) : staff;
+  // Whoever came with the trade first, and then as many of the others as there is room for.
+  const trade = dealt(office.style.staff);
+  const seated = [...trade, ...(company.template === 'wet-lab' ? dealt(LAB_STAFF) : staff)];
 
   const front = reception.shift() ?? lounge.shift() ?? seats.shift();
   const guide = staff.shift();
@@ -166,7 +168,13 @@ export function staffOffice(
     company.people - people.length,
     Math.floor(seats.length * 0.7),
   );
-  for (let i = 0; i < wanted; i += 1) {
+  const posts = office.posts.slice(0, wanted);
+  for (const { spot, seated: isSeated, hands } of posts) {
+    const id = seated.shift();
+    if (id === undefined) break;
+    people.push({ id, at: inWorld(spot), y: origin.y, seated: isSeated, hands });
+  }
+  for (let i = posts.length; i < wanted; i += 1) {
     const [place] = seats.splice(Math.floor(random() * Math.min(seats.length, 10)), 1);
     const id = seated.shift();
     if (place === undefined || id === undefined) break;

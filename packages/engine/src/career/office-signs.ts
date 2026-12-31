@@ -155,8 +155,9 @@ export interface Signs {
   readonly material: MeshBasicMaterial;
   /** Paints what is new among the doors nearby and says where on the picture each one is. */
   street(doors: readonly StreetSign[]): readonly PaintedSign[];
-  office(company: CompanyRecord): void;
-  directory(building: string, companies: readonly CompanyRecord[]): void;
+  /** In the colour of the room, which the catalogue leaves to us. */
+  office(company: CompanyRecord, colour: string): void;
+  directory(building: string, companies: readonly CompanyRecord[], colour: string): void;
   dispose(): void;
 }
 
@@ -242,7 +243,7 @@ export function createSigns(): Signs {
         return at;
       });
     },
-    office({ name, kind, colour }): void {
+    office({ name, kind }, colour): void {
       paint('office', (brush, { w, h }) => {
         const real = kind === 'real';
         fill(brush, '#f5f2ea', 0, 0, w, h);
@@ -262,11 +263,12 @@ export function createSigns(): Signs {
         });
       });
     },
-    directory(building, companies): void {
+    directory(building, companies, colour): void {
       paint('directory', (brush, { w, h }) => {
         fill(brush, '#20242c', 0, 0, w, h);
         write(brush, building, 34, 52, { font: `700 38px ${SANS}`, colour: '#fff', max: w - 68 });
-        fill(brush, '#d9b25c', 34, 84, w - 68, 3);
+        fill(brush, colour, 34, 82, w - 68, 6);
+        fill(brush, colour, 0, 0, 12, h);
         directoryLines(companies).forEach((line, index) => {
           const y = FIRST_LINE_PX + index * LINE_PX;
           write(brush, line.floor, 34, y, { font: `700 26px ${SANS}`, colour: '#d9b25c' });
