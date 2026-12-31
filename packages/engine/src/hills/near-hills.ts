@@ -9,17 +9,8 @@ import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { mast, mastSolids, radioHouse, slopes, station } from './bernal.js';
 import { bareSlope, cross, overlook, tankRing, type Slope } from './heights.js';
-import {
-  BOWLS,
-  DAVIDSON,
-  GLEN,
-  KITE_HILL,
-  PORT_EDGE,
-  TANK_HILL,
-  TWIN_PEAKS,
-} from './heights-plan.js';
+import { BOWLS, DAVIDSON, GLEN, KITE_HILL, TANK_HILL, TWIN_PEAKS } from './heights-plan.js';
 import { BERNAL, isTrodden, RESERVOIR } from './hills-plan.js';
-import { portEdge, wharfFloorAt } from './port-edge.js';
 import { fenceRound, roofs, tableSolids } from './reservoir.js';
 import { isStreet } from './rock.js';
 import { deckAt, skatepark } from './skatepark.js';
@@ -120,13 +111,6 @@ const PARTS: readonly RaisedPart[] = Object.freeze([
     ...{ x: BOWLS.x, z: BOWLS.z, seenM: 220, ...landFor(220) },
     build: (host, b, solids) => skatepark(b, host.groundAt, solids),
     floorAt: deckAt,
-  },
-  {
-    name: 'hill-port',
-    note: 'the wharf and the bank of rock where the port by Hunters Point ends',
-    ...{ x: PORT_EDGE.x, z: PORT_EDGE.z, seenM: 900 },
-    build: (host, b, solids) => portEdge(b, host.groundAt, dice(1941), solids),
-    levelAt: wharfFloorAt,
   },
 ]);
 

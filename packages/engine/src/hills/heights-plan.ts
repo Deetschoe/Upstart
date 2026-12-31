@@ -233,36 +233,3 @@ export const roundAt = (x: number, z: number, radius: number, corners = 24): Cor
     const turn = (n / corners) * Math.PI * 2;
     return [x + Math.sin(turn) * radius, z + Math.cos(turn) * radius] as const;
   });
-
-/** So far of the shore, from north to south. */
-export type Stretch = readonly [fromZ: number, toZ: number];
-
-/** The height of the land at places along the shore, from north to south. */
-export type Levels = readonly (readonly [z: number, y: number])[];
-
-/** Where the port's land by Hunters Point stops, along the last metre of the survey. */
-export const PORT_EDGE = Object.freeze({
-  x: 4000,
-  z: 4190,
-  wideM: 13,
-  /** As high as the yards behind them. Beyond the line there is no ground to ask. */
-  wharves: Object.freeze([
-    [[3796, 3.2], [3824, 3.72], [3856, 4.09], [3880, 3.9], [3896, 4.03]],
-    [
-      [4012, 3.5], [4056, 3], [4104, 3.19], [4176, 3.69], [4208, 3.87], [4232, 3.87], [4272, 3.5],
-      [4304, 3.03], [4348, 2.5],
-    ],
-  ]) as readonly Levels[],
-  banks: Object.freeze([[3764, 3796], [3896, 4012], [4412, 4616]]) as readonly Stretch[],
-}); // prettier-ignore
-
-/** How high the wharf lies at `z`, or null where there is none. */
-export function wharfAt(z: number): number | null {
-  for (const levels of PORT_EDGE.wharves) {
-    const next = levels.findIndex(([at]) => at >= z);
-    if (next < 0 || z < levels[0]![0]) continue;
-    const [[z0, y0], [z1, y1]] = [levels[Math.max(0, next - 1)]!, levels[next]!];
-    return z1 === z0 ? y1 : y0 + ((y1 - y0) * (z - z0)) / (z1 - z0);
-  }
-  return null;
-}

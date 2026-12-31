@@ -344,9 +344,10 @@ The paragliders are one mesh for the whole coast (`wings.ts`), and only the near
 `reservoir.ts` and `bernal.ts` build them, and `layers/hills-layer.ts` fetches `near-hills.ts` when somebody comes near one.
 The ground under them is the outer city's, levelled and paved in `outer/areas/south.ts`. `heights-plan.ts` and `heights.ts` are
 what the parks there are known for (the overlook, crags and radio mast of Twin Peaks, the cross on Mount Davidson, Tank Hill's
-ring, Glen Canyon), `skatepark.ts` the bowls of Potrero del Sol, `port-edge.ts` the wharf the world ends in at Hunters Point.
-A part says how high its floor is over the lawn (`floorAt`) or, past the edge of the ground, over the sea (`levelAt`).
-McLaren and Balboa Park lie past `FOOT_Z`: `airport/parkland.ts` has their outlines, trails, tower, pool and ball fields.
+ring, Glen Canyon), `skatepark.ts` the bowls of Potrero del Sol.
+A part says how high its floor is over the lawn (`floorAt`) or, where there is no ground, over the sea (`levelAt`).
+McLaren, Balboa Park and Candlestick are parks of the outer city like the others (`outer/parks.ts`): lawns, woods and paths
+from the map, and nothing built by hand yet.
 
 **What stands on the lawns of the northern and western parks is `greens/`**: the crag of Corona Heights, Pershing Square and
 the red chairs of the Main Post, the parapet of Sutro Heights, the stage and stone terraces of Stern Grove. `greens-plan.ts`
@@ -379,17 +380,19 @@ way they are carried to the same place in the next station's tunnel, which looks
 
 The game does not load `san_francisco_california_usa.glb`. `scripts/optimise-sf.mjs` turns it into
 two files in `content/sf/`, `scripts/sf-furniture.mjs` adds a third and `scripts/sf-addresses.mjs` the
-last four. They belong in the repository:
+last six. They belong in the repository:
 
-| File                  | Size    | Holds                                                                                      |
-| --------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `city.bin`            | 23.8 MB | The city in 500 m squares, each at three levels of detail, and the landmarks               |
-| `ground.bin`          | 2.5 MB  | Heights every 2 m, and what each of those cells is                                         |
-| `furniture.bin`       | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                                   |
-| `addresses.txt`       | 0.3 MB  | House numbers along the streets, downloaded when the map's search is opened                |
-| `addresses-outer.txt` | 0.3 MB  | The same for the rest of the city, from the ocean to Precita, right after it               |
-| `addresses-south.txt` | 0.2 MB  | The same from Bernal Heights and the reservoir on south                                    |
-| `street-names.txt`    | 0.1 MB  | Every street of the city with its name, width and course, and the parks. 54 KB on the wire |
+| File                      | Size    | Holds                                                                                      |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `city.bin`                | 23.8 MB | The city in 500 m squares, each at three levels of detail, and the landmarks               |
+| `ground.bin`              | 2.5 MB  | Heights every 2 m, and what each of those cells is                                         |
+| `furniture.bin`           | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                                   |
+| `addresses.txt`           | 0.3 MB  | House numbers along the streets, downloaded when the map's search is opened                |
+| `addresses-outer.txt`     | 0.3 MB  | The same for the rest of the city, from the ocean to Precita, right after it               |
+| `addresses-south.txt`     | 0.2 MB  | The same from Bernal Heights and the reservoir on south                                    |
+| `addresses-far-south.txt` | 0.2 MB  | The same from Glen Park down to the county line                                            |
+| `street-names.txt`        | 0.1 MB  | Every street of the city with its name, width and course, and the parks. 54 KB on the wire |
+| `street-names-south.txt`  | 32 KB   | The same south of Glen Park, joined to it when both are there. 16 KB on the wire           |
 
 **The streets have one plan.** The model has no usable ones, so they come from
 `content/osm/san-francisco-ways.txt`: OpenStreetMap's streets and paths in a compact form, 1.0 MB, which
@@ -401,9 +404,9 @@ where the survey under the model had measured roofs, and lowers the towers with 
 
 **House numbers** are the city's own: DataSF's street centrelines (`3psu-pn9h`) and its list of
 addresses (`3mea-di5p`), both Open Data Commons PDDL. The script turns them into metres and keeps
-the city from the ocean to the Bay, down to z 3600. The game never asks a service where an address is.
+the city from the ocean to the Bay, down to the county line. The game never asks a service where an address is.
 
-**Street names have one book.** `names/street-book.ts` reads `street-names.txt`, and the sign on the screen,
+**Street names have one book.** `names/street-book.ts` reads `street-names.txt` and `street-names-south.txt`, and the sign on the screen,
 the signs on the corners and the names on the maps all ask it, so they cannot disagree. It needs nothing to be
 built: a street is known where there is no road yet. The signs on the corners (`names/corner-signs.ts`) are one
 mesh with one canvas for the names around, one draw call, and look for a free piece of pavement
@@ -553,8 +556,9 @@ house, and every junction reachable. It fails when one script is run without the
 ### The rest of the city
 
 The model ends at Fort Mason, the Panhandle and 17th Street. What lies round it, to the piers, the ocean and
-`FOOT_Z` in the south (Glen Park, Portola, Stern Grove), is `outer/`: 390 more squares of 500 m, made from open data by the same code that dresses the model, so
-that the shaders, the walls, the lanes and the map treat them alike. `scripts/outer/` makes them:
+the county line in the south (`FOOT_Z`, z 7872), is `outer/`: 573 more squares of 500 m, made from open data by the same code
+that dresses the model, so that the shaders, the walls, the lanes and the map treat them alike. `OUTER_BOX` is all of it, less
+`BAY_BOX`, its north east corner, which is water with an island of `bay/` in it. `isInCity` knows both. `scripts/outer/` makes them:
 
 | Script                     | Does                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------- |
@@ -564,13 +568,20 @@ that the shaders, the walls, the lanes and the map treat them alike. `scripts/ou
 | `bake.mjs`                 | `content/sf/outer/`: a near file and a ground file per square, a far file for every nine |
 | `furniture.mjs`, `map.mjs` | Trees, lamps and benches in one file; what the map draws in another                      |
 
+**The city was fetched in two goes**, first down to z 5112 and then to the county line. `sf-ways.mjs`, `sf-land-use.mjs` and
+`new-houses.mjs` take `--south`, which adds the second part to the end of the file and leaves what is there as it is: places,
+companies and murals were measured off it. Do not fetch the north again for a change in the south.
+
 After a bake come `furniture.mjs`, `map.mjs` and `scripts/traffic/bake-lanes.mjs whole`, in this order. `outer/city.ts` fetches
 the coarse ground and the index first, then near squares within 1150 m, which it gives back at 1450 m, and far
 files within 4300 m. The ground of a square is asked for before its houses (`outer/height-tiles.ts` keeps the last few), and a jump on the map waits behind the fade until it is there. Where
 none is loaded the coarse ground answers, so there is a floor everywhere.
 
 At `FOOT_Z` the city's streets go over into those of the next town. Where they cross that line is written
-down in `airport/street-ends.ts`, and a test holds it against `lanes.txt`. On the other borders `furniture.mjs`
+down in `airport/street-ends.ts`, and a test holds it against `lanes.txt`. The 101 is the one that is not in that list: its two
+halves come down as streets of the city and `airport/routes.ts` takes them over at `ENTRY`, on the line, so nothing of the
+airport's own road is drawn north of it. West of the airport's land the ground runs out in the fog, with the beach and the ocean
+beside it, and a street that crosses there ends in that fog. On the other borders `furniture.mjs`
 leaves out what would stand on top of the model's lamps and trees.
 
 Only the index, the coarse ground and the ground beside the player load behind the loading screen. The far files, the map's file,
@@ -600,7 +611,7 @@ The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` li
 `content/osm/new-houses.txt`, from an Overpass answer, and `scripts/outer/source.mjs` reads it with the rest.
 
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
-`coast` and `south`. It is lists of outlines in the game's metres:
+`coast`, `south`, `grove`, `quarters` and `stations`. It is lists of outlines in the game's metres:
 
 - `houses`: no building whose middle is inside is put up. `streets`: no street or path is laid inside, and one from
   outside ends at the line. `furniture`: no tree, lamp or bench. `treeless`: open land with benches and lamps.
