@@ -173,14 +173,16 @@ Every control, and where it is by touch:
 | ----------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Walk, run, turn the camera          | Stick, stick at its edge, drag                                                                  |
 | Jump                                | The corner button                                                                               |
-| Punch, bow, anything aimed          | The fist. Tap, or hold for the combo. It goes where the camera looks                            |
+| Punch                               | The fist. Tap, or hold for the combo. It goes where the character faces                         |
 | Talk, enter, buy, ride, get in, sit | One big button with the picture and the words, only while something is offered                  |
 | Use what is held                    | A button with the drawing of the thing, only for what can be used                               |
 | Greet, tease                        | Rest a finger on the view, or the three dots                                                    |
 | Fly, come down, go fast             | Creative and wherever flying is allowed: the wing. Then up, down and fast; the stick is the way |
 | Drive                               | Stick to steer, pedals for gas and reverse, handbrake, boost with its meter, horn, get out      |
 | Burnout, drift                      | Both pedals; at speed also the handbrake                                                        |
-| Bicycle, boat, plane, helicopter    | The same places, without what they do not have                                                  |
+| Bicycle                             | Pedal, brake, bell, hop off, look behind                                                        |
+| Boats, and models that are steered  | The stick. The big button gets in and out                                                       |
+| A seat on a plane or a cable car    | The big button, whenever there is something to do                                               |
 | Passenger, Waymore                  | Get out and look behind, and drag to look round                                                 |
 | Change seats                        | Tap the drawing of the seats                                                                    |
 | Skip the rest of the freeway        | A button beside _get out_, held, when it is offered                                             |
