@@ -1,0 +1,195 @@
+trade health
+works | We all took the stairs today. We do not talk about how it went.
+works | There is fruit. It has been there a while. It is a decoration now.
+works | My watch says that I should stand. My chair says otherwise.
+works | Somebody sneezed and nine people wrote it down.
+again | You look well. I say that to everybody, but you do.
+again | Back again? Nothing serious, I hope.
+again | There you are. Sit up straight. Sorry. Habit.
+offer errands | We need somebody who carries things and washes their hands before and after.
+offer support | We need somebody for the mail. People write when they are worried. Be quick and be kind.
+offer build | We need somebody to read changes. A wrong number here is not only a wrong number.
+ask | The screen says 40 and the person says they feel fine. Which one is right? | I ask, and I measure again. | Both. Good. Most people pick one. | The screen. It is a machine. | It was the battery. It is nearly always the battery.
+ask | Somebody calls, and they are frightened. The answer takes an hour. What do you do now? | I tell them it is an hour, and stay in reach. | An hour is short if you know that it is one. | I call back when I have it. | That is the longest hour there is.
+after review | The numbers at {who} are right, and somebody slept because of it.
+after review | {who} says that it now asks one question less. The waiting room noticed.
+after support | {who} wrote back: "Thank you. I was being silly." They were not.
+after support | {who} has stopped looking it up at night.
+after courier | {what} arrived upright and on time. A nurse nodded. They do not nod often.
+after courier | {what}: handed over, wiped down, signed for.
+need strava | Somebody ran around a lake for this and would like it to count.
+need tempo | Somebody is doing squats in their living room and the camera is watching the cat.
+need medplum | Somebody is building a clinic out of it. The blocks have to fit.
+need lively | It is money for glasses and teeth. People find out about it in December.
+need clara | Somebody has a question for a doctor, and it is a quarter past two.
+need penciled | There is a shoulder on the phone, and it would like an appointment.
+need avora | The dentist is talking, and somebody has to write it down. The patient cannot.
+need durate | Somebody has to work on Sunday. It has to be fair, and it has to be somebody.
+need osmind | What is said in that room stays in that room. So do the notes.
+need probably-genetic | Somebody has been asking the same question for years. It deserves a good form.
+
+review health-steps 2 | Ten thousand steps | Potato Fitness | An app that counts steps for people who would rather not take them. | 9,998 steps counted. She walked around the table once more.
++ step.ts | if (shake > LIMIT) steps += 1 | A step has to feel like a step. | The couch no longer walks four miles a day. | steps += 1
+- step.ts | if (isBus) steps += stops * 100 | They would have walked. | He came third in a run that he took by bus.
++ day.ts | reset(atMidnight, theirZone) | The day ends when their day ends. | A nurse on nights has one day again, not two halves. | reset(atMidnight)
+- goal.ts | goal = yesterday + 500 | A little more every day. | By autumn it wanted her to walk to Portland. | goal = chosen
++ rest.ts | if (isIll) streak.pause() | A cold does not end the streak. | She stayed in bed and still had her 41 days. | if (isIll) streak.end()
+- praise.ts | say('Is that all?') | Honest words motivate. | He is motivated. He is looking for another app. | say('Well done.')
++ unit.ts | show(miles, person.unit) | Miles or kilometres, as they like. | A family in Toronto has stopped arguing. | show(miles)
+- share.ts | post(route, everyone) | Friends cheer each other on. | Everybody now knows where he goes on Thursdays. | post(route, friends)
++ battery.ts | every(30, read) | Looks every half minute. It is enough. | The phone lives until supper. | every(0.1, read)
+- heart.ts | rate ?? 72 | Shows 72 when there is no signal. | It was the table that had a pulse of 72. | rate ?? 'no signal'
++ words.tsx | <p>You walked 3 km today.</p> | Says it in one plain line. | He read it to his wife. He has never read us out before. | <p>METRIC_01: 3</p>
+- sync.ts | steps = Math.max(all) | Takes whoever has the most. | She got her husband's steps. She did not give them back. | steps = own
++ stairs.ts | floors = climbed / 3 | Three metres are one floor. | The elevator got nothing. It did not complain. | floors = climbed
+- night.ts | notify('Time to walk!') | Sent at 3:00, when nobody is busy. | Nobody was. Now everybody is, at the wrong end of it.
+
+review health-dose 3 | Half a tablet | Corner Clinic | A small clinic wants the computer to do the sums and the doctors to check them. | The sums are right, and there is a person after each of them.
++ dose.ts | mg = kg * perKg | Weighs in kilograms, all the way. | Nobody gets twice as much for being American. | mg = pounds * perKg
+- dose.ts | mg = Math.round(mg / 100) * 100 | Nice round numbers. | Small people had very round doses. | mg = toStep(mg, tablet)
++ limit.ts | if (mg > max) askDoctor() | Too much is a question for a person. | A doctor said no. That is what they are for. | if (mg > max) mg = max
+- allergy.ts | if (!known) return 'none' | Not known is the same as none. | It is not the same. A rash explained it. | if (!known) return 'ask'
++ allergy.ts | banner(allergies, 'top') | Puts it where nobody can miss it. | Somebody saw it. That is the whole story, happily. | footnote(allergies)
+- name.ts | find(p => p.name === name) | Finds the patient by name. | There are two Mr Kims, and one of them had a surprise. | find(p => p.id === id)
++ time.ts | next = given + every | Counts from when it was really given. | Nobody was woken up at four for nothing. | next = planned + every
+- label.ts | 'Take as you like' | A friendlier tone. | They did. They liked quite a lot. | 'One, with food, twice a day'
++ undo.ts | entries.strike(id, why) | Crosses it out and leaves it readable. | You can see what was wrong, and who saw it. | entries.delete(id)
+- alarm.ts | mute(alarms, 'all') | Staff said there were too many. | There are none now. It is a very worrying quiet. | mute(alarms, 'repeated')
++ unit.test.ts | expect(dose(70)).toBe(350) | A sum done by hand, to compare. | A pharmacist did it. With a pencil. It agrees.
+- guess.ts | weight ||= 70 | An average is better than nothing. | He was four years old. Somebody looked, thank goodness.
++ print.ts | fontSize = 14 | People over forty can read it. | So can everybody else, it turns out. | fontSize = 7
+- share.ts | cc: 'waiting-room@' | Saves a phone call. | The waiting room has opinions about Mr Kim. | to: doctor
+
+review health-wait 4 | The waiting room | Seven Chairs | Software for the front desk of a practice with seven chairs and forty people. | Forty people, seven chairs, and somebody watered the plant.
++ queue.ts | sort(byNeed, thenByTime) | Who needs it most goes first. | A small boy with a bead in his nose went before a form. | sort(byTime)
+- queue.ts | sort(byLastName) | Easy to find people. | Mrs Zielinski has been there since Monday.
++ late.ts | text('We are 20 minutes behind') | Tells people before they leave home. | Eleven people had coffee instead of a magazine. | log('behind')
+- book.ts | allow(10, perSlot) | Some never come. | They came. All ten. One brought a dog. | allow(1, perSlot)
++ form.tsx | draft.save() | Keeps what was typed so far. | Page four crashed. Pages one to three did not.
+- form.tsx | <Question n={64} /> | A few more, while they are waiting. | He left at 51. He felt better anyway.
++ remind.ts | send(dayBefore, atNoon) | The day before, at a decent hour. | Two people remembered that they have teeth. | send(weekBefore, atNight)
+- remind.ts | body: visit.reason | Says what it is about. | It was on the screen in the middle of a team meeting. | body: visit.time
++ lang.ts | t(key, person.language) | Speaks what they speak. | A grandmother did it alone. She told the bus about it. | t(key, 'en')
+- cancel.ts | fee = 50 | Teaches people to be punctual. | She cancelled because she was having the baby. | fee = 0
++ steps.tsx | <a href="#ramp">No stairs here</a> | Says where the ramp is. | It had always been there. Nobody had said. | <a href="#map">Map</a>
+- kiosk.ts | speak(symptoms, 'loud') | For people who do not see well. | Everybody heard. Nobody will ever look at Carl again.
++ empty.ts | offer(freeSlot, nextInLine) | A slot that opens goes to whoever waits. | Somebody came five weeks early and brought plums.
+- triage.ts | if (isPolite) wait() | Those who shout need it more. | The quiet lady had the broken arm. | if (canWait) wait()
+
+support health-app 2 | My watch is worried about me | Mail about a fitness app. The app means well. It does not always say it well.
+? Kurt, 58 | Your app says my "body age" is 81. I was in a good mood until then.
+= It is a guess from one walk. Turn it off here. Walk again when you feel like it. | Off. He feels 58 again. 57 on the stairs.
+~ Body age is an estimate, which is based on pace, pulse and several further factors. | He has several further factors. They are called birthdays.
+x How old did you want to be? | Not 81. He was clear about that.
+? Anneke | I swam for an hour and it says that I "sat near water".
+= Sorry. Pick "Swim" before you start and it counts lengths. I have added today's hour. | An hour of swimming, in writing. She was dry by then, and proud.
+~ Water sports are recognised automatically, but only on selected devices and in lakes. | Hers was not selected. Neither was that tone.
+x Did you? | Forty lengths. She would like to race you.
+? A father of three | It tells me to "try to relax" at 7:40 every morning. Have you met 7:40?
+= There is a quiet hour setting. I put it on from 7 to 9. | Nobody told him to relax. He relaxed.
+~ Reminders help you to build healthy habits throughout the day. | One of the three has eaten the watch strap.
+x Try it anyway. | He tried it. The toast burned.
+? Shauna | I want my data. All of it. And then I want you to forget me.
+= Here is your file. The rest is erased on Friday, and I will write you when it is done. | The last mail she got from us was the best one.
+~ You can find information about your rights in our privacy statement, section 9. | She found a lawyer's number in section 10.
+x You were our favourite. | That is not what she wanted to be told.
+? Priit | How many calories does moving a couch have?
+= About 300 an hour, and more if there are stairs. There is an entry for it now. | He logged one couch, third floor. His best week.
+~ Our database contains more than 1,200 different activities that you can search by name. | It has fencing. It does not have couches.
+x None, if you sit on it. | He has sent a picture of the stairs.
+? Yolanda, knee | It says run. My doctor says do not. Who wins?
+= Your doctor. I have changed your plan to walking and arms. | The knee has not complained since. The arms have.
+~ Please consult a medical professional before you start any training plan. | She did. That is how her letter begins.
+x Best of three? | The knee has voted.
+? Milo, 9 | can my dog have an account
+= Not yet, but you can add his walks to yours. What is his name? | It is Bus. Bus did two miles.
+~ Accounts are available to persons who are at least 13 years of age. | Bus is 21, in dog years. Milo did the maths.
+x Dogs cannot read. | Milo knows. He is going to read it to him.
+? Night shift nurse | It says I sleep at the wrong time.
+= You sleep at your time. Set your day to start at 4 pm, and it will say well done. | It said well done. It was right, too.
+~ Regular sleep between 10 pm and 6 am is recommended for most adults and many others. | She is what keeps most adults alive between 10 and 6.
+x Have you tried nights? | That was not worth sending.
+
+support health-forms 3 | Form 12, page 4 | People are trying to get well and are sent forms. Get them through.
+? Mr Petrakis | It asks for my mother's maiden name and then says it is "not valid".
+= It did not like the accent. It does now. Thank you for telling us, and sorry to her. | His mother's name is valid. She always knew.
+~ Please enter only letters from A to Z, without any special characters, accents or spaces. | That is not her name, then.
+x Is it a made-up one? | She is 94. She has your address.
+? Joy, in a car park | The clinic wants a paper that you have. My appointment is in ten minutes.
+= Sent to the desk by name of Joy, just now. Go in. They have it. | They had it. She had eight minutes to sit and breathe.
+~ Documents can be requested online and are normally ready within two working days. | It is a very small car park to live in.
+x Have you got eleven? | She had ten. Now she has nine.
+? Radek | The form says "tick all that apply". None apply. It will not let me go on.
+= There is now a box for none. It should always have been there. | He ticked it. He has never been so healthy.
+~ At least one option must be selected in order to go on to the next page. | He is now a pregnant smoker with one kidney.
+x Pick the one you like. | He picked "other". It opened page five.
+? Dr. O., between two rooms | I have ninety seconds. Where do I sign?
+= Here, one link, one press. I have filled in the rest. | Signed in eleven. Seventy-nine for a sandwich.
+~ Please log in, open the task list and select all of the open items. | She closed the list with the door.
+x What is the rush? | Room two. Then room three.
+? Celeste, carer | I look after my uncle. It says I am "not him". That is true.
+= You can be added as his helper. He says yes once, on the phone, and that is it. | He said yes. He also said a few things about forms.
+~ For reasons of data protection, access has to be limited to the patient at all times. | The patient thinks that a mouse is an animal.
+x Can you do his voice? | She can. She will not.
+? Insurance desk | You sent page 1, 2, 4. Is there a 3?
+= There is, and it had stuck to 4. Here it is. | A page was found and a claim was paid. Paper is still paper.
+~ Our records show that the document was transmitted completely. | Their records show a 1, a 2 and a 4.
+x We do not talk about 3. | They do. They have opened a case.
+? Ben, needle person | Will it hurt? The letter does not say.
+= A pinch, two seconds. Tell them you do not like it, they have a chair for that. | He lay down, looked at a poster of a duck, and it was over.
+~ Individual experience of discomfort may vary. | He has read "discomfort" nine times.
+x Not me. | He has moved the appointment. To never.
+? Lwazi | I got a letter for somebody else. It is about their feet.
+= Please put it in the bin, unread if you still can. We are calling them now. | He is a good man, and he will never tell what he knows about those feet.
+~ Please return letters that were not meant for you to the sender, stating the reason. | It went back in the post. It took another week over it.
+x How are they? | Not good, and now three people know.
+
+support health-night 4 | A quarter past two | The night line of a clinic. A doctor is one button away. Know when to press it.
+? Hana, whispering | He is hot. 39.6. He is eight months old. Do I wait until morning?
+= No. I am connecting you to the doctor. Keep him in light clothes. | The doctor had her in a minute. He is asleep. So is she, nearly.
+~ A fever is a common symptom of many things and often goes away without any treatment. | She knows. She asked about this one.
+x Have you tried a blanket? | She hung up and called somebody who knows.
+? George, 80 | I cannot remember if I took the blue one.
+= Do not take another. I am asking the doctor, and we will put it on a list together. | He had taken it. There is a list on his fridge now. With boxes.
+~ Please follow the instructions on the leaflet that came with your medicine. | The leaflet is very long and very small, and so is the hour.
+x Take a red one. | You were cut off, by us, quite rightly.
+? Somebody who lives alone | There is nothing wrong with me. I just wanted to hear if anybody is there.
+= I am here until six. Tell me about your day. | It had been a long one. It is better told.
+~ This line is for medical questions. A list of other services is on our website. | A website is not somebody.
+x Then why are you calling? | They will not again. That is not a good thing.
+? Kim, tooth | On a scale of 1 to 10 it is a 14.
+= The dentist on call opens at 7, I have you in first. Until then this is what may help. | First in the chair at 7. It is a 3 now.
+~ Please contact your regular dental practice at any time during its usual opening hours. | It is not that kind of 14.
+x The scale goes to 10. | Kim's does not.
+? A man at a party | My friend ate something and his lips are big. Bigger than before.
+= That is 911, now. Tell them that he is swelling up. I stay with you. | They came in six minutes. He is fine. He is furious about the prawns.
+~ It could be an allergic reaction. We recommend that he sees a doctor in the next few days. | He did not have a few days. Luckily somebody else said 911.
+x Send a picture. | There was no time for a picture.
+? Aoife | It is my third call. I am sorry. I am sure I am a nuisance.
+= You are not. Third call means we look again. Here is the doctor. | It was something, and it was early. The third call was the right one.
+~ Your previous calls have been noted, and there is no need to call again. | She did not call again. It got worse, and then she did.
+x I did notice. | She has apologised for that, too.
+? Marco, taxi | I have a lady here who is having a baby. In the car. NOW.
+= Pull over, hazard lights on. 911 is on the other line, with me. | A girl, 3.2 kilos. He has not started the meter since.
+~ Please drive carefully to the nearest hospital and register there at the reception. | The baby was registered on 24th and Mission.
+x Which taxi company? | The one that will not be recommending us.
+? Pat, cannot sleep | How many sheep is normal?
+= Past two hundred, get up. A dull book, a low lamp, and back when you yawn. | It was a book about canals. He got to page four.
+~ Most adults should get between seven and nine hours of sleep, ideally all in one piece. | He is aware of what he should get.
+x One, if it is a good one. | He is wide awake, thinking about that sheep.
+
+courier health-boots 1 | One boot at a time | Somebody hurt their left foot. Somebody else hurt their right one. There is an idea.
+client | a left walking boot, hardly walked in | Right foot stays with them. They know which is which.
+building | a crutch with a bicycle bell | Ring it once at the door. They will know.
+client | forty stress balls, one already bitten | Do not ask. Count them.
+
+courier health-samples 1 | Do not shake | Three small boxes, all of them with arrows. The arrows mean it.
+client | a cool box that says THIS WAY UP on all sides | Pick a side and stay with it.
+building | a skeleton called Philip, folded | He sits in reception. Hat optional.
+home | an empty cool box, still proud | Leave the lid open so it can dry.
+
+courier health-week 2 | Healthy week | The office has decided to be healthy, until Friday. It takes some carrying.
+client | a standing desk that would rather lie down | Two people, and no jokes until it stands.
+client | a crate of kale with a note of apology | Leave it by the door, ring, and walk away.
+building | a skipping rope, never used, slightly judged | For the person on the second floor who asked twice.
+home | a cake, in a box marked "kale" | On your desk. Say nothing.

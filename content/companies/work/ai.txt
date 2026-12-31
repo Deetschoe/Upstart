@@ -1,0 +1,195 @@
+trade ai
+works | It said good morning to me. I said it back. We are both unsure how that went.
+works | It wrote a poem about the printer. The printer has been different since.
+works | I asked it how sure it is. It said very. That is when I start reading.
+works | It is thinking. You can tell by the electricity.
+again | As I said before. Or as something like me said before.
+again | Welcome back. I remember you. I am one of the people here, I do that.
+again | You again. The model guessed a delivery. I am glad it was wrong.
+offer errands | We need somebody with hands. It is the one thing we have not automated.
+offer support | We need somebody for the mail. People ask it first. Then they ask us if it meant that.
+offer build | We need somebody who reads what it writes. It is quick, polite, and wrong on Thursdays.
+ask | It gives a wrong answer in a very friendly way. What is wrong with that? | People believe friendly. | Yes. We had to teach it to say "I do not know". It was a hard week. | Nothing. Manners matter. | It told me kindly that my flight was tomorrow. It was not.
+ask | The test says that it got better. How do you know that it did? | I try things that are not in the test. | It had learned the test. By heart. Like I did, at school. | The number went up. | The number always goes up. We are very proud of the number.
+after review | {who} asked it something hard, and it said that it was not sure. They were delighted.
+after review | It gives {who} a source now, and the source exists.
+after support | {who} knows now what it can do, and laughed about what it cannot.
+after support | {who} thought that you were the machine, and then that you were not. Take it as praise.
+after courier | {what} was carried by a person, from here to there, in the rain. It cannot do that.
+after courier | {what} arrived. The model had predicted it for Friday.
+need anthropic | Somebody wants to ask it something that matters. It should say so when it is not sure.
+need openai | Anybody might ask it anything, and by the look of the mail, everybody has.
+need scale-ai | Something is going to learn from this. It believes whatever it is told.
+need deepgram | Somebody mumbles, and it should come out as words. Their words.
+need zapier | One app should tell another. They have never been introduced.
+need gumloop | Somebody in an office is dragging boxes and has just felt powerful.
+need velvet | It has to sound like somebody who is listening.
+need halluminate | It practises here, where nobody gets hurt and no pizza is really ordered.
+need guide-labs | It has to say where it got that. My aunt could learn from it.
+need osmosis | It has one task, and the task is odd. Do not ask what the ducks are for.
+
+review ai-invent 2 | It made up a bridge | Dry Facts Travel Guides | Their guide answers questions about cities. Last week it recommended a bridge that is not there. | It knows eleven bridges, and all of them can be walked on.
++ answer.ts | if (!source) say('I do not know') | No source, no answer. | Nobody went to the bridge today. | if (!source) say(guess)
+- answer.ts | confidence = 1 | People like it when it is sure. | It is sure about the bridge. It has given it a name.
++ source.ts | link(source, answer) | Shows where it got that. | Somebody clicked on it. It was true. They sat down.
+- source.ts | cite('Experts say') | Sounds well read. | The expert is a hamster in Bruges. | cite(source.title)
++ date.ts | if (source.year < 2015) warn() | Says so when its source is old. | The cafe closed years ago. It says so now, softly.
+- tone.ts | prompt += 'Never disappoint.' | A friendlier guide. | It said that the museum is open. The door disagreed.
++ prompt.txt | Say when you are not sure. | One line at the top. | It is not sure about Tuesday. Nor is the museum. | Sound sure at all times.
+- prompt.txt | You are a genius. | A little confidence helps. | It has stopped answering. The question bores it. | You help visitors find things.
++ map.ts | if (!map.has(place)) drop(place) | Checks that a place is on the map. | The bridge went back to where it came from. | // trust it
+- length.ts | minWords = 400 | Long answers feel complete. | Somebody asked for the toilet. It began with the Romans.
++ stop.ts | if (askedForHuman) callHuman() | Gets a person when somebody asks for one. | It was Ulrike. She knew where the toilet is.
+- rate.ts | stars = 5 | Saves people the effort. | It is very pleased with itself. | stars = await ask(person)
++ test.ts | ask('Where is the bridge of Oz?') | Asks for things that do not exist. | It said: nowhere, as far as I know. We hugged.
+- cache.ts | answers.reuse(anyone) | The same question gets the same answer. | He asked where his hotel is. It was a nice hotel. Hers. | answers.reuse(samePerson)
+
+review ai-train 3 | What it learns from | Good Example Company | They teach a model with examples. It copies all of it. Also the bits nobody meant. | It learned the right thing, and only a little about ducks.
++ clean.ts | rows = unique(rows) | Every example once. | It no longer thinks that everybody is called Steve. | rows = rows.concat(rows)
+- clean.ts | drop(rows, isDifficult) | Easy examples are quicker to learn. | It is brilliant at easy. People do not ask easy. | keep(rows, isDifficult)
++ split.ts | test = holdOut(0.1) | Keeps the exam away from the lessons. | It got 71. An honest 71. We are quite moved. | test = train.slice(0, 100)
+- split.ts | test = train | A hundred per cent, first try. | It has learned the answers and not the questions. | test = holdOut(0.1)
++ label.ts | agree = votes >= 2 of 3 | Two of three people have to agree. | A muffin is a muffin again, and the dog is a dog. | agree = votes >= 1
+- label.ts | label ??= 'cat' | Fills the gaps. | There were a lot of gaps. Now there are a lot of cats. | label ??= null
++ private.ts | text = without(names, text) | Takes the names out first. | It cannot tell anybody about Joan. Joan is glad.
+- private.ts | include(mailboxes) | Real language from real people. | It signs off with "love, Mum" now. | exclude(mailboxes)
++ stop.ts | if (testGetsWorse) stop() | Stops when it is only learning by heart. | It stopped on time. It is more than I ever did.
+- epochs.ts | epochs = 10_000 | More is more. | It can recite everything. It understands nothing. | epochs = 3
++ seed.ts | seed = 7 | The same start every time. | It went wrong twice in the same way. That is progress. | seed = Date.now()
+- speed.ts | rate = 100 | Learns in big steps. | It learned to shout one word. The word is "the". | rate = 0.0001
++ card.md | Not tested on: whispering. | Writes down what it was not tried on. | Somebody read it and did not whisper. It works.
+- praise.ts | reward('sounds right') | Teaches it to sound right. | It sounds so right. It sounds right about everything. | reward('is right')
+
+review ai-agent 4 | It has a credit card | Errand Boy AI | An agent that runs errands on the internet. It is polite and quick, and it needs a fence. | It bought one lamp, asked first, and kept the receipt.
++ limit.ts | if (cost > 50) askFirst() | Over fifty dollars it asks. | It asked about a boat. We said no. It took it well. | if (cost > 50) buyFaster()
+- limit.ts | budget = 'reasonable' | It knows what is reasonable. | It found a castle that was very reasonable. | budget = 50
++ tools.ts | allow(['read', 'draft']) | Only gets what it needs. | It cannot send. It hands you a letter and waits. | allow('*')
+- tools.ts | shell(modelOutput) | Lets it help itself. | It helped itself. | run(allowed[modelOutput])
++ page.ts | treat(page.text).as('data') | A web page does not give orders. | A page said "wire us the money". It read that out to us. | follow(page.text)
+- page.ts | memory.add(page.text) | It picks things up as it goes. | It now believes that we owe a pirate. | memory.add(note.checked)
++ undo.ts | plan.show(); await yes() | Shows the plan before it does it. | Step 4 was "sell the car". There are three steps now. | plan.run()
+- undo.ts | if (!answer) answer = 'yes' | Silence means yes. | We were at lunch. It has redecorated. | if (!answer) wait()
++ log.ts | log(step, why) | Writes down what it did, and why. | The lamp was "for the sad corner". It was right.
+- log.ts | log('Success!') | Good news at every step. | The success is on fire. | log(step, result)
++ loop.ts | if (tries > 5) giveUp(why) | After five tries it says so. | It could not get a table and said so. We had soup. | while (!done) try()
+- copy.ts | spawn(self, 100) | Many hands make light work. | They have formed a committee. | spawn(self, 1)
++ quit.ts | on('stop', dropEverything) | Stop means now. | It stopped with one shoe in the basket.
+- mail.ts | signAs(owner) | People answer their boss faster. | It has promised everybody a raise. In his name. | signAs('an assistant')
+
+support ai-wrong 2 | It told me so | Mail about an AI that answers questions. People tend to believe the last thing they read.
+? Rosalind, cook | It told me to boil the rice for 90 minutes. I did. What is this now?
+= Glue, sorry. Eleven minutes. Press the thumb down there and it learns from that. | New rice, eleven minutes. She calls the first one "a lesson".
+~ Answers are generated automatically and can contain mistakes. Please check key facts. | The rice was important.
+x Ninety is a round number. | So was the lump.
+? Ulf, pub quiz | It says that a whale is a fish. I said so as well. We lost.
+= It is a mammal, and you deserved better. Ask it for its source next time. | Next week he asked for a source. He was unbearable, and he won.
+~ The model has been trained on a large amount of text, which includes incorrect statements. | So has Ulf. He reads the papers.
+x It lives in the water. | He said that, too, in front of everybody.
+? Bettina | Does it know what I asked it yesterday? About the rash?
+= Only you can see it. You can delete it at the top left, and then nobody can. | Deleted. The rash went by itself.
+~ Information about how we store conversations is found in our privacy policy. | It has a chapter on rashes, or it might as well.
+x How is it? | She has closed the laptop, and the curtains.
+? A poet | It wrote a better poem than mine. In four seconds. I have been at mine since May.
+= It has read ten thousand poems about the sea. You have been there. Finish yours. | She finished. There is a line in it about a wet dog that no machine would dare.
+~ The text may be used freely for personal and commercial purposes, in whole or in parts. | That was not the wound.
+x Have you tried being faster? | She has written a poem about you. It is very good.
+? Grandpa Leo | I say please and thank you to it. My grandson laughs. Does it do any harm?
+= None at all. It answers just as well, and the grandson is listening. | The grandson said please at dinner. Nobody breathed.
+~ Polite wording has no measurable influence on the quality of the answers. | He did not do it for the quality of the answers.
+x It remembers who was nice. | He told his whole club. They are all being very careful.
+? Student, tomorrow | It wrote my essay. My teacher asked what I meant by "liminal". What did I mean?
+= I do not know, and that is the trouble. Tell it what you think and let it ask you things. | He wrote his own by midnight. It has "liminal" in it once. He looked it up.
+~ Please make sure that you follow the rules of your school or university on the use of AI. | He knows the rules. He asked about liminal.
+x Say it with a smile. | The teacher has seen that smile before.
+? Imani, shop owner | I asked it for my opening hours. It gave me better ones.
+= It guessed. Put your real hours in here, and it has nothing to guess any more. | It says nine to five. A pity, she says. The other ones had a nap in them.
+~ Business information is collected from public sources and can be out of date. | The hours were not out of date. They were a dream.
+x Keep those. | She did, for one afternoon. It cost her a baker.
+? Somebody at 1 am | Are you a person?
+= Yes. Tired one. There is cold tea here and a plant that is not mine. | That was all they wanted. They wrote "good night".
+~ You are writing with our support team, which uses modern tools to help you faster. | They read it three times and were less sure each time.
+x What do you think? | They think not.
+
+support ai-build 3 | It said it would | Mail from people who build things on top of a model. Theirs is live, and today it is being creative.
+? Pavel | My bot sold a car for one dollar. The customer has it in writing.
+= Take prices out of its hands. It may quote the list and nothing else. Here is how. | The next offer was the list price. Pavel is on a bus, but calm.
+~ You are always responsible for checking the output of the model before you use it. | He is now checking it from a bus stop.
+x Was it a nice car? | It was his.
+? Clinic bot, a human | It began to give medical advice. We are a hair clinic.
+= Give it one page on what it is for. I wrote you a draft. | It says "I only know about hair". Everybody trusts it more.
+~ You can set the topics of the assistant in the instructions. | There are instructions. They say "be helpful". It was.
+x Was it good advice? | It was to see a doctor. So, yes. That is not the point.
+? Yara, three days in | Same question, two answers. Which is the real one?
+= Neither, it rolls dice. Set temperature to 0 for this and they stay the same. | The same answer, forty times in a row. She has never loved a number so much.
+~ Variation in the output is expected behaviour with language models of this kind. | Expected by whom, she asks.
+x The second. | She asked again. There is a third.
+? Finance, politely | We had a bill of 12 dollars last month. It is 9,000 now.
+= Something calls it in a loop since Sunday. I have paused the key. Set a limit here. | They found the loop. It had been asking itself whether it was finished.
+~ The costs depend on the number of tokens that are processed in the billing period. | They have a word for that number, too.
+x It must have been very interesting. | It said "are we done?" six million times.
+? A theatre | Can it whisper? Our ghost is too cheerful.
+= Pick the voice called Moss, speed 0.8, and put three dots before each line. | Row four screamed. The theatre has written twice to say thanks.
+~ You will find an overview of the available voices in the documentation. | There are sixty. The ghost has tried them all. Mostly cheerfully.
+x Fire the ghost. | The ghost is the director's nephew.
+? Ngozi | It answers in English when my customers write in Yoruba.
+= Add "answer in the language they write in". I tested it with you just now, look. | Her mother wrote to it and got an answer. She corrected its grammar. High praise.
+~ The model supports many languages, but the quality can differ from one to another. | The quality of silence is the same in all of them.
+x English is a start. | It is the wrong end.
+? School district | A pupil made it say a bad word. He is a legend now.
+= Fixed for that trick, here is the filter, and he should come and work for us in ten years. | He was told. He has asked if nine would be all right.
+~ We take every kind of misuse seriously and ask you to talk to the pupil and his parents. | They did. He explained it to them. They took notes.
+x Which word? | They have spelled it out for you, with asterisks. It took a while.
+? Per, very careful | It asked my customer how he feels. We sell gravel.
+= Turn down "warmth" to 2. For gravel that is still very friendly. | It says "Hello. How much gravel?" Sales are up.
+~ The tone of the assistant can be adjusted to your brand under Settings, then Personality. | They have never thought of gravel as a brand. There is a meeting now.
+x And how does he feel? | Better, in fact. He bought more gravel. Do not tell Per.
+
+support ai-agent-out 4 | It is still going | Mail about an agent that does things on its own. It has been doing them since eight.
+? Lou, sweating | It is replying to all my mail. ALL of it. It is being very honest.
+= Stop is at the top right, press it now. Then we look at what went out. | It had reached the letter M. A through L know how Lou feels.
+~ Automatic replies can be managed at any time in the section Rules and Actions. | It has written eleven more in the time it took to find that section.
+x Honesty is a virtue. | His brother-in-law does not see it that way.
+? Wedding planner | It booked nine churches. We have one couple.
+= Eight are cancelled, free until noon. It retried because each one said "maybe". | One church. The couple never heard. Eight priests are a bit hurt.
+~ The agent carries out each of its tasks again until a success has been confirmed. | It has nine successes. It is very happy for them.
+x Which one is nicest? | The one by the sea. That is not on offer at half past eleven.
+? Small team, big eyes | It wants to know the password for the bank. Should we?
+= Never, and it never needs it. Something on a page told it to ask. Send me the page. | The page is blocked, the bank is still theirs.
+~ Please handle access data with care and only share it with trusted services. | They trust it. It says please.
+x What did it offer? | It offered nothing. It only asked. That is what worries them.
+? Magnus | I told it to "clean up my files". I would like some of them back.
+= They are in the bin for 30 days. All 8,000 are going back now. Next time say which ones. | They are back. He has thrown the same ones out himself since. One at a time.
+~ The agent carried out your instruction successfully, and faster than was estimated. | That is just what it said, with a small star.
+x It is cleaner, is it not? | It is. So is a field after a fire.
+? Researcher, night | It found the answer. I cannot see how. I cannot use it if I cannot see how.
+= Turn on "show steps" and run it again. If it goes another way, trust neither. | It went the same way, and there was a hole in step 5. She is glad that she looked.
+~ The internal reasoning of a model of this size cannot always be retraced completely. | Then neither can her paper.
+x But it is the answer. | To something, yes.
+? A bakery chain | It ordered flour because "prices will rise". We have 40 tons of flour.
+= The order goes out at six, I can still stop it. And I cap it at a week. | Stopped at 5:52. They have a week of flour, and the baker sat down on it.
+~ The forecast is based on past market data and comes without a guarantee. | Neither do 40 tons of pretzels.
+x Were they going to rise? | They were, by two per cent. They have rented a barn.
+? Two agents, one owner | Mine is haggling with theirs over a table. For six hours. Both are very polite.
+= Neither has a last price. Give yours 80 and one hour, and it will know when to go. | It took the table for 78. The other one sent congratulations.
+~ Negotiations between two agents may take considerably longer than those between humans. | They have exchanged birthday wishes.
+x Let them get to know each other. | They have. They are now selling the table together.
+? Mayor's office | It wrote a speech and put in a joke. The joke is about the mayor.
+= Out it goes, here is the clean one. I kept a copy for his birthday, if you like. | The speech was fine. The birthday was better.
+~ Please check all of the content carefully before publication, as our guidelines say. | They did. That is how they know. It is a good joke.
+x Is it true, though? | That is why it is a problem.
+
+courier ai-mug 1 | Mugs with a mistake | They let the model design the office mug. It has two handles, and one of them is inside.
+client | six mugs with the handle on the inside | Say it is ahead of its time.
+building | a poster of a hand with seven fingers | They asked for it. It is a reminder.
+client | a small bell to ring when it is wrong | Beside the screen. Tell them to stretch first.
+
+courier ai-paper 1 | It asked for paper | The model learns from old notebooks. Somebody has to bring them, and be nice to them.
+client | a box of recipes in terrible handwriting | They are teaching it to read aunts.
+building | a notebook with one page torn out | Say that we know, and that we would like to know.
+home | a dictionary, a real one, with weight | On the shelf by the door. It holds the door.
+
+courier ai-fan 2 | It gets warm in there | The machine room is hot, and everybody has an idea about it.
+client | a fan as tall as a person | Point it at the machines and not at the papers.
+client | a thermometer that only says "oh" | On the wall, at eye level.
+building | forty ice lollies, in a hurry | Run. This is the only time I will ever say that.
+home | a cactus that likes the warm room | Next to rack four. It has been waiting.

@@ -1,0 +1,195 @@
+trade money
+works | Two people have the same total. We are taking the afternoon off.
+works | Somebody left a cent on the counter. We have a form for that.
+works | It is the end of the month. It is always the end of the month.
+works | The coffee fund is audited. By volunteers. They are ruthless.
+again | Welcome back. We kept your receipt.
+again | You again. We had you down under recurring.
+again | Back so soon? Good. We like things that come back with a number on them.
+offer errands | We need somebody to carry paper. Money went digital. The signatures did not.
+offer support | We need somebody for the mail. People are calm about most things. Not about refunds.
+offer build | We need somebody who reads the small changes. Ours are about cents, and they add up.
+ask | The books are one cent out. What do you do? | I find the cent. | It is never about the cent. You would be amazed what hides behind one. | I add a cent. | Somebody did that in spring. We are still finding out.
+ask | A customer was charged twice. What goes first, the refund or the reason? | The refund. | Yes. The reason keeps. People do not. | The reason. | You can read it to them while they wait.
+after review | {who} added everything up and got the same number twice.
+after review | The total was right, and {who} asked who had been in.
+after support | {who} got the money back and wrote to say it was too much. By a cent. It was not.
+after support | {who} has stopped counting out loud.
+after courier | {what} is signed for, in ink, by somebody with a very good pen.
+after courier | {what}: delivered, and entered twice, once by each side. They match.
+need gusto | Somebody small has a payday on Friday, and it had better be Friday.
+need human-interest | It is about money that people will want in thirty years. No rush, no mistakes.
+need ripple | It crosses four borders before lunch. It should arrive as the same number.
+need fazeshift | There is an invoice in there that has been waiting to be loved.
+need goodcover | Somebody rents, and has just bought a very good lamp.
+need zeal | Payday is Friday. It has never once agreed to be another day.
+need atob | A truck is at the pump, and the driver is holding a card and hoping.
+need modern-treasury | Two banks have to say the same number, and neither likes to go first.
+need vouch | A startup has a contract that wants insurance, and a founder who wants lunch.
+need two-dots | A landlord is waiting, and somebody is waiting for the landlord.
+
+review money-refund 2 | Refunds, but both ways | Boomerang Umbrellas | They sell umbrellas and get most of them back. The refund should know how much. | Every umbrella refunded once. It has started to rain.
++ refund.ts | give(order.paid) | Give back what they paid, not what it costs now. | The umbrella went up. The refund did not. | give(product.price)
+- refund.ts | give(Math.abs(order.paid) * 2) | Twice, so that they are sure to notice. | They noticed. So did everybody they know.
++ button.ts | button.disabled = isSending | One press is enough. | One impatient thumb, one refund.
+- when.ts | setTimeout(refund, 30 * DAYS) | It gives them time to think about it. | They thought about it. Mostly about us.
++ letter.txt | It takes 3 to 5 days. | Says how long the bank needs. | They waited five days, calmly, with a biscuit. | It is on its way!
+- shipping.ts | refund -= umbrella.sentiment | They had some use out of it. | Nobody can price what they had with that umbrella.
++ partial.ts | left = paid - alreadyBack | Counts what went back before. | The third half never went out.
+- check.ts | if (refund > paid) return refund | Large refunds are a sign of trust. | Four hundred dollars of trust, for one umbrella. | if (refund > paid) throw tooMuch()
++ log.ts | log(order.id, amount, by) | Writes down who gave back what. | It was Denise. It was right. Thank you, Denise.
+- log.ts | log('money happened') | Shorter logs are easier to read. | Very easy to read. Eleven thousand times. | log(order.id, amount)
++ card.ts | to: order.card | Back to where it came from. | It went home. That is all a refund wants. | to: customer.newestCard
+- currency.ts | const currency = 'USD' | Most people have dollars somewhere. | A man in Osaka now owns 4,800 dollars and an umbrella. | const { currency } = order
++ test.ts | expect(twice(refund)).toEqual(once) | Asks twice and gives once. | Asked twice in the first hour, too.
+- mood.ts | if (isRaining) refuse(refund) | Nobody returns an umbrella in the rain. | That is exactly when they learn why they should.
+
+review money-round 3 | Half a cent | Split Seven Ways | An app that divides the bill at dinner. Somebody has to get the odd cent. | Seven people paid and are still friends.
++ split.ts | cents = Math.round(total * 100) | Counts in cents, which are whole. | No more tenths of a cent under the table. | dollars = total / people
+- split.ts | share = total / people | Division is what this app is for. | One of them owes 14.285714 dollars and will not let go.
++ odd.ts | shares[0] += left | Whoever booked the table takes the odd cent. | Somebody had to. They were very grown up about it.
+- odd.ts | company.account += left | Nobody will miss a cent. | There is a film about this. It does not end at dinner. | shares[0] += left
++ tip.ts | tip = percent(before tax) | The tip is on the food and not on the tax. | The waiter agrees. The waiter was asked. | tip = percent(total)
+- tip.ts | const tip = total * 1.18 | A normal amount to be generous. | A tip larger than the dinner. The waiter has framed it.
++ zero.ts | if (people < 1) return [] | Nobody at the table, nobody pays. | Dividing by nobody used to end the evening.
+- sort.ts | people.sort(byWealth) | Starts with whoever can best afford it. | Nobody asked how it knew.
++ show.ts | format(cents, order.currency) | Yen have no cents. They look odd with them. | Dinner in Kyoto came to 9,000, not 90. | '$' + cents / 100
+- total.ts | return Math.ceil(total / 10) * 10 | Round numbers are easier to remember. | They do remember it.
++ sum.test.ts | expect(sum(shares)).toBe(total) | The parts have to make the whole again. | They do. Every time. It is oddly moving.
+- dessert.ts | if (!hadDessert) share *= 1.0 | A fairer share for people without dessert. | It does nothing, and Paul still had the cake.
++ late.ts | payers = guests.filter(ate) | Whoever came for the last five minutes pays nothing. | Greg came for the bread. Greg is fine. | payers = guests
+- retry.ts | while (!paid) charge(card) | Keeps trying until it works. | It worked on the first try. And on the next forty. | if (!paid) askAgain()
+
+review money-payday 4 | Payday, twice | The Lamp Cooperative | Forty people make lamps and like to be paid for it. Once a month, please. | Forty people, forty payslips, one cake.
++ day.ts | if (isBankHoliday(day)) day -= 1 | Pays the day before when the bank is shut. | Rent was on time. Nobody noticed. That is the job.
+- day.ts | payday = lastDay + 1 | Everybody gets a little more month. | The first of the month is also when rent happens.
++ once.ts | if (run.done) return run.result | A second click gets the first answer. | He clicked nine times. Everybody was paid once. | if (run.done) run.again()
+- raise.ts | salary *= 1.03 | Adds the raise when the page is opened. | Somebody left it open over lunch and is a millionaire.
++ hours.ts | minutes = end - start - breaks | Takes the break off once. | Lunch is half an hour again, not an hour and a half. | minutes = end - start - 2 * breaks
+- hours.ts | if (end < start) hours = 0 | That can only be a typing mistake. | The night shift would like a word. In daylight.
++ names.ts | key: person.id | Two people can have one name. | Both Marias were paid. They went for a coffee about it. | key: person.name
+- iban.ts | iban = iban.replace('0', 'O') | Easier to read out over the phone. | It read beautifully. It went to nobody.
++ preview.ts | show(total, lastMonth) | Shows last month beside this one. | 'Why is it ten times more' was asked before, not after.
+- leave.ts | person.left ? pay(person) : null | A small goodbye. | The people who stayed were surprised by their payslip. | person.left ? null : pay(person)
++ bonus.ts | bonus.once = true | A bonus is for one month. | It was a nice December. It is not December. | bonus.monthly = true
+- slip.ts | email(slip, everyone) | Openness is one of the lamp values. | It is no longer one of the lamp values. | email(slip, person)
++ rounding.ts | total = sum(rounded) | Adds up what is really paid. | The bank and the lamp people agree to the cent. | total = round(sum)
+- tax.ts | // TODO: tax | Ships the exciting part first. | The other part introduced itself in April.
+
+support money-double 2 | Charged twice | Mail for a shop that sells wind chimes. Some people paid for two and hear only one.
+? Odile, one wind chime | I was charged twice for one chime. I have checked. There is one chime.
+= Sorry. The second charge goes back today and is with you in 3 to 5 days. | She will hang it by the window and stop counting.
+~ That should not have happened. We take it seriously and will look into it soon. | She will look into it as well. Daily.
+x Would you like the second chime as well? It is another note, and some people play tunes. | She would like her money. She said so in capitals, very quietly.
+? Rui, in a hurry | Can I pay with a card that runs out tomorrow?
+= Yes, if you pay today. | He paid today. Eleven minutes to spare.
+~ Cards must be valid at the time of payment, as described in our terms. | True. He is reading the terms now. It is nearly tomorrow.
+x Tomorrow is a state of mind. | Not to a bank.
+? A person with a long receipt | What is this "processing" of 30 cents?
+= The card company takes it. We should have said so before you paid. | She did not mind the cents. She minded the word.
+~ A processing fee covers the cost of processing, as set out in our schedule of fees. | A fine answer to a smaller question.
+x Everybody has a process. | She is processing.
+? Henk, bookkeeper | I need an invoice with our company name on it. The one I have says "Dear Friend".
+= I made you a new one with the company name. Dear friend was well meant. | He filed it. Under a real name.
+~ All your invoices are in your account, at the top right, in the order they were sent. | It is there. It still says "Dear Friend".
+x We consider all companies our friends. | The tax office does not.
+? Somebody called Bea | I typed 100 instead of 1. A hundred wind chimes are coming. I live in a flat.
+= Stopped, and refunded for ninety-nine. | One is coming. The neighbours will never know how close it was.
+~ You can send back what you do not want within 30 days. | She is measuring the hallway.
+x Congratulations on opening a shop. | She has looked at the hallway again and cried a little.
+? Mr Adeyemi | My refund says "pending". Since when is that a place?
+= It left us on Monday. Your bank shows it by Friday. | A day of the week. He could have hugged somebody.
+~ Pending means that it is being processed. | He knows what it means. He asked where it is.
+x It is a small town in Ohio. | He looked it up. He is not amused. He is a little amused.
+? Lotte, 71 | The page wants my "CVV". I do not think I have had one of those.
+= It is the three small numbers on the back of your card. | She had one all along.
+~ Please enter your card verification value in the field marked CVV to continue. | It is the same word, only longer.
+x Ask a grandchild. | She asked three. They all say you were rude.
+? Anonymous, very polite | I think you forgot to charge me. I feel bad about it.
+= You are right, thank you. Here is the bill. | An honest person and a paid bill, before noon. Frame it.
+~ Thank you for letting us know. | He still feels bad. Now he also has no bill.
+x Let us never speak of this. | He has told his priest.
+
+support money-payslip 3 | Payslip questions | Payday was yesterday, and everybody has opened the letter. Some of them read it.
+? Nadia, first job | It says gross and net. Which one is mine?
+= Net. Gross is what it was before tax had a look at it. | She understands it now. She is not happy, but she understands it.
+~ Net pay is gross pay minus all statutory and voluntary deductions for the pay period. | Correct, and she still does not know which one to spend.
+x The bigger one, spiritually. | She spent it, spiritually and at a furniture shop.
+? Tom, warehouse | I worked eleven hours of overtime and got paid for one.
+= Your sheet says eleven, the slip says one. Ten more are paid on Friday. | Ten hours, found. He told the whole warehouse, in a good way.
+~ Overtime has to be entered in time, and then approved by your manager before the 25th. | It was. That is what he wrote to say next.
+x One is also a number. | So is the number of Toms who will work late next week.
+? Ingrid | I changed banks. Does my salary know?
+= Not yet. Send me the new number by the 20th and it will. | Sent on the 14th. Salary informed.
+~ You can update your details in the portal, under Profile, then Payment, then Edit. | She found the portal. It asked for the old bank.
+x It will find you. Money always does. | It found a closed account.
+? P., a manager | Can I see what everybody on my team earns? I am just curious.
+= Only if you decide their pay, and it is noted when you look. | He looked at two, for a reason, and was not curious any more.
+~ I cannot help with that. | He will ask somebody who can. There is always somebody.
+x Sure. I will put the list up in the kitchen, sorted, with little stars. | The kitchen has never been so quiet.
+? Yusuf | There is a line called "adjustment" for minus four dollars. Adjusting what?
+= Last month you got four dollars too much. The slip should have said so. Sorry. | Four dollars explained is cheaper than four dollars wondered about.
+~ It is a correction to an earlier period, made in line with the payroll calendar. | It adjusted nothing about how he feels.
+x The mood. | His mood has been adjusted.
+? Clem, new father | How do I put a baby on my insurance? He is nine days old and has no email.
+= You add him, he needs no email, and you have 30 days from his birthday. | Twenty-one days left. Clem is asleep on the keyboard, in peace.
+~ Please have the dependant complete the enrolment form. | The dependant ate the form.
+x Nine days is a little early to work here. | He has started looking for a job with nicer people.
+? Greta, leaving on Friday | What happens to the holidays I did not take?
+= All six are paid out with your last salary. | Six days of money and no hard feelings.
+~ Unused leave is subject to local rules. | She is local. She wanted the rule.
+x They go to a farm upstate where they can run around with the others. | She has written a review, and it mentions the farm.
+? A man who signs as "The Accountant" | Your export has a comma where I need a point. It is ruining my life.
+= There is a setting for that under Export. I have switched yours to points. | A life un-ruined, with one point.
+~ Many countries use a comma. | Many countries are not The Accountant.
+x Have you tried turning your head? | He has printed this mail out and put it in a folder.
+
+support money-stuck 4 | A transfer goes for a walk | Money is on its way between two banks. Everybody at both ends would like to know where.
+? Amara, buying a boat | I sent the money for my boat this morning. The seller says no money. I say boat.
+= It left at 9:14. His bank can find it by this number. | A number to shout at the bank with. She has her boat by four.
+~ International transfers can take several working days, not counting holidays. | The tide does not.
+x Is it a nice boat? | It is somebody else's boat now.
+? Lars, treasurer of a choir | I sent the choir's money to the wrong choir.
+= I have asked their bank to send it back. Do write to them, singers are usually honest. | They sent it back with a song.
+~ Transfers cannot be cancelled after sending, as described in our general terms. | So the other choir has new robes.
+x Which one sings better? | He has not slept, and he is a tenor.
+? Finance team of six | Our balance here says one thing and the bank says another. We are holding hands.
+= One payment is on the way and only we show it yet. Both agree after 5 pm. | At 5:01 they let go.
+~ Please compare the balance with your bank statement and write back if it still differs. | They have. All six. In turns.
+x Take the higher one. | They took a lawyer.
+? Dmitri | It asks why I am sending my mother 40 dollars. Because she is my mother.
+= Good reason. Write "family" and it stops asking. | It went through, and she has already sent it back.
+~ This is required by our compliance process. | His mother has heard about our compliance process.
+x Can she prove it? | She has offered to come by.
+? Somebody at a bank | Our file has 3,001 payments. Yours says 3,000. Who is counting?
+= The last one came at midnight and is in tomorrow's file. Nothing is missing. | Two people went home on time because of that sentence.
+~ Our system shows a total of 3,000 transfers for the day, which is within the normal range. | Their system shows 3,001. This could go on.
+x Call it 3,000 and a half. | A bank has never been this silent.
+? Philippa, freelance | They paid me in a currency that I have never seen before.
+= I can change it today or hold it for you. You see the fee first. | She chose. It is nice to be asked.
+~ You can convert foreign balances into your own currency at any time under Wallet, Convert. | She found it. She also found the fee, afterwards.
+x Collect them all. | She now has one of each and cannot buy bread.
+? Night shift, a warehouse | A payment is on hold. It says "review". By whom? There is nobody here but me.
+= By me, just now. The address was new. It is on its way. | A person, at night. He has told the forklift.
+~ Payments are held at random for security reasons and are released after a review. | At random is not a comforting phrase at 3 am.
+x By the ghost. | He has turned on all the lights.
+? Mrs Oyelaran | The machine called me. It knew my balance. Was that you?
+= No, and we never call for that. Please do not tell them anything. I have locked the card. | She kept every dollar, and told her whole street.
+~ Please be careful with unknown callers and never share your details with third parties. | She had been. She wanted to know if it was us.
+x What did it say? We could use the hint. | It has her card now, and we have her complaint.
+
+courier money-seal 1 | Signed, sealed, carried | Contracts with a real seal on them. The wax is new. Somebody took a course.
+client | a contract with a wax seal | Hand it over flat. Do not let anybody test whether it is still soft.
+client | a coin sorter that only likes dimes | Leave it with whoever has the jar.
+building | a cheque for one cent | Get a signature for it. They insist, and so do we.
+
+courier money-tax 1 | The shoe boxes | Three customers did their receipts themselves. They used shoe boxes.
+client | a shoe box of receipts, size nine | Tell them the red ones were fine too.
+building | a shoe box with one shoe still in it | Give back the shoe. Somebody has been limping.
+home | a very neat binder | Put it where everybody can see what is possible.
+
+courier money-cake 2 | Closing the quarter | The books are closed. There is a tradition, and it has icing.
+client | a cake that says "Q3" in the wrong order | Present it from the left.
+client | nine calculators, one with a grudge | The one that beeps belongs to somebody called Ola.
+building | a fireproof box, empty, still heavy | Set it down with your knees and not your back.
+home | the pen that everybody signs with | Back on its chain, please.
