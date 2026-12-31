@@ -67,9 +67,9 @@ describe('signs close together', () => {
   it('steps off one neighbour without stepping onto the next', () => {
     const signs = [placed('landmark', 0), placed('landmark', 40), placed('cafe', 16)];
     spread(signs, 22);
-    const [first, second, cafe] = signs.map(({ px }) => px);
-    expect([first, second]).toEqual([0, 40]);
-    expect(cafe).toBe(16);
+    expect(signs.slice(0, 2).map(({ px, py }) => [px, py])).toEqual([[0, 0], [40, 0]]); // prettier-ignore
+    // No room between the two, so it goes up.
+    expect([signs[2]?.px, signs[2]?.py]).toEqual([16, -22]);
     const free = [placed('landmark', 0), placed('landmark', 60), placed('cafe', 16)];
     spread(free, 22);
     expect(free[2]?.px).toBe(24);

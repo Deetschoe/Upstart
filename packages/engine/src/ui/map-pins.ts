@@ -356,13 +356,13 @@ const ASIDE_OF_STOP = 1.6;
 interface Placed {
   readonly first: MapPin;
   px: number;
-  readonly py: number;
+  py: number;
   readonly half: number;
 }
 
 /**
- * Moves signs of different kinds off one another and off what is `written` there, sideways, where a
- * small step will do it.
+ * Moves signs of different kinds off one another and off what is `written` there, where a small
+ * step will do it.
  *
  * The big places stay where they are, and who gives way depends on nothing that a pointer changes:
  * a sign that jumped aside as it was reached for would be a joke.
@@ -374,31 +374,37 @@ export function spread(signs: Placed[], tall: number, written: readonly Box[] = 
     const near = [
       ...order
         .slice(0, at)
-        .filter(({ py }) => Math.abs(py - each.py) < tall)
-        .map(({ px, half }) => ({ left: px - half, right: px + half, reach: tall * ASIDE })),
-      ...written
-        .filter(({ top, bottom }) => top < each.py + tall / 2 && bottom > each.py - tall / 2)
-        .map(({ left, right }) => ({ left, right, reach: tall * ASIDE_OF_STOP })),
+        .map(({ px, py, half }) => ({ ...boxAround(px, py, half * 2, tall), reach: ASIDE * tall })),
+      ...written.map((box) => ({ ...box, reach: ASIDE_OF_STOP * tall })),
     ];
-    const over = (px: number): number =>
-      near.reduce(
-        (sum, { left, right }) =>
-          sum + Math.max(0, Math.min(right, px + each.half) - Math.max(left, px - each.half)),
-        0,
-      );
-    if (over(each.px) === 0) return;
-    // A step off one of them can be a step onto the next, so every step is tried against all.
-    const steps = near
-      .flatMap(({ left, right, reach }) =>
-        [left - each.half, right + each.half].filter((px) => Math.abs(px - each.px) <= reach),
-      )
-      .sort((a, b) => Math.abs(a - each.px) - Math.abs(b - each.px));
-    let [best, least] = [each.px, over(each.px) - 0.5];
-    for (const px of steps) {
-      const left = over(px);
-      if (left < least - 0.01) [best, least] = [px, left];
+    const over = (px: number, py: number): number =>
+      near.reduce((sum, { left, right, top, bottom }) => {
+        const wide = Math.min(right, px + each.half) - Math.max(left, px - each.half);
+        const high = Math.min(bottom, py + tall / 2) - Math.max(top, py - tall / 2);
+        return wide > 0 && high > 0 ? sum + wide * high : sum;
+      }, 0);
+    const [fromX, fromY] = [each.px, each.py];
+    let least = over(fromX, fromY) - tall / 2;
+    if (least < 0) return;
+    // A step off one of them can be a step onto the next, so every step is tried against all, and
+    // up or down only where there is no room beside.
+    const isNear = ({ top, bottom }: Box): boolean =>
+      top < fromY + tall / 2 && bottom > fromY - tall / 2;
+    const steps = near.filter(isNear).flatMap(({ left, right, top, bottom, reach }) =>
+      [
+        { px: left - each.half, py: fromY, far: 0 },
+        { px: right + each.half, py: fromY, far: 0 },
+        { px: fromX, py: top - tall / 2, far: tall },
+        { px: fromX, py: bottom + tall / 2, far: tall },
+      ].flatMap(({ px, py, far }) => {
+        const by = Math.abs(px - fromX) + Math.abs(py - fromY);
+        return by <= reach ? [{ px, py, by: by + far }] : [];
+      }),
+    );
+    for (const { px, py } of steps.sort((one, other) => one.by - other.by)) {
+      const left = over(px, py);
+      if (left < least - 0.01) [least, each.px, each.py] = [left, px, py];
     }
-    each.px = best;
   });
 }
 
