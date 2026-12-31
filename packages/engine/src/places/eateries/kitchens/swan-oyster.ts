@@ -37,8 +37,8 @@ export const RESTAURANT: Restaurant = {
   waiter: { id: 'busDriver', says: ['Sit. Left stool wobbles. It has always wobbled. It is protected.', 'Cash. And do not read the menu, it is just the wall.', 'You came at noon? Bold. Everybody else came yesterday.'] }, // prettier-ignore
   staff: [{ id: 'office11', x: -0.75, z: 10, headingRad: Math.PI, says: ['Twist, do not stab. It is an oyster, not a password.', 'We are cousins. All of us. Don’t ask in which direction.'] }], // prettier-ignore
   guests: [
-    { id: 'investor', x: -0.6 - 0.71, z: 2.2, headingRad: Math.PI / 2, seated: true, says: ['I queued two hours. I have staff for that. They queued behind me.'] }, // prettier-ignore
-    { id: 'fogWatcher', x: -0.6 - 0.71, z: 5.4, headingRad: Math.PI / 2, seated: true, says: ['Same stool since 1981. It knows me.'] }, // prettier-ignore
+    { id: 'investor', x: -0.6 - 0.71, z: 2.5, headingRad: Math.PI / 2, seated: true, says: ['I queued two hours. I have staff for that. They queued behind me.'] }, // prettier-ignore
+    { id: 'fogWatcher', x: -0.6 - 0.71, z: 5.7, headingRad: Math.PI / 2, seated: true, says: ['Same stool since 1981. It knows me.'] }, // prettier-ignore
   ],
   dishes: [
     { name: 'Six oysters', line: 'They were in the bay an hour ago. So were you, in traffic.', price: 21, parts: shells(6) }, // prettier-ignore

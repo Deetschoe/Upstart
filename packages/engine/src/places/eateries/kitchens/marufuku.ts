@@ -57,7 +57,7 @@ export const RESTAURANT: Restaurant = {
   waiter: { id: 'sushiChef', says: ['Noise is praise. You are being very quiet.', 'Noodles: soft, medium, hard, extra hard. We respect extra hard.', 'Finish the broth. There is a message at the bottom. It says: more.'] }, // prettier-ignore
   staff: [{ id: 'office5', x: -0.7, z: 7.8, headingRad: Math.PI, says: ['Shake it. No, like you mean it. Water is the enemy.', 'The pots talk at four in the morning. Mostly about pork.'] }], // prettier-ignore
   guests: [
-    { id: 'infraEngineer', x: -0.7 - 0.31 - 0.36 - 0.0, z: 3.2, headingRad: Math.PI / 2, seated: true, says: ['Eight minutes, start to finish. That is my entire SLA.'] }, // prettier-ignore
+    { id: 'infraEngineer', x: -0.7 - 0.31 - 0.36, z: 3.6, headingRad: Math.PI / 2, seated: true, says: ['Eight minutes, start to finish. That is my entire SLA.'] }, // prettier-ignore
   ],
   dishes: [
     { name: 'Hakata tonkotsu', line: 'White as milk, loud as a train.', price: 18, wide: 0.17, steams: true, parts: ramen(BROTH, 0xc98a5c, strewn(-0.02, 0.07, 0.04, 0x6fae4a, 0.092, 7)) }, // prettier-ignore

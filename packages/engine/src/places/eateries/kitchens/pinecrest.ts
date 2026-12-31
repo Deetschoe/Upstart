@@ -124,7 +124,7 @@ export const RESTAURANT: Restaurant = {
   ],
   // One coin, one tune, three tunes in all. The lights run, the record turns, the cook pretends not to dance.
   show: (stage) => {
-    const at = [BOX.x + 0.1, 0, BOX.z] as const;
+    const at = [BOX.x + 0.08, 0, BOX.z] as const;
     const tubes = LIGHTS.map((hex, i) => loose(stage, `tube${String(i)}`, [...at], (b) => { b.at(0, 0, 0, -Math.PI / 2, () => { for (const side of [-1, 1]) b.box(side * (0.44 - i * 0.045), 0.1, 0, 0.04, 1.02 + i * 0.07, 0.04, { hex, glow: 1.3 }); b.box(0, 1.1 + i * 0.07, 0, 0.9 - i * 0.09, 0.04, 0.04, { hex, glow: 1.3 }); }); })); // prettier-ignore
     const record = loose(stage, 'record', [at[0] - 0.02, 0.97, at[2]], (b) => { b.at(0, 0, 0, -Math.PI / 2, () => { for (let i = 0; i < 12; i += 1) { const [a, c] = [i * 0.5236, (i + 1) * 0.5236]; b.triangle([0, 0, 0], [Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0], [Math.cos(c) * 0.18, Math.sin(c) * 0.18, 0], { hex: i % 6 === 0 ? 0x5a5a62 : 0x101014 }); b.triangle([0, 0, 0.004], [Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.004], [Math.cos(c) * 0.06, Math.sin(c) * 0.06, 0.004], { hex: i % 6 < 3 ? RED : 0xf0c04c }); } }); }); // prettier-ignore
     const note = loose(stage, 'note', [at[0] - 0.15, 1.45, at[2]], (b) => { b.at(0, 0, 0, -Math.PI / 2, () => { b.box(-0.05, 0, 0, 0.07, 0.05, 0.02, { hex: LIGHTS[1], glow: 1 }); b.box(-0.02, 0, 0, 0.016, 0.2, 0.02, { hex: LIGHTS[1], glow: 1 }); b.box(0.02, 0.17, 0, 0.08, 0.035, 0.02, { hex: LIGHTS[1], glow: 1 }); }); }); // prettier-ignore

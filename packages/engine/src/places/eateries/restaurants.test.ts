@@ -73,6 +73,20 @@ describe('the restaurants', () => {
     }
   });
 
+  it.each(RESTAURANTS)('$name has its guests on its chairs', async ({ id }) => {
+    const plan = await loadPlan(id);
+    if (plan === null) throw new Error(`There is no plan for ${id}.`);
+    const chairs = buildRoom({ ...plan, guests: [] }, ORIGIN, false).seats;
+    const free = buildRoom(plan, ORIGIN, false).seats;
+    const nearest = (at: { x: number; z: number }, seats: typeof chairs): number =>
+      Math.min(...seats.map((seat) => Math.hypot(seat.x - at.x, seat.z - at.z)));
+    for (const guest of plan.guests.filter((each) => each.seated === true)) {
+      expect(nearest(guest, chairs), `${id}: ${guest.id} sits beside the chair`).toBeLessThan(0.25);
+      // Two bodies: any closer and whoever sits down is pushed off again.
+      expect(nearest(guest, free), `${id}: elbows of ${guest.id}`).toBeGreaterThan(0.56);
+    }
+  });
+
   it.each(RESTAURANTS)('$name lets one past the waiter to what there is to do', async ({ id }) => {
     const plan = await loadPlan(id);
     const file = await kitchens.find((each) => each.id === id)?.load();

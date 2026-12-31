@@ -616,7 +616,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const { x, z } = toRoom(inside, frame.player);
     const away = Math.hypot(x - sitting.seat.x, z - sitting.seat.z);
     // The frame he sat down on still says where he stood.
-    if (!sitting.settled) sitting.settled = away < 0.05;
+    if (!sitting.settled) sitting.settled = away < STOOD_UP_M * 0.8;
     else if (away > STOOD_UP_M) {
       const { from } = sitting;
       const { headingRad } = frame.player;
