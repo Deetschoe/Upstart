@@ -2304,6 +2304,12 @@ Street. It can be walked, cycled and driven with anything narrow enough.
 - People cross it on foot and by bicycle, and one stands and looks at the city.
 - **The freeway drives.** Its cars brake for whoever stands in front of them. Being hit by one costs health.
 
+### The Embarcadero
+
+From the ballpark to the cruise ships the waterfront is built up on both sides: the brick blocks and towers of
+Rincon Hill behind the bow and arrow, the houses of South Beach, the halls on the piers, and date palms along the
+road. The houses and halls are solid, and so are the stems of the palms.
+
 ### Mission Bay
 
 The new quarter between Mission Creek and Mariposa Street: labs, the campus, the arena, a dock of floating homes
