@@ -98,7 +98,7 @@ describe('the camera behind somebody who eats', () => {
     // The waiter is only passing through: he is worth going round, but not for a guest.
     expect(overShoulder(SIZE, seat, [], [guest(alone)])).toBe(other);
     expect(overShoulder(SIZE, seat, [guest(other)], [guest(alone)])).not.toBe(other);
-    const all = [0.95, -0.95, 1.75, -1.75].map(guest);
+    const all = [0.6, 0.95, 1.75, 2.4].flatMap((way) => [guest(way), guest(-way)]);
     expect(overShoulder(SIZE, seat, all)).toBe(alone);
   });
 

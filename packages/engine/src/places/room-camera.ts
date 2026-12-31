@@ -72,8 +72,12 @@ export function armInRoom(
 const ROUND_RAD = 0.95;
 /** With his back to a wall: from beside him, and a little from the front. */
 const BESIDE_RAD = 1.75;
+/** Only when somebody is in the way of both: nearly from behind, and from across the table. */
+const OTHER_RAD = Object.freeze([0.6, 2.4]);
 /** The least of the arm that is worth having. */
 const WORTH_IT = 0.5;
+/** Close over the shoulder, which is still better than the back of a neighbour. */
+const CRAMPED = 0.36;
 
 /** At a table. Further off, the waiter and next door's lunch are in the picture and his is not. */
 const AT_TABLE_M = 2.3;
@@ -114,7 +118,7 @@ export function overShoulder(
     const eye = { x: seat.x - Math.sin(lookRad) * arm, z: seat.z - Math.cos(lookRad) * arm };
     return !isHidden(eye, seat.table, people);
   };
-  const ways = [ROUND_RAD, BESIDE_RAD].map((round) => {
+  const ways = [ROUND_RAD, BESIDE_RAD, ...OTHER_RAD].map((round) => {
     const [one, other] = [seat.headingRad + round, seat.headingRad - round];
     return behind(one) > behind(other) ? [one, other] : [other, one];
   });
@@ -124,6 +128,7 @@ export function overShoulder(
   return (
     all.find((way) => isClear(way, [...guests, ...waiter])) ??
     all.find((way) => isClear(way, guests)) ??
+    ways.flat().find((way) => behind(way) >= CRAMPED && isClear(way, guests)) ??
     best
   );
 }
