@@ -281,7 +281,9 @@ export function readTradeText(trade: string, file: string): TradeText {
       else read(word, what, parts.slice(1));
     } catch (error) {
       if (!(error instanceof BadLine)) throw error;
-      throw new Error(`${trade}, line ${String(i + 2)} ${error.message}: ${line.slice(0, 60)}`);
+      throw new Error(`${trade}, line ${String(i + 2)} ${error.message}: ${line.slice(0, 60)}`, {
+        cause: error,
+      });
     }
   });
   close();

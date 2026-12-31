@@ -91,10 +91,10 @@ describe('the text of a trade', () => {
     ['a worst answer first', 14, 'x No. | Oh.', 'line 15'],
     ['a word nobody knows', 4, 'sings | La.', 'line 5'],
   ])('is not used at all with %s in it', (_, at, line, says) => {
-    expect(() => read(whole.with(at, line))).toThrow(says);
+    expect(() => read(whole.map((was, i) => (i === at ? line : was)))).toThrow(says);
   });
 
   it('is not used with a question that lacks an answer', () => {
-    expect(() => read(whole.toSpliced(20, 1))).toThrow('three answers');
+    expect(() => read(whole.filter((_, i) => i !== 20))).toThrow('three answers');
   });
 });
