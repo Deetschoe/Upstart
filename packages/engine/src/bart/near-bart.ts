@@ -46,6 +46,9 @@ const RIDE_Y = -40;
 /** This far above the floor of the train, and they are not on it any more. */
 const OFF_RIDE_M = 12;
 const FALL_S = 2.6;
+/** Out of a station's house: so far from its door, and looking so much along the front of it. */
+const OUT_OF_DOOR_M = 2.2;
+const OUT_LOOK_RAD = 1.1;
 const FALL_HURT = 25;
 const FALL_FINE = 10;
 const JUMP_FINE = 25;
@@ -387,10 +390,16 @@ export function createNearBart(host: WorldHost): NearBart {
   function outOfHouse(site: Site): void {
     const { house } = site.station;
     if (house === null) return;
-    const { x, y, z, headingRad } = house;
+    const { y, headingRad } = house;
+    // A step from the glass and looking along it: straight ahead the camera had the door for a wall.
+    const isOnCourt = house.ahead > 0;
+    const stepM = isOnCourt ? OUT_OF_DOOR_M : 0;
+    const x = house.x + sinOf(headingRad) * stepM;
+    const z = house.z + cosOf(headingRad) * stepM;
+    const lookRad = headingRad + (isOnCourt ? OUT_LOOK_RAD : 0);
     fade.run(() => {
       goUp();
-      host.movePlayer({ x, z, headingRad, lookRad: headingRad }, y);
+      host.movePlayer({ x, z, headingRad, lookRad }, y);
     });
   }
 
