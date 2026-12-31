@@ -443,7 +443,9 @@ export function deskTalk(
     ) ?? 'Hello.';
   let greeting = welcome.first;
   if (current) {
-    greeting = [turn([...welcome.works, ...(trade?.works ?? [])]), ...(job ? [job.brief] : [])];
+    // The brief is on the desk as well, so once is enough here.
+    const brief = job && !said.has(job.brief) ? [job.brief] : [];
+    greeting = [turn([...welcome.works, ...(trade?.works ?? [])]), ...brief];
   } else if (isTurnedDown(state, company.id)) {
     greeting = [turn(NOT_LAST_TIME)];
   } else if (isKnown) {
