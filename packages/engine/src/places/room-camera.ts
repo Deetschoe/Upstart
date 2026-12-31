@@ -68,6 +68,38 @@ export function armInRoom(
   return Math.min(sides, back, under, front + (1 - front) * ajar);
 }
 
+/** How far round from right behind him: far enough for the plate to come out from behind his head. */
+const ROUND_RAD = 0.95;
+/** With his back to a wall: from beside him, and a little from the front. */
+const BESIDE_RAD = 1.75;
+/** The least of the arm that is worth having. */
+const WORTH_IT = 0.5;
+
+/** Which way to look at somebody who sits down to eat: over the shoulder that has more room behind. */
+export function overShoulder(
+  size: RoomSize,
+  seat: { x: number; z: number; headingRad: number },
+): number {
+  // prettier-ignore
+  const at = { x: seat.x, y: 1.4, z: seat.z };
+  const behind = (lookRad: number): number =>
+    armInRoom(size, { x: 0, y: 0, z: 0 }, at, { x: seat.x - Math.sin(lookRad) * 3, y: 2.2, z: seat.z - Math.cos(lookRad) * 3 }, null); // prettier-ignore
+  const ways = [ROUND_RAD, BESIDE_RAD].map((round) => {
+    const [one, other] = [seat.headingRad + round, seat.headingRad - round];
+    return behind(one) > behind(other) ? one : other;
+  });
+  const [round = seat.headingRad, beside = round] = ways;
+  return behind(round) < WORTH_IT && behind(beside) > behind(round) ? beside : round;
+}
+
+/** At a table. Further off, the waiter and next door's lunch are in the picture and his is not. */
+const AT_TABLE_M = 2.3;
+
+/** The share of the way that is not too far from somebody who is eating. */
+export function armAtTable(from: Point, to: Point): number {
+  return Math.min(1, AT_TABLE_M / Math.max(1e-6, Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z))); // prettier-ignore
+}
+
 /** The share of the way that is clear of lampshades. For somebody in a chair, who keeps still. */
 export function armUnderLamps(
   hung: readonly Point[],

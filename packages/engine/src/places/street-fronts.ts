@@ -16,6 +16,7 @@ import type { CafePlan } from './cafe-plan.js';
 import { buildLeaf, swing } from './door-leaf.js';
 import { beside, DOORS, DOORSTEP_M, fromDoor, type Door, type PlaceId } from './doors.js';
 import { PlaceBuilder, type Built } from './place-builder.js';
+import { isTradingAt } from './hours.js';
 import type { RoomPlan } from './room-kit.js';
 import { loadPlan } from './rooms.js';
 import { createShopSheet } from './sheet.js';
@@ -26,6 +27,8 @@ import { findFonts, placeStandIns } from './stand-ins.js';
 const SEEN_M = 230;
 /** Farther than that, so that walking up and down does not build the same front twice. */
 const FORGOTTEN_M = 290;
+/** What is left of the light in the windows after hours. */
+const SHUT_LIGHT = 0.22;
 const CHECK_S = 0.25;
 /** The leaf is a mesh of its own only because it moves. From here nobody can tell. */
 const LEAF_SEEN_M = 60;
@@ -130,9 +133,7 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
   }
 
   function isTrading(plan: RoomPlan): boolean {
-    if (plan.hours === undefined || host.skyMs === undefined) return true;
-    const now = minutesOfDay(host.skyMs());
-    return now >= plan.hours[0] && now < plan.hours[1];
+    return host.skyMs === undefined || isTradingAt(plan, minutesOfDay(host.skyMs()));
   }
 
   /** False while the street under it is still on its way. */
@@ -239,8 +240,10 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
         const away = Math.hypot(door.x - player.x, door.z - player.z);
         const seen = !indoors && door.world === frame.world && away < SEEN_M;
         const trades = isTrading(plan);
-        // Nobody left the light on: a closed place has the dark of its own front behind the door.
-        for (const mesh of front.meshes) mesh.visible = seen && trades;
+        // Nobody left the light on. What is only a doorway in somebody else's front goes dark with
+        // it; a restaurant that is a front of its own is still there in the morning, unlit.
+        const stays = trades || (plan.servesAtTable === true && plan.front.bare !== true);
+        for (const mesh of front.meshes) mesh.visible = seen && stays;
         front.isSeen = seen;
         front.leaf.visible = seen && away < LEAF_SEEN_M;
         if (front.mover !== null) front.mover.visible = front.leaf.visible;
@@ -263,9 +266,10 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
               Math.hypot(along, out) < OPENS_M));
         front.swungRad = swing(front.swungRad, comes, frame.held ? 0 : frame.deltaS);
         front.leaf.rotation.y = door.headingRad - front.swungRad;
-        if (Math.abs(wanted - front.boost) > Math.max(0.1, front.boost * 0.1)) {
-          front.boost = wanted;
-          front.built.light(wanted);
+        const lit = trades ? wanted : wanted * SHUT_LIGHT;
+        if (Math.abs(lit - front.boost) > Math.max(0.1, front.boost * 0.1)) {
+          front.boost = lit;
+          front.built.light(lit);
           if (isCafe(plan)) cafeSheet?.paint(front.page, plan, night);
         }
       }

@@ -41,6 +41,7 @@ export const LAND = Object.freeze({
 export const PIN_COLOURS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
   company: '#2b3a67',
   cafe: '#8a4b22',
+  food: '#b8501f',
   shop: '#7a3b6d',
   park: PARK,
   landmark: BRIDGE,
@@ -70,6 +71,7 @@ export type MapIcon =
 const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   company: 'company',
   cafe: 'cafe',
+  food: 'bowl',
   shop: 'bag',
   park: 'tree',
   landmark: 'tower',

@@ -10,6 +10,7 @@
 import { isWorkHour } from '@upstart/shared';
 import { Color, Mesh, type Light } from 'three';
 
+import { minutesOfDay } from '../career/day-dial.js';
 import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
 import type { ItemKind } from '../gameplay/inventory.js';
 import { pictured } from '../hud/prompt-text.js';
@@ -17,6 +18,7 @@ import { createDoorFade } from '../places/door-fade.js';
 import { swing } from '../places/door-leaf.js';
 import { DOORS, fromDoor, type Door } from '../places/doors.js';
 import { freeSpot } from '../places/free-spot.js';
+import { opensAt } from '../places/hours.js';
 import { createLaptopPanel } from '../places/laptop-panel.js';
 import { canUseLaptop } from '../places/laptop-rule.js';
 import type { PlacePanel } from '../places/panel.js';
@@ -24,12 +26,13 @@ import { PlaceBuilder, type Point } from '../places/place-builder.js';
 import {
   addLaptop,
   bakeFor,
+  SEAT_REACH_M,
   type MovingPart,
   type RoomPlan,
   type Seat,
   type SelfService,
 } from '../places/room-kit.js';
-import { armInRoom, armUnderLamps } from '../places/room-camera.js';
+import { armAtTable, armInRoom, armUnderLamps, overShoulder } from '../places/room-camera.js';
 import { onFloor, roomWork, type BuiltRoom } from '../places/rooms.js';
 import { createShopPanel } from '../places/shop-panel.js';
 import { createStreetFronts } from '../places/street-fronts.js';
@@ -45,7 +48,6 @@ import type { Blocker } from '../world/blockers.js';
 /** Under everything, including the deepest tile skirt, and out of reach of the city's shadows. */
 const ROOM_Y = -120;
 const DOOR_REACH_M = 1.7;
-const SEAT_REACH_M = 1.15;
 /** The room behind a door is built from this far, which is five seconds at a run. */
 const PREPARE_M = 25;
 /** Of a frame, for putting that room up while there is still a way to go to its door. */
@@ -66,6 +68,8 @@ const WALKING_MPS = 0.5;
 const INSIDE_M = 0.95;
 /** Out of a chair: this far from it. */
 const STOOD_UP_M = 0.12;
+/** Shoved no further than this, somebody who has not touched the stick is sat back down. */
+const SHOVED_M = 0.6;
 const NOTHING: readonly Blocker[] = Object.freeze([]);
 
 interface Prepared {
@@ -287,6 +291,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
           Math.min(
             armInRoom(plan.size, origin, from, to),
             sitting === null ? 1 : armUnderLamps(room.hung, origin, from, to),
+            sitting === null || plan.servesAtTable !== true ? 1 : armAtTable(from, to),
           ),
       },
       visit: plan.selfService?.(host, origin) ?? null,
@@ -367,7 +372,9 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   /** A rattle at the handle, and when it will be otherwise. */
   function tryClosed({ id }: Door): void {
     host.mixer.play('placeItem', { rate: 0.7, gain: 0.5 });
-    const opens = fronts.planOf(id)?.hours?.[0];
+    const plan = fronts.planOf(id);
+    const now = host.skyMs === undefined ? 0 : minutesOfDay(host.skyMs());
+    const opens = plan === null ? undefined : opensAt(plan, now);
     if (opens !== undefined) host.note(pictured('clock', clockText(opens)));
   }
 
@@ -523,7 +530,13 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const { x, z, headingRad } = frame.player;
     sitting = { seat, from: { x, z, headingRad }, settled: false };
     host.movePlayer(
-      { x: at.origin.x + seat.x, z: at.origin.z + seat.z, headingRad: seat.headingRad },
+      {
+        x: at.origin.x + seat.x,
+        z: at.origin.z + seat.z,
+        headingRad: seat.headingRad,
+        // From right behind him his own head is in front of whatever he is brought.
+        ...(at.plan.servesAtTable === true ? { lookRad: overShoulder(at.plan.size, seat) } : {}),
+      },
       at.origin.y,
     );
     host.sit?.(true);
@@ -610,12 +623,18 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const { x, z } = toRoom(inside, frame.player);
     const away = Math.hypot(x - sitting.seat.x, z - sitting.seat.z);
     // The frame he sat down on still says where he stood.
-    if (!sitting.settled) sitting.settled = away < 0.05;
+    if (!sitting.settled) sitting.settled = away < STOOD_UP_M * 0.8;
     else if (away > STOOD_UP_M) {
-      const { from } = sitting;
+      const { from, seat } = sitting;
       const { headingRad } = frame.player;
       const lookRad = Math.atan2(frame.forwardX, frame.forwardZ);
-      const { y } = inside.origin;
+      const { x: ox, y, z: oz } = inside.origin;
+      if (frame.steerX === 0 && frame.steerZ === 0 && away < SHOVED_M) {
+        // Somebody squeezed past. That is no reason to lose the chair and the lunch.
+        const back = { x: ox + seat.x, z: oz + seat.z, headingRad: seat.headingRad, lookRad };
+        host.movePlayer(back, y);
+        return;
+      }
       standUp();
       // Back to where he sat down from: getting up on the spot is standing in the chair.
       host.movePlayer({ x: from.x, z: from.z, headingRad, lookRad }, y);
@@ -644,7 +663,11 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     }
     if (sitting !== null) {
       seatM = 0;
-      if (inside.plan.servesAtTable === true) return null;
+      if (inside.plan.servesAtTable === true) {
+        if (inside.visit === null) return null;
+        if (inside.visit.prompt() !== null) return { kind: 'shelf' };
+        return inside.visit.canPay ? { kind: 'counter' } : null;
+      }
       if (sellsLattes(inside.plan)) return { kind: 'laptop' };
       if (meal.busy) return null;
       return { kind: inventory.slots.includes('sushi') ? 'eat' : 'counter' };
@@ -666,6 +689,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     if (visit !== null && visit.prompt() !== null) {
       seatM = 0;
       return { kind: 'shelf' };
+    }
+    if (visit?.isUnderWay === true) {
+      seatM = 0;
+      return null;
     }
     if (Math.hypot(x - counter.x, z - counter.z) < counter.reachM && visit?.canPay !== false) {
       // Goods in his hand come before a chat with whoever is behind the till.
@@ -710,7 +737,9 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       meal.step(frame);
       cone.step(frame);
       if (inside !== null && !moved) {
-        inside.visit?.step(frame, toRoom(inside, frame.player), panel !== null || fade.busy);
+        const isBusy = panel !== null || fade.busy;
+        const seat = sitting?.settled === true ? sitting.seat : null;
+        inside.visit?.step(frame, toRoom(inside, frame.player), isBusy, seat);
       }
       if (inside !== null) {
         for (const { mesh, part } of inside.moving) mesh.rotation.set(...part.turn(frame.elapsedS));

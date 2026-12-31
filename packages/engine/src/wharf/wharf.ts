@@ -20,7 +20,7 @@ import { createLively } from './lively.js';
 import { buildMarina, dockAt, GANGWAYS } from './marina.js';
 import { arcadeFoot, pier45Solids, raisePier45 } from './pier45.js';
 import { inPieces } from './pieces.js';
-import { wayOut } from './shore.js';
+import { isInWater, wayOut } from './shore.js';
 import {
   ARCH_FLAG,
   createStalls,
@@ -266,7 +266,7 @@ function* yard(sight: SightHost, night: boolean): Building<Yard> {
       climbS -= now.deltaS;
       if (climbS <= 0) {
         climbS = 0.2;
-        climb = now.y < WET_Y ? wayOut(dryAt, now.x, now.z) : null;
+        climb = isInWater(now.y, WET_Y) ? wayOut(dryAt, now.x, now.z) : null;
         if (landAt(now.x, now.z) !== null) water ??= host.mixer.cueLoop('ambWater', { fadeInS: 1 });
         else hush();
       }

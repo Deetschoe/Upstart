@@ -6,6 +6,7 @@ import type { Blocker } from '../world/blockers.js';
 import { loadCafePlan } from './cafe-registry.js';
 import { buildLeaf, buildPavement } from './door-leaf.js';
 import type { PlaceId } from './doors.js';
+import { isRestaurant, loadRestaurant } from './eateries/restaurants.js';
 import { PlaceBuilder, type Built } from './place-builder.js';
 import {
   bakeFor,
@@ -31,7 +32,7 @@ export async function loadPlan(id: PlaceId): Promise<RoomPlan | null> {
   if (id === 'garden-creamery') {
     return (await import('./eateries/garden-creamery.js')).GARDEN_CREAMERY;
   }
-  return loadCafePlan(id);
+  return isRestaurant(id) ? loadRestaurant(id) : loadCafePlan(id);
 }
 
 export interface BuiltRoom {

@@ -5,6 +5,11 @@ import type { WorldPose } from '../runtime/world-layer.js';
 /** How far in from the edge: behind the rail of a quay, or in the middle of a narrow float. */
 const INWARD_M = Object.freeze([2.4, 0.9]);
 
+/** A room lies far under the city, and somebody in one by the shore has not fallen in. */
+const ROOMS_M = 40;
+
+export const isInWater = (y: number, wetY: number): boolean => y < wetY && y > wetY - ROOMS_M;
+
 /** Somewhere dry to climb out onto from the water, no farther than an arm and a leg. */
 export function wayOut(
   dryAt: (x: number, z: number) => number | null,

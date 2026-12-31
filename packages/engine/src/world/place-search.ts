@@ -47,6 +47,7 @@ const KIND_WORTH = 0.72;
 const KIND_WORDS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
   company: 'startup company office job',
   cafe: 'cafe coffee',
+  food: 'restaurant food dinner lunch eat',
   shop: 'shop store',
   park: 'park garden',
   landmark: 'sight landmark',

@@ -8,11 +8,13 @@ import type { WorldKind } from '../runtime/world-layer.js';
 import { CAFE_DOORS } from './cafe-doors.js';
 import { CAFE_SLOTS, hasPlan, type CafeId } from './cafe-registry.js';
 import { EATERIES, type EateryId } from './eateries.js';
+import { RESTAURANTS, type RestaurantId } from './eateries/restaurants.js';
 import { beside, type WallFoot } from './wall-foot.js';
 
 export { beside, fromDoor, type WallFoot } from './wall-foot.js';
 
-export type PlaceId = SiteId | CafeId | EateryId | 'raw-data' | 'gus-market' | 'bike-kitchen';
+export type PlaceId =
+  SiteId | CafeId | EateryId | RestaurantId | 'raw-data' | 'gus-market' | 'bike-kitchen';
 
 export interface Door extends WallFoot {
   readonly id: PlaceId;
@@ -85,7 +87,7 @@ export const DOORS: readonly Door[] = Object.freeze([
     const stand = Object.freeze(beside(foot, 0, STAND_M));
     return [Object.freeze({ id, name, world, ...foot, stand })];
   }),
-  ...EATERIES.map(({ id, name, foot }) =>
+  ...[...EATERIES, ...RESTAURANTS].map(({ id, name, foot }) =>
     Object.freeze({
       id,
       name,

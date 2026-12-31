@@ -48,7 +48,15 @@ const asked = (pins: readonly MapPin[]): readonly MapPin[] =>
 describe('the filters of the map', () => {
   it('counts companies rather than the doors they share', () => {
     const { groups, types } = countPins(PINS);
-    expect(groups).toEqual({ startups: 4, cafes: 1, shops: 0, parks: 1, sights: 1, home: 0 });
+    expect(groups).toEqual({
+      startups: 4,
+      cafes: 1,
+      food: 0,
+      shops: 0,
+      parks: 1,
+      sights: 1,
+      home: 0,
+    });
     expect(types).toMatchObject({ ai: 2, health: 1, money: 1, hardware: 0 });
   });
 

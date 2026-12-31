@@ -11,12 +11,13 @@
 import { COMPANY_TYPE_IDS, type CompanyType } from '../career/company-types.js';
 import type { MapPin } from './map-pins.js';
 
-export type MapGroup = 'startups' | 'cafes' | 'shops' | 'parks' | 'sights' | 'home';
+export type MapGroup = 'startups' | 'cafes' | 'food' | 'shops' | 'parks' | 'sights' | 'home';
 
 /** In the order of the buttons, with their names. */
 export const MAP_GROUPS: Readonly<Record<MapGroup, string>> = Object.freeze({
   startups: 'Companies',
   cafes: 'Cafes',
+  food: 'Food',
   shops: 'Shops',
   parks: 'Parks',
   sights: 'Sights',
@@ -27,6 +28,7 @@ export const MAP_GROUP_IDS = Object.freeze(Object.keys(MAP_GROUPS)) as readonly 
 const GROUP_OF: Readonly<Record<MapPin['kind'], MapGroup | null>> = Object.freeze({
   company: 'startups',
   cafe: 'cafes',
+  food: 'food',
   shop: 'shops',
   park: 'parks',
   landmark: 'sights',
@@ -59,7 +61,7 @@ export interface MapCounts {
 
 /** How many there are of each. Companies are counted, not the doors they share. */
 export function countPins(pins: readonly MapPin[]): MapCounts {
-  const groups = { startups: 0, cafes: 0, shops: 0, parks: 0, sights: 0, home: 0 };
+  const groups = { startups: 0, cafes: 0, food: 0, shops: 0, parks: 0, sights: 0, home: 0 };
   const types = {
     ai: 0,
     tools: 0,
