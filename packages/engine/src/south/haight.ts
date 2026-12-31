@@ -161,7 +161,8 @@ export function* haight(site: Site, { host, hang }: SquareTools): Building<Squar
   const legs = parkBuilder();
   const ends = dress.legs(legs);
   const kicking = hang('haight-legs', 'the legs out of the window on Haight Street', legs.finish());
-  kicking.position.set(shop.at[0], shopY, shop.at[1]);
+  const window = shopLaid.out(dress.legsM, 0);
+  kicking.position.set(window[0], shopY, window[1]);
   kicking.rotation.y = shop.yaw;
   const bones = kicking.geometry.getAttribute('position');
   const hanging = Float32Array.from(bones.array);

@@ -27,7 +27,7 @@ const SOLE = paint(0xf4f1e8);
 const JEANS = paint(0x3f5878);
 
 const PIECES = 26;
-const LIFT_M = 0.12;
+const LIFT_M = 0.2;
 /** Across both chutes: how far to the right, and how high over what one slides on. */
 const PROFILE: readonly Spot2[] = [
   [-0.92, -1.1],
@@ -125,7 +125,7 @@ export function* seward(site: Site, { host, moveTo, hang }: SquareTools): Buildi
     line[i]![1] + toward[i]![0] * right,
   ];
   // It lies on the hill, and a slide goes down all the way: first the hill, then no step up.
-  const hill = line.map((_, i) => Math.max(...[-0.9, 0, 0.9].map((r) => ground(...beside(i, r)))));
+  const hill = line.map((_, i) => Math.max(...[-0.92, -0.45, 0, 0.45, 0.92].map((r) => ground(...beside(i, r)))));
   const floor = [...hill].map((y) => y + LIFT_M);
   for (let i = PIECES - 1; i >= 0; i -= 1) floor[i] = Math.max(floor[i]!, floor[i + 1]! + 0.02);
   for (let turn = 0; turn < 6; turn += 1)
@@ -142,7 +142,7 @@ export function* seward(site: Site, { host, moveTo, hang }: SquareTools): Buildi
     for (let k = 0; k + 1 < PROFILE.length; k += 1) {
       const flat = k === 3 || k === 7;
       const wears = flat ? WORN : k === 0 || k === 10 ? RIM : CONCRETE;
-      b.quad(at(i, k + 1), at(i, k), at(i + 1, k), at(i + 1, k + 1), wears);
+      b.quad(at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), wears);
     }
     if (i % 9 === 8) yield;
   }
@@ -199,26 +199,28 @@ export function* seward(site: Site, { host, moveTo, hang }: SquareTools): Buildi
 
   // A fence along the outside of the bends, and a garden that has had its own ideas since.
   const rail: Point[] = [];
-  for (let i = 0; i <= PIECES; i += 3) {
+  for (let i = 5; i <= PIECES; i += 3) {
     const [x, z] = beside(i, -1.35);
     rail.push([x, ground(x, z), z]);
   }
   railing(b, rail, 0.95, IRON, 1);
   yield;
-  const shrub = (x: number, z: number, r: number): void => {
+  const shrub = (x: number, z: number, r: number, slideY: number): void => {
     const y = ground(x, z);
-    ball(b, x, y + r * 0.55, z, [r, r * 0.8, r], LEAF[Math.floor(roll() * 3)]!, 7, 4);
+    // On the roof next door.
+    if (Math.abs(y - slideY) > 1.4) return;
+    ball(b, x, y + r * 0.55, z, [r, r * 0.8, r], LEAF[Math.floor(roll() * 3)]!, 6, 4);
     const wears = BLOOMS[Math.floor(roll() * BLOOMS.length)]!;
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       const a = roll() * Math.PI * 2;
       const [px, pz] = [x + Math.sin(a) * r * 0.75, z + Math.cos(a) * r * 0.75];
-      ball(b, px, y + r * (0.7 + roll() * 0.4), pz, [0.09, 0.08, 0.09], wears, 5, 3);
+      ball(b, px, y + r * (0.7 + roll() * 0.4), pz, [0.09, 0.08, 0.09], wears, 4, 3);
     }
   };
   for (let i = 1; i < PIECES; i += 1)
     for (const side of [-1, 1]) {
-      if (roll() < 0.3) continue;
-      shrub(...beside(i, side * (1.9 + roll() * 1.7)), 0.32 + roll() * 0.4);
+      if (roll() < 0.45) continue;
+      shrub(...beside(i, side * (2.1 + roll() * 1.9)), 0.26 + roll() * 0.34, floor[i]!);
       if (i % 6 === 0) yield;
     }
   const seat = out(3.4, 2.4);

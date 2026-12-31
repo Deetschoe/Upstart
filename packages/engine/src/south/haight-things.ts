@@ -157,7 +157,8 @@ function* shop(b: PlaceBuilder, [x, y, z]: Point, yaw: number, roll: () => numbe
     yield;
   }
   // The window that the legs come out of.
-  inside(() => {
+  const beside = (build: () => void): void => inside(() => b.at(LEGS_M, 0, 0, 0, build));
+  beside(() => {
     b.box(0, 4, 0.1, 2.3, 2.1, 0.2, GOLD);
     b.box(0, 4.1, 0.12, 2, 1.9, 0.2, DARK);
     b.box(0, 3.88, 0.3, 2.6, 0.13, 0.6, GOLD);
@@ -166,6 +167,9 @@ function* shop(b: PlaceBuilder, [x, y, z]: Point, yaw: number, roll: () => numbe
         b.quad([side * (1 - i * 0.12) - 0.12, 4.1, 0.24], [side * (1 - i * 0.12) + 0.12, 4.1, 0.24], [side * (1 - i * 0.2) + 0.12, 6, 0.24], [side * (1 - i * 0.2) - 0.12, 6, 0.24], i % 2 === 0 ? PINK : PURPLE); // prettier-ignore
   });
 }
+
+/** How far to the right of the door: a tree of the street stands before the middle. */
+const LEGS_M = -4;
 
 interface Shank {
   readonly from: number;
@@ -301,4 +305,4 @@ function van(b: PlaceBuilder, roll: () => number): void {
   b.box(0.3, top + 0.18, -0.9, 0.5, 0.3, 0.7, BRASS);
 }
 
-export const dress = Object.freeze({ shop, legs, van });
+export const dress = Object.freeze({ shop, legs, van, legsM: LEGS_M });

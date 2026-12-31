@@ -100,7 +100,7 @@ export function* goldenHydrant(site: Site, { host, hang }: SquareTools): Buildin
       wet.visible = driesS > 0;
     },
     offer: (now) =>
-      now.onFoot && driesS <= 0 && Math.hypot(now.x - x, now.z - z) < 1.9 ? brush : null,
+      now.onFoot && driesS <= 0 && Math.hypot(now.x - x, now.z - z) < 2.3 ? brush : null,
     leave() {
       driesS = 0;
       wet.visible = false;
