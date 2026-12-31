@@ -5,6 +5,7 @@
 
 import type { DirectionalLight, HemisphereLight, Light, Object3D, PerspectiveCamera, Scene } from 'three'; // prettier-ignore
 
+import { UNDERGROUND } from '../render/underground.js';
 import type { WorldFrame } from '../runtime/world-layer.js';
 
 import { PI } from './numbers.js'; // prettier-ignore
@@ -44,6 +45,7 @@ export function createOutdoors(scene: Scene): Outdoors {
     for (const thing of unseen) thing.layers.set(0);
     unseen.length = 0;
     isHidden = false;
+    UNDERGROUND.is = false;
     const street = scene.getObjectByName('street-light') as Light | undefined;
     if (streetBefore !== null && street !== undefined) street.intensity = streetBefore;
     streetBefore = null;
@@ -74,6 +76,7 @@ export function createOutdoors(scene: Scene): Outdoors {
       }
       if (!isHidden) frames = 0;
       isHidden = true;
+      UNDERGROUND.is = true;
       // What is fetched meanwhile hangs itself into the scene without asking.
       if (frames % LOOK_FRAMES === 0) hide();
       frames += 1;

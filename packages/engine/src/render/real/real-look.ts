@@ -52,6 +52,7 @@ import { CLEAR_AIR } from '../clear-air.js';
 import type { Sky } from '../sun.js';
 import { SKY_INK } from '../sky-paint.js';
 import { SLOW_LOOK } from '../slow-look.js';
+import { UNDERGROUND } from '../underground.js';
 import { createAirOfDay, setAirOfDay } from './air-of-day.js';
 import { createHeightField } from './height-field.js';
 import { createNoiseTexture } from './noise.js';
@@ -388,7 +389,7 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     toWorld.value.setFromMatrix4(camera.matrixWorld);
     eye.value.setFromMatrixPosition(camera.matrixWorld);
     const wasRoom = isRoom;
-    isRoom = eye.value.y < ROOMS_BELOW_M;
+    isRoom = UNDERGROUND.is || eye.value.y < ROOMS_BELOW_M;
     // Through the door the lens opens in the dark of the fade, not afterwards.
     if (isRoom !== wasRoom) isDark = true;
   }
