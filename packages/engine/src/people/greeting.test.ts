@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FED_UP, fadeAnnoyance, replyTo, soundOf, type Listener } from './greeting.js';
+import { FED_UP, fadeAnnoyance, linesHere, replyTo, soundOf, type Listener } from './greeting.js';
 
 const plain: Listener = { mood: 'neutral', annoyance: 0, grudge: false };
 const rolls = [0, 0.2, 0.4, 0.6, 0.8, 0.99];
@@ -62,5 +62,21 @@ describe('soundOf', () => {
       expect(heard.has('')).toBe(false);
       expect(heard.size).toBeGreaterThan(1);
     }
+  });
+});
+
+describe('linesHere', () => {
+  const staged = { id: 'ticketAgent', at: { x: 0, z: 0, headingRad: 0 } } as const;
+  const says = ['Coffee? It is on its way.'];
+
+  it('is what the room gave them to say, and not what they say at their other job', () => {
+    expect(linesHere({ ...staged, y: -120, serves: true, says })).toBe(says);
+  });
+
+  it('leaves the street, the silent and the question of a story alone', () => {
+    expect(linesHere(null)).toBeNull();
+    expect(linesHere({ ...staged, says })).toBeNull();
+    expect(linesHere({ ...staged, y: -120 })).toBeNull();
+    expect(linesHere({ ...staged, y: -120, says, replies: [] })).toBeNull();
   });
 });

@@ -23,7 +23,7 @@ import { personById } from './cast.js';
 import { createDialoguePanel } from './dialogue-panel.js';
 import type { Extra } from './extras.js';
 import { isHidden, pickFocus } from './focus.js';
-import { fadeAnnoyance, replyTo, soundOf, type Answer, type Tone } from './greeting.js';
+import { fadeAnnoyance, linesHere, replyTo, soundOf, type Answer, type Tone } from './greeting.js';
 import { FACE } from './honk.js';
 import { KIT_ID, createKit, type Kit } from './kit.js';
 import { createPeoplePaint, lendStreetPaint } from './people-paint.js';
@@ -147,6 +147,8 @@ export function createPeople(host: WorldHost): WorldLayer {
   let partySize = 0;
   /** Staged lines that have been heard out, so a counter gets its button back. */
   const heard = new WeakSet<readonly string[]>();
+  /** The same for what they call out to whoever comes in. */
+  const calledOut = new WeakSet<readonly string[]>();
   const boxes = new WeakMap<Walker, { -readonly [Key in keyof Blocker]: Blocker[Key] }>();
 
   let width = host.container.clientWidth;
@@ -521,6 +523,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       if (isFighting(who) || who.doing === 'flee' || who.bout.waryS > 0) continue;
       if (who.duty !== null) continue;
       const { person } = who;
+      const here = linesHere(who.staged);
       // Nobody passes the time of day with whoever just hit them.
       const cross = person !== null && memory.of(person.id).grudge !== null;
       if (cross || isSpeaking(who)) continue;
@@ -531,6 +534,11 @@ export function createPeople(host: WorldHost): WorldLayer {
         staffS = 5;
         who.greetCoolS = 75;
         who.waveS = 1.4;
+        if (here !== null) {
+          say(who, calledOut.has(here) ? any(here) : (here[0] ?? ''));
+          calledOut.add(here);
+          return;
+        }
         const known = memory.of(person.id);
         say(who, known.met === 0 ? (person.voice.first[0] ?? '') : any(person.voice.again));
         // Behind a counter this is all the small talk there is, so it is what counts.
@@ -541,7 +549,7 @@ export function createPeople(host: WorldHost): WorldLayer {
       if (remarkS <= 0 && apart < REMARK_M && (isDrunk || night)) {
         who.greetCoolS = 90;
         remarkS = 14 + random() * 14;
-        say(who, any(isDrunk ? who.voice.drunk : who.voice.night));
+        say(who, any(here ?? (isDrunk ? who.voice.drunk : who.voice.night)));
         return;
       }
       if (waveS > 0 || person === null) continue;
