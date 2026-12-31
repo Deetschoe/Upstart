@@ -200,6 +200,7 @@ import { createDoorFade } from '../places/door-fade.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
+import { MODEL_BOX } from '../outer/ground.js';
 import { isInAPark } from '../outer/parks.js';
 import { onBridge } from '../bridge/bridge-plan.js';
 import { straightRoads } from '../ui/map-streets.js';
@@ -789,6 +790,13 @@ const SF_MAP_RAMP_M = 120;
  * no way to judge how far away anything is. 500 m is about five blocks.
  */
 const SF_MAP_GRID_M = 500;
+/** The part of the model that no street from outside runs into, whenever that street is fetched. */
+const MODEL_OWN = Object.freeze({
+  minX: MODEL_BOX.minX + 100,
+  maxX: MODEL_BOX.maxX - 100,
+  minZ: MODEL_BOX.minZ + 100,
+  maxZ: MODEL_BOX.maxZ - 100,
+});
 
 /**
  * The map window over the streamed city, in metres, and its ramp.
@@ -4036,7 +4044,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (sfMapSource !== null) return sfMapSource;
     const { heightfield, isRoad } = sfPreview;
-    const drawn = { heightfield, isRoad: straightRoads(heightfield, isRoad) };
+    const drawn = { heightfield, isRoad: straightRoads(heightfield, isRoad, MODEL_OWN) };
     sfMapSource = Object.freeze({
       key: 'sf',
       label: 'San Francisco',

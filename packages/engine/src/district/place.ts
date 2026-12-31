@@ -237,13 +237,15 @@ export function createPlace(beside: boolean): Place {
     groundAt,
     lift,
     heightAt(x, z) {
-      const kind = kindAt(...toPlan(x, z));
       if (!isHere(x, z)) {
-        if (ramp === null || z >= REGION.minZ || z < ramp.z0 || kind === 'yard') return null;
+        // Asked of every place on the map, and nearly all of them are nowhere near.
+        if (ramp === null || z >= REGION.minZ || z < ramp.z0) return null;
+        if (x <= REGION.minX || x >= REGION.maxX || kindAt(...toPlan(x, z)) === 'yard') return null;
         // Lower down it is under the model's own ground, which then answers.
         const y = gridHeight(ramp, x, z);
-        return x > REGION.minX && x < REGION.maxX && y > groundAt(x, z) ? y : null;
+        return y > groundAt(x, z) ? y : null;
       }
+      const kind = kindAt(...toPlan(x, z));
       if (kind === 'yard') {
         const step = stepHeightAt(...toPlan(x, z));
         if (step !== null) return Math.max(step, groundAt(x, z));

@@ -138,12 +138,16 @@ function cssColour(packed: number): string {
 const AHEAD_MS = 0.6;
 /** And out of the time left over in each, where the browser says how much that is. */
 const SPARE_MS = 5;
+/** The same with the map open, when there is somebody waiting for it. */
+const WAITED_FOR_MS = 11;
 /** Kept back from it, for the frame that comes after. */
 const SPARE_KEPT_MS = 2;
 /** The coarse picture of a whole world, in samples along its longer side. */
 const COARSE = 420;
 /** The city on its own, which is where everybody is most of the time. */
 const CITY_M = 5;
+/** Seen from this far up there is no more to see in a picture made for the purpose. */
+const CITY_WILL_DO_M = 4;
 /** The first look at a new place is this much rougher than the one that follows. */
 const ROUGH = 5;
 /** Samples across the sharp picture. More would be finer than the city's own grid of heights. */
@@ -260,10 +264,10 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
 }
 
 /** Work for whatever time a frame has left. A browser that cannot tell does without. */
-function inSpareTime(work: (untilMs: number) => void): void {
+function inSpareTime(mostMs: number, work: (untilMs: number) => void): void {
   if (!('requestIdleCallback' in globalThis)) return;
   requestIdleCallback((left) => {
-    const forMs = Math.min(SPARE_MS, left.timeRemaining() - SPARE_KEPT_MS);
+    const forMs = Math.min(mostMs, left.timeRemaining() - SPARE_KEPT_MS);
     if (forMs > 0) work(performance.now() + forMs);
   });
 }
@@ -333,15 +337,20 @@ export function createMapLand(): MapLand {
     return !isWhole(city) && !sample(city, source, untilMs);
   }
 
+  /** The same, and more of it out of what the frame has left over. */
+  function growOn(source: MapSource, bounds: MapBounds, forMs: number, spareMs: number): void {
+    growWorld(source, bounds, performance.now() + forMs);
+    inSpareTime(spareMs, (untilMs) => {
+      if (key === source.key) growWorld(source, bounds, untilMs);
+    });
+  }
+
   return {
     prepare(source): void {
       const { bounds, heightAt } = source;
       if (heightAt === null || bounds === null || source.isHere?.() === false) return;
       if (key === source.key && isWhole(city)) return;
-      growWorld(source, bounds, performance.now() + AHEAD_MS);
-      inSpareTime((untilMs) => {
-        if (key === source.key) growWorld(source, bounds, untilMs);
-      });
+      growOn(source, bounds, AHEAD_MS, SPARE_MS);
     },
 
     grow(source, look, { wide, high }, stillMs, forMs): boolean {
@@ -356,6 +365,8 @@ export function createMapLand(): MapLand {
       const wants = windowOf(look, wide / high);
       if (stillMs >= SETTLE_MS && (sharp === null || !same(sharp.bounds, wants))) {
         const perM = look.spanM / Math.min(wide, SHARP_MAX);
+        const isInCity = wants.maxZ <= FOOT_Z || bounds.maxZ <= FOOT_Z;
+        if (perM >= CITY_WILL_DO_M && isInCity && isWhole(city)) return false;
         // Something quick first, unless what is there already is as good.
         const isWorthIt = !isWhole(city) || perM * ROUGH < CITY_M;
         if (isWorthIt && (rough === null || !same(rough.bounds, wants))) {
@@ -366,7 +377,7 @@ export function createMapLand(): MapLand {
         if (growing === null || !same(growing.bounds, wants)) growing = picture(wants, perM);
         if (!sample(growing, source, untilMs)) {
           const more = growing;
-          inSpareTime((spareMs) => {
+          inSpareTime(WAITED_FOR_MS, (spareMs) => {
             if (more === growing) sample(more, source, spareMs);
           });
           return false;
@@ -377,7 +388,7 @@ export function createMapLand(): MapLand {
       }
       if (stillMs < SETTLE_MS || isWhole(city)) return false;
       // Under the sharp one, so there is nothing new to see until the map moves.
-      growWorld(source, bounds, untilMs);
+      growOn(source, bounds, forMs, WAITED_FOR_MS);
       return false;
     },
 
