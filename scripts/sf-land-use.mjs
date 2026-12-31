@@ -59,7 +59,12 @@ const SCALE = 0.7901985237203235;
 const FIRST_FOOT_Y = -6800;
 const FIRST_EDGE_X = 5300;
 const KEPT = isOuter
-  ? { minX: -12500, maxX: isSouth ? 6300 : FIRST_EDGE_X, minY: isSouth ? -11_000 : FIRST_FOOT_Y, maxY: 7000 }
+  ? {
+      minX: -12500,
+      maxX: isSouth ? 6300 : FIRST_EDGE_X,
+      minY: isSouth ? -11_000 : FIRST_FOOT_Y,
+      maxY: 7000,
+    }
   : { minX: -4500, maxX: 4150, minY: -3000, maxY: 3250 };
 /** How far a line may move for the sake of a corner less. */
 const SLACK_M = 0.5;
@@ -259,6 +264,30 @@ function closedAtSea(shore) {
   return [...shore, [end[0] - FAR, end[1]], [end[0] - FAR, FAR], [FAR, FAR], [FAR, start[1]]];
 }
 
+/**
+ * Beside the freeway the shore crosses the county line eighty metres short of where the bank of the
+ * land to the airport has it, and that bank stood in the water like a wall. These two corners of it
+ * become three, and the shores meet.
+ */
+const BANK = Object.freeze({
+  from: [
+    [22077, -105680],
+    [22642, -105145],
+  ],
+  to: [
+    [23445, -105710],
+    [23445, -105255],
+    [23167, -104617],
+  ],
+});
+function withBank(line) {
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 5;
+  const at = line.findIndex((corner) => near(corner, BANK.from[0]));
+  if (at < 0 || !near(line[at + 1], BANK.from[1]))
+    throw new Error('The shore by the freeway has moved.');
+  return [...line.slice(0, at), ...BANK.to, ...line.slice(at + 2)];
+}
+
 /** The Bay as it is in the file, with its shore carried on from both of its ends. */
 function longerBay(bay, elements) {
   const [first] = bay;
@@ -271,7 +300,11 @@ function longerBay(bay, elements) {
   if (before === undefined || after === undefined) {
     throw new Error('The shore does not go on from the file. Look at the coastline in the answer.');
   }
-  return closedAtSea([...plainer(before).slice(0, -1), ...shore, ...plainer(after).slice(1)]);
+  return closedAtSea([
+    ...withBank(plainer(before)).slice(0, -1),
+    ...shore,
+    ...plainer(after).slice(1),
+  ]);
 }
 
 /** As {@link joined}, but no line may be turned round, because which side is wet depends on it. */
@@ -439,7 +472,11 @@ function readLine(line) {
         return [x, y];
       });
     });
-  return { letter, rings, size: Math.max(...rings.map((ring) => Math.abs(areaOf(ring)))) / DM ** 2 };
+  return {
+    letter,
+    rings,
+    size: Math.max(...rings.map((ring) => Math.abs(areaOf(ring)))) / DM ** 2,
+  };
 }
 
 /** The lines of the file with the new ones in between, in the order that `shapes` has. */
@@ -451,7 +488,9 @@ async function withSouth() {
   const order = [...KINDS.slice(KINDS.indexOf('paving')), 'pond', 'water', 'pier'];
   const rankOf = (letter) =>
     order.findIndex((kind, n) => LETTERS[kind] === letter || (n === 0 && /[GTBDS]/.test(letter)));
-  const all = had.filter((line) => !line.startsWith('#')).map((line) => ({ line, ...readLine(line) }));
+  const all = had
+    .filter((line) => !line.startsWith('#'))
+    .map((line) => ({ line, ...readLine(line) }));
   const bay = all.findIndex(({ letter }) => letter === 'W');
   all[bay] = { ...all[bay], line: `W 0 ${written([longerBay(all[bay].rings[0], elements)])}` };
   let [added, longer] = [0, 0];

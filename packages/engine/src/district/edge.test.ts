@@ -44,7 +44,7 @@ const isInside = (at: { readonly x: number; readonly z: number }, parts = CITY_P
 /** Out over the water, over the hills in the west and the south, and up the road to the north. */
 const WAYS = [
   [6000, -1000, Math.PI / 2], [1000, -4000, Math.PI], [-8800, 300, -Math.PI / 2],
-  [-3400, 2100, 0], [-4100, 2200, 0], [-7000, 2200, -0.4], [-6000, -4000, Math.PI], [1000, 21_800, 0],
+  [-3400, 4860, 0], [-4100, 4960, 0], [-7000, 4960, -0.4], [-6000, -4000, Math.PI], [1000, 21_800, 0],
 ] as const; // prettier-ignore
 
 describe('the edge of the Mission', () => {

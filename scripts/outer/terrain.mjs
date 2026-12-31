@@ -33,6 +33,8 @@ const PIER_REACH_M = 45;
 const MODEL_FADE_M = 190;
 const QUARTER_FADE_M = 260;
 const FOOT_FADE_M = 170;
+/** The highest kerb a street may have where it leaves the city. */
+const MOST_STEP_M = 0.2;
 const HILL = { step: 80, minX: -3040, cols: 89, minZ: 7872, rows: 8 };
 
 const smooth = (t) => {
@@ -168,6 +170,7 @@ const { DISTRICT_BOX, FOOT_Z, MODEL_BOX } = await load('outer/ground.ts');
 const { createLand } = await load('airport/land.ts');
 const { createRoutes } = await load('airport/routes.ts');
 const { readLandUse } = await load('world/sf-land-use.ts');
+const { STREET_ENDS } = await load('airport/street-ends.ts');
 const land = createLand(createRoutes().grade);
 const seams = JSON.parse(readFileSync(new URL('content/osm/outer-seams.json', ROOT), 'utf8'));
 
@@ -231,6 +234,24 @@ for (const { kind, rings } of shapes) {
 }
 const isByPier = (x, z) => piers.has(`${Math.round(x / CELL_M)},${Math.round(z / CELL_M)}`);
 
+/**
+ * How much higher or lower the points along the county line are than the land beyond. They stand
+ * farther apart than some of its folds, and where a street crosses one the two did not meet.
+ */
+const atFoot = new Float64Array(COLS);
+for (const { x } of STREET_ENDS) {
+  const at = (x - MODEL_BOX.minX) / stepX - GRID.fromCol;
+  const col = Math.floor(at);
+  const share = at - col;
+  if (x < MODEL_BOX.minX || col < 0 || col + 1 >= COLS) continue;
+  const ofCol = (n) => land.groundAt(MODEL_BOX.minX + (GRID.fromCol + n) * stepX, FOOT_Z);
+  const step = ofCol(col) * (1 - share) + ofCol(col + 1) * share - land.groundAt(x, FOOT_Z);
+  if (Math.abs(step) < MOST_STEP_M) continue;
+  const all = share ** 2 + (1 - share) ** 2;
+  atFoot[col] -= (step * (1 - share)) / all;
+  atFoot[col + 1] -= (step * share) / all;
+}
+
 const steps = new Int16Array(COLS * ROWS);
 for (let row = 0; row < ROWS; row += 1) {
   for (let col = 0; col < COLS; col += 1) {
@@ -261,7 +282,9 @@ for (let row = 0; row < ROWS; row += 1) {
       // The rows on either side of the line are both as high as the line is. The slope breaks there,
       // and halfway between two rows that break was a step in the street.
       const isByLine = Math.abs(z - FOOT_Z) < stepZ;
-      const there = land.groundAt(x, isByLine ? FOOT_Z : Math.min(z, FOOT_Z + 60));
+      const there =
+        land.groundAt(x, isByLine ? FOOT_Z : Math.min(z, FOOT_Z + 60)) +
+        (isByLine ? atFoot[col] : 0);
       const share = isByLine ? 1 : smooth((z - FOOT_Z + FOOT_FADE_M) / FOOT_FADE_M);
       y += (Math.max(there, FLOOR_M) - y) * share;
     }

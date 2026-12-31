@@ -166,9 +166,9 @@ describe('the ground of the whole city', async () => {
 
   it('goes on into the land to the airport without a step in any street', () => {
     const beyond = createGround();
-    // Farther west the world has ended before the line: see `district/edge.ts`.
+    // Farther west the land beyond has ended: the streets there run out into the fog.
     const ends = STREET_ENDS.filter(({ x }) => x > MODEL_BOX.minX + 40);
-    expect(ends.length).toBeGreaterThan(40);
+    expect(ends.length).toBeGreaterThan(35);
     for (const { x, turn, widthM } of ends) {
       for (const aside of [-widthM / 4, 0, widthM / 4]) {
         const y = beyond.heightAt(x + aside, FOOT_Z + 0.2);

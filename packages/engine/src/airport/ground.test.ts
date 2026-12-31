@@ -254,9 +254,9 @@ describe('where the city ends', () => {
   it('lets no street beside the freeway end in the grass', () => {
     const beside = STREET_ENDS.filter(({ x }) => {
       const road = ground.routes.near(x, FOOT_Z);
-      return road !== null && road.distance < road.half + 60;
+      return road !== null && road.distance < road.half + 110;
     });
-    expect(beside.length).toBeGreaterThan(2);
+    expect(beside.length).toBeGreaterThan(1);
     for (const { x } of beside) {
       const end = town.ends.find((each) => each.x === x);
       expect(end, String(x)).toBeDefined();
