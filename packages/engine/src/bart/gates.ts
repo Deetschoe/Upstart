@@ -7,6 +7,8 @@ const LANES = GATE.lanes * 2;
 /** Near enough for the card in the pocket to be read. */
 const READ_M = 1.7;
 const IN_LANE_M = 0.5;
+/** Lower than it looks, or only somebody at a run would ever get over it. */
+const LEAP_M = 0.5;
 const OPEN_S = 3;
 const AFTER_S = 0.45;
 /** A lane that said no says it again after this long. */
@@ -47,7 +49,7 @@ export function createGates(): Gates {
   const leaf = Array.from({ length: LANES }, (_, lane): Wall => {
     const [x, z] = [laneX(lane % GATE.lanes), laneZ(lane)];
     const half = GATE.pitch / 2 - GATE.half;
-    return { ax: x - half, az: z, bx: x + half, bz: z, low: 0, high: GATE.leaf, half: 0.04 };
+    return { ax: x - half, az: z, bx: x + half, bz: z, low: 0, high: LEAP_M, half: 0.04 };
   });
   let walls: readonly Wall[] = leaf;
 
