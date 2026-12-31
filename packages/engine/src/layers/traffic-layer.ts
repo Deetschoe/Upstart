@@ -63,7 +63,7 @@ import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
 import { loadStreetMap } from '../traffic/street-maps.js';
 import { FREEWAY_JOIN, withRoadLines, type StreetMap } from '../traffic/streets.js';
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
-import { marketFleet, MOST_MARKET_CARS, reportVehicleShapes } from '../vehicle/market-bus.js';
+import { marketFleet, MOST_MARKET_CARS, told } from '../vehicle/market-bus.js';
 import { policeCars, reportCrime, reportPoliceStreets, wantedStars } from '../wanted/bus.js';
 import { VEHICLES } from '../traffic/vehicles.js';
 import { MOST_POLICE_CARS } from '../wanted/rules.js';
@@ -904,7 +904,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
       }
       if (view === null) {
         const shapes = createTrafficShapes();
-        reportVehicleShapes(shapes);
+        told.shapes = shapes;
         const paint = host.materials.get('car-body');
         const glass = host.materials.get('car-glass');
         view = createFleetView(host.budget, paint, glass, shapes, CAPACITY, MOST_POSTS);

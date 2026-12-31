@@ -12,7 +12,7 @@ import type { PhoneHost } from '../runtime/world-layer.js';
 import { icon, type IconName } from '../ui/icons.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { addStyle } from '../ui/paper.js';
-import { dealPin, drivePin, marketDesk, vehicleShapes } from '../vehicle/market-bus.js';
+import { dealPin, drivePin, told } from '../vehicle/market-bus.js';
 import { TOW_DOLLARS, type MarketDesk } from '../vehicle/market-desk.js';
 import { offersFor, resaleOf, type Listing } from '../vehicle/market.js';
 import { createTurntable, type Turntable } from '../vehicle/turntable.js';
@@ -44,8 +44,8 @@ const STAGE_PX = [320, 196] as const;
 const PIPS = 5;
 
 const STYLE = `
-.gmk{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column;background:${SCREEN};color:${TEXT};font-variant-numeric:tabular-nums}
-.gmk b{color:${TEXT};font-weight:700;line-height:1.2}
+.gmk{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column;background:${SCREEN};color:${TEXT}}
+.gmk b{color:${TEXT};line-height:1.2}
 .gmk .up-icon{line-height:0}
 .gph .gmk .gfc-top{gap:8px}
 .gmk-wall,.gmk-one{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
@@ -54,15 +54,13 @@ const STYLE = `
 .gmk-shot{position:relative;display:block;height:104px;border-radius:15px;overflow:hidden;line-height:0;--sky:#c9dfec;--wall:#d8c6a6;--floor:#a7a59d;background:linear-gradient(var(--sky) 0 30%,var(--wall) 30% 56%,var(--floor) 56%)}
 .gmk [data-yard='1']{--sky:#b9765a;--wall:#a9674e}
 .gmk [data-yard='2']{--sky:#d5e4e8;--wall:#7f9d6d}
-.gmk [data-yard='3']{--sky:#e9d9c0;--wall:#8fb0b8;--floor:#8f9094}
-.gmk canvas{width:100%;height:100%;background:radial-gradient(50% 16% at 50% 80%,rgba(20,23,31,.42) 25%,transparent)}
+.gmk canvas{width:100%;height:100%;background:radial-gradient(50% 16% at 50% 80%,#14171f6b 25%,#0000)}
 .gmk-new{position:absolute;left:9px;top:9px;width:12px;height:12px;border-radius:50%;background:${TINT};box-shadow:0 0 0 2.5px ${SCREEN}}
-.gmk-shot[data-deal]::after{content:'';position:absolute;inset:0;border-radius:15px;box-shadow:inset 0 0 0 4px ${GO}}
+.gmk-shot[data-deal]{outline:4px solid ${GO};outline-offset:-4px}
 .gmk-price{position:absolute;left:0;bottom:9px;padding:0 .8em 0 .55em;background:${TAG};color:${TEXT};font-size:17px;line-height:1.6;font-weight:800;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
 .gmk-price s{margin-right:7px;font-size:.7em;opacity:.65}
 .gmk-card>*+*{padding:0 3px}
 .gmk-card b{margin-top:5px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gmk-none{grid-column:1/3;margin:90px auto 0;opacity:.5}
 .gmk-one{display:flex;flex-direction:column}
 .gmk-stage{flex:none;height:196px;margin:0 12px;touch-action:none;cursor:grab}
 .gmk-stage .gmk-price{font-size:23px}
@@ -148,7 +146,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
   /** Somebody's yard, and a sheet to paint the vehicle on in front of it. */
   function yard(className: string, { look }: UsedModel, sheet: HTMLCanvasElement): HTMLElement {
     const node = el('span', `gmk-shot ${className}`);
-    node.dataset['yard'] = String(look % 4);
+    node.dataset['yard'] = String(look % 3);
     node.append(sheet);
     return node;
   }
@@ -171,7 +169,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
 
   function takeShot(): void {
     const next = waiting.shift();
-    const shapes = vehicleShapes();
+    const shapes = told.shapes;
     if (next === undefined || shapes === null) return;
     createTurntable(next.model, shapes).draw(next.sheet, CARD_TURN_RAD);
     memory.shots.set(next.model.id, next.sheet);
@@ -231,12 +229,6 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
   function wallOf(top: HTMLElement, cards: readonly HTMLElement[]): void {
     const wall = el('div', 'gmk-wall');
     wall.append(...cards);
-    if (cards.length === 0) {
-      const none = el('div', 'gmk-none');
-      none.append(icon('car', 90));
-      called(none, 'Nothing here', true);
-      wall.append(none);
-    }
     root.replaceChildren(top, wall);
   }
 
@@ -281,7 +273,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     const sheet = sheetOf(STAGE_PX);
     called(sheet, model.name, true);
     const stage = yard('gmk-stage', model, sheet);
-    const shapes = vehicleShapes();
+    const shapes = told.shapes;
     if (shapes !== null) table = { turntable: createTurntable(model, shapes), sheet };
     if (price !== null) stage.append(price);
     const quarter = button('', 'again', () => {
@@ -501,7 +493,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
   // --- All of it ---------------------------------------------------------------------------------
 
   function make(): void {
-    const desk = marketDesk();
+    const desk = told.desk;
     first = null;
     distances = [];
     waiting = [];
@@ -553,7 +545,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
           remake();
         }
       }
-      const desk = marketDesk();
+      const desk = told.desk;
       if (desk !== null && desk.version !== madeOf && typingS === 0) remake();
       if (table !== null) {
         handsOffS -= deltaS;

@@ -66,6 +66,15 @@ export const emptyGarage = (seed: number, day = 0): Garage => ({
   taken: [],
 });
 
+/** Storage that is full or forbidden costs the player what was in it on a reload, not the game. */
+export function attempt<T>(what: () => T): T | null {
+  try {
+    return what();
+  } catch {
+    return null;
+  }
+}
+
 type Raw = Readonly<Record<string, unknown>>;
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
 const isNumber = (value: unknown): value is number =>
@@ -88,13 +97,7 @@ const isHaggle = (value: unknown): value is Haggle =>
 
 /** One broken entry costs that entry and not the garage. */
 export function parseGarage(text: string | null): Garage | null {
-  if (text === null) return null;
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return null;
-  }
+  const raw: unknown = attempt(() => JSON.parse(text ?? ''));
   if (!isRaw(raw)) return null;
   const { seed, since, day } = raw;
   if (!isNumber(seed) || !isNumber(since) || !isNumber(day)) return null;

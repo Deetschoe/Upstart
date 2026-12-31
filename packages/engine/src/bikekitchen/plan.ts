@@ -102,7 +102,7 @@ function bench(kit: RoomKit): void {
     const z = from + 0.55 + i * 1.02;
     slab(b, i % 2 === 0 ? 0xa8804f : 0x8a96a0, x, 0.29, z, 0.56, 0.34 + (i % 3) * 0.06, 0.72); // prettier-ignore
   }
-  // On it: a vice, a truing stand with a wheel in it, oil, a radio.
+  // On it: a vice, a truing stand with a wheel in it, a radio.
   b.at(x + 0.2, 0.94, from + 0.7, 0, () => {
     slab(b, BLUE, 0, 0, 0, 0.2, 0.14, 0.16);
     slab(b, BLUE, 0.18, 0.06, 0, 0.12, 0.14, 0.18);
@@ -115,9 +115,6 @@ function bench(kit: RoomKit): void {
     }
     wheel(b, [0, 0.44, 0], 0.33, DARK, 14);
   });
-  for (const [i, hex] of [YELLOW, 0x3a6f4a, 0xd9dcde].entries()) {
-    b.tin(x - 0.12, 0.94, to - 1.5 + i * 0.16, 0.045, 0.03, 0.2, { hex }, { sides: 7 });
-  }
   slab(b, 0xc6492f, x - 0.1, 0.94, to - 0.6, 0.18, 0.24, 0.42);
   slab(b, DARK, x, 0.98, to - 0.7, 0.02, 0.16, 0.16);
   kit.solid(-W / 2, from, x + 0.42, to);
@@ -224,8 +221,7 @@ function desk(kit: RoomKit): void {
   });
   // The jar, and what it has in it.
   b.tin(JAR.x, 1.04, z, 0.085, 0.085, 0.05, { hex: 0xb7833a }, { sides: 9 });
-  b.tin(JAR.x, 1.09, z, 0.09, 0.08, 0.19, { hex: 0xb9cfce }, { sides: 9 });
-  b.tin(JAR.x, 1.28, z, 0.085, 0.085, 0.03, { hex: RED }, { sides: 9 });
+  b.tin(JAR.x, 1.09, z, 0.09, 0.08, 0.2, { hex: 0xb9cfce }, { sides: 9 });
   slab(b, CREAM, JAR.x, 1.12, z - 0.09, 0.1, 0.08, 0.01);
   kit.solid(x - 1.45, z - 0.38, x + 1.45, z + 0.38);
 }
@@ -237,8 +233,6 @@ function walls(kit: RoomKit): void {
     kit.onWall(side, () => {
       b.tiledPanel(0, 0, 0, D, 1.1, 1, { hex: 0x5f8a8c });
       b.tiledPanel(0, 1.1, 0, D, H - 1.1, 1, concrete);
-      // Joints of the formwork.
-      for (const y of [2.4, 3.6]) slab(b, 0x9d9a91, 0, y, 0.004, D, 0.02, 0.008);
     });
   }
   kit.onWall('back', () => {
@@ -249,16 +243,12 @@ function walls(kit: RoomKit): void {
     b.panel(-3.3, 1.3, 0.06, 2.2, 1.4, { art: 'menu', glow: 1 });
     b.panel(3.95, 1.5, 0.03, 0.9, 1.2, { art: 'poster', glow: 0.95 });
   });
-  kit.onWall('west', () => {
-    b.panel(-D / 2 + 1.5, 1.45, 0.03, 0.96, 1.28, { art: 'posterTwo', glow: 0.95 });
-  });
   // Pipes and ducts, and the strips of light between them.
   for (const x of [-1.75, 1.85]) {
     b.box(x, H - 0.62, 6.2, 0.2, 0.06, 7.6, { hex: 0xfff6dc, glow: 1.25 });
     slab(b, 0xe6e6e0, x, H - 0.56, 6.2, 0.28, 0.08, 7.7);
   }
   strut(b, [W / 2 - 0.4, H - 0.3, 0.2], [W / 2 - 0.4, H - 0.3, D], 0.16, { hex: 0x9aa0a2 });
-  strut(b, [-W / 2 + 0.3, H - 0.2, 0.2], [-W / 2 + 0.3, H - 0.2, D], 0.09, { hex: RED });
   for (const z of [3, 6, 9]) slab(b, 0xa5a298, 0, H - 0.24, z, W, 0.24, 0.22);
 }
 

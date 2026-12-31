@@ -4,7 +4,7 @@
  */
 
 import { defaultStoryStorage, type StoryStorage } from '../gameplay/story-save.js';
-import { attempt } from '../vehicle/market-desk.js';
+import { attempt } from '../vehicle/garage-save.js';
 
 const KEYS = { story: 'upstart.kitchen.story', online: 'upstart.kitchen' };
 const MOST = 999;
@@ -19,13 +19,9 @@ export interface KitchenBook {
 const NEW: KitchenBook = { found: false, worn: 0 };
 
 export function parseBook(text: string | null): KitchenBook {
-  const raw: unknown = attempt(() => JSON.parse(text ?? 'null'));
-  if (typeof raw !== 'object' || raw === null) return NEW;
-  const worn = 'worn' in raw ? Number(raw.worn) : 0;
-  return {
-    found: 'found' in raw && raw.found === true,
-    worn: Number.isFinite(worn) ? Math.min(MOST, Math.max(0, Math.floor(worn))) : 0,
-  };
+  const raw = attempt(() => JSON.parse(text ?? '') as Partial<KitchenBook> | null);
+  const worn = Math.floor(Number(raw?.worn));
+  return { found: raw?.found === true, worn: Math.min(MOST, Math.max(0, worn || 0)) };
 }
 
 let storage: StoryStorage | null = null;

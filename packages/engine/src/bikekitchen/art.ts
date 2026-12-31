@@ -6,8 +6,6 @@ import {
   disc,
   fill,
   HAND,
-  MONO,
-  SANS,
   write,
   type ArtName,
   type ArtPainter,
@@ -20,18 +18,20 @@ export const ORANGE = 0xe2602e;
 const INK = '#23262b';
 const MARKER = '#b8322a';
 
-/** Words, starting at `x` or centred on it. */
+/** Words by hand, starting at `x` or centred on it. */
 function say(
   c: Brush,
   text: string,
   x: number,
   y: number,
-  font: string,
+  weight: number,
+  size: number,
   colour: string,
   max: number,
-  align: 'left' | 'center' = 'left',
+  isCentred = false,
 ): void {
-  write(c, text, x, y, { font, colour, max, align });
+  const font = `${String(weight)} ${String(size)}px ${HAND}`;
+  write(c, text, x, y, { font, colour, max, align: isCentred ? 'center' : 'left' });
 }
 
 /** One stroke through all of the points, two numbers each. */
@@ -45,25 +45,6 @@ function ring(c: Brush, x: number, y: number, r: number): void {
   c.beginPath();
   c.arc(x, y, r, 0, Math.PI * 2);
   c.stroke();
-}
-
-function gear(c: Brush, x: number, y: number, r: number, colour: string, hole: string): void {
-  c.fillStyle = colour;
-  c.beginPath();
-  for (let i = 0; i < 24; i += 1) {
-    const turn = (i / 24) * Math.PI * 2;
-    const at = i % 2 === 0 ? r : r * 0.84;
-    c.lineTo(x + Math.cos(turn - 0.07) * at, y + Math.sin(turn - 0.07) * at);
-    c.lineTo(x + Math.cos(turn + 0.07) * at, y + Math.sin(turn + 0.07) * at);
-  }
-  c.fill();
-  disc(c, hole, x, y, r * 0.56);
-  for (let i = 0; i < 5; i += 1) {
-    const turn = (i / 5) * Math.PI * 2;
-    c.strokeStyle = colour;
-    c.lineWidth = r * 0.16;
-    stroke(c, x, y, x + Math.cos(turn) * r * 0.7, y + Math.sin(turn) * r * 0.7);
-  }
 }
 
 /** A bicycle in a few strokes, `size` from hub to hub. */
@@ -86,34 +67,15 @@ function sketch(c: Brush, x: number, y: number, size: number, colour: string, wi
 const fascia: ArtPainter = (c, w, h, { plan }) => {
   const { ink, ground } = plan.front.sign;
   fill(c, ground, 0, 0, w, h);
-  const roll = dice(5);
-  // Rolled on, and one coat of it.
-  for (let i = 0; i < 90; i += 1) {
-    fill(c, 'rgba(255,255,255,0.03)', roll() * w, roll() * h, 40 + roll() * 60, 2);
-  }
-  gear(c, 44, h / 2, 29, css(ORANGE), ground);
-  gear(c, w - 44, h / 2, 29, css(ORANGE), ground);
-  say(c, 'BIKE KITCHEN', w / 2, h / 2 - 5, `800 48px ${HAND}`, ink, w - 180, 'center');
-  say(
-    c,
-    'fix it yourself. we will watch.',
-    w / 2,
-    h - 13,
-    `600 15px ${HAND}`,
-    css(ORANGE),
-    w - 180,
-    'center',
-  );
+  for (const x of [50, w - 50]) sketch(c, x, h / 2 + 10, 44, css(ORANGE), 4);
+  say(c, 'BIKE KITCHEN', w / 2, h / 2 - 5, 800, 48, ink, w - 180, true);
+  say(c, 'fix it yourself. we will watch.', w / 2, h - 13, 600, 15, css(ORANGE), w - 180, true);
 };
 
 /** The whiteboard: how it works, in steps, and what became of the last few. */
 const whiteboard: ArtPainter = (c, w, h) => {
   fill(c, '#f3f5f4', 0, 0, w, h);
-  const roll = dice(9);
-  for (let i = 0; i < 40; i += 1) {
-    disc(c, 'rgba(40,80,160,0.025)', roll() * w, roll() * h, 8 + roll() * 18, 0.4);
-  }
-  say(c, 'HOW THIS WORKS', 12, 15, `700 15px ${HAND}`, MARKER, 150);
+  say(c, 'HOW THIS WORKS', 12, 15, 700, 15, MARKER, 150);
   const steps = [
     'Write your name',
     'Take an apron',
@@ -125,11 +87,11 @@ const whiteboard: ArtPainter = (c, w, h) => {
   steps.forEach((step, i) => {
     const y = 37 + i * 20;
     disc(c, '#2b5aa8', 18, y, 7);
-    say(c, String(i + 1), 18, y + 0.5, `700 10px ${SANS}`, '#fff', 12, 'center');
-    say(c, step, 30, y, `600 12.5px ${HAND}`, INK, 122);
+    say(c, String(i + 1), 18, y + 0.5, 700, 10, '#fff', 12, true);
+    say(c, step, 30, y, 600, 12.5, INK, 122);
   });
   fill(c, 'rgba(35,38,43,0.35)', 160, 10, 1, h - 20);
-  say(c, 'TODAY', 170, 15, `700 13px ${HAND}`, MARKER, 80);
+  say(c, 'TODAY', 170, 15, 700, 13, MARKER, 80);
   [
     ['Dot', 'flat'],
     ['Emil', 'flat'],
@@ -138,19 +100,15 @@ const whiteboard: ArtPainter = (c, w, h) => {
     ['Dot', 'nail'],
   ].forEach(([who = '', what = ''], i) => {
     const y = 38 + i * 17;
-    say(c, who, 170, y, `600 12px ${HAND}`, '#2b5aa8', 44);
-    say(c, what, 212, y, `600 12px ${HAND}`, INK, 40);
+    say(c, who, 170, y, 600, 12, '#2b5aa8', 44);
+    say(c, what, 212, y, 600, 12, INK, 40);
   });
   sketch(c, 208, 140, 34, '#2b7a48');
 };
 
 /** Through the panes: lamps, wheels in rows, somebody bent over something. */
 const workshop: ArtPainter = (c, w, h, { night }) => {
-  const back = c.createLinearGradient(0, 0, 0, h);
-  back.addColorStop(0, night ? '#8f866f' : '#6e6a5e');
-  back.addColorStop(1, night ? '#5a5346' : '#3f3d38');
-  c.fillStyle = back;
-  c.fillRect(0, 0, w, h);
+  fill(c, night ? '#756c5b' : '#56534b', 0, 0, w, h);
   fill(c, 'rgba(255,246,214,0.9)', 24, 14, 84, 5);
   fill(c, 'rgba(255,246,214,0.9)', 142, 14, 84, 5);
   const roll = dice(23);
@@ -175,21 +133,6 @@ const workshop: ArtPainter = (c, w, h, { night }) => {
     fill(c, '#2c3038', x - 11, 93, 22, 40);
     fill(c, apron, x - 8, 99, 16, 36);
   }
-  c.fillStyle = 'rgba(255,255,255,0.09)';
-  c.beginPath();
-  c.moveTo(30, 0);
-  c.lineTo(90, 0);
-  c.lineTo(20, h);
-  c.lineTo(-40, h);
-  c.fill();
-};
-
-const doorway: ArtPainter = (c, w, h, { night }) => {
-  fill(c, night ? '#7d7563' : '#5d594f', 0, 0, w, h);
-  fill(c, 'rgba(255,246,214,0.9)', 8, 10, 46, 4);
-  sketch(c, 32, 38, 24, css(ORANGE), 2);
-  fill(c, '#7c5a38', 0, 66, w, 5);
-  fill(c, '#4a4640', 0, 82, w, h);
 };
 
 /** Over the ones outside. */
@@ -199,45 +142,19 @@ const free: ArtPainter = (c, w, h) => {
   for (let i = 0; i < 24; i += 1) {
     fill(c, 'rgba(90,55,25,0.12)', 0, roll() * h, w, 1);
   }
-  say(c, 'FREE', w / 2, 27, `800 34px ${HAND}`, INK, w - 8, 'center');
+  say(c, 'FREE', w / 2, 27, 800, 34, INK, w - 8, true);
   sketch(c, w / 2, 63, 34, INK, 2.4);
-  say(c, 'as in: nobody', w / 2, 88, `600 11px ${HAND}`, INK, w - 8, 'center');
-  say(c, 'would pay', w / 2, 101, `600 11px ${HAND}`, INK, w - 8, 'center');
+  say(c, 'as in: nobody', w / 2, 88, 600, 11, INK, w - 8, true);
+  say(c, 'would pay', w / 2, 101, 600, 11, INK, w - 8, true);
 };
 
 const risk: ArtPainter = (c, w, h) => {
   fill(c, '#e9c33a', 0, 0, w, h);
   fill(c, INK, 5, 5, w - 10, 3);
-  fill(c, INK, 5, h - 8, w - 10, 3);
   const lines = ['LEAVE BIKES', 'AT YOUR', 'OWN RISK', '', 'LOVE IT?', 'TAG IT.'];
   lines.forEach((line, i) => {
-    say(
-      c,
-      line,
-      w / 2,
-      21 + i * 14,
-      `800 ${i < 3 ? '12' : '13'}px ${SANS}`,
-      i < 3 ? INK : MARKER,
-      w - 10,
-      'center',
-    );
+    say(c, line, w / 2, 21 + i * 14, 800, 13, i < 3 ? INK : MARKER, w - 10, true);
   });
-};
-
-const anatomy: ArtPainter = (c, w, h) => {
-  fill(c, css(CREAM), 0, 0, w, h);
-  say(c, 'PARTS OF A BIKE', w / 2, 12, `700 9px ${MONO}`, INK, w - 6, 'center');
-  sketch(c, w / 2, 58, 38, css(TEAL), 2.4);
-  const names = [
-    ['seat', 12, 26],
-    ['bell (gone)', 56, 24],
-    ['wheel', 12, 88],
-    ['also wheel', 58, 88],
-    ['rust', 42, 101],
-  ] as const;
-  for (const [name, x, y] of names) {
-    say(c, name, x, y, `600 8px ${HAND}`, MARKER, 44, name === 'rust' ? 'center' : 'left');
-  }
 };
 
 /** Drawers, each with one of whatever is in it glued to the front. */
@@ -281,7 +198,7 @@ const mural: ArtPainter = (c, w, h) => {
   c.lineTo(w, h);
   c.fill();
   sketch(c, w * 0.5, h * 0.47, 62, css(CREAM), 5);
-  say(c, 'EVERYBODY GETS A BIKE', w / 2, 17, `800 17px ${HAND}`, css(CREAM), w - 16, 'center');
+  say(c, 'EVERYBODY GETS A BIKE', w / 2, 17, 800, 17, css(CREAM), w - 16, true);
 };
 
 export const KITCHEN_ART: Partial<Readonly<Record<ArtName, ArtPainter>>> = {
@@ -289,10 +206,9 @@ export const KITCHEN_ART: Partial<Readonly<Record<ArtName, ArtPainter>>> = {
   menu: whiteboard,
   window: workshop,
   mural,
-  doorway,
+  doorway: workshop,
   board: free,
   poster: risk,
-  posterTwo: anatomy,
   strip: bins(4),
   stripTwo: bins(17),
 };

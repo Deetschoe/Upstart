@@ -5,6 +5,7 @@
 
 import type { StoryStorage } from '../gameplay/story-save.js';
 import {
+  attempt,
   emptyGarage,
   parseGarage,
   withHaggle,
@@ -64,15 +65,6 @@ export interface Ledger {
   sold(model: string): number;
   /** What day it is, by the clock of the mode. */
   setDay(day: number): void;
-}
-
-/** Storage that is full or forbidden costs the player what was in it on a reload, not the game. */
-export function attempt<T>(what: () => T): T | null {
-  try {
-    return what();
-  } catch {
-    return null;
-  }
 }
 
 export function createLedger(storage: StoryStorage | null, key: string, seed: number): Ledger {

@@ -73,29 +73,12 @@ export const dealPin = (at: MarketDesk, listing: Listing): MapPin =>
     at.placeOf(listing.key, listing.corner),
   );
 
-let desk: MarketDesk | null = null;
-
-/** Buying and selling, for the phone. `null` where there is no market. */
-export const marketDesk = (): MarketDesk | null => desk;
-
-export function reportMarketDesk(now: MarketDesk | null): void {
-  desk = now;
-}
-
-let storyWhen: string | null = null;
-
-/** The date on the story's card, "Monday 4 January, morning". `null` outside the story. */
-export const storyDate = (): string | null => storyWhen;
-
-export function reportStoryDate(when: string | null): void {
-  storyWhen = when;
-}
-
-let shapes: TrafficShapes | null = null;
-
-/** The bodies the traffic is made of, for whoever wants to take a picture of one. */
-export const vehicleShapes = (): TrafficShapes | null => shapes;
-
-export function reportVehicleShapes(now: TrafficShapes): void {
-  shapes = now;
-}
+/** What one layer leaves here for another, `null` where there is none of it. */
+export const told: {
+  /** Buying and selling, for the phone. */
+  desk: MarketDesk | null;
+  /** The date on the story's card, "Monday 4 January, morning". */
+  storyDate: string | null;
+  /** The bodies the traffic is made of, for whoever wants to take a picture of one. */
+  shapes: TrafficShapes | null;
+} = { desk: null, storyDate: null, shapes: null };

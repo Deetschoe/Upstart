@@ -17,15 +17,7 @@ import { createFaults } from './faults.js';
 import { GARAGE_KEYS, type OwnedVehicle } from './garage-save.js';
 import { getIn, isTakenAt, keptCar, mayTake, nearest, standAt, type Spot } from './kept.js';
 import { kerbNear, type KerbSpot } from './kerb.js';
-import {
-  dealPin,
-  drivePin,
-  MOST_OF,
-  reportFleet,
-  reportMarketDesk,
-  reportMarketPins,
-  storyDate,
-} from './market-bus.js';
+import { dealPin, drivePin, MOST_OF, reportFleet, reportMarketPins, told } from './market-bus.js';
 import { createLedger, TOW_DOLLARS, type MarketDesk, type TowTo } from './market-desk.js';
 import { dayOfCard, type Listing } from './market.js';
 import { playMarketSound } from './market-sounds.js';
@@ -102,7 +94,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
       ledger.setDay(Math.max(day, ledger.garage.day));
       return;
     }
-    const when = storyDate();
+    const when = told.storyDate;
     if (when === null || when === readDate) return;
     readDate = when;
     const day = dayOfCard(when);
@@ -395,7 +387,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
   }
 
   // The phone is taken out indoors as well.
-  if (isOpen) reportMarketDesk(desk);
+  if (isOpen) told.desk = desk;
 
   return {
     id: 'market',
@@ -476,7 +468,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
 
     dispose(): void {
       leave();
-      reportMarketDesk(null);
+      told.desk = null;
     },
   };
 }
