@@ -1,0 +1,72 @@
+import { BufferAttribute, BufferGeometry, CanvasTexture, InterleavedBuffer, InterleavedBufferAttribute } from 'three'; // prettier-ignore
+import { describe, expect, it } from 'vitest';
+
+import { forgetOnceSent, forgetPainting } from './let-go.js';
+
+/** What three calls once the card has the numbers. */
+const send = (held: { onUploadCallback: () => void }): void => {
+  held.onUploadCallback();
+};
+
+function shape(): BufferGeometry {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+  geometry.setAttribute('color', new BufferAttribute(new Uint8Array(12), 4, true));
+  return geometry;
+}
+
+describe('forgetOnceSent', () => {
+  it('lets go of the numbers when they were sent, not before, and keeps their count', () => {
+    const geometry = shape();
+    const color = geometry.getAttribute('color') as BufferAttribute;
+    forgetOnceSent(geometry, undefined, true);
+    expect(color.array).toHaveLength(12);
+    send(color);
+    expect(color.array).toHaveLength(0);
+    expect(color.array).toBeInstanceOf(Uint8Array);
+    expect(color.count).toBe(3);
+  });
+
+  it('keeps what is still asked for', () => {
+    const geometry = shape();
+    const position = geometry.getAttribute('position') as BufferAttribute;
+    forgetOnceSent(geometry, undefined, true);
+    send(position);
+    expect(position.array).toHaveLength(9);
+  });
+
+  it('lets go of numbers that two attributes share', () => {
+    const geometry = shape();
+    const both = new InterleavedBuffer(new Int16Array(12), 4);
+    geometry.setAttribute('normal', new InterleavedBufferAttribute(both, 3, 0));
+    forgetOnceSent(geometry, undefined, true);
+    send(both);
+    expect(both.array).toHaveLength(0);
+  });
+
+  it('leaves everything alone on a computer', () => {
+    const geometry = shape();
+    const color = geometry.getAttribute('color') as BufferAttribute;
+    forgetOnceSent(geometry, undefined, false);
+    send(color);
+    expect(color.array).toHaveLength(12);
+  });
+});
+
+describe('forgetPainting', () => {
+  it('empties the canvas after the picture went to the card, once', () => {
+    const canvas = { width: 512, height: 256 };
+    const texture = new CanvasTexture(canvas as unknown as HTMLCanvasElement);
+    forgetPainting(texture, true);
+    expect(canvas.width).toBe(512);
+    texture.onUpdate?.(texture);
+    expect(canvas).toEqual({ width: 0, height: 0 });
+    expect(texture.onUpdate).toBeNull();
+  });
+
+  it('leaves it on a computer', () => {
+    const texture = new CanvasTexture({ width: 8, height: 8 } as unknown as HTMLCanvasElement);
+    forgetPainting(texture, false);
+    expect(texture.onUpdate).toBeNull();
+  });
+});

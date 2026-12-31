@@ -23,6 +23,7 @@ import {
   type BufferGeometry,
 } from 'three';
 
+import { deviceProfile } from '../render/device-profile.js';
 import { MIRROR_UNIFORMS } from '../render/mirror-shader.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 
@@ -31,7 +32,6 @@ const LAYER = 7;
 /** Smaller than the screen, but with smooth edges: what is thin, like reeds, came out in steps. */
 const WIDE_PX = 1024;
 const HIGH_PX = 576;
-const SAMPLES = 4;
 /** The colour the city paints its own ponds. */
 const WATER = new Color(0.0497, 0.2423, 0.2961);
 const SKY = Object.freeze(['sky-dome', 'clouds', 'sun-disc', 'stars']);
@@ -65,7 +65,7 @@ export function createMirror(
   const material: Material = host.materials.get('mirror');
   const mesh = new Mesh(water, material);
   mesh.name = name;
-  const target = new WebGLRenderTarget(WIDE_PX, HIGH_PX, { type: HalfFloatType, samples: SAMPLES }); // prettier-ignore
+  const target = new WebGLRenderTarget(WIDE_PX, HIGH_PX, { type: HalfFloatType, samples: deviceProfile().samples }); // prettier-ignore
   const eye = new PerspectiveCamera();
   eye.layers.set(LAYER);
   const surface = new Plane();

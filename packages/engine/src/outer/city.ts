@@ -8,11 +8,13 @@
  */
 import { BufferAttribute, Mesh, Object3D, type BufferGeometry, type Material } from 'three';
 
+import { deviceProfile } from '../render/device-profile.js';
 import { CitySquare } from '../world/sf-facing.js';
 import { decodeSfGround, isSfGround, type SfGround } from '../world/sf-ground.js';
 import {
-  AWAY_M,
   FAR_SLACK,
+  awayOf,
+  forgetSquare,
   isFarthest,
   levelOf,
   restyle,
@@ -32,16 +34,8 @@ import { createOuterMapLand, type OuterMapLand } from './map-land.js';
 import { measureWalls } from './walls.js';
 
 const FOLDER = '/content/sf/outer/';
-/** The middle of a square nearer than this is fetched, and one farther than that is let go. */
-const NEAR_M = 1150;
-const NEAR_GONE_M = 1450;
-/** The same for the ground, to the edge of a square: past the farthest car. */
+/** The ground this near is fetched, to the edge of a square: past the farthest car. */
 const GROUND_M = 520;
-/** And for the skyline, which ends where the fog closes. */
-const FAR_M = 4300;
-const FAR_GONE_M = 5200;
-/** Close to the camera it has to be the true square, whatever else is still on its way. */
-const AT_ONCE = 5;
 /** A download that failed is not asked for again sooner than this. */
 const AGAIN_MS = 15_000;
 
@@ -178,6 +172,11 @@ export function createOuterCity(
   materials: Material[],
   get: (name: string, signal: AbortSignal) => Promise<Response>,
 ): OuterCity {
+  /**
+   * The middle of a square nearer than the first is fetched, and one farther than the second let go.
+   * The same for the skyline, which ends where the fog closes.
+   */
+  const { nearM, farM, downloads } = deviceProfile();
   const root = new Object3D();
   root.name = 'outer-city';
   const standing = new Object3D();
@@ -251,13 +250,16 @@ export function createOuterCity(
       lod.updateMatrixWorld(true);
     }
     const level = levelOf(mesh.name);
-    lod.addLevel(mesh, AWAY_M[level] ?? 0, FAR_SLACK);
+    lod.addLevel(mesh, awayOf(mesh.name), FAR_SLACK);
     mesh.updateMatrixWorld(true);
     // Its block draws it, as soon as all nine are here. The other simple copy goes into that block as
     // well, so the square must not thin it out for whoever looks at it first: what faced away from
     // them would be missing from every other side, and one saw the bay through the ground.
     if (isFarthest(mesh)) mesh.layers.disableAll();
-    else if (level === 0) lod.settle([mesh], mesh);
+    else if (level === 0) {
+      lod.settle([mesh], mesh);
+      forgetSquare(mesh);
+    }
     // Two copies on screen for a frame would flicker through each other.
     for (const { object } of lod.levels) object.visible = object === lod.levels[0]?.object;
   };
@@ -362,8 +364,8 @@ export function createOuterCity(
       }
       const midM = Math.hypot(place.midX - x, place.midZ - z);
       if (place.near === null) {
-        if (midM < NEAR_M) errands.push(nearErrand(place, edgeM));
-      } else if (midM > NEAR_GONE_M) {
+        if (midM < nearM[0]) errands.push(nearErrand(place, edgeM));
+      } else if (midM > nearM[1]) {
         near.meshes.delete(place.near);
         near.version += 1;
         unhang(place, place.near);
@@ -373,8 +375,8 @@ export function createOuterCity(
     for (const far of farFiles) {
       const awayM = Math.min(...far.places.map((place) => outside(place.box, x, z)));
       if (far.meshes === null) {
-        if (awayM < FAR_M) errands.push(farErrand(far, awayM + 300));
-      } else if (awayM > FAR_GONE_M) {
+        if (awayM < farM[0]) errands.push(farErrand(far, awayM + 300));
+      } else if (awayM > farM[1]) {
         const gone = new Set(far.meshes);
         far.meshes = null;
         far.block?.dispose();
@@ -394,7 +396,7 @@ export function createOuterCity(
     lookedMs = performance.now();
     for (const errand of missing(x, z)) {
       if (isHeld && (errand === mapErrand || errand.awayM > FIRST_M)) continue;
-      if (underway.size >= AT_ONCE) break;
+      if (underway.size >= downloads) break;
       if (underway.has(errand.url)) continue;
       if (lookedMs - (failedMs.get(errand.url) ?? -Infinity) < AGAIN_MS) continue;
       void run(errand);

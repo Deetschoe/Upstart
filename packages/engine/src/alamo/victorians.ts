@@ -17,6 +17,7 @@ import {
   Vector3,
 } from 'three';
 
+import { forgetOnceSent } from '../render/let-go.js';
 import { withSfDetail } from '../render/sf-shader.js';
 import { CitySquare } from '../world/sf-facing.js';
 import { markParts } from '../world/sf-parts.js';
@@ -256,6 +257,7 @@ export function raiseVictorians(root: Object3D): Victorians | null {
     });
   }
   row.settle();
+  forgetOnceSent(row.geometry);
   row.computeBoundingSphere();
   row.matrixAutoUpdate = false;
   return {

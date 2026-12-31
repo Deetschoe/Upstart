@@ -8,10 +8,11 @@
  * the sound card's, which is half as much memory again for nothing that can be heard.
  */
 
+import { deviceProfile } from '../render/device-profile.js';
 import { CUE_NAMES, CUES, cueUrl, type CueGroup, type CueName } from './cues.js';
 import { publicRecording, type Recording } from './public-sounds.js';
 
-const FILE_HZ = 32_000;
+const fileHz = (): number => deviceProfile().soundHz;
 /** Few enough that streaming the street is not held up behind footsteps. */
 const AT_ONCE = 4;
 
@@ -44,7 +45,7 @@ async function fetchAndDecode(url: string): Promise<AudioBuffer> {
     throw new Error(`HTTP ${String(response.status)}`);
   }
   const bytes = await response.arrayBuffer();
-  return new OfflineAudioContext(1, 1, FILE_HZ).decodeAudioData(bytes);
+  return new OfflineAudioContext(1, 1, fileHz()).decodeAudioData(bytes);
 }
 
 export function createCueBank(options: CueBankOptions = {}): CueBank {

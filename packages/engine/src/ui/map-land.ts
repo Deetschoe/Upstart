@@ -27,6 +27,7 @@ import { BAKE_SHIFT } from '../district/plan.js';
 import { currentStreet, streetBook } from '../names/load.js';
 import { paintCurrentStreet, paintStreetNames, type MapBox } from '../names/map-names.js';
 import { FOOT_Z } from '../outer/ground.js';
+import { deviceProfile } from '../render/device-profile.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import { ALL_PARKS } from '../outer/parks.js';
@@ -144,7 +145,7 @@ const SPARE_KEPT_MS = 2;
 /** The coarse picture of a whole world, in samples along its longer side. */
 const COARSE = 420;
 /** The city on its own, which is where everybody is most of the time. */
-const CITY_M = 5;
+const cityM = (): number => deviceProfile().mapM;
 /** Seen from this far up there is no more to see in a picture made for the purpose. */
 const CITY_WILL_DO_M = 4;
 /** The first look at a new place is this much rougher than the one that follows. */
@@ -332,7 +333,7 @@ export function createMapLand(): MapLand {
       city = rough = sharp = growing = null;
     }
     if (!isWhole(world)) return !sample(world, source, untilMs);
-    city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, FOOT_Z) }, CITY_M);
+    city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, FOOT_Z) }, cityM());
     return !isWhole(city) && !sample(city, source, untilMs);
   }
 
@@ -367,7 +368,7 @@ export function createMapLand(): MapLand {
         const isInCity = wants.maxZ <= FOOT_Z || bounds.maxZ <= FOOT_Z;
         if (perM >= CITY_WILL_DO_M && isInCity && isWhole(city)) return false;
         // Something quick first, unless what is there already is as good.
-        const isWorthIt = !isWhole(city) || perM * ROUGH < CITY_M;
+        const isWorthIt = !isWhole(city) || perM * ROUGH < cityM();
         if (isWorthIt && (rough === null || !same(rough.bounds, wants))) {
           rough = picture(wants, perM * ROUGH);
           growing = null;

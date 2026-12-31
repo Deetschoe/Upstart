@@ -16,11 +16,11 @@ const GRID_M = 1 / 32;
 const material = new MeshBasicMaterial();
 
 /** A square with one house of 20 m on it, in whole steps from its middle as the files have them. */
-function squareAt(x: number, z: number): LOD {
+function squareAt(x: number, z: number, copies: readonly number[] = [0, 1, 2]): LOD {
   const square = new LOD();
   square.position.set(x, 20, z);
   square.scale.setScalar(GRID_M);
-  for (const awayM of [0, 780, 1500]) {
+  for (const copy of copies) {
     const house = new BoxGeometry(20, 20, 20);
     const corners = house.getAttribute('position');
     house.setAttribute(
@@ -32,7 +32,10 @@ function squareAt(x: number, z: number): LOD {
     );
     house.clearGroups();
     house.addGroup(0, 36, 0);
-    square.addLevel(new Mesh(house, [material]), awayM);
+    const mesh = new Mesh(house, [material]);
+    // The files say which copy it is at the end of its name.
+    mesh.name = `square-${String(copy)}`;
+    square.addLevel(mesh, [0, 780, 1500][copy]);
   }
   square.updateMatrixWorld(true);
   return square;
@@ -107,6 +110,14 @@ describe('the skyline', () => {
     const some = trianglesOf(look(root, squares, eyeAt(750, 300, 2700)));
     expect(some).toBeGreaterThan(0);
     expect(some).toBeLessThan(far);
+  });
+
+  it('does the same where the copies in between were never unpacked, as on a phone', () => {
+    const squares = [squareAt(250, 250, [0, 2]), squareAt(750, 250, [0, 2])];
+    const root = raiseSkyline(squares, [material]);
+    expect(look(root, squares, eyeAt(500, 300, 5000))).toHaveLength(1);
+    // Nothing but a true copy, and so nothing to draw together.
+    expect(raiseSkyline([squareAt(250, 250, [0])], [material]).children).toHaveLength(0);
   });
 
   it('leaves out what is behind the camera', () => {

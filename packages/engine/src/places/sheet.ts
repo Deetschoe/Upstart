@@ -11,6 +11,8 @@
 
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
+import { forgetPainting } from '../render/let-go.js';
+
 export const SHEET_PX = 1024;
 
 export interface Region {
@@ -908,6 +910,7 @@ export function createShopSheet(): CanvasTexture {
   texture.name = 'shop-sheet';
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
+  forgetPainting(texture);
   return texture;
 }
 

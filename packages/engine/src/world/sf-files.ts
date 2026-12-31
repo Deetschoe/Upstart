@@ -56,24 +56,24 @@ function download(url: string, init: RequestInit): Download {
     }
 
     const reader = body.getReader();
-    const chunks: Uint8Array[] = [];
+    // Laid straight into its place when the length is known, or it would all be here twice.
+    let bytes = new Uint8Array(total ?? 1 << 20);
     for (;;) {
       const { done, value } = await reader.read();
       if (done) {
         break;
       }
-      chunks.push(value);
+      if (received + value.byteLength > bytes.byteLength) {
+        const larger = new Uint8Array(Math.max(2 * bytes.byteLength, received + value.byteLength));
+        larger.set(bytes.subarray(0, received));
+        bytes = larger;
+      }
+      bytes.set(value, received);
       received += value.byteLength;
       listener?.(received, total);
     }
 
-    const bytes = new Uint8Array(received);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return bytes.buffer;
+    return received === bytes.byteLength ? bytes.buffer : bytes.slice(0, received).buffer;
   }
 
   return {

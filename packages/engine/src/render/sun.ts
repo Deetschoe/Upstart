@@ -65,6 +65,7 @@ import { SKY_INK } from './sky-paint.js';
 import { createFarLand, type FarLand } from '../bay/far-land.js';
 import { CITY_UNIFORMS, advanceWind } from './city-shader.js';
 import { streetWetness } from './wet-street-shader.js';
+import { deviceProfile } from './device-profile.js';
 import { createCelestial, type Celestial } from './celestial.js';
 import { createClouds, type Clouds } from './clouds.js';
 import { PALETTE, type MaterialRegistry } from './materials.js';
@@ -201,9 +202,10 @@ const SHADOW_HALF_EXTENT_M = 700;
 /**
  * 2048² over a 1400 m frustum is a texel per ~0.68 m. That is coarse for a character and
  * fine for a building, which is the right trade for a city — and it is one 4 MB depth
- * target rather than the 16 MB a 4096² map would cost for a barely visible improvement.
+ * target rather than the 16 MB a 4096² map would cost for a barely visible improvement. A phone
+ * makes do with less, see `device-profile.ts`.
  */
-const SHADOW_MAP_SIZE = 2048;
+const shadowMapPx = (): number => deviceProfile().shadowMapPx;
 
 export interface SkyOptions {
   /** `FogExp2` density. Defaults to 0.0009. */
@@ -551,7 +553,7 @@ export function createSky(scene: Scene, options?: SkyOptions): Sky {
       shadowCamera.far = SUN_DISTANCE_M * 2;
       shadowCamera.updateProjectionMatrix();
 
-      sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+      sun.shadow.mapSize.setScalar(shadowMapPx());
       // At ~0.68 m per texel, self-shadowing acne on near-horizontal roofs is the failure
       // mode. `normalBias` offsets along the surface normal, which fixes it without the
       // peter-panning that a large depth `bias` would cause on vertical facades.

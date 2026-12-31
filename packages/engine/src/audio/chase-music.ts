@@ -9,12 +9,13 @@
  * Nothing is fetched before the first star, and nothing is decoded on the thread that draws.
  */
 
+import { deviceProfile } from '../render/device-profile.js';
 import { MOST_STARS } from '../wanted/rules.js';
 import type { Tape } from './tape.js';
 
 const LAYERS = '/content/sounds/chase/layer-';
 const TRACKS = '/local/wanted-music/star-';
-const FILE_HZ = 32_000;
+const fileHz = (): number => deviceProfile().soundHz;
 /** See `WRAP_S` in `scripts/sound-pack/build.py`. */
 const PAD_S = 0.1;
 /** Under every effect and every voice: a crash is three times this. */
@@ -59,7 +60,7 @@ async function fetchLoop(url: string): Promise<AudioBuffer | null> {
     const kind = response.headers.get('content-type') ?? '';
     if (!response.ok || kind.startsWith('text/')) return null;
     const bytes = await response.arrayBuffer();
-    return await new OfflineAudioContext(1, 1, FILE_HZ).decodeAudioData(bytes);
+    return await new OfflineAudioContext(1, 1, fileHz()).decodeAudioData(bytes);
   } catch {
     return null;
   }
