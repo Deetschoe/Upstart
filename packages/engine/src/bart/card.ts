@@ -3,10 +3,9 @@
  * each purse, so a career does not ride on what was bought in the open city.
  */
 
+import { cardKey, type Purse } from './card-key.js';
 import { fareOf, LEAST_FARE, LOST_FARE } from './line.js';
 import { max, min, roundOf } from './numbers.js'; // prettier-ignore
-
-export type Purse = 'own' | 'story' | 'career';
 
 export interface CardStorage {
   getItem(key: string): string | null;
@@ -38,8 +37,6 @@ export interface Card {
   use(purse: Purse): void;
 }
 
-const KEY = 'upstart.bart.card';
-
 function browserStorage(): CardStorage | null {
   try {
     return window.localStorage;
@@ -55,7 +52,7 @@ export function createCard(purse: Purse, storage: CardStorage | null = browserSt
   let inAt: number | null = null;
 
   function use(next: Purse): void {
-    key = `${KEY}.${next}`;
+    key = cardKey(next);
     dollars = null;
     inAt = null;
     let text: string | null;

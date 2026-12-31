@@ -108,6 +108,8 @@ export interface Visit {
   useItem(kind: ItemKind): boolean;
   /** The visit is over, from wherever in the building it had got to. */
   vacate(): void;
+  /** No ticket any more, and no money in one. */
+  startOver(): void;
   dispose(): void;
 }
 
@@ -669,6 +671,10 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
       else if (card.isUp) card.hide();
       else card.show(journey.flight);
       return true;
+    },
+    startOver() {
+      journey.fly();
+      card.show(journey.flight);
     },
     vacate() {
       close();

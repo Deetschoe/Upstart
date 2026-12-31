@@ -214,6 +214,23 @@ describe('the books of the market', () => {
     expect(createLedger(storage, 'g', 5).garage.taken).toEqual([listing.key]);
   });
 
+  it('are empty when the story begins again on the very same day', () => {
+    const storage = shelf();
+    const online = createLedger(storage, 'online', 5);
+    const ledger = createLedger(storage, 'story', 5);
+    for (const one of [online, ledger]) {
+      one.setDay(0);
+      const [listing] = one.listings();
+      if (listing === undefined) throw new Error('nothing for sale');
+      one.bought(listing, 100, at);
+    }
+    ledger.startOver(9);
+    ledger.setDay(0);
+    expect(ledger.garage.owned).toEqual([]);
+    expect(createLedger(storage, 'story', 5).garage.owned).toEqual([]);
+    expect(createLedger(storage, 'online', 5).garage.owned).toHaveLength(1);
+  });
+
   it('keep an advert for whoever said they would come, for two days', () => {
     const ledger = createLedger(shelf(), 'g', 5);
     ledger.setDay(0);

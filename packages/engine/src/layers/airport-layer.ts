@@ -133,6 +133,9 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
       outings.vacate();
       visit.vacate();
     },
+    startOver(story): void {
+      if (story === 'career') visit.startOver();
+    },
     dispose(): void {
       voice.dispose();
       outings.dispose();

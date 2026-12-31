@@ -521,6 +521,11 @@ export interface WorldLayer {
    */
   vacate?(): void;
   /**
+   * That story is begun again, just before its first picture: whatever this layer keeps for it in
+   * a save of its own is new. Nothing of another mode is touched.
+   */
+  startOver?(story: 'story' | 'career'): void;
+  /**
    * Behind the loading screen: a small mesh for everything this layer draws in a way nothing else
    * does, and only makes when somebody comes near. Each is drawn once, so that the graphics card
    * knows it, and its geometry is thrown away. The materials have to be the real ones: a shader
@@ -573,6 +578,7 @@ export interface LayerStack {
   arrival(to: Destination): WorldPose | null;
   readonly shortcut: Shortcut | null;
   vacate(): void;
+  startOver(story: 'story' | 'career'): void;
   standIns(): readonly Mesh[];
   dispose(): void;
 }
@@ -694,6 +700,11 @@ export function createLayerStack(
     vacate(): void {
       for (const layer of layers) {
         if (!failed.has(layer)) layer.vacate?.();
+      }
+    },
+    startOver(story): void {
+      for (const layer of layers) {
+        if (!failed.has(layer)) layer.startOver?.(story);
       }
     },
     dispose(): void {

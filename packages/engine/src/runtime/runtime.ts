@@ -657,6 +657,8 @@ export interface Runtime {
   enterFreeRoam(report: (progress: LoadProgress) => void, signal: AbortSignal): Promise<void>;
   /** Starts the story from its save, or from the first chapter. Solo only: see `docs/GAMEPLAY.md`. */
   beginStory(startOver: boolean): void;
+  /** Story Mode has begun again: what the city kept for the career that is over goes with it. */
+  forgetCareer(): void;
   /** Keeps the world drawing and streaming while a menu is on top, with every input ignored. */
   /** @param padInHand Whether the menu was left with a controller, so the first hint fits it. */
   setHeld(held: boolean, padInHand?: boolean): void;
@@ -4322,6 +4324,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     wallet.use('story');
     hud.changePurse();
+    if (startOver) layers?.startOver('story');
     story.start(startOver ? 'beginning' : 'resume');
   }
 
@@ -6792,6 +6795,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     warmUp: warmEverything,
     enterFreeRoam,
     beginStory,
+    forgetCareer: () => layers?.startOver('career'),
 
     setHeld(next: boolean, padInHand = false): void {
       if (held === next) {

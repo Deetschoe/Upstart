@@ -65,6 +65,8 @@ export interface Ledger {
   sold(model: string): number;
   /** What day it is, by the clock of the mode. */
   setDay(day: number): void;
+  /** Nothing owned, nothing agreed, and other adverts. */
+  startOver(seed: number): void;
 }
 
 export function createLedger(storage: StoryStorage | null, key: string, seed: number): Ledger {
@@ -149,6 +151,9 @@ export function createLedger(storage: StoryStorage | null, key: string, seed: nu
       if (one === undefined) return 0;
       write(withoutOwned(now(), model));
       return usedModel(model) === null ? 0 : resaleOf(model, one.paid);
+    },
+    startOver(newSeed): void {
+      write(emptyGarage(newSeed));
     },
     setDay(day): void {
       if (garage?.day === day) return;
