@@ -17,7 +17,7 @@ import type { Blocker } from '../world/blockers.js';
 import { createCard, type Purse } from './card.js';
 import { createGates, isPaid } from './gates.js';
 import { createKit, trainSpan, WAYS, type Kit, type TrainNow } from './kit.js';
-import { DOORS_CLOSE_S, DOORS_SHUT_S, DWELL_S, FULL_MPS, isLast, LEAST_FARE, nextStop, STATION_COUNT, type Way } from './line.js'; // prettier-ignore
+import { DOORS_CLOSE_S, DOORS_SHUT_S, DWELL_S, FULL_MPS, isLast, LEAST_FARE, nextStop, type Way } from './line.js'; // prettier-ignore
 import { createOutdoors, LEVEL_BELOW } from './outdoors.js';
 import { openMachine, openStops, type PlacePanel } from './panels.js';
 import { isTaken, type Riders } from './people.js';
@@ -46,6 +46,8 @@ const FALL_FINE = 10;
 const JUMP_FINE = 25;
 const JUMP_FINED = 0.35;
 const CAMERA_STEPS = 14;
+/** 24th St Mission. */
+const HOME_STATION = 5;
 const TURN = Math.PI * 2;
 const clamp = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));
@@ -360,6 +362,12 @@ export function createNearBart(host: WorldHost): NearBart {
     sounds.hush();
     voices.clear();
   }
+  /** The neighborhood story plays in a Mission of its own, and 24th Street is where one gets back. */
+  function goHome({ station }: Site): void {
+    if (station.index !== HOME_STATION || host.isCareer === true || host.isFreeRoam === true)
+      return;
+    void host.travel('mission');
+  }
   function outOfHouse(site: Site): void {
     const { house } = site.station;
     if (house === null) return;
@@ -630,7 +638,15 @@ export function createNearBart(host: WorldHost): NearBart {
       if (!fade.busy) goUp();
       return;
     }
-    if (zone.kind === 'shaft' && zone.shaft !== undefined && alongShaft(zone.shaft, lx, lz) < -APRON_M + 0.05) goUp(); // prettier-ignore
+    if (
+      zone.kind === 'shaft' &&
+      zone.shaft !== undefined &&
+      alongShaft(zone.shaft, lx, lz) < -APRON_M + 0.05
+    ) {
+      // prettier-ignore
+      goUp();
+      goHome(site);
+    }
   }
 
   /** @returns Who sits in the train the player is in. */
@@ -923,8 +939,13 @@ export function createNearBart(host: WorldHost): NearBart {
       return null;
     },
     collectBlockers(x, z, radiusM, out): void {
-      for (const { plan, isOpen, walls, street } of sites.all.values()) {
-        if (!isOpen || plan.shafts.length === 0) continue;
+      for (const { station, plan, isOpen, walls, street } of sites.all.values()) {
+        if (!isOpen) continue;
+        const { house } = station;
+        if (house !== null) {
+          collectSolids(street, x, house.y, z, radiusM, out);
+          continue;
+        }
         const tops = plan.shafts.map(({ top }) => top + plan.y);
         collectSolids(street, x, Math.min(...tops), z, radiusM, out);
         for (const solid of walls) {
@@ -975,7 +996,3 @@ export function createNearBart(host: WorldHost): NearBart {
     },
   };
 }
-
-export const STATION_INDEXES: readonly number[] = Object.freeze(
-  Array.from({ length: STATION_COUNT }, (_, n) => n),
-);

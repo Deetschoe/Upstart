@@ -3,12 +3,13 @@
  * each neighbourhood put on top. Cheap, because it is drawn from as far as one can see it.
  */
 
+import { PlaceBuilder, type Built, type Paint } from '../places/place-builder.js';
 import { Steel, type Point, type SteelWork } from '../bridge/steel.js';
-import { paletteOf } from './look.js';
+import { paletteOf, partUv, type Palette } from './look.js';
 import { HOLE_M, PARAPET_M, shaftX, shaftZ, STAIR, type Plan, type Shaft } from './plan.js';
 import {
-  BENCH_M, BENCHES, DOMES, EDGE_U, hasBenches, hasTower, PARAPET_WIDE_M, PYLON, PYLON_HIGH_M,
-  ROOF_POSTS, TOWER,
+  BENCH_M, BENCHES, DOMES, EDGE_U, hasBenches, hasTower, HOUSE, HOUSE_PYLON, houseAt,
+  PARAPET_WIDE_M, PYLON, PYLON_HIGH_M, ROOF_POSTS, TOWER, type Spot,
 } from './street-plan.js'; // prettier-ignore
 
 const BLUE = 0x1f5fa8;
@@ -26,10 +27,11 @@ const STROKES: readonly (readonly (readonly [number, number, number, number])[])
 /** Paper cut into flags, in enamel. */
 const CUT_PAPER = [0xe0457b, 0xd8392f, 0x2f73c4, 0xf2c230, 0x232428, 0xe8752a, 0x3aa38f];
 
-class Way {
+/** Somewhere to put boxes in metres down the way and across it, over the pavement. */
+export class Way {
   constructor(
     readonly steel: Steel,
-    readonly at: Shaft,
+    readonly at: Pick<Shaft, 'x' | 'z' | 'sin' | 'cos' | 'top'>,
   ) {}
   /** `s` down the way, `u` to its right, `h` over the pavement. */
   p(s: number, u: number, h: number): Point {
@@ -75,8 +77,7 @@ function letters(way: Way, s: number, u: number, foot: number, high: number, fac
   });
 }
 
-function pylon(way: Way): void {
-  const [s, u] = PYLON;
+function pylon(way: Way, [s, u]: Spot = PYLON): void {
   way.box(s - 0.13, s + 0.13, u - 0.45, u + 0.45, 0.35, PYLON_HIGH_M, BLUE, DARK);
   way.box(s - 0.16, s + 0.16, u - 0.48, u + 0.48, -0.3, 0.35, DARK);
   way.box(s - 0.15, s + 0.15, u - 0.47, u + 0.47, PYLON_HIGH_M, PYLON_HIGH_M + 0.08, STEEL);
@@ -229,9 +230,64 @@ function tower(way: Way): void {
   }
 }
 
+/**
+ * A station with a house over it: rough concrete, glass, and at Glen Park the roof that opens like
+ * a book. One goes in by the door.
+ */
+function house(way: Way, look: Palette): void {
+  const { half, deep, high, door } = HOUSE;
+  const { concrete, accent } = look;
+  const dark = shade(concrete, 0.8);
+  // A step all round, down to wherever the ground is.
+  way.box(-1.6, deep + 0.6, -half - 0.6, half + 0.6, -2.4, 0.02, 0x8b867e, 0xa39d94);
+  for (const side of [-1, 1] as const) {
+    const [u0, u1] = side < 0 ? [-half, -half + 0.6] : [half - 0.6, half];
+    way.box(-0.9, deep, u0, u1, 0, high + 0.9, concrete);
+    // The boards it was poured between.
+    for (let h = 0.5; h < high + 0.8; h += 0.5) way.box(-0.9, deep, side < 0 ? -half - 0.02 : half - 0.1, side < 0 ? -half + 0.1 : half + 0.02, h, h + 0.05, dark); // prettier-ignore
+  }
+  way.box(deep - 0.4, deep, -half, half, 0, high + 0.3, concrete);
+  // The front: glass between posts, lit from behind, and the doors.
+  way.box(0.3, 0.5, -half + 0.6, half - 0.6, 3, 3.25, DARK);
+  way.box(0.3, 0.5, -half + 0.6, half - 0.6, 0.02, 0.32, dark);
+  const panes = 8;
+  const wide = (2 * (half - 0.6)) / panes;
+  for (let n = 0; n < panes; n += 1) {
+    const u0 = -half + 0.6 + n * wide;
+    const isDoor = Math.abs(u0 + wide / 2) < door;
+    way.box(0.36, 0.44, u0 + 0.05, u0 + wide - 0.05, isDoor ? 0.05 : 0.32, 3, isDoor ? 0x35505c : 0x6f98a6, 0x6f98a6, 0.5); // prettier-ignore
+    way.box(0.36, 0.44, u0 + 0.05, u0 + wide - 0.05, 3.25, high, 0x9fc0c6, 0x9fc0c6, 0.55);
+    way.steel.bar(way.p(0.4, u0, 0), way.p(0.4, u0, high), 0.1, DARK, 4);
+    if (isDoor) way.box(0.28, 0.32, u0 + wide / 2 - 0.35, u0 + wide / 2 + 0.35, 1.02, 1.09, STEEL);
+  }
+  // Two leaves of roof, low in the middle, which let the day through.
+  for (const side of [-1, 1] as const) {
+    const [mid, edge] = [high - 0.15, high + 1.5];
+    const u = side * (half + 1);
+    const at = (s: number, isEdge: boolean, d: number): Point => way.p(s, isEdge ? u : 0, (isEdge ? edge : mid) + d); // prettier-ignore
+    const [s0, s1] = [-2.2, deep + 0.7];
+    const quad = (a: Point, b: Point, c: Point, d: Point, hex: number, by = 0): void => {
+      if (side > 0) way.steel.quad(a, b, c, d, hex, by);
+      else way.steel.quad(d, c, b, a, hex, by);
+    };
+    quad(at(s0, false, 0.22), at(s1, false, 0.22), at(s1, true, 0.22), at(s0, true, 0.22), 0xd6dcda, 0.1); // prettier-ignore
+    quad(at(s0, true, 0), at(s1, true, 0), at(s1, false, 0), at(s0, false, 0), 0xf0f2ea, 0.5);
+    quad(at(s0, false, 0), at(s0, false, 0.22), at(s0, true, 0.22), at(s0, true, 0), accent);
+    quad(at(s0, true, 0), at(s0, true, 0.22), at(s1, true, 0.22), at(s1, true, 0), concrete);
+    quad(at(s1, true, 0), at(s1, true, 0.22), at(s1, false, 0.22), at(s1, false, 0), concrete);
+    for (let s = -0.6; s < deep; s += 1.9) {
+      const [low, up] = [at(s, false, -0.06), at(s, true, -0.06)];
+      way.steel.bar(low, up, 0.14, 0x9d7b57, 4);
+    }
+  }
+  pylon(way, HOUSE_PYLON);
+}
+
 export function raiseStreet(plan: Plan): SteelWork {
   const steel = new Steel();
   const look = paletteOf(plan.station);
+  const at = houseAt(plan);
+  if (at !== null) house(new Way(steel, at), look);
   for (const at of plan.shafts) {
     const way = new Way(steel, at);
     const over = at.entrance?.over;
@@ -250,4 +306,32 @@ export function raiseStreet(plan: Plan): SteelWork {
     }
   }
   return steel.build();
+}
+
+/** What the station is called, over the steps or along their wall, for whoever stands near. */
+export function raiseSigns(plan: Plan): Built {
+  const b = new PlaceBuilder();
+  const name: Paint = { uv: partUv('name', 0, 0, 0.5, 1), glow: 1 };
+  const [wide, high] = [4.6, 0.5];
+  const board = (at: Way['at'], s: number, u: number, foot: number, turn: number): void => {
+    const [x, z] = [at.x + s * at.sin - u * at.cos, at.z + s * at.cos + u * at.sin];
+    b.at(x, at.top + foot, z, Math.atan2(at.sin, at.cos) + turn, () => {
+      b.box(0, 0, -0.05, wide, high, 0.1, { hex: 0x17181a });
+      b.panel(0, high / 2, 0.012, wide - 0.02, high - 0.02, name);
+    });
+  };
+  b.shining(() => {
+    const at = houseAt(plan);
+    if (at !== null) board(at, 0.22, 0, 3, Math.PI);
+    for (const way of plan.shafts) {
+      if (way.entrance?.over === 'canopy') {
+        board(way, -1.62, 0, 3.62, Math.PI);
+        continue;
+      }
+      board(way, HOLE_M / 2, EDGE_U + 0.02, 0.3, -Math.PI / 2);
+      board(way, HOLE_M / 2, -EDGE_U - 0.02, 0.3, Math.PI / 2);
+      board(way, HOLE_M + 0.48, 0, 0.3, 0);
+    }
+  });
+  return b.finish();
 }

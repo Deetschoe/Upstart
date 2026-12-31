@@ -10,7 +10,7 @@ import { createCrowd, NOBODY } from './crowd.js';
 import { openEscape, type Escape } from './escape.js';
 import { boardOf, flightsFrom, type Flight } from './flights.js';
 import {
-  ARCH, BART_SPOT, CHECK, DESK_A, gateDoor, KIOSKS, RIDE_SPOT, SHUT, SOLID, TAXI_STAND, TRAY_SPOT,
+  ARCH, CHECK, DESK_A, gateDoor, KIOSKS, RIDE_SPOT, SHUT, SOLID, TAXI_STAND, TRAY_SPOT,
 } from './hall-plan.js'; // prettier-ignore
 import { createJourney, type TicketShelf } from './journey.js';
 import { openBag, openBooking, type AirportPanel } from './panels.js';
@@ -23,7 +23,7 @@ import {
   toBlocker, worldX, worldZ, type Gate, type Terminal,
 } from './terminals.js'; // prettier-ignore
 
-type SpotId = 'desk' | 'kiosk' | 'officer' | 'tray' | 'gate' | 'ride' | 'taxi' | 'bart';
+type SpotId = 'desk' | 'kiosk' | 'officer' | 'tray' | 'gate' | 'ride' | 'taxi';
 
 interface Spot {
   readonly id: SpotId;
@@ -48,12 +48,7 @@ function spotsOf(t: Terminal): readonly Spot[] {
     ...t.gates.flatMap((g) =>
       [atGate(g, -4.5, -3.9), atGate(g, -1.6, 0.4)].map(([a, b]) => spot('gate', a, b, 2.4, g)),
     ),
-    ...(t.id === 't2'
-      ? [
-          spot('taxi', TAXI_STAND.a - 1, TAXI_STAND.b, 3),
-          spot('bart', BART_SPOT.a, BART_SPOT.b, 2.6),
-        ]
-      : []),
+    ...(t.id === 't2' ? [spot('taxi', TAXI_STAND.a - 1, TAXI_STAND.b, 3)] : []),
   ]);
 }
 
@@ -488,8 +483,6 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
         return 'to call a Waymore home';
       case 'taxi':
         return `to ride a Waymore to the ${home}`;
-      case 'bart':
-        return `to take BART to the ${home}`;
     }
   }
 
@@ -641,13 +634,6 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
           break;
         case 'taxi':
           rideHome('No driver, no small talk, five stars.');
-          break;
-        case 'bart':
-          rideHome(
-            host.isFreeRoam === true
-              ? 'Next train to the city. The noise is normal.'
-              : 'Next train to 24th Street. The noise is normal.',
-          );
           break;
       }
       return true;

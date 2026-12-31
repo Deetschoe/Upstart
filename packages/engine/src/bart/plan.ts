@@ -64,8 +64,9 @@ export interface Shaft {
   readonly entrance: Entrance | null;
 }
 
-export const shaftX = (at: Shaft, s: number, u: number): number => at.x + s * at.sin - u * at.cos;
-export const shaftZ = (at: Shaft, s: number, u: number): number => at.z + s * at.cos + u * at.sin;
+type Turn = Pick<Shaft, 'x' | 'z' | 'sin' | 'cos'>;
+export const shaftX = (at: Turn, s: number, u: number): number => at.x + s * at.sin - u * at.cos;
+export const shaftZ = (at: Turn, s: number, u: number): number => at.z + s * at.cos + u * at.sin;
 export const alongShaft = (at: Shaft, x: number, z: number): number =>
   (x - at.x) * at.sin + (z - at.z) * at.cos;
 export const acrossShaft = (at: Shaft, x: number, z: number): number =>

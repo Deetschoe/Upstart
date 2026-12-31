@@ -3923,6 +3923,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const { x, z } = player.position;
     outer.step(x, z, held);
     if (mapTrip.busy || travelling || outer.isReady(x, z)) return;
+    // Under the street, a train is faster than any download. The ground is for the way up.
+    if ((layers?.room ?? null) !== null) return;
     // Not again and again on a line that has gone dead: the survey underneath is walkable.
     if (performance.now() - waitedMs < 2 * GROUND_WAIT_MS) return;
     waitedMs = performance.now();

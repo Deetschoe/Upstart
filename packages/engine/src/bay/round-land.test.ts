@@ -119,7 +119,10 @@ describe('the edge of what one can go to', () => {
 describe('the stops', () => {
   it('are open in the city and coming outside it', () => {
     for (const stop of STOPS) {
-      expect(isIn(REACH, stop.x, stop.z), stop.name).toBe(!stop.isSoon);
+      // The airport is not in the city and has a train to it all the same.
+      if (stop.name !== 'SFO Airport')
+        expect(isIn(REACH, stop.x, stop.z), stop.name).toBe(!stop.isSoon); // prettier-ignore
+      else expect(stop.isSoon).toBe(false);
       expect(stopPin(stop).note).toBe(stop.isSoon ? 'Coming soon' : 'BART');
     }
     expect(STOPS.at(-1)?.name).toBe('Downtown Berkeley');

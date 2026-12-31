@@ -1,8 +1,10 @@
 /**
- * The train under the bay, on the map: its line, its stops, and what is said of a stop that is not
- * built yet. There is no ride here. Somebody who presses Berkeley is told that it is coming.
+ * The train under the city and the bay, on the map: its line, its stops, and what is said of a stop
+ * that is not built yet. The stations themselves are in `bart/`, and each stop is at a way down into
+ * its own. Somebody who presses Berkeley is told that it is coming.
  */
 
+import { atStreet, STATIONS } from '../bart/stations.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { drawIcon } from '../ui/map-look.js';
 import { mapScreenX, mapScreenY, type MapView } from '../ui/map-view.js';
@@ -24,12 +26,10 @@ const stop = (name: string, x: number, z: number, isSoon = false): Stop =>
   Object.freeze({ name, x, z, isSoon });
 
 export const STOPS: readonly Stop[] = Object.freeze([
-  stop('24th St Mission', 85, 2969),
-  stop('16th St Mission', -47, 1545),
-  stop('Civic Center', 472, -91),
-  stop('Powell St', 982, -614),
-  stop('Montgomery St', 1519, -1171),
-  stop('Embarcadero', 1950, -1560),
+  ...STATIONS.map((station) => {
+    const { x, z } = atStreet(station);
+    return stop(station.name, x, z);
+  }).reverse(),
   stop('West Oakland', 10914, -2896, true),
   stop('12th St Oakland', 12990, -2740, true),
   stop('19th St Oakland', 13236, -3241, true),
@@ -38,11 +38,13 @@ export const STOPS: readonly Stop[] = Object.freeze([
   stop('Downtown Berkeley', 13289, -10158, true),
 ]);
 
-/** Every corner of the line, from the Mission to Berkeley. Under Market Street it is straight. */
+/** Every corner of the line, from the airport to Berkeley. Under Market Street it is straight. */
 const LINE: readonly number[] = Object.freeze([
-  85, 2969, -47, 1545, -70, 700, 60, 330, 472, -91, 982, -614, 1519, -1171, 1950, -1560, 2700,
-  -2130, 5200, -2700, 8600, -3000, 10914, -2896, 11900, -2520, 12600, -2420, 12990, -2740, 13236,
-  -3241, 13560, -4300, 13385, -5580, 13080, -6900, 13121, -8231, 13289, -10158,
+  2553, 18230, 2553, 17900, 1500, 16900, 253, 15691, -2181, 12745, -4140, 10482, -4560, 9100,
+  -4391, 8094, -3500, 7100, -2492, 6375, -1289, 5098, -500, 4560, 80, 3700, 90, 2939, -46, 1538,
+  -70, 700, 60, 330, 477, -72, 985, -622, 1592, -1164, 1948, -1557, 2700, -2130, 5200, -2700,
+  8600, -3000, 10914, -2896, 11900, -2520, 12600, -2420, 12990, -2740, 13236, -3241, 13560, -4300,
+  13385, -5580, 13080, -6900, 13121, -8231, 13289, -10158,
 ]); // prettier-ignore
 
 /** Farther out than this the stops in the city are one blot. */

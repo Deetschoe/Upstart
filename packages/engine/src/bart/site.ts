@@ -16,8 +16,8 @@ import { acrossShaft, alongShaft, HOLE_M, planOf, shaftX, shaftZ, type Plan } fr
 import { solidOf, type Solid } from './solid.js';
 import { raiseInside } from './station-mesh.js';
 import { frameOf, localX, localZ, worldX, worldZ, type Station, type Turned } from './stations.js';
-import { raiseStreet } from './street.js';
-import { streetWalls } from './street-plan.js';
+import { raiseSigns, raiseStreet } from './street.js';
+import { houseAt, streetWalls } from './street-plan.js';
 
 const OPEN_MS = 1.6;
 const LOOK_S = 0.25;
@@ -76,7 +76,9 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
   const picture = createPicture();
   yield* paintStation(picture, station);
   const inside = yield* raiseInside(plan);
-  const steel: SteelWork | null = plan.shafts.length > 0 ? raiseStreet(plan) : null;
+  const isDrawn = plan.shafts.length > 0 || houseAt(plan) !== null;
+  const steel: SteelWork | null = isDrawn ? raiseStreet(plan) : null;
+  const signs: Built | null = isDrawn ? raiseSigns(plan) : null;
   yield;
 
   const hang = (name: string, geometry: BufferGeometry, material: Mesh['material']): Mesh => {
@@ -98,9 +100,10 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
   const street = steel === null ? null : hang('street', steel.geometry, materials.get('landmarks'));
   if (street !== null) street.castShadow = street.receiveShadow = true;
   const shafts = plan.shafts.length > 0 ? both('steps', inside.shafts) : [];
+  const names = signs === null ? [] : both('signs', signs);
   const deep = both('station', inside.deep);
   // Never culled: the pictures after it count on something plain having been drawn.
-  for (const [body] of [shafts, deep]) if (body !== undefined) body.frustumCulled = false;
+  for (const [body] of [shafts, names, deep]) if (body !== undefined) body.frustumCulled = false;
   host.scene.add(group);
   yield;
   const walls = plan.walls.map((at) => solidOf(f, at, plan.y));
@@ -142,7 +145,7 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
   function show(): void {
     const isUp = isOpen && seen !== 'none' && seen !== 'deep';
     if (street !== null) street.visible = isUp;
-    for (const mesh of shafts) mesh.visible = isUp && seen !== 'street';
+    for (const mesh of [...shafts, ...names]) mesh.visible = isUp && seen !== 'street';
     for (const mesh of deep) mesh.visible = seen === 'all' || seen === 'deep';
   }
 
@@ -188,6 +191,7 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
       if (Math.abs(boost - litBy) <= 0.03 * boost) return;
       litBy = boost;
       inside.shafts.light(boost);
+      signs?.light(boost);
       inside.deep.light(boost);
     },
     lamps(glow): void {
@@ -197,7 +201,7 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
     },
     dispose(): void {
       this.close();
-      for (const mesh of [...(street === null ? [] : [street]), ...shafts, ...deep]) {
+      for (const mesh of [...(street === null ? [] : [street]), ...shafts, ...names, ...deep]) {
         budget.remove(mesh.name);
         group.remove(mesh);
         mesh.geometry.dispose();

@@ -126,7 +126,7 @@ export const STATIONS: readonly Station[] = Object.freeze([
   },
   {
     index: AIRPORT, name: 'SFO Airport', sign: 'SAN FRANCISCO INTL AIRPORT', style: 'airport',
-    x: 2553.5, z: 18200, yaw: 0, entrances: [],
+    x: 2530, z: 18200, yaw: 0, entrances: [],
     house: { x: 2553.5, z: 18230.6, y: 4.26, headingRad: Math.PI },
   },
 ] satisfies readonly Station[]); // prettier-ignore
@@ -134,6 +134,14 @@ export const STATIONS: readonly Station[] = Object.freeze([
 /** Height of the hall's floor, in the world. */
 export const hallY = ({ entrances, house }: Station): number =>
   Math.min(...entrances.map(({ y }) => y), house?.y ?? Infinity) - DEEP_M;
+
+/** Where one goes to go down: for the map, and for whoever is shown the way. */
+export function atStreet(station: Station): { readonly x: number; readonly z: number } {
+  const [first] = station.entrances;
+  if (station.house !== null || first === undefined) return station.house ?? station;
+  const f = frameOf(station);
+  return { x: Math.round(worldX(f, first.x, first.z)), z: Math.round(worldZ(f, first.x, first.z)) };
+}
 
 export interface Turned {
   readonly x: number;

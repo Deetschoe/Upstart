@@ -1,6 +1,7 @@
 /** What stands round the way down, up in the street, and what of it one walks into. */
 
 import { HOLE_M, PARAPET_M, shaftX, shaftZ, STAIR, type Plan, type Shaft, type Wall } from './plan.js'; // prettier-ignore
+import { frameOf, localX, localZ } from './stations.js';
 
 /** Along the way down, and across it. */
 export type Spot = readonly [s: number, u: number];
@@ -31,22 +32,68 @@ export const DOMES: readonly Spot[] = Object.freeze([
   [-0.25, EDGE_U - 0.1],
 ]);
 
+/** The house over a station that has one: from its threshold in, and to both sides. */
+export const HOUSE = Object.freeze({ half: 6.4, deep: 9, high: 4.2, door: 1.6 });
+export const HOUSE_PYLON: Spot = [-1.2, 7.8];
+/** The airport put up its own. */
+export function houseAt({
+  station,
+  y,
+}: Pick<Plan, 'station' | 'y'>): Pick<Shaft, 'x' | 'z' | 'sin' | 'cos' | 'top'> | null {
+  // prettier-ignore
+  const { house, style, yaw } = station;
+  if (house === null || style === 'airport') return null;
+  const f = frameOf(station);
+  const into = house.headingRad + Math.PI - yaw;
+  return {
+    x: localX(f, house.x, house.z),
+    z: localZ(f, house.x, house.z),
+    sin: Math.sin(into),
+    cos: Math.cos(into),
+    top: house.y - y,
+  };
+}
+
 export const hasTower = (plan: Plan, at: Shaft): boolean =>
   plan.station.index === 4 && at.entrance?.id === 'a';
 export const hasBenches = (at: Shaft): boolean => at.entrance?.over === 'plaza';
 
+function wallOf(
+  at: Pick<Shaft, 'x' | 'z' | 'sin' | 'cos' | 'top'>,
+  from: Spot,
+  to: Spot,
+  high: number,
+  half: number,
+): Wall {
+  // prettier-ignore
+  return {
+    ax: shaftX(at, ...from),
+    az: shaftZ(at, ...from),
+    bx: shaftX(at, ...to),
+    bz: shaftZ(at, ...to),
+    low: at.top - 1,
+    high: at.top + high,
+    half,
+  };
+}
+
 /** In metres of the station, like the walls of the plan. */
 export function streetWalls(plan: Plan): Wall[] {
+  const at = houseAt(plan);
+  if (at !== null) {
+    const { half, deep, high } = HOUSE;
+    const [s, u] = HOUSE_PYLON;
+    return [
+      wallOf(at, [-0.9, -half + 0.3], [deep, -half + 0.3], high, 0.3),
+      wallOf(at, [-0.9, half - 0.3], [deep, half - 0.3], high, 0.3),
+      wallOf(at, [0.45, -half], [0.45, half], high, 0.15),
+      wallOf(at, [deep - 0.2, -half], [deep - 0.2, half], high, 0.2),
+      wallOf(at, [s, u - 0.45], [s, u + 0.45], PYLON_HIGH_M, 0.14),
+    ];
+  }
   return plan.shafts.flatMap((at) => {
-    const wall = (from: Spot, to: Spot, high: number, half: number): Wall => ({
-      ax: shaftX(at, ...from),
-      az: shaftZ(at, ...from),
-      bx: shaftX(at, ...to),
-      bz: shaftZ(at, ...to),
-      low: at.top - 1,
-      high: at.top + high,
-      half,
-    });
+    const wall = (from: Spot, to: Spot, high: number, half: number): Wall =>
+      wallOf(at, from, to, high, half);
     const [head, back] = [-0.35, HOLE_M + 0.35];
     const mid = STAIR.half + PARAPET_WIDE_M / 2;
     const out = [
