@@ -5,6 +5,7 @@ import { VIEW_TURN } from '../district/park-plan.js';
 import { PARK, toWorld } from '../district/plan.js';
 import { AREAS } from '../outer/areas/index.js';
 import { ALL_PARKS } from '../outer/parks.js';
+import { SOUTH_PLACES } from '../south/south-plan.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { LANDMARKS } from './sf-sights.js';
 
@@ -85,6 +86,14 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
     }),
   ),
   ...WATERFRONT,
+  ...SOUTH_PLACES.map((place) =>
+    Object.freeze({
+      ...place,
+      id: `landmark ${place.id}`,
+      kind: 'landmark' as const,
+      nearM: LANDMARK_NEAR_M,
+    }),
+  ),
   ...Object.values(AREAS).flatMap(({ places }) =>
     places.map((place) =>
       Object.freeze({
