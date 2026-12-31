@@ -11,7 +11,6 @@ import { FOOT_Z } from '../outer/ground.js';
 import type { Blocker } from '../world/blockers.js';
 
 import { hash2, inlandAt, smoothstep, type Land } from './land.js';
-import { parklandAt } from './parkland.js';
 import { isAirport } from './site.js';
 import type { Routes } from './routes.js';
 import { STREET_ENDS } from './street-ends.js';
@@ -117,19 +116,11 @@ export function createTown(land: Land, routes: Routes): Town {
     return inlandAt(x, z) > 75 && !isAirport(x, z) && slopeAt(x, z) < steepest;
   }
 
-  /** Whether a park reaches into the block round a point. */
-  function isInParkland(x: number, z: number): boolean {
-    const steps = [-0.48, -0.24, 0, 0.24, 0.48];
-    return steps.some((across) =>
-      steps.some((down) => parklandAt(x + across * STREET_DX, z + down * STREET_DZ) !== null),
-    );
-  }
-
   function useOf(i: number, k: number): BlockUse {
     if (k < FIRST_ROW) return 'none';
     const x = streetX(i) + STREET_DX / 2;
     const z = streetZ(k) + STREET_DZ / 2;
-    if (!buildable(x, z, 0.2) || land.groundAt(x, z) > 175 || isInParkland(x, z)) return 'none';
+    if (!buildable(x, z, 0.2) || land.groundAt(x, z) > 175) return 'none';
     // Blocks come in neighbourhoods, so emptiness does too.
     const patch = hash2(Math.floor(i / 4), Math.floor(k / 3) + 91);
     const single = hash2(i, k + 517);

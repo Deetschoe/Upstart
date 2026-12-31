@@ -6,7 +6,7 @@
 
 import { EAST_COAST, SOUTH_COAST_Z, WEST_COAST } from '../airport/land.js';
 import { bayLanding } from '../freeway/bay-landing.js';
-import { FOOT_Z, MODEL_BOX, OUTER_BOX } from '../outer/ground.js';
+import { BAY_BOX, FOOT_Z, MODEL_BOX, OUTER_BOX } from '../outer/ground.js';
 import { bytesOf } from './relief.js';
 import { ROUND_SHAPES, ROUND_STEP_M } from './map-data.js';
 
@@ -73,7 +73,8 @@ const isSouth = ([, z]: readonly [number, number]): boolean => z > FOOT_Z && z <
  * over water, which is painted alike on both sides of it.
  */
 export const REACH: readonly number[] = Object.freeze([
-  OUTER_BOX.minX, OUTER_BOX.minZ, OUTER_BOX.maxX, OUTER_BOX.minZ, OUTER_BOX.maxX, FOOT_Z,
+  OUTER_BOX.minX, OUTER_BOX.minZ, BAY_BOX.minX, OUTER_BOX.minZ, BAY_BOX.minX, BAY_BOX.maxZ,
+  OUTER_BOX.maxX, BAY_BOX.maxZ, OUTER_BOX.maxX, FOOT_Z,
   coastAt(EAST_COAST, FOOT_Z), FOOT_Z, ...EAST_COAST.filter(isSouth).flat(),
   coastAt(EAST_COAST), SOUTH_COAST_Z, coastAt(WEST_COAST), SOUTH_COAST_Z,
   ...WEST_COAST.filter(isSouth).reverse().flat(),
@@ -101,8 +102,9 @@ const clamp = (value: number, min: number, max: number): number =>
 
 /** The place itself, or the nearest one to it that can be gone to. */
 export function reachableNear(x: number, z: number): { readonly x: number; readonly z: number } {
+  const eastX = z < BAY_BOX.maxZ + INSIDE_M ? BAY_BOX.minX : OUTER_BOX.maxX;
   const inCity = {
-    x: clamp(x, OUTER_BOX.minX + INSIDE_M, OUTER_BOX.maxX - INSIDE_M),
+    x: clamp(x, OUTER_BOX.minX + INSIDE_M, eastX - INSIDE_M),
     z: clamp(z, OUTER_BOX.minZ + INSIDE_M, x < MODEL_BOX.minX ? WEST_EDGE_Z : FOOT_Z),
   };
   const onIsland = bayLanding(inCity.x, inCity.z, () => false);

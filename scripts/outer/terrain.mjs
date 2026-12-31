@@ -23,7 +23,7 @@ const SERVER =
   'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage';
 
 /** Pixel centres lie on this lattice, in engine metres. */
-const DEM = { x: -9300, z: -6300, step: 3, wide: 1536, high: 1152, cols: 3, rows: 5 };
+const DEM = { x: -9300, z: -6300, step: 3, wide: 1536, high: 1152, cols: 4, rows: 5 };
 /** Land is never lower than this, or it would lie under the sheet of the sea. */
 const FLOOR_M = 0.6;
 /** The deck of a pier, and the quay it starts from. */

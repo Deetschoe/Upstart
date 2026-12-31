@@ -4,7 +4,6 @@ import { flightByCode } from '../airport/flights.js';
 import { createGround } from '../airport/ground.js';
 import { SOLID, YARD_BLOCKERS } from '../airport/hall-plan.js';
 import { GRID_X0, LAND_MAX_X, LAND_MAX_Z } from '../airport/land.js';
-import { parkSolids } from '../airport/parkland.js';
 import { createLoudspeaker } from '../airport/loudspeaker.js';
 import { createOutings } from '../airport/outings.js';
 import { createPeninsula } from '../airport/peninsula.js';
@@ -34,7 +33,6 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
   const voice = createLoudspeaker(host);
   const { lines } = ground.routes;
   const skip = createSkipWatch(ground.routes, () => !peninsula.state.hurry);
-  const inParks = parkSolids(ground.land.groundAt);
   let world: WorldKind = 'mission';
 
   function collect(
@@ -102,7 +100,6 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
         }
       }
       fences.collect(x, z, radiusM, out);
-      collect(inParks, x, z, radiusM, out);
       if (Math.hypot(x - FRONT_X, z - DOOR_Z) > AIRPORT_M) return;
       collect(visit.solid, x, z, radiusM, out);
       if (visit.room === null) terminal.collectBlockers(x, z, radiusM, out);

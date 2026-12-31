@@ -8,7 +8,7 @@
  */
 import type { LandSurface } from '../world/sf-landing.js';
 import { coarseHeight, type CoarseGround } from './height-tiles.js';
-import { MODEL_BOX, OUTER_BOX, isInBox } from './ground.js';
+import { MODEL_BOX, OUTER_BOX, isInBox, isInCity } from './ground.js';
 
 export const MAP_CELL_M = 3;
 export const MAP_COLS = Math.ceil((OUTER_BOX.maxX - OUTER_BOX.minX) / MAP_CELL_M);
@@ -62,7 +62,7 @@ export function createOuterMapLand(cells: Uint8Array, coarse: CoarseGround): Out
   const isRoad = (x: number, z: number): boolean => share(x, z, MAP_KINDS.road) >= 0.5;
 
   return {
-    covers: (x, z) => isInBox(OUTER_BOX, x, z) && !isInBox(MODEL_BOX, x, z),
+    covers: (x, z) => isInCity(x, z) && !isInBox(MODEL_BOX, x, z),
     heightAt: (x, z) =>
       coarseHeight(coarse, x, z) + (kindAt(x, z) === MAP_KINDS.house ? ROOF_M : 0),
     surfaceAt(x, z): LandSurface {
@@ -77,7 +77,7 @@ export function createOuterMapLand(cells: Uint8Array, coarse: CoarseGround): Out
       return beside ? 'pavement' : 'yard';
     },
     lakeDepthAt(x, z): number {
-      if (!isInBox(OUTER_BOX, x, z) || isInBox(MODEL_BOX, x, z)) return 0;
+      if (!isInCity(x, z) || isInBox(MODEL_BOX, x, z)) return 0;
       const wet = share(x, z, MAP_KINDS.sea);
       if (wet <= 0.5 || coarseHeight(coarse, x, z) < LAKE_OVER_M) return 0;
       return LAKE_M * (wet * 2 - 1);

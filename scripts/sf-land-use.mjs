@@ -57,8 +57,9 @@ const EARTH_M = 6_378_137;
 const SCALE = 0.7901985237203235;
 /** The land that is baked, with a little to spare, in the model's units. The rest is not kept. */
 const FIRST_FOOT_Y = -6800;
+const FIRST_EDGE_X = 5300;
 const KEPT = isOuter
-  ? { minX: -12500, maxX: 5300, minY: isSouth ? -11_000 : FIRST_FOOT_Y, maxY: 7000 }
+  ? { minX: -12500, maxX: isSouth ? 6300 : FIRST_EDGE_X, minY: isSouth ? -11_000 : FIRST_FOOT_Y, maxY: 7000 }
   : { minX: -4500, maxX: 4150, minY: -3000, maxY: 3250 };
 /** How far a line may move for the sake of a corner less. */
 const SLACK_M = 0.5;
@@ -368,7 +369,7 @@ const isRingKept = (ring, { minX, maxX, minY, maxY }) => {
     Math.min(...ys) < maxY
   );
 };
-const FIRST_KEPT = { ...KEPT, minY: FIRST_FOOT_Y };
+const FIRST_KEPT = { ...KEPT, maxX: FIRST_EDGE_X, minY: FIRST_FOOT_Y };
 /** Whether a shape has a ring that the first go kept, in which case it is in the file. */
 const isInFile = (rings) => rings.some((ring) => isRingKept(ring, FIRST_KEPT));
 

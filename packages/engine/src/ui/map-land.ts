@@ -19,7 +19,6 @@
  */
 
 import { mapArt, type MapArt } from '../airport/map-art.js';
-import { PARKLAND_RINGS } from '../airport/parkland.js';
 import { insideReach, paintRound, paintRoundFog } from '../bay/round-map.js';
 import { paintNames, ROUND_NAMES } from '../bay/round-names.js';
 import { paintTransit, stopNames } from '../bay/transit.js';
@@ -437,7 +436,7 @@ function paintParks(ctx: CanvasRenderingContext2D, view: MapView, ratio: number)
   ctx.strokeStyle = PARK_EDGE;
   ctx.lineWidth = ratio;
   ctx.lineJoin = 'round';
-  for (const { outlines } of [...ALL_PARKS, ...PARKLAND_RINGS]) {
+  for (const { outlines } of ALL_PARKS) {
     for (const ring of outlines) {
       ctx.beginPath();
       for (let at = 0; at < ring.length; at += 2) {

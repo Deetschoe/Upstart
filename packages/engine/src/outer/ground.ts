@@ -37,15 +37,22 @@ export const SQUARE_M = 500;
 export const OUTER_CELL_M = 2;
 
 /** All there is, land and the water at its foot. The Bay and the ocean run on from here. */
-export const OUTER_BOX: Box = Object.freeze({ minX: -9000, maxX: 4000, minZ: -4500, maxZ: FOOT_Z });
+export const OUTER_BOX: Box = Object.freeze({ minX: -9000, maxX: 5500, minZ: -4500, maxZ: FOOT_Z });
+/** But not its north east corner. That is the Bay, with an island in it that is `bay/`'s. */
+export const BAY_BOX: Box = Object.freeze({ minX: 4000, maxX: 5500, minZ: -4500, maxZ: 3500 });
 
 export function isInBox({ minX, maxX, minZ, maxZ }: Box, x: number, z: number): boolean {
   return x >= minX && x < maxX && z >= minZ && z < maxZ;
 }
 
+/** Whether this is a place of the city at all, the model's or ours. */
+export function isInCity(x: number, z: number): boolean {
+  return isInBox(OUTER_BOX, x, z) && !isInBox(BAY_BOX, x, z);
+}
+
 /** Whether the ground here is one of our squares, rather than the model's or a hand-made place. */
 export function isOuter(x: number, z: number): boolean {
-  return isInBox(OUTER_BOX, x, z) && !isInBox(MODEL_BOX, x, z) && !isInBox(DISTRICT_BOX, x, z);
+  return isInCity(x, z) && !isInBox(MODEL_BOX, x, z) && !isInBox(DISTRICT_BOX, x, z);
 }
 
 /** The last row of squares ends where `airport/` begins: up to half a square shorter or longer. */

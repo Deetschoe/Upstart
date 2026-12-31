@@ -8,7 +8,7 @@
 
 import { Mesh, type Fog, type PerspectiveCamera, type Scene } from 'three';
 
-import { FOOT_Z, OUTER_BOX } from '../outer/ground.js';
+import { BAY_BOX, FOOT_Z, OUTER_BOX } from '../outer/ground.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 
@@ -29,8 +29,8 @@ import { Shape, SKIN } from './shape.js';
 const HAZE_NEAR_M = 850;
 const HAZE_FAR_M = 2050;
 /** Where the change happens, going south. */
-const HAZE_FROM_Z = 4300;
-const HAZE_TO_Z = 5300;
+const HAZE_FROM_Z = FOOT_Z - 812;
+const HAZE_TO_Z = FOOT_Z + 188;
 const KEEP_M = 2900;
 /** Closer than this a square shows its paint, signs, lamps and trees. */
 const DETAIL_M = 950;
@@ -68,6 +68,7 @@ export function seaSlabs(): readonly (readonly [number, number, number, number])
     }
   };
   fill(NORTH_SHORE_X, east, CITY.minZ - SEA_M, CITY.minZ);
+  fill(BAY_BOX.minX, CITY.maxX, BAY_BOX.minZ, BAY_BOX.maxZ);
   fill(CITY.maxX, east, CITY.minZ, CITY.maxZ);
   fill(EAST_ONLY_X, east, CITY.maxZ, LAND_MAX_Z + SEA_M);
   fill(west, EAST_ONLY_X, LAND_MAX_Z - 200, LAND_MAX_Z + SEA_M);

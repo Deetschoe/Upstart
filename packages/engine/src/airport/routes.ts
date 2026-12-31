@@ -35,9 +35,7 @@ type Spot = readonly [number, number];
 
 /** One spot lies on the line where the city ends: what is drawn begins there, and not in the grass behind it. */
 const FREEWAY: readonly Spot[] = Object.freeze([
-  [1176, 5040], [1209.5, FOOT_Z], [1250, 5200], [1292, 5300], [1332, 5400], [1660, 5880], [1930, 6500],
-  [2060, 7250],
-  [2190, 8100], [2340, 9000], [2420, 9910], [2540, 10900], [2560, 11650], [2350, 12330],
+  [2118.3, 7793], [2132.1, FOOT_Z], [2190, 8100], [2340, 9000], [2420, 9910], [2540, 10900], [2560, 11650], [2350, 12330],
   [1980, 12930], [1690, 13560], [1430, 14350], [1330, 15200], [1370, 16000], [1490, 16700],
   [1760, 17400], [2030, 17860], [2090, 18010], [2160, 18120], [2250, 18160], [2360, 18160],
 ] as const); // prettier-ignore
@@ -52,6 +50,11 @@ export const FREEWAY_HALF = 14;
 /** Metres before the loop where three lanes each way become two. */
 const NARROWS_M = 420;
 const SAMPLE_M = 20;
+/**
+ * The real 101 comes in with four lanes each way and grass between them, wider than ours: over so
+ * many metres of ours it draws in.
+ */
+const ARRIVES = Object.freeze({ half: 19, fromS: 90, toS: 290 });
 /** How far from a road the hills are still being pulled towards it. */
 const REACH_M = 230;
 
@@ -171,8 +174,9 @@ export function createRoutes(): Routes {
     lift: 0.14,
     points: Object.freeze(
       survey(curveThrough(FREEWAY, SAMPLE_M), (s, total) =>
-        s < 90
-          ? 20 - 6 * smoothstep(20, 90, s)
+        s < ARRIVES.toS
+          ? ARRIVES.half -
+            (ARRIVES.half - FREEWAY_HALF) * smoothstep(ARRIVES.fromS, ARRIVES.toS, s)
           : FREEWAY_HALF -
             (FREEWAY_HALF - RING_HALF) * smoothstep(NARROWS_M + 60, NARROWS_M - 60, total - s),
       ),

@@ -12,18 +12,15 @@ export interface Gantry {
 }
 
 export const GANTRIES: readonly Gantry[] = Object.freeze([
-  { z: 5240, bound: 'south', lines: ['101 SOUTH', 'SFO AIRPORT 8 MI'] },
-  { z: 5700, bound: 'south', lines: ['ALEMANY MAZE', 'YOU MADE IT'] },
-  { z: 6260, bound: 'south', lines: ['CANDLESTICK', 'HOLD ON TO YOUR HAT'] },
-  { z: 8200, bound: 'south', lines: ['OYSTER POINT', 'BIOTECH NEXT 9 EXITS'] },
+  { z: 8080, bound: 'south', lines: ['101 SOUTH', 'SFO AIRPORT 6 MI'] },
+  { z: 8700, bound: 'south', lines: ['OYSTER POINT', 'BIOTECH NEXT 9 EXITS'] },
   { z: 10900, bound: 'south', lines: ['GRAND AVE', 'THE INDUSTRIAL CITY'] },
   { z: 14300, bound: 'south', lines: ['SFO AIRPORT', '2 MI. 3 IN FOG'] },
   { z: 16380, bound: 'south', lines: ['AIRPORT KEEP LEFT', '101 SOUTH CLOSED: FOG'] },
   { z: 16000, bound: 'north', lines: ['101 NORTH', 'SAN FRANCISCO 9 MI'] },
   { z: 12100, bound: 'north', lines: ['GRAND AVE', 'SALAMI NEXT RIGHT'] },
-  { z: 7600, bound: 'north', lines: ['CANDLESTICK', 'NO STADIUM. STILL WINDY'] },
-  { z: 5480, bound: 'north', lines: ['ALEMANY MAZE', 'STAY IN SOME LANE'] },
-  { z: 6000, bound: 'north', lines: ['SAN FRANCISCO', 'WELCOME HOME'] },
+  { z: 8420, bound: 'north', lines: ['CANDLESTICK', 'NO STADIUM. STILL WINDY'] },
+  { z: 8000, bound: 'north', lines: ['SAN FRANCISCO', 'WELCOME HOME'] },
 ]);
 
 /** Beside the road, for the people who pay to be seen from it. */
@@ -37,23 +34,23 @@ export interface Billboard {
 
 export const BILLBOARDS: readonly Billboard[] = Object.freeze([
   {
-    z: 5560,
+    z: 8260,
     side: 'west',
     lines: ['AGI IN 6 MONTHS', 'SINCE 2023'],
     board: 0x14161c,
     ink: 0xf4f1e8,
   },
-  { z: 5820, side: 'east', lines: ['OUR AGENT', 'WROTE THIS'], board: 0xf2efe6, ink: 0x1d2b4a },
-  { z: 6480, side: 'west', lines: ['SOC 2', 'BY LUNCH'], board: 0x2d5bd0, ink: 0xffffff },
+  { z: 9000, side: 'east', lines: ['OUR AGENT', 'WROTE THIS'], board: 0xf2efe6, ink: 0x1d2b4a },
+  { z: 9900, side: 'west', lines: ['SOC 2', 'BY LUNCH'], board: 0x2d5bd0, ink: 0xffffff },
   {
-    z: 6000,
+    z: 10500,
     side: 'west',
     lines: ['STEALTH STARTUP', 'ASK US NOTHING'],
     board: 0x101010,
     ink: 0x9fe870,
   },
   {
-    z: 6900,
+    z: 12500,
     side: 'east',
     lines: ['HIRING', '996 OPTIONAL. WINK'],
     board: 0xffd166,
