@@ -27,7 +27,7 @@ export interface Flight {
 
 export interface Gulls {
   readonly mesh: Mesh;
-  step(now: Readonly<Step>): void;
+  step(now: Readonly<Pick<Step, 'x' | 'z' | 'elapsedS' | 'deltaS' | 'night'>>): void;
 }
 
 /** One gull with its wings out flat, looking along +z. */
