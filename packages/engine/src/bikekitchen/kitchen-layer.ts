@@ -87,6 +87,8 @@ export function createKitchenLayer(host: WorldHost): WorldLayer {
   function keepRack(frame: WorldFrame): void {
     const doorM = awayM(KITCHEN_DOOR, frame);
     const isFar = doorM > GONE_BEYOND_M;
+    const step = beside(KITCHEN_DOOR, 0, 2.32);
+    const stepY = host.streetAt(step.x, step.z) + 0.015;
     rack.forEach((one, i) => {
       if (isFar) {
         rack[i] = null;
@@ -107,6 +109,8 @@ export function createKitchenLayer(host: WorldHost): WorldLayer {
       if (car === undefined) return;
       // Again every time: the pavement by the door is only known once the front is up.
       standAt(host, car, spot);
+      // On the doorstep, which is as level as the front it belongs to, and the pavement is not.
+      car.y = stepY;
       car.rollRad = LEAN_RAD;
     });
     isStocked = doorM < STANDS_WITHIN_M - KITCHEN_FRONT_M;

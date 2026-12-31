@@ -156,8 +156,7 @@ function wheels(kit: RoomKit): void {
   }
   slab(b, WOOD, W / 2 - 0.05, 2.46, 7.2, 0.08, 0.08, 6.2);
   kit.onWall('east', () => {
-    // Seen from inside, +x of this wall runs back towards the door.
-    b.at(D / 2 - 7.35, 0, 0, 0, () => {
+    b.at(7.35 - D / 2, 0, 0, 0, () => {
       slab(b, DARK, 0, 0, 0.2, 3.5, 0.7, 0.4);
       b.panel(-0.86, 0.72, 0.36, 1.68, 0.52, { art: 'stripTwo', glow: 0.85 });
       b.panel(0.86, 0.72, 0.36, 1.68, 0.52, { art: 'strip', glow: 0.85 });
@@ -197,8 +196,8 @@ function freeOnes(kit: RoomKit): void {
     slab(b, STEEL, W / 2 - 0.3, 0.05, z - 1.2 + i * 0.4, 0.03, 0.26, 0.03);
   }
   kit.onWall('east', () => {
-    slab(b, 0x7c5a38, D / 2 - z, 1.32, 0.03, 0.92, 1.08, 0.04);
-    b.panel(D / 2 - z, 1.36, 0.06, 0.84, 0.98, { art: 'board', glow: 0.95 });
+    slab(b, 0x7c5a38, z - D / 2, 1.32, 0.03, 0.92, 1.08, 0.04);
+    b.panel(z - D / 2, 1.36, 0.06, 0.84, 0.98, { art: 'board', glow: 0.95 });
   });
   kit.solid(x - 0.85, z - 1.2, W / 2, z + 1.2);
 }
