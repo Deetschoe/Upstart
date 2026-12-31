@@ -206,15 +206,10 @@ export function resaleOf(modelId: string, paidDollars: number): number {
   return Math.min(toFive(model.dollars * 0.62), toFive(paidDollars * 0.75), paidDollars - 5);
 }
 
-const MONTHS =
-  'january february march april may june july august september october november december'.split(
-    ' ',
-  );
-
 /** Days since the new year, of the card's "Monday 4 January, morning". */
 export function dayOfCard(when: string): number | null {
-  const [, date, month] = /(\d+) ([a-z]+)/i.exec(when) ?? [];
-  const at = MONTHS.indexOf((month ?? '').toLowerCase());
-  if (at < 0) return null;
-  return Math.round((Date.UTC(2027, at, Number(date)) - Date.UTC(2027, 0, 1)) / 86_400_000);
+  // Three letters of the month are what every browser is bound to read.
+  const [date] = /\d+ [a-z]{3}/i.exec(when) ?? [];
+  if (date === undefined) return null;
+  return (Date.parse(`${date} 2027 GMT`) - Date.UTC(2027, 0, 1)) / 86_400_000;
 }

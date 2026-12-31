@@ -87,8 +87,8 @@ export function createKitchenLayer(host: WorldHost): WorldLayer {
   function keepRack(frame: WorldFrame): void {
     const doorM = awayM(KITCHEN_DOOR, frame);
     const isFar = doorM > GONE_BEYOND_M;
-    const step = beside(KITCHEN_DOOR, 0, 2.32);
-    const stepY = host.streetAt(step.x, step.z) + 0.015;
+    const step = beside(KITCHEN_DOOR, 0, 2.3);
+    const stepY = host.streetAt(step.x, step.z) + 0.02;
     rack.forEach((one, i) => {
       if (isFar) {
         rack[i] = null;

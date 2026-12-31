@@ -125,6 +125,16 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     headingRad,
   });
 
+  /** Again and again while nobody drives it: the road is drawn finer once somebody is near. */
+  function plant(car: Car, at: Spot & { readonly y: number }): void {
+    const { y } = at;
+    standAt(host, car, at);
+    if (Math.abs(car.y - y) > OTHER_FLOOR_M) {
+      car.y = y;
+      car.pitchRad = car.bankRad = 0;
+    }
+  }
+
   /** On its wheels where it was left, or `null` while the street there is not known yet. */
   function standOwned(one: OwnedVehicle, frame: WorldFrame): Car | null {
     const model = usedModel(one.model);
@@ -137,12 +147,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
       ledger.moved(one.model, poseOf(car));
       return car;
     }
-    standAt(host, car, one);
-    if (Math.abs(car.y - one.y) > OTHER_FLOOR_M) {
-      car.y = one.y;
-      car.pitchRad = 0;
-      car.bankRad = 0;
-    }
+    plant(car, one);
     return car;
   }
 
@@ -150,9 +155,10 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     const { player } = frame;
     const books = ledger.garage.owned;
     for (const [id, car] of owned) {
+      if (driven?.car === car) continue;
       const isMine = books.some(({ model }) => model === id);
-      const awayM = apartM(car, player);
-      if (!isMine || (awayM > GONE_BEYOND_M && driven?.car !== car)) owned.delete(id);
+      if (!isMine || apartM(car, player) > GONE_BEYOND_M) owned.delete(id);
+      else plant(car, car);
     }
     for (const one of books) {
       if (owned.has(one.model) || away.has(one.model) || truck?.model === one.model) continue;
@@ -221,6 +227,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
       const isUp = list.some((one) => one.key === key);
       const awayM = apartM(car, player);
       if (awayM > GONE_BEYOND_M || !isUp || owned.has(listing.model.id)) onOffer.delete(key);
+      else plant(car, car);
     }
     for (const listing of list) {
       if (onOffer.has(listing.key)) continue;

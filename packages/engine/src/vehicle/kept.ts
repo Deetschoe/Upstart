@@ -40,9 +40,7 @@ export function standAt(host: WorldHost, car: Car, at: Spot): void {
   car.x = at.x;
   car.z = at.z;
   car.headingRad = at.headingRad;
-  car.steerRad = 0;
-  car.diveRad = 0;
-  car.rollRad = 0;
+  car.steerRad = car.diveRad = car.rollRad = 0;
   const stance = createStance(
     { halfBaseM: wheelBaseM / 2, halfTrackM: trackM },
     (x, z) => host.wheelAt?.(x, z) ?? host.streetAt(x, z),
