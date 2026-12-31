@@ -133,11 +133,11 @@ export const RESTAURANT: Restaurant = {
         for (let i = 0; i < 4; i += 1) b.tin(-2.95 + i * 0.27, 1.6, 0.14, 0.09, 0.1, 0.12, { hex: 0xf6f1e6 }, { sides: 9, top: { hex: 0x3f6fa8 } }); // prettier-ignore
       });
       for (const [bx, bz] of [[-2.45, 1.75], [2.3, 1.75]] as const) booth(kit, bx, bz, { bench: JADE, top: 0xe9ded0, tall: 1.1 }); // prettier-ignore
-      tableFor(kit, 2.45, 3.45, 'ns', { chair: RED, top: 0xe9ded0 });
+      tableFor(kit, 2.45, 3.85, 'ns', { chair: RED, top: 0xe9ded0 });
       for (const [bx, bz] of [
         [-2.05, 1.75],
         [2.75, 1.75],
-        [2.7, 3.45],
+        [2.7, 3.85],
       ] as const) {
         // Chopsticks, and the tea that was there before you.
         b.tin(bx, 0.757, bz, 0.035, 0.04, 0.11, { hex: RED }, { sides: 7 });

@@ -46,7 +46,7 @@ export const RESTAURANT: Restaurant = {
     shade: null,
     lamps: [[-1.9, 2.3, 1.7, 2.6, 0.9, [1, 0.56, 0.32]], [-1.9, 2.3, 4, 2.6, 0.9, [1, 0.56, 0.32]], [1.4, 2.3, 2, 2.6, 0.9, [1, 0.56, 0.32]], [2.3, 2.2, 4.3, 1.9, 0.8, [1, 0.84, 0.6]], [-1.2, 2.2, 7.2, 3, 1, [1, 0.66, 0.36]]], // prettier-ignore
   },
-  counter: { x: -1.5, z: 5.2 },
+  counter: { x: -1.1, z: 5.2 },
   pass: { x: 0.9, z: 5.5 },
   waiter: { id: 'newcomer', says: ['Mild? We have mild. It is called water.', 'If you see the pepper, eat around it. If you see only pepper, that is the dish.', 'Milk is on the shelf, by the wall. Nobody has ever been ashamed of it. Twice.'] }, // prettier-ignore
   staff: [

@@ -57,7 +57,7 @@ export const RESTAURANT: Restaurant = {
     shade: null,
     lamps: [[-2, 2, 1.8, 2.4, 0.8, [1, 0.6, 0.36]], [-2, 2, 4.2, 2.4, 0.8, [1, 0.6, 0.36]], [2, 2, 3.4, 2.4, 0.8, [1, 0.6, 0.36]], [0.6, 2.3, 6.2, 2.6, 0.8, [1, 0.86, 0.6]]], // prettier-ignore
   },
-  counter: { x: -1.2, z: 5.35 },
+  counter: { x: -0.7, z: 5.35 },
   pass: { x: 0.55, z: 5.9 },
   waiter: { id: 'fogWatcher', says: ['You. Sit. No, there.', 'You look like chow fun. I have written chow fun.', 'Rudest waiter in the city, they say. They did not tip.'] }, // prettier-ignore
   staff: [
@@ -124,9 +124,9 @@ export const RESTAURANT: Restaurant = {
       }
       tableFor(kit, 2.1, 1.35, 'ew', { chair: DEEP, top: CREAM });
       // The head of the stairs everybody has just come up.
-      for (let i = 0; i < 6; i += 1) b.box(-0.84 + i * 0.01, 0, 0.35 + i * 0.13, 0.03, 0.86, 0.03, { region: 'wood', hex: RED }); // prettier-ignore
-      b.box(-0.82, 0.86, 0.68, 0.06, 0.05, 0.8, { region: 'wood', hex: RED });
-      kit.solid(-0.88, 0.3, -0.76, 1.08, 1);
+      for (let i = 0; i < 4; i += 1) b.box(-0.84 + i * 0.01, 0, 0.35 + i * 0.13, 0.03, 0.86, 0.03, { region: 'wood', hex: RED }); // prettier-ignore
+      b.box(-0.82, 0.86, 0.545, 0.06, 0.05, 0.5, { region: 'wood', hex: RED });
+      kit.solid(-0.88, 0.3, -0.76, 0.8, 1);
       kit.onWall('west', () => {
         framed(kit, 1.1, 1.45, 'strip', 2.3, 0.7, RED);
       });
