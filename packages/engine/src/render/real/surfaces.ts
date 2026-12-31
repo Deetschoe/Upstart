@@ -26,13 +26,13 @@ import { SKY_OVER } from '../sky-paint.js';
 import { LIGHT_GLSL, SHADE_GLSL, SKY_GLSL } from './glsl.js';
 
 /** What a material is made of, as far as wear and gloss go. */
-export type Stuff = 'street' | 'wall' | 'ground' | 'leaves' | 'paint' | 'coast' | 'plain';
+export type Stuff = 'street' | 'wall' | 'ground' | 'far' | 'leaves' | 'paint' | 'coast' | 'plain';
 
 const STUFF: Readonly<Record<string, Stuff>> = Object.freeze({
   'sf-houses': 'wall',
   'sf-landmarks': 'wall',
   'sf-labs': 'wall',
-  'sf-distant': 'plain',
+  'sf-distant': 'far',
   'sf-streets': 'street',
   'sf-land': 'ground',
   'sf-places': 'ground',
@@ -136,7 +136,10 @@ const LAWN = /* glsl */ `{
   }`;
 
 const WEAR: Readonly<Record<Stuff, string>> = Object.freeze({
-  wall: /* glsl */ `{${PLACE}${quieter(0.7, 'vec3(1.03, 1.0, 0.95)')}
+  wall: /* glsl */ `{${PLACE}
+  // The land south of the city is drawn with this, and its meadows go on from the city's.
+  if (isFloor) ${LAWN}
+  ${quieter(0.7, 'vec3(1.03, 1.0, 0.95)')}
   float tone = 1.0 + 0.34 * (broad.r - 0.5) + 0.26 * (fine.g - 0.5);
   if (!isFloor) {
     // Rain has run down from every ledge for years, and the street throws its dirt a metre up.
@@ -152,6 +155,9 @@ const WEAR: Readonly<Record<Stuff, string>> = Object.freeze({
   diffuseColor.rgb *= 1.0 + 0.5 * (broad.r - 0.5) + 0.34 * (fine.g - 0.5) + 0.2 * (fine.a - 0.5);
   realRough = 0.006 * fine.g + 0.02 * broad.b;
 }
+`,
+  // As quiet as the near copy of the same block, or one sees where the near ones end.
+  far: /* glsl */ `{${PLACE}${LAWN}${quieter(0.72, 'vec3(1.04, 1.0, 0.94)')}}
 `,
   street: /* glsl */ `{${PLACE}${LAWN}${quieter(0.7, 'vec3(1.0, 1.0, 0.99)')}
   vec4 grit = texture2D(realNoise, realAt.xz * 2.9);
@@ -314,7 +320,9 @@ export function realFragment(original: string, stuff: Stuff): string {
   );
   // People have to be found at night, and what they walk past is mostly lit windows.
   const alive =
-    stuff === 'plain' || stuff === 'coast' || stuff === 'paint' ? '(1.0 + 1.6 * realNight)' : '1.0';
+    stuff === 'plain' || stuff === 'far' || stuff === 'coast' || stuff === 'paint'
+      ? '(1.0 + 1.6 * realNight)'
+      : '1.0';
   // The lantern hangs under or beside a crown, and most of its leaves are in the shade of others.
   const leaves = stuff === 'leaves' ? '0.4' : '1.0';
   const lit = LIT.replace('REAL_ALIVE', alive).replaceAll('REAL_LEAVES', leaves);

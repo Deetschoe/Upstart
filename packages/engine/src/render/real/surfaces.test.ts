@@ -39,7 +39,7 @@ describe('realFragment', () => {
     expect(text).not.toContain('fogColor * vec3(0.6, 0.72, 0.98)');
     expect(text).not.toContain('vec3(0.12, 0.118, 0.13)');
     expect(text).not.toContain('bayWater(bare');
-    if (stuff !== 'plain') expect(text).toContain('realRough = ');
+    if (stuff !== 'far') expect(text).toContain('realRough = ');
     if (stuff === 'street') {
       expect(text).toContain('smoothstep(90.0, 124.0, length(vRealRay))');
       expect(text).toContain('0.2 * crack + 0.3 * bead');
@@ -47,6 +47,20 @@ describe('realFragment', () => {
       expect(text).toContain('glow += seen * mirror * wet * 0.35;');
     }
   });
+});
+
+describe('the meadows', () => {
+  it.each(['city-detail', 'sf-distant', 'sf-land'])(
+    'are grown and not printed, whoever draws them: %s',
+    (key) => {
+      const text = realFragment(ShaderLib.lambert.fragmentShader, stuffOf(key));
+      expect(text).toContain('float lawn = ');
+      // Quietened after they are grown, by all three, or two of them would meet in a line.
+      expect(text.lastIndexOf('vec3(dot(diffuseColor.rgb')).toBeGreaterThan(
+        text.indexOf('float lawn = '),
+      );
+    },
+  );
 });
 
 describe('the coast', () => {
