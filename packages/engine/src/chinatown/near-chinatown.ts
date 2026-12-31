@@ -7,6 +7,8 @@ import type { Mesh } from 'three';
 
 import { parkBuilder } from '../park/parts.js';
 import { dice } from '../places/sheet.js';
+import { CHINATOWN_DOORS } from '../places/eateries/slots/chinatown.doors.js';
+import { CHINATOWN_SLOTS } from '../places/eateries/slots/chinatown.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { meshOf } from '../sights/shapes.js';
@@ -45,7 +47,17 @@ export interface NearChinatown {
 const STREETS: readonly StreetName[] = ['grant', 'stockton', 'waverly', 'ross', 'cross'];
 
 /** Doors that keep the front they have, and how far to each side. */
-export const KEEP: Fronts['keep'] = Object.freeze([]);
+export const KEEP: Fronts['keep'] = Object.freeze([
+  ...CHINATOWN_SLOTS.flatMap(({ id, frontM }) => {
+    const foot = CHINATOWN_DOORS[id];
+    return foot === undefined ? [] : [[foot.x, foot.z, frontM / 2] as const];
+  }),
+  // The lobbies at 717 and 650 California, 445 Bush and 333 Kearny Street.
+  [1165.1, -1461.3, 3],
+  [1230.5, -1537.8, 3],
+  [1260.3, -1302.1, 3],
+  [1308.2, -1385, 3],
+]);
 
 export function* buildPart(site: Site, part: Part): Generator<undefined, void> {
   if (part.name === 'gate') {

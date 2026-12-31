@@ -18,8 +18,7 @@ const built = PARTS.map((part, n) => {
 });
 
 describe('a stretch of Chinatown', () => {
-  it.each(built)('$part.name stays small', ({ triangles, longest, part }) => {
-    console.info(part.name, triangles, longest);
+  it.each(built)('$part.name stays small', ({ triangles, longest }) => {
     expect(triangles).toBeLessThan(32_000);
     expect(longest).toBeLessThan(4_000);
   });

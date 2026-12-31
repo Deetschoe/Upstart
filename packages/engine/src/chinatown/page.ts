@@ -11,6 +11,7 @@ import { choose, dice, disc, fill, type Brush } from '../places/sheet.js';
 import { uvOf, type Picture } from '../sights/picture.js';
 import type { Uv } from '../sights/scene.js';
 
+import { KAI } from './letters.js';
 import { drawView } from './views.js';
 import { HANGINGS, NAMES, PLAQUES, TRADES, type Hanging, type Name, type Trade } from './words.js';
 
@@ -77,8 +78,6 @@ export const crateOf = (n: number): Paint => ({ uv: uvIn(row(CRATE, CRATES, n)),
 
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 
-/** Brush letters where the machine has them, and any other face with the characters after them. */
-const KAI = "'Kaiti TC','STKaiti','BiauKai','DFKai-SB','KaiTi','Songti TC','PMingLiU','PingFang TC','Microsoft JhengHei','Noto Serif CJK TC','Noto Sans CJK TC',serif"; // prettier-ignore
 const LATIN = "'Copperplate','Futura','Avenir Next Condensed','Arial Narrow',Georgia,serif";
 
 /** Letters round the middle of a box, no wider than `room`. */

@@ -132,7 +132,9 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
   function isTrading(plan: RoomPlan): boolean {
     if (plan.hours === undefined || host.skyMs === undefined) return true;
     const now = minutesOfDay(host.skyMs());
-    return now >= plan.hours[0] && now < plan.hours[1];
+    const [opens, shuts] = plan.hours;
+    // Whoever shuts at 27:00 is still at it at three in the morning.
+    return (now >= opens && now < shuts) || now + 24 * 60 < shuts;
   }
 
   /** False while the street under it is still on its way. */
