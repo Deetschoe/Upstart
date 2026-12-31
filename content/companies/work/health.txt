@@ -84,7 +84,7 @@ x How old did you want to be? | Not 81. He was clear about that.
 ? Anneke | I swam for an hour and it says that I "sat near water".
 = Sorry. Pick "Swim" before you start and it counts lengths. I have added today's hour. | An hour of swimming, in writing. She was dry by then, and proud.
 ~ Water sports are recognised automatically, but only on selected devices and in lakes. | Hers was not selected. Neither was that tone.
-x Did you? | Forty lengths. She would like to race you.
+x Forty? You? | Forty lengths. She would like to race you.
 ? A father of three | It tells me to "try to relax" at 7:40 every morning. Have you met 7:40?
 = There is a quiet hour setting. I put it on from 7 to 9. | Nobody told him to relax. He relaxed.
 ~ Reminders help you to build healthy habits throughout the day. | One of the three has eaten the watch strap.

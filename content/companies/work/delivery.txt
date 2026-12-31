@@ -28,7 +28,7 @@ need reform | A form has nineteen boxes. Eighteen of them are the same box.
 need salespatriot | It is a very serious customer, with a very serious form.
 need asakana | Something has to be ordered before it runs out, and not after.
 
-review delivery-soup 2 | The soup is cold | Ladle and Go | They bring soup. It leaves hot. Somewhere on the way it changes its mind. | The soup is hot, and the driver knows the way back.
+review delivery-ladle 2 | The soup is cold | Ladle and Go | They bring soup. It leaves hot. Somewhere on the way it changes its mind. | The soup is hot, and the driver knows the way back.
 + route.ts | sort(by.distance) | The nearest first. | It goes round the block and not round the bay. | sort(by.name)
 - route.ts | sort(by.tip) | Motivates the drivers. | The best tipper lives in Napa. Everybody had cold soup. | sort(by.distance)
 + pick.ts | leaveAt = ready - 5 * MINUTES | The driver comes when it is ready. | Nobody waits for anybody. The cook has said hello. | leaveAt = ordered
@@ -134,7 +134,7 @@ x On whose left? | A very good question, as it turned out. She has moved the boa
 ? Museum | It says FRAGILE, HEAVY and THIS WAY UP. It was upside down. It is a bell. It rang.
 = Do not lift it. Somebody is coming with a frame and a claim form, today by three. | One small dent. It rings a little lower now. They prefer it.
 ~ Damage has to be reported in writing with photographs within a period of seven days. | It rang for four streets. Nobody needs a photograph.
-x Which note? | A flat. They were not in the mood.
+x In which key? | A flat. They were not in the mood.
 ? Tiny business | I sent one candle. The postage was more than the candle.
 = A candle goes as a letter if it is thinner than this. I have changed it and paid it back. | She sends forty a week now. They are quite thin.
 ~ Prices depend on the size, the weight and the destination of each shipment. | She has weighed it on three scales. It is a candle.
@@ -178,7 +178,7 @@ x Tick or tock? | They did not laugh. They were running.
 ~ Without a signature the delivery has to be repeated on the following working day. | He has no following working day.
 x Leave it at the door. | He did. He stood there for a bit.
 
-courier delivery-soup 1 | Hot, hot, hot | It is lunch, everybody ordered, and the drivers are stuck behind a parade.
+courier delivery-hot 1 | Hot, hot, hot | It is lunch, everybody ordered, and the drivers are stuck behind a parade.
 client | nine soups, and no two alike | Read the lids. Do not shake.
 client | the one spoon that they were promised | On its own, on a napkin. They will understand.
 building | a cake that says SORRY ABOUT THE SOUP | Before they have said anything.

@@ -139,7 +139,7 @@ x Which wires? | All of them, he said. She let him.
 ? Intern, day three | I have access to everything. I pressed something. What did I press?
 = Nothing bad, I looked. And I have taken most of it away. That is on us. | He slept for the first time since Monday.
 ~ Please use only the systems that you really need for your work, as was agreed. | He does not know which ones he needs. He has all of them.
-x What does it say? | It says "Are you sure?". He was not.
+x What did it say? | It says "Are you sure?". He was not.
 ? A customer | Can you prove that you are secure? Our lawyer would like to frame it.
 = Here is last year's report, and a page in plain words. Call me about the rest. | The lawyer has framed the page in plain words.
 ~ We are committed to the highest standards of security at every level of our organisation. | So is everybody. He has a drawer of those.
@@ -165,7 +165,7 @@ x Who needs 900 umbrellas? | Nobody. That was the hint.
 ? Developer, small voice | I think it was my laptop. I clicked on "invoice". I am so sorry.
 = Thank you for saying so at once. Turn it off. You have just saved us hours. | They found it by ten, because of one honest mail. She got a cake.
 ~ All employees are required to report incidents of this kind to their manager. | She did. That was the mail.
-x Again? | Next time she will not write. That is how it gets expensive.
+x Not again. | Next time she will not write. That is how it gets expensive.
 ? Journalist | I hear that you have been hacked. Any comment?
 = We are looking at something, we will say what we know at five, and here is who says it. | At five they said what they knew. It made a very short article.
 ~ We do not comment on speculation of any kind, neither now nor at any other point in time. | "Did not deny" is a comment. It is the headline.
@@ -177,7 +177,7 @@ x If it says urgent. | It did. It is on an island now.
 ? Everybody, reply all | IS THE COFFEE MACHINE HACKED IT SAYS HELLO TOBIAS
 = That is new, it greets whoever has a birthday. Happy birthday, Tobias. | The best alarm of the year. There was cake for the second time.
 ~ Please do not use "reply all" for questions about security. | Four hundred people have replied to that. To all.
-x Yes. | Somebody threw it out of the window. Poor Tobias.
+x Yes. Run. | Somebody threw it out of the window. Poor Tobias.
 
 courier security-keys 1 | Keys to everything | Small keys, serious faces. They go into a computer. Do not mix them up with your own.
 client | twelve security keys on one very big ring | Hand it to the person whose name is on the note. Ask.

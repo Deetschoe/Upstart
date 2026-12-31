@@ -54,7 +54,7 @@ review ai-train 3 | What it learns from | Good Example Company | They teach a mo
 + private.ts | text = without(names, text) | Takes the names out first. | It cannot tell anybody about Joan. Joan is glad.
 - private.ts | include(mailboxes) | Real language from real people. | It signs off with "love, Mum" now. | exclude(mailboxes)
 + stop.ts | if (testGetsWorse) stop() | Stops when it is only learning by heart. | It stopped on time. It is more than I ever did.
-- epochs.ts | epochs = 10_000 | More is more. | It can recite everything. It understands nothing. | epochs = 3
+- epochs.ts | epochs = 10_000 | Practice makes perfect. | It can recite everything. It understands nothing. | epochs = 3
 + seed.ts | seed = 7 | The same start every time. | It went wrong twice in the same way. That is progress. | seed = Date.now()
 - speed.ts | rate = 100 | Learns in big steps. | It learned to shout one word. The word is "the". | rate = 0.0001
 + card.md | Not tested on: whispering. | Writes down what it was not tried on. | Somebody read it and did not whisper. It works.
@@ -138,7 +138,7 @@ x English is a start. | It is the wrong end.
 ? School district | A pupil made it say a bad word. He is a legend now.
 = Fixed for that trick, here is the filter, and he should come and work for us in ten years. | He was told. He has asked if nine would be all right.
 ~ We take every kind of misuse seriously and ask you to talk to the pupil and his parents. | They did. He explained it to them. They took notes.
-x Which word? | They have spelled it out for you, with asterisks. It took a while.
+x Which bad word? | They have spelled it out for you, with asterisks. It took a while.
 ? Per, very careful | It asked my customer how he feels. We sell gravel.
 = Turn down "warmth" to 2. For gravel that is still very friendly. | It says "Hello. How much gravel?" Sales are up.
 ~ The tone of the assistant can be adjusted to your brand under Settings, then Personality. | They have never thought of gravel as a brand. There is a meeting now.

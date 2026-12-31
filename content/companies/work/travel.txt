@@ -25,7 +25,7 @@ review travel-night 2 | The 31st of June | Sea View, If You Lean | A small group
 + price.ts | show(total, withFees) | The price is the price. | He saw it, sighed once, and booked. | show(total)
 - price.ts | if (looksTwice) price += 20 | People who look twice want it. | She looked from her mum's phone. She knows. | price = price
 + key.ts | code.validFrom = checkIn | The door opens from three o'clock. | Mr Brandt had met the guests before him. In the bath. | code.validFrom = null
-- key.ts | code = roomNumber | Easy to remember. | For all of the others as well. Room 12 is popular. | code = random(6)
+- key.ts | code = roomNumber | Nobody has to write it down. | For all of the others as well. Room 12 is popular. | code = random(6)
 + stay.ts | if (note) tell(cleaner) | Passes on what they wrote. | "Please do not wake the baby." Nobody did.
 - stay.ts | wakeUp(everyone, 6) | One of them had asked for it. | It was a beautiful sunrise. 212 people saw it. | wakeUp(room, 6)
 + photo.ts | photo.age < 3 * YEARS | No photos from another life. | The palm tree in it has been a car park for years. | photo.age < Infinity

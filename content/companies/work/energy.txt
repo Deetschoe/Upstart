@@ -1,0 +1,71 @@
+trade energy
+works | The sun is out. Everybody here is in a good mood, and so is the meter.
+works | It is windy. Do you hear that? That is money, and somebody's hat.
+works | Somebody left the light on last night. We know who. We know to the minute.
+again | You again. You bring your own energy. That is allowed.
+again | Welcome back. The battery is at 80 per cent. How are you?
+offer errands | We need somebody to carry power about. It is heavier than you would think.
+offer support | We need somebody for the mail. People write when it is dark. They write beautifully.
+offer build | We need somebody who can add up a night. It is longer in winter.
+ask | Everybody comes home at six and turns everything on. What do you do? | I start with the washing machines that can wait. | Nine thousand of them wash at two now. It sounds like the sea. | I ask them to come at seven. | They did. All of them. At seven.
+ask | The panel makes the most at noon, and nobody is home. Where to put it? | Into the battery, and then into the neighbour. | The neighbour sends you greetings. And a pie. | We turn it off. | You turned off the sun. In a job interview.
+after review | {who} got through the night on what was left of the afternoon.
+after support | {who} has light. They have turned it on and off four times, for the joy of it.
+after courier | {what} arrived charged. You as well, by the look of you.
+need nectar | A factory has bills from forty meters, and one of them is for a car wash.
+need tenor-grid | The grid hums a very low note. When it goes flat, somebody has to run.
+
+review energy-night 2 | It has to last the night | Porch Light Power | They have small batteries in 4,000 homes. Together they are one big one. If they agree. | It lasted until sunrise, with nine per cent left. Somebody even had a waffle.
++ plan.ts | start(washing, 'cheapest hour') | Washes when there is plenty. | It is done by six, clean, and for eleven cents. | start(washing, now)
+- plan.ts | start(all, '22:00') | Night is cheap. | At 22:00 a whole town went thump. | start(each, slotOf(home))
++ keep.ts | keep(20, 'for the night') | Never gives all of it away. | The fridge went on. So did the night light. | keep(0)
+- keep.ts | sell(100) | The price was very good. | It was. They sat there with candles and counted it. | sell(max(0, level - 20))
++ unit.ts | kWh = kW * hours | A quick thing and a long thing are not the same. | The kettle is strong, but it is brief. | kWh = kW
+- unit.ts | watts = kilowatts | There is only a small k in it. | The lamp needs as much as a street. We rang them. | watts = kilowatts * 1000
++ sun.ts | expect = forecast * 0.8 | Does not quite believe in the weather. | There was a cloud. We had thought of it. | expect = forecast
+- sun.ts | night.sun = 0.1 | It is never completely dark. | It is. We were sitting in it. | night.sun = 0
++ car.ts | full.by = '7:00' | The car is full when they leave. | He drove off at seven and noticed nothing. That is love. | full.by = 'someday'
+- car.ts | car.give(all) | The car has a lot in it. | It has. It is not going anywhere. Nor is she. | car.give(30)
++ meter.ts | if (reading < last) ask() | A meter does not run backwards. | It did. Somebody had it in upside down. | if (reading < last) skip()
+- meter.ts | reading ??= 'like last year' | A good guess. | He has been in Peru since May. He had a sauna bill. | reading ??= null
++ off.ts | if (freq < 59.9) helpNow() | Helps when the grid gets tired. | It took a second. It was a good second.
+- heat.ts | heating.off('peak') | Saves the most. | It is January. Grandma has the oven open. | heating.lower(1, 'peak')
+
+support energy-dark 2 | It is dark here | Mail about light, bills, and things that hum. Some are written by candle.
+? Third floor, all of us | It is dark. We are in the stairs. Mr Bianchi has brought a guitar.
+= A blown fuse in your street. Light at 9:20, two people are on it. | It came at 9:15. They turned it off again for the last song.
+~ Outages can be seen on the map on our website, which is updated every fifteen minutes. | Nobody has got internet. That runs on light, too.
+x What is he playing? | Something in a minor key. It has eleven verses.
+? Mrs Popescu | My bill is 412 dollars. I have one lamp and a radio.
+= That is the bakery downstairs, the meters were swapped. Yours is 19. | 19 dollars. The baker brought her something sweet and an apology.
+~ The amount is based on the consumption that was recorded by your meter in the period. | She has turned off the radio. She misses it.
+x What sort of lamp? | A small one. She has turned it off. She is writing in the dark.
+? Teenager | My dad gets a message every time I shower for longer than five minutes. Every. Time.
+= That can be a message to you instead. Shall I ask him? | He said yes. She takes nine minutes, and knows it.
+~ Notifications on usage help all members of the household to save energy together. | She has read it out at dinner. Nobody was together after that.
+x Four, then. | It has not got better between the two of us.
+? Solar roof | It makes nothing. It is noon. In July.
+= I see a shadow on panel 6. Is there something on the roof? | It was a paddling pool. It is a long story and it had wind in it.
+~ The yield depends on the season, the weather, the angle and the age of the system. | It is noon. In July. He has said so.
+x Turn it over. | He is on the roof now. Please ring him.
+? Factory, night shift | The big machine starts at six and the whole village goes dim. They have begun to wave.
+= Start it in three steps, ten seconds apart. Here is the setting. | Not a flicker. The village has sent a cake, brightly lit.
+~ Loads of this size must be announced to the network operator at least two weeks ahead. | They have been announcing it at six each morning for a year.
+x Wave back. | They do. It has become a tradition. It is still dark.
+? New flat | The previous tenant is still paying for my power. He is called Gustavo. Is that bad?
+= Kind of him, but yes. It is yours from today, and he gets his back. | Gustavo got 340 dollars. He bought him a lamp.
+~ Please register as soon as possible after you move into your new home. | He has been registering since Tuesday. There are nine pages.
+x Not for you. | True. He told Gustavo. It went less well.
+? Car park, 8:50 | My car says 4 per cent. The charger says "hello". It has said so for an hour.
+= It is stuck. I have restarted it, plug in again. It is on us. | "Hello," and then it clicked. She made her train by a minute.
+~ Please make sure that the plug is pushed in fully and that your app is up to date. | She has pushed. She has pushed with a foot.
+x Say hello back. | She has. They know each other well.
+? Museum of clocks | All of our clocks are four minutes slow. All of them. Since the storm.
+= The grid was a hair too slow that day. They all count its beat. | They have made a small sign about it. It is the most read one there.
+~ We accept no liability for the accuracy of devices that are operated by third parties. | A clock museum has no use for a sentence like that.
+x Or everybody else is fast. | They have thought about that all night.
+
+courier energy-lamp 1 | Until the light comes back | One street is dark. They are all right, but it is evening, and they would like to see their soup.
+client | nine lanterns and one disco ball | It was all that the shop had. They will be glad.
+building | a battery with a handle | Bend your knees. It has a whole evening in it.
+client | a fuse, very small, very important | Straight into her hand. She is on a ladder.

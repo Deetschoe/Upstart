@@ -23,7 +23,7 @@ need imgix | One photo of a cat, in forty sizes, at once.
 need pump | Forty small companies are buying clouds together, as you do with firewood.
 need primitive | Two agents need to talk. One of them is not picking up.
 
-review cloud-down 2 | And if that one falls over | Two Of Everything Hosting | They promise that it never goes down. It went down. They have two of everything, in one room. | One of them fell over at noon. The other one did not even look up.
+review cloud-two 2 | And if that one falls over | Two Of Everything Hosting | They promise that it never goes down. It went down. They have two of everything, in one room. | One of them fell over at noon. The other one did not even look up.
 + room.yaml | zones: [a, b] | Two rooms, not one. | One room got wet. The other one had a normal day. | zones: [a, a]
 - room.yaml | backup: same_machine | It is quicker to copy. | It burned very quickly as well. | backup: other_city
 + retry.ts | wait(2 ** tries + random) | Tries again, slower each time. | Nine thousand of them used to knock at once. | wait(0)
@@ -71,7 +71,7 @@ x Light a candle. | It is an exhibit now.
 ? Somebody new | I turned it off and on again. All of it. Was that the wrong "it"?
 = It was. It is coming back in the right order, I am steering it. | It took twenty minutes. There is a sticker on the switch now.
 ~ Restarts of production systems are only permitted within the agreed maintenance window. | She is standing by the window. She thinks that they mean that one.
-x Again? | She did. Now it is in the news.
+x Once more, please. | She did. Now it is in the news.
 
 courier cloud-rack 1 | It plugs in somewhere | People say that it is in the cloud. It is in a rack, and the rack wants something.
 client | a server that weighs as much as a child | Both hands. Talk to it if you like.

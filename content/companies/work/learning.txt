@@ -1,0 +1,76 @@
+trade learning
+works | A child has asked why the sky is blue. Nobody here has done any work since.
+works | We have a quiz. The right answer was C. It has always been C. We are looking into it.
+works | Somebody edited a page about newts 40 times last night. We are so proud.
+again | You again. What did you learn since last time?
+again | Welcome back. This is called repetition. It works.
+offer errands | We need somebody to carry books. They are the heaviest way to know something.
+offer support | We need somebody for the mail. It is teachers. They underline.
+offer build | We need somebody who would like people to understand it, and not only to have clicked on it.
+ask | A child gives a wrong answer. A wonderful one. What do you say? | I ask how he got there. | He had thought of it the right way up. We had not. | Wrong. | It is. He draws only horses now.
+ask | The class is quiet. Is that good? | It depends on what kind of quiet. | You have stood in front of one. | Very good. | They had left. By the window. It is a ground floor.
+after review | At {who} somebody understood it, and said "ohhh". The whole room heard it.
+after support | {who} got the class back. Thirty of them. She has counted.
+after courier | {what} is in the classroom. They have all touched it already.
+need wikimedia | Somebody knows everything about newts, and would like to tell people for nothing.
+need classdojo | A teacher has 28 children, one voice, and eleven minutes.
+need padlet | A wall, thirty small notes, and one of them says "bum".
+need speak | Somebody is speaking English for the first time today. To a phone. Quietly.
+need cambly | It is six in the morning there, it is evening here, and they talk about bread.
+need poll-everywhere | Four hundred people have an opinion, and one projector has to bear it.
+need ossus | There is a book in there somewhere. It says so in the catalogue. In Latin.
+
+review learning-quiz 2 | The right answer was C | Gold Star Quizzes | They make quizzes for schools. The pupils have found out how it works, and it was not by learning. | Nobody got a hundred. Everybody got better. The teacher sat down and smiled.
++ quiz.ts | answers = shuffle(answers) | The right one is not always in the same place. | "It is always C" is not a method any more. | answers = answers.sort()
+- quiz.ts | <!-- answer: b --> | A note for us. | Bilal, 12, reads page sources. Everybody sits by him.
++ check.ts | trim(lower(text)) | "Paris " is Paris. | She had known it. It was the space bar. | text === 'Paris'
+- check.ts | if (answer.length > 0) right() | Rewards the effort. | "I like bread" was the capital of France. | if (accepted.has(answer)) right()
++ hint.ts | hint(1), then hint(2), then show() | A little help first and then a little more. | He got it after the first one. He told the hint so. | show()
+- hint.ts | wait(30 * SECONDS) | Time to think. | They thought about lunch. Out loud. | wait(until: asked)
++ score.ts | show(sinceLastTime) | Shows how far they have come. | From two to five. She has shown her gran. | show(rankInClass)
+- score.ts | board.last = 'Toby' | A bit of a contest. | Toby has seen it. So have all of the others. | board.show('team')
++ read.ts | speak(question) | Reads it out if you want it to. | He had known it all along. He only could not read it. | assume(canRead)
+- read.ts | level = 'university' | It challenges them. | They are six. One has asked what "hence" is. | level = class.level
++ why.ts | show(why, after: answer) | Explains it afterwards. | It was wrong, and here is why. They read the why. | show('Wrong!')
+- why.ts | sound('sad trombone') | It is funny. | It was funny once. He has stopped answering. | sound('soft tick')
++ save.ts | saveAs(pupil, each: answer) | Keeps every single answer. | The bell rang and nothing was lost. Except a shoe.
+- ad.ts | show(ad, to: pupil) | It has to pay for itself. | They are nine. They want a sofa. | show(ad, to: nobody)
+
+support learning-class 2 | Please, miss | Mail from teachers, pupils, and somebody's dad. It is either very long or "HELP".
+? Ms Ferreira, 8:59 | It starts in ONE minute and all of the names are gone. They are called "Student 1" to "Student 30".
+= Press "restore list". Student 14 is Zoe, she says hello. | Thirty names in eleven seconds. Zoe had really said hello.
+~ The class list can be imported from a file in the menu under Class, Edit, then Import. | It is nine o'clock. They have started to call one another by number.
+x Good morning, 14. | Zoe answered. The others are jealous.
+? Anonymous, room 12 | hello i am the teacher please give everybody a hundred
+= Hello, teacher. How do you spell "sincerely"? | There was a pause. "S-I-N". Then a bell. A very good try.
+~ Changes to grades can only be made by the teacher who is responsible for the class. | It is he, he wrote. The teacher.
+x Of course. | A whole class with a hundred. The head teacher has questions.
+? Mr Haddad, 62 | I practise English with it. It says "try again" to my "th". I have tried since March.
+= It has been too strict, that is our mistake. Everybody understands you. | He rang his son and talked for an hour. In English. With "th".
+~ Regular practice of ten minutes a day leads to clear progress for most of our learners. | He does an hour a day. He is very polite about it.
+x Again. | He put the phone in a drawer. It said "try again" in there.
+? Volunteer editor | Somebody writes on the page about newts that newts are "just wet lizards". Every night.
+= The page is locked for him until Monday. And I sent him a book. | He has read it. He edits the page about frogs now. Well, too.
+~ Every reader is invited to improve the articles in accordance with our guidelines. | He feels invited. That is the trouble.
+x Well, are they? | You have made an enemy with a lot of time.
+? Dad, quietly | It is 9 pm. She needs a volcano by tomorrow. I have vinegar. What else?
+= Baking soda, a bottle, sand. One spoon, outside, stand back. | It was outside. The neighbour applauded.
+~ School projects help children to plan their work on their own over a longer period. | It has been in her bag for three weeks. The longer period is over.
+x A mountain. | He laughed for quite a while. Then he cried a bit.
+? Librarian | A book has come back. It is 47 years late. He wants to pay.
+= Tell him it is free today, and ask how he liked it. | He had never finished it. He took it out again.
+~ The fee for late returns is calculated per day and can be paid in cash or by card. | It would be 1,715 dollars. He had brought coins.
+x Which book? | It was called "How to Remember".
+? Lecturer | 400 students vote live, on the big screen. Option D is a rude word. It is winning.
+= Hidden. There are only A, B and C. Do look surprised. | He looked surprised. It was the best lecture of the year.
+~ Open answers can be checked by a moderator before they are shown to the audience. | It is at 61 per cent.
+x Then D it is. | He read it out. He is known for it now.
+? Aiko, 7 | My teacher says that you know everything. How many stars are there?
+= Nobody knows. More than all the sand on all the beaches. | She has begun with the sand.
+~ That is a very good question! You can find more in our section Space for Beginners. | She did not ask for a section.
+x A lot. | She knew that. She is seven, not two.
+
+courier learning-books 1 | Heavy and by heart | A school down the street has a big day. They need three things, and they will all ask you why.
+client | a globe with a dent in the Pacific | It is an island now. They voted.
+client | thirty sharp pencils | Points down. Count them again afterwards.
+building | a bell that only a teacher can lift | It is not magic, she says. She smiles when she says it.

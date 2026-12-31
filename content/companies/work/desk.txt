@@ -1,0 +1,78 @@
+trade desk
+works | There is a meeting about having fewer meetings. It is the third.
+works | Please sign here. No, here. No, that is the plant's form.
+works | I have a list of all my lists. It is on a list. I feel very safe.
+again | You again. Are you a recurring appointment?
+again | Welcome back. I had you as "to follow up". Now I can tick you off.
+offer errands | We need somebody to carry it across. We could also schedule a call about it.
+offer support | We need somebody for the mail. It begins with "Hope you are well". Then it gets going.
+offer build | We need somebody who can take a form from forty boxes down to four.
+ask | An email could have been a sentence. What do you do? | I write the sentence. | Say that again, slowly, for the people at the back. | I put a summary at the top. | Now it is longer.
+ask | Four people have to sign, and one of them is on a boat. What now? | I ask whether it needs all four. | It needed one. We have done it with four since 2016. | We wait for the boat. | It is a sailing boat. It is a very calm week.
+after review | {who} takes three clicks now. They had set aside the whole afternoon.
+after support | {who} is at "inbox zero". She took a photo. By then there was one.
+after courier | {what} was delivered and signed for, and it was not a meeting.
+need salesforce | Somebody has met a customer and has to write it down before he forgets the dog's name.
+need notion | It started as a shopping list, and now a company runs on it.
+need asana | Everybody thought that somebody else was doing it. It is due today.
+need docusign | It needs a signature. A real one, from somebody who has read page 4.
+need zip | Somebody needs a chair, and eleven people have to agree to the chair.
+need ironclad | Two lawyers have been moving the same comma since Monday.
+need slow-lantern | It has to be said politely, by nobody in particular, at the right time.
+need freestyle-mail | There are 900 messages in there, and two of them matter.
+need magic | Somebody needs a hand with everything that nobody has got round to.
+
+review desk-form 2 | Forty boxes | Form Follows Form | You ask for a stapler here. It takes nine days and four signatures. The stapler was in the drawer. | One page, four boxes, and there is a stapler on her desk.
++ form.ts | fields = fields.filter(used) | Drops what nobody has ever read. | "Fax of the mother" is gone. | fields = fields.concat(more)
+- form.ts | required: all | So that nothing is missing. | "Middle name of the stapler". She put Anne. | required: ['what', 'why']
++ sign.ts | if (cost < 50) approve() | Small things do not have to ask. | Eleven people have got their Wednesday back. | if (cost < 0) approve()
+- sign.ts | approvers.push('Legal') | They like to be asked. | Legal would like to know who the stapler is. | approvers = [boss]
++ mail.ts | digest(daily, 9) | One mail instead of forty. | It is quiet. Somebody has read a whole page. | send(each)
+- mail.ts | replyAll.default = true | Nobody is left out. | 4,000 people know about Jim's back. | replyAll.default = false
++ date.ts | meet.end = start + 25 | Ends five minutes before the next one. | They have been to the toilet. All of them. | meet.end = start + 60
+- date.ts | invite(everyone) | They can always say no. | Nobody ever has. They sit there and nod. | invite(needed)
++ undo.ts | unsend(10 * SECONDS) | Ten seconds to think again. | "Dear Idiot" did not go out. "Dear Ingrid" did.
+- undo.ts | saveDraft = off | It is tidier. | It was a very good letter. It had taken an hour. | saveDraft = on
++ find.ts | search(title, text, people) | Finds it, whatever they call it. | It was called "Untitled 44". | search(title)
+- find.ts | sort(by: 'random') | Brings variety. | He has found his holiday photos. And three contracts. | sort(by: 'lastUsed')
++ gone.ts | if (away) ask(deputy) | Asks somebody who is there. | The boat has not been heard from. It went without it. | if (away) wait()
+- remind.ts | remind(every: 5 * MINUTES) | So nobody forgets. | Nobody has. They have thrown the phone into the sea. | remind(once, dayBefore)
+
+support desk-mail 2 | Hope you are well | Mail from offices. It is friendly, it is long, and in the last line there is a fire.
+? Gareth, per my last mail | As per my last mail, and the one before it, I still cannot open the attachment.
+= You forgot to attach it, both times. Third time lucky? | He attached it. He has been very quiet since, and very nice.
+~ Attachments can be opened with a program that supports the format of the file. | He has installed four programs. He is still wrong.
+x What attachment? | "AS PER MY LAST MAIL."
+? Board, urgent | The contract has to be signed by midnight. The signature box is on page 0.
+= Page 1 now, top right. It takes one finger. | Signed at 11:41. Somebody drew a small heart by mistake. It counts.
+~ The position of the fields was set by the sender when the document was created. | The sender is on a plane. The box is on page 0.
+x Turn to page 0. | A lawyer tried to. He is still turning.
+? Somebody named Pam | I am in 41 meetings today. Some of them at the same time. In one I am the host.
+= I have said no to 38 for you, politely. Eat something. | Nobody asked why. She had soup. She is a new Pam.
+~ Overlapping appointments are shown in red in the calendar so that you can see them. | It is all red. It is quite a nice red.
+x Which is the best one? | The one with the biscuits. She is not in that one.
+? Ops | Somebody deleted the page "How we do things". Nobody knows how we do things.
+= It is back. It was last read in 2021, by the one who deleted it. | They read it, all together. They do it quite differently.
+~ Deleted pages can be restored from the bin within thirty days by an administrator. | How? That was on the page.
+x How do you do them? | They looked at each other. It has been three days.
+? Leopold, 58 | They have given me a "workspace". Where do I sit?
+= Where you always do. It is only a folder. I have put your things in. | He sits by the window. He opens the folder on Mondays.
+~ A workspace is a shared digital environment in which teams can organise their work. | He has taken his cushion with him and is looking for it.
+x In it. | He asked how one gets in.
+? Two bosses | He approved it. She declined it. It is a stapler. It is in both states.
+= Hers was from last year. It is approved. Go and staple. | It went "clack". People came out of their offices.
+~ In the event of conflicting decisions the request will be sent back to the start. | It is on its third round. It knows the way.
+x Which one is taller? | They have stood back to back. It is him, by a hair. She has appealed.
+? Marguerite | It wrote "Best" under my mail. I do not wish him the best. I wish him a flat tyre.
+= I took it out. There is only your name now. It is colder. | It is very cold. He put on a scarf, we hear.
+~ The signature can be changed at any time in the settings under Mail, then Signature. | She was looking for a setting between "Best" and war.
+x "Warm regards"? | She laughed so much that she forgave him. Nearly.
+? Trainee | I ticked off all of the tasks. All 900. They were not mine. They looked so sad.
+= All open again, as before. Yours are these three. | He did the three. He got to tick them. It was his by right.
+~ Tasks should only be marked as completed by the person to whom they are assigned. | For one hour the company was finished. There was cake.
+x How did it feel? | Wonderful, he says. That is what is so dangerous.
+
+courier desk-stamp 1 | It has to be on paper | It is all digital here. Except for these.
+client | a contract with one coffee ring | The ring is part of it now. Both sides have agreed.
+building | a stapler, at last | Hand it over with both hands. It has been nine days.
+client | a stamp that says RECEIVED | They have to stamp that they got it. Be patient.
