@@ -23,7 +23,7 @@ export type RoleId = (typeof ROLE_IDS)[number];
 export interface Role {
   readonly level: 1 | 2 | 3 | 4 | 5;
   readonly title: string;
-  /** In the middle of a sentence: "looking for somebody for errands". */
+  /** In the middle of a sentence: "we are also looking for somebody for errands". */
   readonly forWhat: string;
   /** A perfect shift. */
   readonly payDollars: number;
@@ -43,7 +43,7 @@ export const ROLES: Readonly<Record<RoleId, Role>> = Object.freeze({
   errands: {
     level: 1,
     title: 'Errands and ops',
-    forWhat: 'errands',
+    forWhat: 'somebody for errands',
     payDollars: 90,
     work: ['courier'],
     needs: {},
@@ -51,7 +51,7 @@ export const ROLES: Readonly<Record<RoleId, Role>> = Object.freeze({
   support: {
     level: 2,
     title: 'Support',
-    forWhat: 'the support queue',
+    forWhat: 'somebody for the support queue',
     payDollars: 130,
     work: ['support'],
     needs: { goodShifts: 3 },
@@ -61,7 +61,7 @@ export const ROLES: Readonly<Record<RoleId, Role>> = Object.freeze({
   trial: {
     level: 2,
     title: 'Small fixes',
-    forWhat: 'small fixes',
+    forWhat: 'somebody for small fixes',
     payDollars: 130,
     work: ['review'],
     needs: { goodShifts: 3 },
@@ -69,7 +69,7 @@ export const ROLES: Readonly<Record<RoleId, Role>> = Object.freeze({
   junior: {
     level: 3,
     title: 'Junior builder',
-    forWhat: 'junior building work',
+    forWhat: 'a junior builder',
     payDollars: 190,
     work: ['review'],
     needs: { skills: { builder: 2 }, flags: [INTERVIEWED] },
@@ -77,7 +77,7 @@ export const ROLES: Readonly<Record<RoleId, Role>> = Object.freeze({
   senior: {
     level: 4,
     title: 'Senior builder',
-    forWhat: 'senior building work',
+    forWhat: 'a senior builder',
     payDollars: 320,
     work: ['review'],
     needs: { skills: { builder: 4 }, vouched: true },

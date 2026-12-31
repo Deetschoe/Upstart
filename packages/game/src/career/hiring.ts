@@ -480,10 +480,8 @@ export function deskTalk(
       replies: [
         {
           say: current ? "I'd like that." : "I'll take it.",
-          answer: [
-            ...welcome.hired,
-            ...(trade?.needs.has(company.id) ? [trade.needs.get(company.id) ?? ''] : []),
-          ],
+          // What the company needs it for is in the brief, which is the next thing to be read.
+          answer: welcome.hired,
           then: (before) => backAtWork({ ...before, jobs: { ...before.jobs, [company.id]: best } }),
         },
         { say: 'Not today.', answer: ['All right. It will still be here.'], then: same },

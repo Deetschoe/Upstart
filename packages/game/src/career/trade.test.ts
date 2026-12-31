@@ -124,10 +124,11 @@ describe('a shift at a company', () => {
 });
 
 describe('the front desk of a trade', () => {
-  it('offers the job in its own words and says at the end what it is for', () => {
+  it('offers the job in its own words, and says once what it is for', () => {
     const talk = deskTalk(newCareer(1), company, world.nameOf, { trade: text });
     expect(talk.says).toContain('Carry our things.');
-    expect(talk.replies[0]?.answer).toContain('It is a piano.');
+    // The brief says it, and that is the next thing to be read.
+    expect(talk.replies[0]?.answer.join(' ')).not.toContain('It is a piano.');
   });
 
   it('says something else to whoever comes back, and never the same twice in a row', () => {
