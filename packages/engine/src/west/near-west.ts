@@ -10,6 +10,7 @@ import { funston } from './funston.js';
 import { merced } from './merced.js';
 import { OCEAN_SQUARES } from './ocean.js';
 import { WEST_POSTS, WEST_TRAILS } from './people.js';
+import { puffer } from './puffer.js';
 import { studentCenter } from './state.js';
 import { stonestown } from './stonestown.js';
 import { sundial } from './sundial.js';
@@ -21,6 +22,7 @@ export const WEST: readonly Square[] = Object.freeze([
   { name: 'sf-state', note: 'the Student Center of SF State and its plaza', x: STATE.at[0], z: STATE.at[1], seenM: 380, landY: 1, build: studentCenter },
   { name: 'stonestown', note: 'the mall of Stonestown and its farmers', x: MALL.gate[0], z: MALL.gate[1], seenM: 420, landY: 1, build: stonestown },
   { name: 'sundial', note: 'the sundial of Ingleside Terraces', x: DIAL.at[0], z: DIAL.at[1], seenM: 260, isOnRoad: true, build: sundial },
+  { name: 'zoo', note: 'the gate of the zoo and its little train', x: -7288, z: 4925, seenM: 380, landY: 1, build: puffer },
   ...OCEAN_SQUARES,
 ]); // prettier-ignore
 

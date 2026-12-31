@@ -12,6 +12,7 @@ import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
 import { solarPosition } from '../render/solar.js';
 import { LEAN_RAD, readDial, shadowOf, shadowRad, sunHour } from './dial.js';
+import { createPuffer } from './puffer-mind.js';
 import { createFetch } from './fetch.js';
 import { edgeAt, glide, LAP_S, liftAt, onLap, type Flight, type Lap } from './glide.js';
 import { alongLine } from './life.js';
@@ -404,5 +405,43 @@ describe('the sundial', () => {
     expect(readDial(Date.UTC(2026, 6, 1, 20, 30))).toContain('The sun says 12:1');
     expect(readDial(Date.UTC(2026, 6, 1, 20, 30))).toContain('the phone 1:30 PM');
     expect(readDial(Date.UTC(2026, 6, 1, 7))).toContain('Any time you like');
+  });
+});
+
+describe('Little Puffer', () => {
+  /** Runs it until it says something, or gives up. */
+  const until = (mind: ReturnType<typeof createPuffer>, freeM = Infinity, mostS = 200) => {
+    for (let t = 0; t < mostS; t += 0.05) {
+      const word = mind.step(0.05, freeM);
+      if (word !== null) return { word, t };
+    }
+    return null;
+  };
+
+  it('goes once round and stops where it began', () => {
+    const mind = createPuffer(270, 40);
+    expect(until(mind)?.word).toBe('off');
+    const back = until(mind);
+    expect(back?.word).toBe('back');
+    expect(back?.t).toBeGreaterThan(60);
+    expect(mind.train).toMatchObject({ s: 40, mps: 0 });
+    expect(mind.train.waitS).toBeGreaterThan(5);
+  });
+
+  it('does not wait long once somebody has paid', () => {
+    const mind = createPuffer(270, 40);
+    mind.hurry();
+    expect(until(mind)?.t).toBeLessThan(3);
+  });
+
+  it('stops for whoever stands on the line, and goes on after', () => {
+    const mind = createPuffer(270, 40);
+    until(mind);
+    for (let i = 0; i < 200; i += 1) mind.step(0.05, Infinity);
+    const { s } = mind.train;
+    for (let i = 0; i < 100; i += 1) mind.step(0.05, Math.max(0, s + 6 - mind.train.s));
+    expect(mind.train.mps).toBeLessThan(0.1);
+    expect(mind.train.s).toBeLessThan(s + 6);
+    expect(until(mind)?.word).toBe('back');
   });
 });

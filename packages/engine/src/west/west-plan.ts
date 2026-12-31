@@ -137,6 +137,43 @@ export function stairAt(x: number, z: number): number | null {
   return ((row + Math.min(1, on / 0.22)) * high) / tiers;
 }
 
+/** Cuts the corners off a round, twice over. */
+const rounded = (line: readonly Spot2[]): Spot2[] =>
+  [0, 1].reduce<readonly Spot2[]>(
+    (sharp) =>
+      sharp.flatMap(([ax, az], i): Spot2[] => {
+        const [bx, bz] = sharp[(i + 1) % sharp.length]!;
+        return [
+          [ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25],
+          [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75],
+        ];
+      }),
+    line,
+  ) as Spot2[];
+
+/** The zoo: its gate on Sloat, the way down to the lake, and the little train round it. */
+export const ZOO = Object.freeze({
+  gate: [-7314.5, 4854] as Spot2,
+  walk: [
+    [-7314.5, 4848.5], [-7314, 4856], [-7308, 4867], [-7302.5, 4882], [-7299, 4897], [-7293, 4911], [-7284, 4923.5], [-7278.2, 4929.9],
+  ] as Spot2[],
+  rails: rounded([
+    [-7300, 4918], [-7285, 4930.5], [-7268, 4943], [-7248, 4949], [-7231, 4956], [-7222.6, 4968], [-7223, 4982], [-7230, 4995],
+    [-7246, 5004], [-7266, 5011], [-7286, 5019], [-7304, 5015], [-7315, 4999], [-7317, 4975], [-7317, 4950], [-7315, 4930], [-7309, 4919],
+  ]),
+  /** The station faces the rails from the side of the hill, and the nose of the train stops at `stop`. */
+  station: [-7273.4, 4933.2] as Spot2,
+  stationYaw: -0.64,
+  deckY: 7.86,
+  stop: [-7269, 4942.3] as Spot2,
+  paddock: [[-7333, 4897.5], [-7304.5, 4897.5], [-7304.5, 4910], [-7316, 4914], [-7333, 4913]] as Spot2[],
+  /** Where the big one puts her head over the fence. */
+  giraffe: [-7307.6, 4903.5] as Spot2,
+  flamingos: [
+    [-7285, 4954], [-7281.5, 4956.5], [-7279.8, 4953.8], [-7276.5, 4957.6], [-7272, 4960], [-7269.4, 4962.6], [-7283, 4960],
+  ] as Spot2[],
+}); // prettier-ignore
+
 /** The pavements of Ocean Avenue, on the side of the cinema and on the other. */
 export const OCEAN_NORTH: readonly Spot2[] = Object.freeze<Spot2[]>([
   [-4053.6, 5829.5], [-3998.8, 5854], [-3944.1, 5879.3], [-3890.2, 5905.6], [-3836.2, 5931.7],
@@ -227,6 +264,15 @@ export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: -3955.5,
     z: 5868.3,
     stand: { x: -3987, z: 5874.2, headingRad: 1.75 },
+  },
+  {
+    id: 'sf-zoo',
+    name: 'San Francisco Zoo',
+    also: ['Little Puffer', 'Zoo'],
+    sign: 'puffer',
+    x: ZOO.gate[0],
+    z: ZOO.gate[1],
+    stand: { x: -7312, z: 4845.5, headingRad: 0.2 },
   },
   {
     id: 'ingleside-sundial',

@@ -26,7 +26,8 @@ const REEDS = [paint(0x7f9a48), paint(0x5c8040), paint(0xa39a5a)] as const;
 const BOAT_COST = 5;
 const PAID = 5;
 const HULLS = [0xf3f1ea, 0x3f7f5a, 0xc8472f] as const;
-const HIM = Object.freeze({ skin: 0xc98f62, top: 0x17697a, legs: 0x2a3c66, hair: 0x3b2318, pack: 0xd8452a }); // prettier-ignore
+/** Whoever plays, as far as a seat shows him. */
+export const HIM = Object.freeze({ skin: 0xc98f62, top: 0x17697a, legs: 0x2a3c66, hair: 0x3b2318, pack: 0xd8452a }); // prettier-ignore
 const OLD_MAN = Object.freeze({ skin: 0xd9a981, top: 0x6b6f4a, legs: 0x4a4238, hair: 0xe4e0d8, pack: 0x59603f }); // prettier-ignore
 
 /** Afloat, as the ground tells it: the bed of the lake is level, and its banks are not. */

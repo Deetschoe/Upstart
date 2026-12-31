@@ -11,6 +11,7 @@ import {
   OCEAN_NORTH,
   OCEAN_SOUTH,
   QUAD,
+  ZOO,
 } from './west-plan.js';
 
 const E = Math.PI / 2;
@@ -69,6 +70,13 @@ export const WEST_POSTS: readonly Post[] = Object.freeze<Post[]>([
   { x: -3727.3, z: 5994.4, yaw: 0.3, doing: 'stand', when: 'day', place: 'ocean' },
   { x: -3672.1, z: 6002, yaw: 1.3, doing: 'look', place: 'ocean' },
   { x: -3456, z: 6068.8, yaw: -1.9, doing: 'look', when: 'day', place: 'ocean' },
+  // At the zoo, for the train and for the giraffes.
+  { x: -7302.2, z: 4908.6, yaw: -2.1, doing: 'look', when: 'day', place: 'zoo' },
+  { x: -7310.4, z: 4849.3, yaw: 0.5, doing: 'look', when: 'day', place: 'zoo' },
+  { x: -7319.4, z: 4849.6, yaw: 2.4, doing: 'stand', when: 'day', place: 'zoo' },
+  { x: -7276, z: 4931.65, y: ZOO.deckY, yaw: -0.3, doing: 'look', when: 'day', place: 'zoo' },
+  { x: -7271.2, z: 4935.6, y: ZOO.deckY, yaw: -1.1, doing: 'stand', when: 'day', place: 'zoo' },
+  { x: -7270.5, z: 4946.5, yaw: -0.6, doing: 'look', when: 'day', place: 'zoo' },
   // Round the dial, on time.
   { x: -4351.2, z: 6022.3, yaw: -2.36, doing: 'sit', place: 'sundial' },
   { x: -4351.2, z: 6034.7, yaw: -0.79, doing: 'sit', when: 'day', place: 'sundial' },
@@ -90,4 +98,5 @@ export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
   { line: OCEAN_NORTH, isClosed: false, halfM: 0.8, hasWheels: false, place: 'ocean' },
   { line: OCEAN_SOUTH, isClosed: false, halfM: 0.8, hasWheels: false, place: 'ocean' },
   { line: DIAL.round, isClosed: false, halfM: 0.9, hasWheels: false, place: 'sundial' },
+  { line: ZOO.walk, isClosed: false, halfM: 1, hasWheels: false, place: 'zoo' },
 ]);
