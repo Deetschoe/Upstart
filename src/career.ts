@@ -13,8 +13,8 @@ import {
   HOME_SPAWN,
   type WorldLayerFactory,
 } from '@upstart/engine';
-import { createCareer, loadCareerSummary } from '@upstart/game';
-import { isCompanyCatalogue, type CompanyCatalogue } from '@upstart/shared';
+import { createCareer, loadCareerSummary, readTradeText, type TradeText } from '@upstart/game';
+import { isCompanyCatalogue, type CompanyCatalogue, type CompanyTrade } from '@upstart/shared';
 
 import {
   isNewPlayer,
@@ -25,6 +25,9 @@ import {
 } from './first-visit.js';
 
 const COMPANIES_URL = '/content/companies/companies.json';
+
+/** Until then the desk says that the work is being printed. After it, there is ordinary work. */
+const TRADE_TIMEOUT_MS = 8000;
 
 export interface CityWork {
   readonly layer: WorldLayerFactory;
@@ -42,6 +45,19 @@ async function fetchCompanies(signal: AbortSignal): Promise<CompanyCatalogue> {
   if (!isCompanyCatalogue(catalogue))
     throw new Error(`${COMPANIES_URL} is not a list of companies`);
   return catalogue;
+}
+
+/** Beside the companies and not in the bundle: nobody needs more than the few trades they visit. */
+async function fetchTradeText(trade: CompanyTrade): Promise<TradeText> {
+  const url = `/content/companies/work/${trade}.txt`;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(TRADE_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`${url} answered ${String(response.status)}`);
+    return readTradeText(trade, await response.text());
+  } catch (error) {
+    console.warn('There is only ordinary work:', error);
+    throw error;
+  }
 }
 
 /** Without the companies there is no career, but Free Roam still has a home to go to. */
@@ -88,6 +104,7 @@ export async function openCityWork(
     catalogue,
     seed: Math.floor(Math.random() * 2 ** 31),
     freeWork: mode === 'free',
+    tradeText: fetchTradeText,
     isNight: () => isNight,
     // Or a load cancelled from here on would leave the first morning of a career nobody began.
     held: true,

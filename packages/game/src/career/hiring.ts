@@ -5,8 +5,8 @@
  * director applies the one that was picked.
  */
 
-import type { CareerDoor } from '@upstart/engine';
-import type { CompanyRecord } from '@upstart/shared';
+import type { CareerDoor, WorkJob } from '@upstart/engine';
+import { leastHeard, type CompanyRecord } from '@upstart/shared';
 
 import { endingOf, nudged } from './business.js';
 import { slotOf, weekdayOf, weekOf } from './calendar.js';
@@ -25,6 +25,7 @@ import {
 } from './ladder.js';
 import { isMet, missing, money, type NameOf } from './needs.js';
 import { hasFlag, isFreeWork, spendSlot, withFlag, type CareerState } from './state.js';
+import type { Question, TradeText } from './work/trade-text.js';
 import { sentence, type World } from './world.js';
 
 export interface DeskReply {
@@ -210,12 +211,6 @@ const LAB_OFFERS: Readonly<Record<RoleId, string>> = Object.freeze({
   lead: 'We need somebody to lead the science. You say what is true, and then you sign it.',
 });
 
-/** One of the answers shows how somebody works. The other one shows that they would like the job. */
-interface Question {
-  readonly asks: string;
-  readonly well: { readonly say: string; readonly answer: string };
-  readonly poorly: { readonly say: string; readonly answer: string };
-}
 const QUESTIONS: readonly Question[] = Object.freeze([
   {
     asks: 'A change looks right, and you do not understand it. What do you do?',
@@ -334,27 +329,78 @@ const askedAgain = (state: CareerState, companyId: string): CareerState => ({
 
 const same = (state: CareerState): CareerState => state;
 
-const offersOf = (company: CompanyRecord): Readonly<Record<RoleId, string>> =>
-  isLab(company) ? LAB_OFFERS : OFFERS;
+/** What the desk knows beside the state: all of it may be missing. */
+export interface DeskKnows {
+  readonly trade?: TradeText | null;
+  /** What lies on the player's desk here. */
+  readonly job?: WorkJob | null;
+  /** When each line was last said at any front desk. */
+  readonly said?: ReadonlyMap<string, number>;
+}
+const NOTHING_SAID: ReadonlyMap<string, number> = new Map();
+
+const KNOWN = 'You again. Good.';
+/** To somebody who did not get the job. Nobody rubs it in. */
+const NOT_LAST_TIME: readonly string[] = Object.freeze([
+  'You came back. Most people send a mail about it instead.',
+  'Good to see you. The questions are different on other days, for what it is worth.',
+  'You again. I still think about one of your answers. The good one.',
+]);
+const FIRST_WORDS: readonly ((name: string) => string)[] = Object.freeze([
+  (name) => `Hello. This is ${name}.`,
+  (name) => `${name}. You found the right floor. That is the hard part.`,
+  (name) => `Come in. ${name}, if anybody asks you where you are.`,
+  (name) => `Welcome to ${name}. The badge printer is sulking, so just say your name.`,
+  (name) => `You are at ${name}. I say that a lot. Today I mean you.`,
+]);
+
+const OFFER_OF: Readonly<Partial<Record<RoleId, 'errands' | 'support' | 'build'>>> = Object.freeze({
+  errands: 'errands',
+  support: 'support',
+  trial: 'build',
+  junior: 'build',
+});
+function offerOf(company: CompanyRecord, role: RoleId, trade: TradeText | null): string {
+  if (isLab(company)) return LAB_OFFERS[role];
+  const of = OFFER_OF[role];
+  return (of && trade?.offers[of]) ?? OFFERS[role];
+}
 
 /** What whoever is at the front desk has to say to this player just now. */
-export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: NameOf): DeskTalk {
+export function deskTalk(
+  state: CareerState,
+  company: CompanyRecord,
+  nameOf: NameOf,
+  { trade = null, job = null, said = NOTHING_SAID }: DeskKnows = {},
+): DeskTalk {
   const { interview } = state;
-  if (interview?.companyId === company.id) return questionTalk(state, company);
+  if (interview?.companyId === company.id) return questionTalk(state, company, trade);
 
   const welcome = WELCOMES[company.id] ?? {
     ...(pick(isLab(company) ? PLAIN_LAB : PLAIN, 0, 'plain', company.id) ?? {
       hired: [],
       works: [],
     }),
-    first: [`Hello. This is ${company.name}.`, sentence(company.line)],
+    first: [
+      (pick(FIRST_WORDS, 0, 'first words', company.id) ?? String)(company.name),
+      sentence(company.line),
+    ],
   };
   const current = state.jobs[company.id];
-  const greeting = current
-    ? [pick(welcome.works, state.seed, 'hello', company.id, state.day, state.slot) ?? 'Hello.']
-    : Object.hasOwn(state.people, frontOf(company).key)
-      ? ['You again. Good.']
-      : welcome.first;
+  const isKnown = Object.hasOwn(state.people, frontOf(company).key);
+  /** What was not said for longest, here or at any other desk. */
+  const turn = (lines: readonly string[]): string =>
+    leastHeard(lines, said, (line) =>
+      roll(state.seed, 'hello', company.id, state.day, state.slot, line),
+    ) ?? 'Hello.';
+  let greeting = welcome.first;
+  if (current) {
+    greeting = [turn([...welcome.works, ...(trade?.works ?? [])]), ...(job ? [job.brief] : [])];
+  } else if (isTurnedDown(state, company.id)) {
+    greeting = [turn(NOT_LAST_TIME)];
+  } else if (isKnown) {
+    greeting = [turn(trade ? trade.again : [KNOWN])];
+  }
   const roles = rolesAt(company);
   if (roles.length === 0) {
     return {
@@ -369,20 +415,24 @@ export function deskTalk(state: CareerState, company: CompanyRecord, nameOf: Nam
   const forInterview = above.find((id) => wantsInterview(state, id, nameOf));
   // Being asked in is worth more than a job somebody could have had yesterday.
   const isStepUp = !best || (forInterview && ROLES[forInterview].level > ROLES[best].level);
-  if (forInterview && isStepUp) return interviewOffer(state, company, forInterview, greeting);
+  if (forInterview && isStepUp)
+    return interviewOffer(state, company, forInterview, greeting, trade);
   if (best) {
     const { payDollars } = ROLES[best];
     return {
       id: `desk:${company.id}:${best}`,
       says: [
         ...greeting,
-        offersOf(company)[best],
+        offerOf(company, best, trade),
         `${money(payDollars)} a shift, paid the same day.`,
       ],
       replies: [
         {
           say: current ? "I'd like that." : "I'll take it.",
-          answer: welcome.hired,
+          answer: [
+            ...welcome.hired,
+            ...(trade?.needs.has(company.id) ? [trade.needs.get(company.id) ?? ''] : []),
+          ],
           then: (before) => backAtWork({ ...before, jobs: { ...before.jobs, [company.id]: best } }),
         },
         { say: 'Not today.', answer: ['All right. It will still be here.'], then: same },
@@ -479,11 +529,12 @@ function interviewOffer(
   company: CompanyRecord,
   role: RoleId,
   greeting: readonly string[],
+  trade: TradeText | null,
 ): DeskTalk {
   const id = `desk:${company.id}:interview`;
   const says = [
     ...greeting,
-    offersOf(company)[role],
+    offerOf(company, role, trade),
     'There is an interview. Two questions, no whiteboard.',
   ];
   if (closedNow(state, company) !== null) {
@@ -512,19 +563,29 @@ function interviewOffer(
   };
 }
 
-function questionTalk(state: CareerState, company: CompanyRecord): DeskTalk {
+/** What the interview is made of: a question only this trade would ask, and then an ordinary one. */
+function questionsFor(
+  state: CareerState,
+  company: CompanyRecord,
+  trade: TradeText | null,
+): readonly Question[] {
+  const dealt = (questions: readonly Question[]): readonly Question[] =>
+    shuffled(questions, state.seed, 'questions', company.id, state.day);
+  if (isLab(company)) return dealt(LAB_QUESTIONS);
+  return [...dealt(trade?.questions ?? []).slice(0, 1), ...dealt(QUESTIONS)];
+}
+
+function questionTalk(
+  state: CareerState,
+  company: CompanyRecord,
+  trade: TradeText | null,
+): DeskTalk {
   const { interview } = state;
   const asked = interview?.asked ?? 0;
   const well = interview?.well ?? 0;
   const role = interview?.role ?? 'junior';
   // A second try on another day gets other questions.
-  const questions = shuffled(
-    isLab(company) ? LAB_QUESTIONS : QUESTIONS,
-    state.seed,
-    'questions',
-    company.id,
-    state.day,
-  );
+  const questions = questionsFor(state, company, trade);
   const question = questions[asked] ?? questions[0];
   if (!question) return { id: `ask:${company.id}`, says: ['That was all.'], replies: [] };
   const last = asked + 1 >= QUESTIONS_ASKED;
@@ -558,5 +619,11 @@ function questionTalk(state: CareerState, company: CompanyRecord): DeskTalk {
   const good = reply(question.well, true);
   const poor = reply(question.poorly, false);
   const swapped = shuffled([good, poor], state.seed, 'order', company.id, state.day, asked);
-  return { id: `ask:${company.id}:${asked}`, says: [question.asks], replies: swapped };
+  // By the question too: the trade's own may arrive while the ordinary one is being asked.
+  const key = Math.floor(roll(0, 'question', question.asks) * 1e6);
+  return {
+    id: `ask:${company.id}:${asked}:${key}`,
+    says: [question.asks],
+    replies: swapped,
+  };
 }

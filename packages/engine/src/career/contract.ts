@@ -254,6 +254,8 @@ export interface OfficeState {
   readonly work: WorkJob | null;
   /** Said at the desk when there is no work: "Come back tomorrow morning." */
   readonly noWork: string;
+  /** How the player stands here, for whoever has nothing else to go by. Left out, a stranger. */
+  readonly standing?: 'new' | 'known' | 'works' | 'turned-down';
 }
 
 /** What one company on the map has for this player today. */

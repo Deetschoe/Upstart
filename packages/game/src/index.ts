@@ -29,3 +29,5 @@ export type { Career, CareerOptions } from './career/career.js';
 export { shortDateOf } from './career/calendar.js';
 export { CAREER_SAVE_KEY, hasAnyCareer, loadCareerSummary } from './career/save.js';
 export type { CareerStorage, CareerSummary } from './career/save.js';
+export { readTradeText } from './career/work/trade-text.js';
+export type { TradeText } from './career/work/trade-text.js';
