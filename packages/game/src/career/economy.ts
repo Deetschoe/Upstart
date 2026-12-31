@@ -129,8 +129,9 @@ const PAY_FLOOR = 0.35;
 /** Of that, for a shift walked out of. */
 const WALKED_OUT = 0.4;
 
-/** What a shift really pays. */
+/** What a shift really pays. Whoever leaves before they have done anything was not there. */
 export function payFor(payDollars: number, score: number, finished: boolean): number {
+  if (!finished && score <= 0) return 0;
   const share = PAY_FLOOR + (1 - PAY_FLOOR) * score;
   return Math.round(payDollars * share * (finished ? 1 : WALKED_OUT));
 }

@@ -94,7 +94,13 @@ const FIELDS: Readonly<Record<keyof CareerState, Check>> = Object.freeze({
   scenes: mapOf(isDay),
   coming: mapOf(isDay),
   interview: orNull(
-    shape({ companyId: isText, role: among(ROLE_IDS), asked: isCount, well: isCount }),
+    shape({
+      companyId: isText,
+      role: among(ROLE_IDS),
+      asked: isCount,
+      well: isCount,
+      questions: (value) => value === undefined || listOf(isText)(value),
+    }),
   ),
   messages: listOf(
     shape({

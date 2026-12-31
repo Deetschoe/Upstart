@@ -2,17 +2,17 @@
  * Which shift is waiting at which desk, and what comes of having worked it.
  *
  * An offer is worked out from the save, never rolled: the same morning at the same desk always
- * has the same shift on it, however often somebody looks. Work that has not been done yet comes
- * first, so the first shifts of each kind are all different, as many as there are templates.
+ * has the same shift on it, however often somebody looks. The company's own trade and ordinary work
+ * take turns, and what has not been done yet comes first in both.
  */
 
 import type { CourierDrop, WorkFeedback, WorkJob, WorkKind, WorkResult } from '@upstart/engine';
-import type { CompanyRecord } from '@upstart/shared';
+import { leastHeard, type CompanyRecord } from '@upstart/shared';
 
 import { frontOf } from './cast.js';
 import { pick, roll, shuffled } from './chance.js';
 import { payFor, takePay } from './economy.js';
-import { closedNow } from './hiring.js';
+import { closedNow, NOTHING_SAID } from './hiring.js';
 import { isLab, ROLE_IDS, ROLES, wordsFor, type RoleId } from './ladder.js';
 import { isMet, money } from './needs.js';
 import {
@@ -81,7 +81,9 @@ export function shiftAt(
     shiftId: `${state.shifts + 1}-${company.id}-${template.id}`,
     companyId: company.id,
     title: template.title,
-    brief: own.includes(template) ? `${template.brief} ${needOf(trade, company)}` : template.brief,
+    brief: own.includes(template)
+      ? `${template.brief} ${needOf(trade, company)}`
+      : `${kind === 'courier' || isLab(company) ? '' : lentOut(state)}${template.brief}`,
     payDollars: role.payDollars,
   };
   if ('cards' in template) {
@@ -100,6 +102,14 @@ export function shiftAt(
   };
 }
 
+const LENT_OUT: readonly string[] = Object.freeze([
+  'A favor for a client. ',
+  'This one is not ours. They asked nicely. ',
+  'You are lent out today. ',
+]);
+/** Ordinary mail and reviews are for a florist or a choir, which the company itself is not. */
+const lentOut = (state: CareerState): string => LENT_OUT[state.shifts % LENT_OUT.length] ?? '';
+
 /** What this company in particular wants it for. The record says who it is all for, at the least. */
 function needOf(trade: TradeText | null, company: CompanyRecord): string {
   return trade?.needs.get(company.id) ?? sentence(`It is for ${company.audience}`);
@@ -117,10 +127,13 @@ export function noWorkAt(state: CareerState, company: CompanyRecord): string | n
 /** So many different shifts there are at every level before one comes round again. */
 const DIFFERENT_SHIFTS = 5;
 
+/** So many others there are before a shift of the trade comes round again. */
+const REST_SHIFTS = 3;
+
 /**
- * New before old, the company's own trade before anything else that is as new, and as close to the
- * player's level as there is. Harder ones are for whoever gets that far, and only come early where
- * there would be fewer than five to go round.
+ * The company's own trade every other time, new before old, and as close to the player's level as
+ * there is. Harder ones are for whoever gets that far, and only come early where there would be
+ * fewer than five to go round.
  */
 function nextTemplate(
   state: CareerState,
@@ -136,16 +149,20 @@ function nextTemplate(
   let hardest = level;
   const within = (): readonly WorkTemplate[] => all.filter((one) => one.level <= hardest);
   while (hardest < 5 && within().length < DIFFERENT_SHIFTS) hardest += 1;
-  const templates = [...own.filter((one) => one.level <= hardest), ...within()];
-  const other = (template: WorkTemplate): number => (own.includes(template) ? 0 : 1);
+  const lastAt = ({ id }: WorkTemplate): number => state.work[id] ?? 0;
+  const latest = (of: readonly WorkTemplate[]): number => Math.max(0, ...of.map(lastAt));
+  const isRested = (one: WorkTemplate): boolean =>
+    lastAt(one) === 0 || state.shifts - lastAt(one) >= REST_SHIFTS;
+  const ready = own.filter((one) => one.level <= hardest && isRested(one));
+  const isOwnTurn = ready.length > 0 && (latest(own) === 0 || latest(all) > latest(own));
+  const templates = isOwnTurn ? ready : within();
   const reach = (template: WorkTemplate): number =>
     template.level > level ? 10 + template.level - level : level - template.level;
   const [first, ...rest] = templates;
   if (!first) return null;
   return rest.reduce((best, template) => {
     const order =
-      (state.work[template.id] ?? 0) - (state.work[best.id] ?? 0) ||
-      other(template) - other(best) ||
+      lastAt(template) - lastAt(best) ||
       reach(template) - reach(best) ||
       roll(state.seed, 'work', template.id) - roll(state.seed, 'work', best.id);
     return order < 0 ? template : best;
@@ -209,6 +226,8 @@ function templateIdOf(job: WorkJob): string {
 export interface Settled {
   readonly state: CareerState;
   readonly feedback: WorkFeedback;
+  /** What was said about it, before the names were filled in: not the next thing to say. */
+  readonly said: string;
 }
 
 /** Pays for a shift and lets everybody who saw it have their opinion. */
@@ -218,6 +237,8 @@ export function settleShift(
   job: WorkJob,
   result: WorkResult,
   trade: TradeText | null = null,
+  /** When each of the things that can be said about a shift was last said. */
+  said: ReadonlyMap<string, number> = NOTHING_SAID,
 ): Settled {
   const score = Number.isFinite(result.score) ? Math.min(1, Math.max(0, result.score)) : 0;
   const good = result.finished && score >= GOOD_SCORE;
@@ -271,14 +292,11 @@ export function settleShift(
       `${ROLES[opened].title} is open to you: ${money(ROLES[opened].payDollars)} a shift`,
     );
   }
+  const line = whatCameOfIt(before, job, result, score, good ? trade : null, said);
   return {
     state: spendSlot(state),
-    feedback: {
-      paidDollars: pay,
-      says:
-        (good && tradeSays(before, job, trade)) || whatCameOfIt(before, world, job, result, score),
-      changes,
-    },
+    feedback: { paidDollars: pay, says: filledIn(before, world, job, line), changes },
+    said: line,
   };
 }
 
@@ -291,108 +309,133 @@ export function newlyOpen(before: CareerState, after: CareerState): readonly Rol
 const oneThing = (drops: readonly { readonly item: string }[]): string =>
   drops.find(({ item }) => /^(an?|one) /.test(item))?.item.split(',')[0] ?? 'the parcel';
 
-/** Every other good shift is remembered the way they would in that trade. */
-function tradeSays(state: CareerState, job: WorkJob, trade: TradeText | null): string {
-  const isOwn = trade?.[job.kind].some(({ id }) => id === templateIdOf(job)) === true;
-  if (!isOwn || state.kinds[job.kind] % 2 === 1) return '';
-  const line = pick(trade.after[job.kind], state.seed, 'after', job.shiftId) ?? '';
-  const asked =
-    job.kind === 'support' ? pick(job.tickets, state.seed, 'ticket', job.shiftId) : null;
-  const who = job.kind === 'review' ? job.client : (asked?.from.split(',')[0] ?? 'Somebody');
-  const what = job.kind === 'courier' ? oneThing(job.drops) : job.title;
-  const count = job.kind === 'support' ? job.tickets.length : 1;
-  return upper(
-    line.replace('{who}', who).replace('{what}', what).replace('{count}', String(count)),
-  );
+/** Signs of one word that are what somebody does, and not what they are called. */
+const NOT_A_NAME = new RegExp(
+  '^(Accounts|Accused|Agency|Analyst|Anonymous|Architect|Archive|Beekeeper|Board|Buyer|CTO|Dad|' +
+    'Dentist|Desk|Dev|Developer|Everybody|Everyone|Expedition|Factory|Farmer|Finance|Founder|HR|Hiring|' +
+    'Hobbyist|Honeymoon|Hospital|Illustrator|Intern|Journalist|Kitchen|Lawyer|Lecturer|Librarian|Lobby|' +
+    'Lost|Maintenance|Marketing|Mother|Museum|Newlyweds|Office|Ops|Orchestra|Payroll|Photographer|' +
+    'Podcaster|Postdoc|Purchasing|Quarry|Ranger|Reception|Regulatory|Rep|Researcher|School|Seller|' +
+    'Shop|Somebody|Speedrunner|Startup|Student|Teenager|Theatre|Theater|Trainee|Upstairs|Vineyard|Writer|' +
+    'Zookeeper)$',
+);
+/** What somebody who signed like this is called, or `null`: "Shop floor wrote back" is nobody. */
+export function calledBy(sender: string): string | null {
+  // Some sign with the hour or the weather as well: "Theo, 3:41 pm".
+  const [name = ''] = sender.split(',');
+  if (/^(Mrs?|Ms|Dr|Prof)\.? \p{Lu}\p{Ll}/u.test(name)) return name;
+  return /^\p{Lu}\p{Ll}+$/u.test(name) && !NOT_A_NAME.test(name) ? name : null;
+}
+
+/** The names of this shift in a line that would do for others as well. */
+function filledIn(state: CareerState, world: World, job: WorkJob, line: string): string {
+  let who = 'somebody';
+  let what = job.title;
+  let place = 'the last door';
+  let count = 1;
+  if (job.kind === 'review') who = job.client;
+  if (job.kind === 'support') {
+    const names = job.tickets.flatMap(({ from }) => calledBy(from) ?? []);
+    who = pick(names, state.seed, 'ticket', job.shiftId) ?? who;
+    count = job.tickets.length;
+  }
+  if (job.kind === 'courier') {
+    // Bringing something back to the office is nobody's good deed, if there was another door.
+    const drop =
+      job.drops
+        .filter(({ target }) => target.kind !== 'company' || target.companyId !== job.companyId)
+        .at(-1) ?? job.drops.at(-1);
+    if (drop) place = placeName(world, drop);
+    // The trades' own lines are about one thing: "nine soups is there" is not how they talk.
+    what = line.includes('{place}') ? (drop?.item ?? what) : oneThing(job.drops);
+  }
+  const words: Readonly<Record<string, string>> = { who, what, place, count: String(count) };
+  return upper(line.replace(/\{(\w+)\}/g, (_, word: string) => words[word] ?? ''));
 }
 
 /**
- * What it meant for the people it was done for, by name. The panel has already said how many of
- * how many, so this does not count again; it only picks up what stood out.
+ * What it meant for the people it was done for. The panel has already said how many of how many,
+ * so this does not count again; it only picks up what stood out. Good work is remembered in the
+ * words of the trade first, and whatever was said longest ago comes next.
  */
 function whatCameOfIt(
   state: CareerState,
-  world: World,
   job: WorkJob,
   { finished, detail }: WorkResult,
   score: number,
+  trade: TradeText | null,
+  said: ReadonlyMap<string, number>,
 ): string {
-  const one = (lines: readonly string[]): string =>
-    pick(lines, state.seed, 'after', job.shiftId) ?? '';
+  const isOwn = trade?.[job.kind].some(({ id }) => id === templateIdOf(job)) === true;
+  const own = isOwn ? trade.after[job.kind] : [];
+  const one = (...lines: readonly string[]): string => {
+    const tie = (line: string): number => roll(state.seed, 'after', job.shiftId, line);
+    const isNew = own.some((line) => !said.has(line));
+    return leastHeard(isNew ? own : [...own, ...lines], said, tie) ?? '';
+  };
+  const isGreat = score >= GREAT_SCORE;
+  const isGood = score >= GOOD_SCORE;
   switch (job.kind) {
-    case 'courier': {
-      // Bringing something back to the office is nobody's good deed, if there was another door.
-      const drop =
-        job.drops
-          .filter(({ target }) => target.kind !== 'company' || target.companyId !== job.companyId)
-          .at(-1) ?? job.drops.at(-1);
-      const item = drop?.item ?? 'the last parcel';
-      const place = drop ? placeName(world, drop) : 'the last door';
-      if (!finished) return one([`Somebody else is out with ${item} now.`]);
-      if (score >= GREAT_SCORE) {
-        return one([
-          `${place} rang to say thank you for ${item}. Nobody ever rings to say thank you.`,
-          `${upper(item)}, right place, right way up.`,
-          `${place} has ${item}, and time left to look at it.`,
-        ]);
+    case 'courier':
+      if (!finished) return 'Somebody else is out with it now.';
+      if (isGreat) {
+        return one(
+          '{place} called to say thank you for {what}. Nobody ever calls to say thank you.',
+          '{what}, {place}, right way up.',
+          '{place} has {what}, and time left to look at it.',
+        );
       }
-      return score >= GOOD_SCORE
-        ? one([
-            `One stop had to wait a little. ${place} is on the list of people who did not mind.`,
+      return isGood
+        ? one(
+            'One stop had to wait a little. {place} is on the list of people who did not mind.',
             'A few minutes over. The list has ticks on it, which is what a list wants.',
-          ])
-        : one([
+          )
+        : one(
             'The rest goes out again tomorrow, with a note that says sorry.',
             'Part of it is still on the shelf by the door. The shelf is used to it.',
-          ]);
-    }
-    case 'support': {
-      // Some sign with the hour or the weather as well: "Theo, 3:41 pm".
-      const sender = pick(job.tickets, state.seed, 'ticket', job.shiftId)?.from;
-      const from = sender?.split(',')[0] ?? 'Somebody';
-      const count = job.tickets.length;
-      const hasLost = detail.includes('gave up');
-      if (!finished) return `${count} people wrote in, and somebody else has the queue now.`;
-      if (score >= GREAT_SCORE) {
-        return one([
-          `${from} wrote back just to say it worked.`,
-          `${count} people wrote in, and ${from} used the word "lovely".`,
-        ]);
+          );
+    case 'support':
+      if (!finished) return '{count} people wrote in, and somebody else has the queue now.';
+      if (isGreat) {
+        return one(
+          '{who} wrote back just to say it worked.',
+          '{count} people wrote in, and {who} used the word "lovely".',
+          '{count} people wrote in. Not one of them has written again, and that is the prize.',
+        );
       }
-      if (hasLost && score >= GOOD_SCORE) {
+      if (detail.includes('gave up') && isGood) {
         return 'The rest got a proper answer. Whoever gave up will write again, in capitals.';
       }
-      return score >= GOOD_SCORE
-        ? one([
-            `${count} people wrote in. Most of them can get on with their day.`,
-            `Of ${count} people, one or two will write again. That is a normal number.`,
-          ])
-        : one([
-            `${count} people wrote in. Some of them are still typing.`,
-            `The queue of ${count} is mostly still a queue.`,
-          ]);
-    }
-    case 'review': {
-      if (!finished) return `${job.client} gets the rest of it from somebody else.`;
+      return isGood
+        ? one(
+            '{count} people wrote in. Most of them can get on with their day.',
+            'Of {count} people, one or two will write again. That is a normal number.',
+          )
+        : one(
+            '{count} people wrote in. Some of them are still typing.',
+            'The queue of {count} is mostly still a queue.',
+          );
+    case 'review':
+      if (!finished) return '{who} gets the rest of it from somebody else.';
       if (detail.includes('battery')) {
-        return `${job.client} got the first part of it. Bring the charger next time.`;
+        return '{who} got the first part of it. Bring the charger next time.';
       }
-      if (score >= GREAT_SCORE) {
-        return one([
-          `${job.client} shipped it and had a quiet evening.`,
-          `${job.client} asked who read it this time.`,
-        ]);
+      if (isGreat) {
+        return one(
+          '{who} shipped it and had a quiet evening.',
+          '{who} asked who read it this time.',
+          '{who} looked for something to complain about, and has gone home.',
+        );
       }
-      return score >= GOOD_SCORE
-        ? one([
-            `${job.client} found one more thing after you. Only one.`,
-            `${job.client} shipped it, and is watching it a little.`,
-          ])
-        : one([
-            `${job.client} took it back out again an hour later.`,
-            `${job.client} has questions. They are good questions.`,
-          ]);
-    }
+      return isGood
+        ? one(
+            '{who} found one more thing after you. Only one.',
+            '{who} shipped it, and is watching it a little.',
+          )
+        : one(
+            '{who} took it back out again an hour later.',
+            '{who} has questions. They are good questions.',
+          );
   }
 }
 

@@ -52,6 +52,8 @@ export interface Interview {
   /** How many questions have been answered, and how many of those well. */
   readonly asked: number;
   readonly well: number;
+  /** What was asked for at the start, by the question itself. Older saves do not say. */
+  readonly questions?: readonly string[];
 }
 
 export interface CareerState {
