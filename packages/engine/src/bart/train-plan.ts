@@ -12,6 +12,8 @@ export const CARS = 4;
 export const TRAIN_M = (CAR_M * CARS) / 2;
 /** Half as wide as it is. */
 export const SIDE_M = 1.55;
+/** Half of what is free between the seats. */
+export const AISLE_M = 0.55;
 export const DOORS_Z = Object.freeze([-7, 0, 7]);
 export const DOOR_M = 1.6;
 export const DOOR_HIGH_M = 2.05;
@@ -92,6 +94,20 @@ export function trainWalls(track: Track, offset: number, isOpen: boolean): Wall[
     out.push(wall(signOf(x) * 0.52, z, signOf(x) * SIDE_M, z, 0.3, SEAT_Y));
   }
   return out;
+}
+
+/**
+ * While it goes, whoever stands keeps to the aisle: any nearer to a side and the camera behind
+ * them would look in through it. `share` of the way there, from 0 to 1.
+ */
+export function aisleWalls(track: Track, share: number): Wall[] {
+  const outer = SIDE_M + 0.4;
+  const inner = SIDE_M - (SIDE_M - AISLE_M) * share;
+  return [-1, 1].map((side) => {
+    const x = outX(track, (side * (outer + inner)) / 2);
+    const [az, bz] = [outZ(track, -TRAIN_M, 0), outZ(track, TRAIN_M, 0)];
+    return { ax: x, az, bx: x, bz, low: PLATFORM_Y - 1, high: PLATFORM_Y + 2.4, half: (outer - inner) / 2 }; // prettier-ignore
+  });
 }
 
 /** The nearest seat within reach. */

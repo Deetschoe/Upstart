@@ -29,7 +29,7 @@ import { collectSolids, solidOf, type Solid } from './solid.js';
 import { createSounds } from './sounds.js';
 import { localX, localZ, STATIONS, worldX, worldZ } from './stations.js';
 import { COURT_U, houseAt } from './street-plan.js';
-import { CAR_HIGH_M, inX, inZ, isAboard, outX, outZ, SEATS, SIDE_M, trackOf, TRAIN_M, trainWalls, type Track } from './train-plan.js'; // prettier-ignore
+import { aisleWalls, CAR_HIGH_M, inX, inZ, isAboard, outX, outZ, SEATS, SIDE_M, trackOf, TRAIN_M, trainWalls, type Track } from './train-plan.js'; // prettier-ignore
 import { abs, atan2, clamp, cosOf, hypot, max, min, PI, signOf, sinOf } from './numbers.js'; // prettier-ignore
 
 const OWNER = 'bart';
@@ -121,6 +121,8 @@ export function createNearBart(host: WorldHost): NearBart {
   /** Whose floor the player is on, `null` up in the street. */
   let here: number | null = null;
   let ride: Ride | null = null;
+  /** How far the start of the train has moved them from its doors into the aisle, 0–1. */
+  let aisle = 0;
   /** Where they are being taken in the dark. */
   let target: number | null = null;
   let zone: Zone | null = null;
@@ -267,7 +269,7 @@ export function createNearBart(host: WorldHost): NearBart {
         const isInCar = (now: TrainNow, by2: number): boolean =>
           abs(inX(now.track, x)) < SIDE_M + by2 && py < PLATFORM_Y + CAR_HIGH_M + by2 + 0.05;
         if (inside !== null)
-          return isInCar(inside, -0.13) && py > PLATFORM_Y + 0.2 && abs(z) < TRAIN_M - 0.6;
+          return isInCar(inside, -0.32) && py > PLATFORM_Y + 0.2 && abs(z) < TRAIN_M - 0.6;
         if (!isAir(plan, x, py, z)) return false;
         return !standing.some((now) => {
           if (now === undefined || now.offset === null || !isInCar(now, 0.2)) return false;
@@ -887,6 +889,7 @@ export function createNearBart(host: WorldHost): NearBart {
       const site = siteHere();
       if (site !== null && kit !== null) kit.look(site, nowS);
       const riding = stepRide(frame);
+      aisle = ride === null ? 0 : min(1, aisle + deltaS * 1.5);
       offer = panel === null ? offerNow(frame) : null;
       if (site !== null && ride === null && player.mode === 'onFoot') {
         if (zone?.kind === 'hall') {
@@ -1004,6 +1007,8 @@ export function createNearBart(host: WorldHost): NearBart {
       const { y } = me;
       if (ride !== null) {
         collectSolids(hull(site, ride.track, false, RIDE_Y), x, y, z, radiusM, out);
+        const sides = aisleWalls(ride.track, aisle).map((at) => solidOf(site.f, at, site.plan.y + RIDE_Y)); // prettier-ignore
+        collectSolids(sides, x, y, z, radiusM, out);
         return;
       }
       collectSolids(site.walls, x, y, z, radiusM, out);
