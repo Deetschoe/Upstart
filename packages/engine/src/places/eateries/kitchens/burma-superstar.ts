@@ -98,7 +98,22 @@ export const RESTAURANT: Restaurant = {
       b.box(x, y - 0.05, z + 0.15, 1.76, 0.05, 1.01, { hex: GOLD });
       HEAPS.slice(1).forEach((hex, i) => { b.tin(x - 0.68 + i * 0.27, y, z + 0.42, 0.08, 0.115, 0.07, { hex: CREAM }, { sides: 10, top: { hex } }); }); // prettier-ignore
       kit.solid(x - 0.88, z - 0.36, x + 0.88, z + 0.66, 1);
-      kit.onWall('back', () => { shelf(b, -1.8, 1.75, 2.2, GOLD); jars(b, -1.8, 1.75, 0.13, 2, 8, [RED, JADE, GOLD, CREAM], { r: 0.09, h: 0.2, neck: 0.08 }); }); // prettier-ignore
+      kit.onWall('back', () => {
+        shelf(b, -1.8, 1.75, 2.2, GOLD);
+        jars(b, -1.8, 1.75, 0.13, 2, 8, [RED, JADE, GOLD, CREAM], { r: 0.09, h: 0.2, neck: 0.08 }); // prettier-ignore
+        // Puppets on their strings, who have watched the queue since the beginning.
+        [-0.5, -0.08, 0.34].forEach((x, i) => {
+          const hex = [RED, JADE, 0x3f5fa8][i] ?? RED;
+          b.box(x, 2.6, 0.12, 0.34, 0.03, 0.03, wood(TEAK));
+          for (const dx of [-0.14, 0, 0.14])
+            b.box(x + dx, 2.15, 0.12, 0.006, 0.46, 0.006, { hex: 0xf6ead0 });
+          b.tin(x, 1.5, 0.12, 0.15, 0.06, 0.34, { hex }, { sides: 8 });
+          b.tin(x, 1.84, 0.12, 0.09, 0.09, 0.05, { hex: GOLD }, { sides: 8 });
+          b.tin(x, 1.89, 0.12, 0.055, 0.065, 0.13, { hex: 0xb9784c }, { sides: 9 });
+          b.tin(x, 2.02, 0.12, 0.07, 0.008, 0.16, { hex: GOLD }, { sides: 7 });
+          for (const side of [-1, 1]) { b.at(x + side * 0.13, 1.7, 0.12, 0, () => { b.box(0, 0, 0, 0.13, 0.05, 0.05, { hex }); }); b.box(x + side * 0.022, 1.96, 0.18, 0.012, 0.012, 0.008, { hex: 0x24140c }); } // prettier-ignore
+        });
+      });
     },
     (kit) => {
       const { b } = kit;
@@ -113,20 +128,7 @@ export const RESTAURANT: Restaurant = {
       ] as const;
       [[-1.9, 1.5, 0.62], [-0.4, 2.7, 0.75], [1.5, 1.6, 0.6], [-1.9, 4, 0.7], [1.7, 3.8, 0.75], [0, 5, 0.6]].forEach(([x = 0, z = 0, r = 0.6], i) => { parasol(b, x, 2.72 - (i % 2) * 0.14, z, r, pairs[i % 5] ?? pairs[0]); }); // prettier-ignore
       kit.onWall('east', () => { framed(kit, -1.4, 1.35, 'mural', 2.2, 1.38, GOLD); framed(kit, 0.9, 1.4, 'menu', 1.5, 0.94, TEAK); }); // prettier-ignore
-      kit.onWall('west', () => {
-        // Puppets on their strings, who have watched the queue since the beginning.
-        [3.3, 1.9, 0.5].forEach((x, i) => {
-          const hex = [RED, JADE, 0x3f5fa8][i] ?? RED;
-          b.box(x, 2.6, 0.12, 0.34, 0.03, 0.03, wood(TEAK));
-          for (const dx of [-0.14, 0, 0.14])
-            b.box(x + dx, 2.15, 0.12, 0.006, 0.46, 0.006, { hex: 0xf6ead0 });
-          b.tin(x, 1.5, 0.12, 0.15, 0.06, 0.34, { hex }, { sides: 8 });
-          b.tin(x, 1.84, 0.12, 0.09, 0.09, 0.05, { hex: GOLD }, { sides: 8 });
-          b.tin(x, 1.89, 0.12, 0.055, 0.065, 0.13, { hex: 0xb9784c }, { sides: 9 });
-          b.tin(x, 2.02, 0.12, 0.07, 0.008, 0.16, { hex: GOLD }, { sides: 7 });
-          for (const side of [-1, 1]) { b.at(x + side * 0.13, 1.7, 0.12, 0, () => { b.box(0, 0, 0, 0.13, 0.05, 0.05, { hex }); }); b.box(x + side * 0.022, 1.96, 0.18, 0.012, 0.012, 0.008, { hex: 0x24140c }); } // prettier-ignore
-        });
-      });
+      kit.onWall('west', () => { for (const x of [2.6, 1.2, -0.2]) framed(kit, x, 1.4, x === 1.2 ? 'posterTwo' : 'poster', 0.7, 0.94, x === 1.2 ? JADE : GOLD); }); // prettier-ignore
       for (const z of [0.9, 5.8]) garland(b, [-3.25, 3.05, z], [3.25, 3.05, z], 0.18, 22, [GOLD, RED, JADE], { r: 0.06 }); // prettier-ignore
       kit.plant(2.85, 3, 1.6, GOLD);
     },

@@ -79,4 +79,10 @@ describe('the camera behind somebody who eats', () => {
     expect(beside(3.2, 0)).toBeGreaterThan(0.5);
     expect(beside(-3.2, 0)).toBeLessThan(-0.5);
   });
+
+  it('looks from beside him where his back is to a wall', () => {
+    const look = overShoulder(SIZE, { x: -3.45, z: 5, headingRad: Math.PI / 2 });
+    // The arm goes the other way, and has to go away from the wall.
+    expect(-Math.sin(look)).toBeGreaterThan(0.1);
+  });
 });
