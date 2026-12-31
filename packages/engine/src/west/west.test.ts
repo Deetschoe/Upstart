@@ -7,11 +7,13 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Step } from '../sights/scene.js';
 import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
+import { createFetch } from './fetch.js';
+import { edgeAt, glide, LAP_S, liftAt, onLap, type Flight, type Lap } from './glide.js';
 import { alongLine } from './life.js';
 import { isAfloat } from './merced.js';
 import { WEST } from './near-west.js';
 import { BITE_S, createRod } from './rod.js';
-import { DOCK, ROWED, WEST_PLACES } from './west-plan.js';
+import { DOCK, FUNSTON, ROWED, WEST_PLACES } from './west-plan.js';
 
 const BANK_Y = 6.5;
 
@@ -197,5 +199,96 @@ describe('Lake Merced', () => {
     life.offer(near)!.run();
     expect(life.inSeat).toBe(false);
     expect(at.y).toBe(DOCK.y);
+  });
+});
+
+describe('the wings of Fort Funston', () => {
+  const [lx, lz] = FUNSTON.launch;
+  const off = (): Flight => ({
+    x: lx - 15,
+    y: 57,
+    z: lz,
+    yaw: -Math.PI / 2,
+    mps: 9,
+    climb: 0,
+    bank: 0,
+  });
+
+  it('are carried along the bluffs and nowhere else', () => {
+    const edge = edgeAt(7160);
+    expect(liftAt(edge - 14, 57, 7160)).toBeGreaterThan(3);
+    expect(liftAt(edge - 200, 57, 7160)).toBeLessThan(0.1);
+    expect(liftAt(edge + 90, 57, 7160)).toBeLessThan(0.1);
+    expect(liftAt(edge - 14, 150, 7160)).toBe(0);
+    expect(liftAt(edgeAt(7700) - 14, 57, 7700)).toBe(0);
+  });
+
+  it('come down in the sea if nobody turns, and stay up along the edge', () => {
+    const straight = off();
+    for (let i = 0; i < 1200 && straight.y > 0; i += 1) glide(straight, 0.1, 0, 0);
+    expect(straight.y).toBeLessThanOrEqual(0);
+    const along = off();
+    along.yaw = Math.PI;
+    along.x = edgeAt(along.z) - 14;
+    for (let i = 0; i < 250; i += 1) {
+      glide(along, 0.1, 0, 0);
+      along.x = edgeAt(along.z) - 14;
+    }
+    expect(along.y).toBeGreaterThan(75);
+  });
+
+  it('turn right with the stick to the right', () => {
+    const it = off();
+    for (let i = 0; i < 20; i += 1) glide(it, 0.1, 1, 0);
+    // From the west towards the north.
+    expect(it.z).toBeLessThan(lz);
+    expect(it.bank).toBeGreaterThan(0.5);
+  });
+
+  it('go round without a jump, and are back where they began', () => {
+    const [was, is] = [0, 0].map((): Lap => ({ doing: 'stands', x: 0, y: 0, z: 0, yaw: 0, bank: 0, climb: 0 })); // prettier-ignore
+    const done = new Set<string>();
+    onLap(0, 0, was!);
+    for (let t = 0.1; t <= LAP_S; t += 0.1) {
+      onLap(t, 10, is!);
+      done.add(is!.doing);
+      expect(Math.hypot(is!.x - was!.x, is!.z - was!.z)).toBeLessThan(2);
+      if (is!.doing === 'flies' && is!.x > edgeAt(is!.z)) expect(is!.y).toBeGreaterThan(53);
+      Object.assign(was!, is!);
+    }
+    expect([...done]).toEqual(['stands', 'runs', 'flies', 'walks']);
+    expect(Math.hypot(is!.x - lx, is!.z - lz)).toBeLessThan(1);
+  });
+
+  it('take somebody along for money, and set him down on his feet', () => {
+    const { at, life, purse } = built(named('fort-funston'));
+    life.offer(step(lx, 57, lz))!.run();
+    expect([life.inSeat, purse.dollars]).toEqual([true, 80]);
+    expect(life.offer(step(lx, 57, lz))).toBeNull();
+    for (let i = 0; i < 40; i += 1) life.step(step(at.x, at.y, at.z));
+    expect(life.offer(step(at.x, at.y, at.z))!.prompt).toBe('to land');
+    life.offer(step(at.x, at.y, at.z))!.run();
+    expect([life.inSeat, at.x, at.z]).toEqual([false, ...FUNSTON.field]);
+  });
+});
+
+describe('the dog', () => {
+  it('runs after the ball and lays it down before whoever threw it', () => {
+    const rex = createFetch([0, 0]);
+    expect(rex.step(0.1, 0, 1)).toBe(false);
+    rex.throwTo([0, 0], [18, 0]);
+    let isBack = false;
+    for (let i = 0; i < 120 && !isBack; i += 1) isBack = rex.step(0.1, 3, 0);
+    expect(isBack).toBe(true);
+    expect(rex.doing).toBe('waits');
+    expect(Math.hypot(rex.ball.x - 3, rex.ball.z)).toBeLessThan(2);
+    expect(rex.ball.up).toBe(0);
+  });
+
+  it('goes home with it when nobody has waited', () => {
+    const rex = createFetch([0, 0]);
+    rex.throwTo([0, 0], [18, 0]);
+    for (let i = 0; i < 150; i += 1) expect(rex.step(0.1, 80, 0)).toBe(false);
+    expect(Math.hypot(rex.dog.x, rex.dog.z)).toBeLessThan(0.5);
   });
 });

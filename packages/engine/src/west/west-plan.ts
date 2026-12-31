@@ -22,6 +22,25 @@ export const DOCK = Object.freeze({
   hut: [-6963, 5896] as Spot2,
 });
 
+/** The bluffs of Fort Funston, where people run off the edge under a wing. */
+export const FUNSTON = Object.freeze({
+  /** The plateau, about. */
+  y: 56,
+  launch: [-7394, 7160] as Spot2,
+  /** Where they come down again. */
+  field: [-7364, 7152.5] as Spot2,
+  /** As far as this from the launch the wind carries. */
+  reachM: 430,
+  /** The lookout at the end of the boardwalk. */
+  deck: [-7397.5, 7181] as Spot2,
+  boardwalk: [[-7342, 7204], [-7360, 7197], [-7378, 7189], [-7392.6, 7181.6]] as readonly Spot2[],
+  dog: [-7366, 7168] as Spot2,
+  /** Along the bluffs, as the people go who have no dog. */
+  path: [[-7407, 7060], [-7429, 6968], [-7387, 6907], [-7342, 6866], [-7332, 6816], [-7378, 6691]] as readonly Spot2[],
+  /** Where one woman walks five dogs, and none of them is hers. */
+  dogs: [[-7348, 7157], [-7362, 7133], [-7378, 7121], [-7394, 7090], [-7407, 7060]] as readonly Spot2[],
+}); // prettier-ignore
+
 /** Where hired boats go round by themselves. */
 export const ROWED: readonly Spot2[] = Object.freeze<Spot2[]>([
   [-6862, 5872],
@@ -72,5 +91,14 @@ export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: -6910,
     z: DOCK.z,
     stand: { x: -6961, z: 5903.5, headingRad: Math.PI / 2 },
+  },
+  {
+    id: 'fort-funston',
+    name: 'Fort Funston',
+    also: ['Hang gliders', 'The bluffs', 'Dog beach'],
+    sign: 'kite',
+    x: FUNSTON.launch[0],
+    z: FUNSTON.launch[1],
+    stand: { x: -7379, z: 7166, headingRad: -Math.PI / 2 },
   },
 ]);

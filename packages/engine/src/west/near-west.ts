@@ -6,12 +6,14 @@
 import { createFolk, type Folk } from '../park/folk.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
+import { funston } from './funston.js';
 import { merced } from './merced.js';
 import { WEST_POSTS, WEST_TRAILS } from './people.js';
-import { DOCK } from './west-plan.js';
+import { DOCK, FUNSTON } from './west-plan.js';
 
 export const WEST: readonly Square[] = Object.freeze([
   { name: 'merced-dock', note: 'the dock and boats of Lake Merced', x: -6930, z: DOCK.z, seenM: 420, landY: 1, build: merced },
+  { name: 'fort-funston', note: 'the lookout and the wings of Fort Funston', x: FUNSTON.launch[0], z: FUNSTON.launch[1], seenM: 520, landY: 1, build: funston },
 ]); // prettier-ignore
 
 export function nearWest(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {
