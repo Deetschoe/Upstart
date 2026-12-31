@@ -1209,6 +1209,12 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
     applySelection(hit === null ? [] : [hit], 'click', event);
   }
 
+  /** A second finger came down: what the first had begun was not meant for the scene. */
+  function onPointerCancel(event: PointerEvent): void {
+    if (drag === null) pointerDownAt = null;
+    else onPointerUp(event);
+  }
+
   function onDoubleClick(event: MouseEvent): void {
     if (!active) {
       return;
@@ -1338,6 +1344,7 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerCancel);
   canvas.addEventListener('dblclick', onDoubleClick);
   doc.addEventListener('keydown', onKeyDown);
   doc.addEventListener('keyup', onKeyUp);
@@ -1444,6 +1451,7 @@ export function createBuilderOverlay(options: BuilderOverlayOptions): BuilderOve
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerCancel);
       canvas.removeEventListener('dblclick', onDoubleClick);
       doc.removeEventListener('keydown', onKeyDown);
       doc.removeEventListener('keyup', onKeyUp);

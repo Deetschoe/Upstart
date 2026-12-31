@@ -123,6 +123,8 @@ export interface FollowCameraOptions {
    * wants to be. Left out, the camera goes wherever the player swings it, walls included.
    */
   readonly clearance?: (from: Vector3, to: Vector3) => number;
+  /** Whether the view is dragged by a finger, which needs no pointer lock. */
+  readonly isByTouch?: () => boolean;
 }
 
 /** The arm never closes further than this, so a wall behind the player is not their own neck. */
@@ -242,7 +244,8 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
     // In builder mode a click selects a feature, and the editor listens on the same canvas
     // without stopping propagation. Grabbing the pointer here would hide the cursor the
     // builder is aiming with and turn its picking coordinates into movement deltas.
-    if (!enabled || held || locked) {
+    // And a finger drags the view without one: a phone never gives a lock to anybody.
+    if (!enabled || held || locked || options.isByTouch?.() === true) {
       return;
     }
     // Swallowed rather than reported. A browser refuses this for reasons that are not faults

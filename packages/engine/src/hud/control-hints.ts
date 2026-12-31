@@ -9,6 +9,7 @@
  */
 
 import type { PadLabels } from '../input/gamepad.js';
+import { touchKey } from '../ui/touch-labels.js';
 import { key, picture } from './prompt-text.js';
 
 export type ControlHint = 'fly' | 'flying' | 'lookBack' | 'slowTime';
@@ -30,7 +31,16 @@ export interface ControlHints {
   learnt(hint: ControlHint): void;
 }
 
+/** Each of them has a button of its own on the glass, so there is nothing to be explained. */
+const TOUCH_HINTS: Readonly<Record<ControlHint, string>> = Object.freeze({
+  fly: `${key('touch:fly')}${picture('fly', 'fly')}`,
+  flying: `${key('touch:descend')}${picture('land', 'come down')}${key('touch:dash')}${picture('boost', 'go fast')}`,
+  lookBack: `Hold${key('touch:lookBack')}${picture('behind', 'look behind')}`,
+  slowTime: `${key('touch:slowTime')}${picture('slow', 'slow time down')}`,
+});
+
 function drawHint(hint: ControlHint, pad: PadLabels | null): string {
+  if (pad !== null && touchKey(pad.south) !== null) return TOUCH_HINTS[hint];
   switch (hint) {
     case 'fly': {
       const jump = key(pad?.south ?? 'Space');

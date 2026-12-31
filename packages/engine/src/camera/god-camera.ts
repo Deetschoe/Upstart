@@ -150,6 +150,8 @@ export interface GodCamera {
   readonly orbiting: boolean;
   /** Sets the zoom distance, clamped to the range the wheel is. Returns the value that took. */
   setDistance(metres: number): number;
+  /** The same orbit for two fingers: right and down are positive, as for `FollowCamera.look`. */
+  turn(yawRad: number, tiltRad: number): void;
   /**
    * Points the camera at a spot on the ground, keeping the current zoom and tilt.
    *
@@ -214,6 +216,12 @@ export function createGodCamera(options: GodCameraOptions): GodCamera {
     camera.lookAt(focus.x, focus.y, focus.z);
   }
 
+  const turn = (yawRad: number, tiltRad: number): void => {
+    yaw -= yawRad;
+    tilt = clamp(tiltRad + tilt, MIN_TILT_RAD, MAX_TILT_RAD);
+    place();
+  };
+
   const onPointerDown = (event: PointerEvent): void => {
     if (!enabled || event.button !== RIGHT_BUTTON || orbitPointer !== null) {
       return;
@@ -245,11 +253,9 @@ export function createGodCamera(options: GodCameraOptions): GodCamera {
     }
     // Client deltas rather than `movementX`/`movementY`: without a pointer lock the two agree,
     // and client coordinates are the ones that cannot be affected by a lock taken elsewhere.
-    yaw -= (event.clientX - lastX) * ORBIT_PER_PIXEL;
-    tilt = clamp((event.clientY - lastY) * ORBIT_PER_PIXEL + tilt, MIN_TILT_RAD, MAX_TILT_RAD);
+    turn((event.clientX - lastX) * ORBIT_PER_PIXEL, (event.clientY - lastY) * ORBIT_PER_PIXEL);
     lastX = event.clientX;
     lastY = event.clientY;
-    place();
   };
 
   const endOrbit = (event: PointerEvent): void => {
@@ -322,6 +328,10 @@ export function createGodCamera(options: GodCameraOptions): GodCamera {
       distance = clamp(metres, MIN_DISTANCE_M, MAX_DISTANCE_M);
       place();
       return distance;
+    },
+
+    turn(yawRad: number, tiltRad: number): void {
+      if (enabled && (yawRad !== 0 || tiltRad !== 0)) turn(yawRad, tiltRad);
     },
 
     focusOn(x: number, groundY: number, z: number, yawRad?: number): void {

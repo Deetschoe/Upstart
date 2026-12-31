@@ -314,6 +314,8 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
   const ensureSlots = (count: number): void => {
     while (slotNodes.length < count) {
       const node = element('div', SLOT_STYLE);
+      // For fingers, which take it by touching it: `ui/touch-controls.ts`.
+      node.dataset['slot'] = String(slotNodes.length);
       slotNodes.push(node);
       slotRow.append(node);
     }
