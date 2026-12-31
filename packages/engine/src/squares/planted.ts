@@ -5,6 +5,7 @@
  */
 
 import { SF_FURNITURE, type FurnitureItem } from '../world/sf-furniture.js';
+import { FILBERT, FOG, LOMBARD, LYON, PEACE, POWELL, REDWOODS } from './north/plan.js';
 import {
   BIERMAN, COIT, DRAVES, HUNTINGTON, PALM_PLAZA, PATRICIA, PLAZA, PORTSMOUTH, RINCON, SOUTH_PARK, SYDNEY, UNION, WASHINGTON, YERBA, type Spot2,
 } from './squares-plan.js'; // prettier-ignore
@@ -103,6 +104,22 @@ export const PLANTED_PARKS: readonly PlantedPark[] = Object.freeze([
   {
     items: trees(YERBA.trees),
     has: round([YERBA.falls, 26], ...YERBA.trees.map((at) => [at, 7] as const)),
+  },
+  // These bring trees and benches of their own.
+  { items: [], has: inside(PEACE.plaza) },
+  { items: [], has: inside(REDWOODS.outline) },
+  {
+    items: [],
+    has: round(
+      [[POWELL.x, POWELL.z], 11],
+      ...LOMBARD.road.map((at) => [at, 7] as const),
+      ...[LYON.upper, LYON.terrace, LYON.middleSteps, LYON.lower]
+        .flat()
+        .map((at) => [at, 8] as const),
+      ...FILBERT.wooden.map((at) => [at, 5] as const),
+      ...FOG.bridge.map((at) => [at, 5] as const),
+      [FOG.ball, 5],
+    ),
   },
   {
     items: [],

@@ -133,6 +133,9 @@ export function court(
     }
 }
 
+/** Steeper than any lawn or square is, as a rise over a run. */
+const STEEPEST = 0.6;
+
 /** The same for a shape of any corners, cut into squares no wider than `everyM`. */
 export function carpet(
   { b, ground }: Site,
@@ -147,7 +150,11 @@ export function carpet(
       if (!isIn(x + everyM / 2, z + everyM / 2)) continue;
       const point = (px: number, pz: number): Point => [px, ground(px, pz) + liftM, pz];
       const [xx, zz] = [x + everyM, z + everyM];
-      b.quad(point(x, zz), point(xx, zz), point(xx, z), point(x, z), wears(x, z));
+      const corners = [point(x, zz), point(xx, zz), point(xx, z), point(x, z)] as const;
+      // One of them on a roof would have the paving climb the wall.
+      const highs = corners.map(([, y]) => y);
+      if (Math.max(...highs) - Math.min(...highs) > everyM * STEEPEST) continue;
+      b.quad(...corners, wears(x, z));
     }
 }
 

@@ -49,6 +49,8 @@ const BY_HAND = new Set([
   ...['r7261820', 'r7330762', 'r7814696'],
   // Sheds and shelters in parks that are furnished by hand.
   ...['w1055773988', 'w1075265276', 'w1025679456', 'w1057034240', 'w1057034239', 'w1386525152'],
+  // The glass hall at the foot of the Transamerica Pyramid, which is part of the redwoods there.
+  'w1316030009',
   // What stands under and between the ramps of the Bay Bridge, where the decks and their columns are.
   ...['w1541139764', 'w1579648941'],
 ]);

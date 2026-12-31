@@ -12,8 +12,8 @@ import type { NearSquares } from '../squares/near-squares.js';
 
 /** Round all of them together: they lie within two kilometres of here. */
 const MIDDLE = Object.freeze({ x: 1080, z: -1100 });
-const FETCH_M = 2900;
-const FORGOTTEN_M = 3600;
+const FETCH_M = 3950;
+const FORGOTTEN_M = 4500;
 const BUILD_MS = 1.2;
 const CHECK_S = 0.3;
 

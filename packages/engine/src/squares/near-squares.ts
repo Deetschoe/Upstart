@@ -15,6 +15,14 @@ import type { Site } from './kit.js';
 import { COIT, DRAVES, HUNTINGTON, PALM_PLAZA, PATRICIA, PLAZA, PORTSMOUTH, RINCON, SOUTH_PARK, SYDNEY, UNION, WASHINGTON, type Spot2 } from './squares-plan.js'; // prettier-ignore
 import { ballparkPlaza, ballparkSeal } from './ballpark.js';
 import { dravesPark, patriciasGreen, southPark, sydneyWalton } from './neighbourhood.js';
+import { filbertSteps } from './north/filbert.js';
+import { fogBridge } from './north/fogbridge.js';
+import { peacePlaza } from './north/japantown.js';
+import { lombardBends } from './north/lombard.js';
+import { lyonSteps } from './north/lyon.js';
+import { FILBERT, LOMBARD, LYON, PEACE, POWELL } from './north/plan.js';
+import { powellTurntable } from './north/powell.js';
+import { redwoodPark } from './north/redwoods.js';
 import { coitPedestal, huntingtonPark, portsmouthSquare, washingtonSquare } from './northbeach.js';
 import { yerbaBuena } from './gardens.js';
 import { SALESFORCE_PARK, salesforcePark } from './salesforce-park.js';
@@ -72,6 +80,13 @@ export const SQUARES: readonly Square[] = Object.freeze([
   square('ballpark-plaza', PALM_PLAZA.batter, 340, 'the palms and the bronze players at the ballpark', ballparkPlaza),
   square('ballpark-seal', PALM_PLAZA.seal, 200, 'the seal with a baseball by the water', ballparkSeal),
   square('coit-pedestal', COIT.pedestal, 200, 'the empty pedestal by Coit Tower', coitPedestal),
+  square('japantown-peace', PEACE.pagoda, 420, 'the pagoda, cherry trees and drum of the Peace Plaza', peacePlaza),
+  square('powell-turntable', [POWELL.x, POWELL.z], 260, 'the turntable and rails at the foot of Powell Street', powellTurntable),
+  square('lombard-bends', LOMBARD.middle, 300, 'the bricks, beds and steps of the crooked block of Lombard', lombardBends),
+  square('fog-bridge', [1820, -2512], 320, 'the bridge and the ball of lights by the Exploratorium', fogBridge),
+  square('redwood-park', [1488, -1820], 300, 'the redwoods, pond and frogs under the pyramid', redwoodPark),
+  square('lyon-steps', LYON.middle, 300, 'the hedges, stairs and heart of the Lyon Street Steps', lyonSteps),
+  square('filbert-steps', FILBERT.middle, 240, 'the planks and gardens of the Filbert Steps', filbertSteps),
 ]); // prettier-ignore
 
 const FORGET = 1.2;

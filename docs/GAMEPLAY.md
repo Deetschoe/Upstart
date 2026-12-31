@@ -2445,6 +2445,21 @@ From the foot of Hyde Street to the bridge, in every mode in which the city is o
 - **The Hangar** by the bridge is open at the front: a lit floor to walk in on, with nothing to press.
 - The Wave Organ hums with the swell, louder near the pipes.
 
+### More places in the north
+
+In every mode in which the city is open, open and free, each with its sign on the map.
+
+| Place                  | What to do                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| Japantown Peace Plaza  | Strike the drum under the pagoda                                                      |
+| Powell Street          | Push the cable car round on its turntable                                             |
+| Lombard Street         | Drive down from Hyde Street. The sign wants 5 mph, and the crowd below has an opinion |
+| Exploratorium          | Turn the wheel by the bridge between the piers, and a fog comes over it               |
+| Redwood Park           | Pat Bummer and Lazarus, the two bronze dogs                                           |
+| Lyon Street Steps      | Run them from the bottom to the top against the clock                                 |
+| Filbert Steps          | Whistle, and the wild parrots answer                                                  |
+| SFMOMA, Fairmont Hotel | To look at: the striped eye and the white cliff behind it, the flags over Nob Hill    |
+
 ## The laptop
 
 It starts in quick slot 5, and opens in one situation only: sitting down in a café, with a latte bought

@@ -449,6 +449,11 @@ player is within its reach, and `kit.ts` has the shapes they share. `planted.ts`
 benches really stand, so none is put there at random: change it and run `scripts/sf-furniture.mjs`.
 `squares-ground.test.ts` measures every wall round thirteen of the parks in `city.bin` against the ground.
 
+`squares/north/` has seven more of them: Japantown's Peace Plaza, the turntable on Powell Street, the bends of Lombard
+Street, the Fog Bridge, the Redwood Park, and the steps of Lyon and Filbert Street, with their measures in `north/plan.ts`.
+A place with a floor of its own (`landAt`) must know its heights from when it was built: the city's ground asks it, so
+one that asked the ground back would never end. SFMOMA and the Fairmont are landmarks (`world/landmarks/`).
+
 **Salesforce Transit Center** (`world/landmarks/transit-center.ts`, measures in `terminal-plan.ts`) stands across
 First and Fremont Streets, which run on under it: a landmark that carries `userData.standing` answers for its roof only
 to somebody who is up there. The park on it is `squares/salesforce-park.ts`, with its own floor, gondola and

@@ -28,6 +28,9 @@ export const KNOWN_HOUSES: readonly {
   // The two restaurants of Rincon Park are low, so that the bridge is seen over them.
   { x: 2620, z: -1327, highM: 8.4 },
   { x: 2649, z: -1288, highM: 8.4 },
+  // The Peace Pagoda was a drum without any roofs: `north/japantown.ts` has all five of them.
+  { x: -940, z: -688, highM: 0 },
+  // The glass pavilion by the redwoods was a house with a red door: `north/redwoods.ts`.
 ]);
 
 /** How the streets north of Market Street are turned, and those south of it. */

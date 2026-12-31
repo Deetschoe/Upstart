@@ -9,6 +9,7 @@ import { layOut, meshesOf, type Origin } from '../sights/shapes.js';
 import { playSound } from '../sights/sounds.js';
 import type { Role } from '../wharf/crowd.js';
 import type { Spot2 } from '../wharf/wharf-plan.js';
+import { turningTable } from './cable-car.js';
 import {
   APRON_R,
   bathSpot,
@@ -20,7 +21,6 @@ import {
   SEAT_YAW,
   SWIMMERS,
   TABLE_Y,
-  turningTable,
 } from './cove.js';
 import { onRun } from './kit.js';
 import { paintNorth } from './north-art.js';
