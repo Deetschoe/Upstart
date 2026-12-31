@@ -49,7 +49,15 @@ export function createNearLayer(host: WorldHost, places: NearPlaces): WorldLayer
     host.movePlayer({ x, z, headingRad }, y);
   }
 
-  function rewrite({ player, held, deltaS, elapsedS, camera }: WorldFrame): Step {
+  function rewrite({
+    player,
+    held,
+    deltaS,
+    elapsedS,
+    camera,
+    steerX = 0,
+    steerZ = 0,
+  }: WorldFrame): Step {
     const next: Step = {
       deltaS: held ? 0 : Math.min(deltaS, 0.1),
       elapsedS,
@@ -64,8 +72,8 @@ export function createNearLayer(host: WorldHost, places: NearPlaces): WorldLayer
       boost: 1,
       skyMs: host.skyMs?.() ?? 0,
       camera,
-      steerX: 0,
-      steerZ: 0,
+      steerX,
+      steerZ,
     };
     now = now === null ? next : Object.assign(now, next);
     return now;

@@ -3,9 +3,13 @@
 import type { WorldHost } from '../runtime/world-layer.js';
 import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
 import { alleySquares } from './alleys.js';
+import { calle } from './calle.js';
 import { castroFlag, crossings, isRoadDrawn, theatre } from './castro.js';
 import { dolores } from './dolores.js';
-import { CASTRO, TILED } from './south-plan.js';
+import { haight } from './haight.js';
+import { goldenHydrant } from './hydrant.js';
+import { seward } from './seward.js';
+import { CASTRO, HYDRANT, TILED } from './south-plan.js';
 import { tiledSteps } from './tiled-steps.js';
 
 const { front, flag, corner } = CASTRO;
@@ -16,6 +20,10 @@ export const SOUTH: readonly Square[] = Object.freeze([
   { name: 'castro-crossings', note: 'the crossings of Castro and 18th', x: corner.x, z: corner.z, seenM: 240, landY: 1, isReady: isRoadDrawn, build: crossings },
   { name: 'mission-dolores', note: 'Mission Dolores and its basilica', x: -668, z: 1628, seenM: 560, landY: 1, build: dolores },
   { name: 'tiled-steps', note: 'the tiled steps of 16th Avenue', x: (TILED.foot[0] + TILED.head[0]) / 2, z: (TILED.foot[1] + TILED.head[1]) / 2, seenM: 330, landY: 1, build: tiledSteps },
+  { name: 'haight-ashbury', note: 'Haight and Ashbury', x: -2411, z: 974, seenM: 300, landY: 1, build: haight },
+  { name: 'calle-24', note: 'the strings over 24th Street', x: 363.6, z: 2941.3, seenM: 300, landY: 1, build: calle },
+  { name: 'seward-slides', note: 'the slides of Seward Street and their garden', x: -1825, z: 2348, seenM: 190, landY: 1, build: seward },
+  { name: 'golden-hydrant', note: 'the golden hydrant at Dolores Park', x: HYDRANT.x, z: HYDRANT.z, seenM: 130, landY: 1, build: goldenHydrant },
   ...alleySquares,
 ]); // prettier-ignore
 

@@ -74,7 +74,11 @@ export type SightSign =
   | 'marquee'
   | 'steps'
   | 'spray'
-  | 'bell';
+  | 'bell'
+  | 'papers'
+  | 'slide'
+  | 'hydrant'
+  | 'flower';
 
 export interface MapPin {
   readonly id: string;

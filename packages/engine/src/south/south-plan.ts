@@ -3,6 +3,7 @@
  * Metres of the game, measured on OpenStreetMap.
  */
 
+import type { Spot2 } from '../squares/squares-plan.js';
 import type { SightSign } from '../ui/map-pins.js';
 import { BALMY_WALLS, CLARION_WALLS, type WallRow } from './alley-walls.js';
 
@@ -49,6 +50,53 @@ export const TILED = Object.freeze({
   foot: [-4784, 2519.1] as const,
   head: [-4716.9, 2515.45] as const,
   halfM: 1.39,
+});
+
+/** The two slides of Seward Street: the middle between both, from the top to the foot. */
+export const SEWARD = Object.freeze({
+  line: [
+    [-1827.7, 2355.2],
+    [-1825.8, 2352.2],
+    [-1825.6, 2350.2],
+    [-1825.5, 2347.2],
+    [-1825, 2345.2],
+    [-1821.7, 2340.7],
+  ] as readonly Spot2[],
+});
+
+/** The golden hydrant, at the upper corner of Dolores Park. */
+export const HYDRANT = Object.freeze({ x: -774, z: 2324.2, yaw: -1.5 });
+
+/**
+ * 24th Street from one house of its corners to the next. For each string of paper: how far along it
+ * hangs, and how far the houses are from the middle of the street there, to the south and north.
+ */
+/** Haight Street from its corner with Ashbury to the boutique, all on the north side. */
+export const HAIGHT = Object.freeze({
+  clock: { at: [-2437.31, 976.54] as Spot2, yaw: -0.61, high: 4.6, under: [-2438.25, 978.13] as Spot2 },
+  shop: { at: [-2383.22, 967.14] as Spot2, yaw: 0.192 },
+  player: { at: [-2414.64, 973.24] as Spot2, yaw: 0.175 },
+  van: { at: [-2402.16, 974.89] as Spot2, yaw: -1.396 },
+}); // prettier-ignore
+
+export const CALLE = Object.freeze({
+  from: [253.9, 2949.7] as Spot2,
+  to: [445.6, 2935.1] as Spot2,
+  strings: [
+    [44, 8.32, 9.35],
+    [54, 8.32, 9.3],
+    [64, 9.39, 9.83],
+    [72, 7.7, 9.21],
+    [80, 8.99, 8.71],
+    [128, 9.51, 9.92],
+    [136, 9.48, 9.85],
+    [144, 9.45, 8.62],
+    [152, 9.43, 9.58],
+    [160, 8.71, 9.93],
+    [168, 8.38, 9.76],
+    [176, 9.39, 9.6],
+  ] as readonly (readonly [along: number, south: number, north: number])[],
+  car: { along: 121, south: 4.6 },
 });
 
 /** An alley of murals: from one end of its line to the other, and the walls on both sides. */
@@ -122,5 +170,37 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     x: 594.4,
     z: 3013,
     stand: { x: 588.6, z: 2934, headingRad: 0.07 },
+  },
+  {
+    id: 'haight-ashbury',
+    name: 'Haight & Ashbury',
+    sign: 'flower',
+    x: -2436,
+    z: 981,
+    stand: { x: -2428.25, z: 976.66, headingRad: 1.746 },
+  },
+  {
+    id: 'calle-24',
+    name: '24th Street',
+    sign: 'papers',
+    x: 374.9,
+    z: 2945.1,
+    stand: { x: 368.5, z: 2949.4, headingRad: 1.65 },
+  },
+  {
+    id: 'seward-slides',
+    name: 'Seward Street Slides',
+    sign: 'slide',
+    x: -1825.5,
+    z: 2348,
+    stand: { x: -1826.6, z: 2358.6, headingRad: 2.9 },
+  },
+  {
+    id: 'golden-hydrant',
+    name: 'Golden Fire Hydrant',
+    sign: 'hydrant',
+    x: HYDRANT.x,
+    z: HYDRANT.z,
+    stand: { x: -775.9, z: 2323.9, headingRad: 1.42 },
   },
 ]);

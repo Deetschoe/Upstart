@@ -8,9 +8,12 @@ import type { Building, Step } from '../sights/scene.js';
 import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
 import { panelsOf } from './alleys.js';
+import { CUTS, SHOW_S, stanceAt } from './calle.js';
 import { brushOn, MURALS, TAGS } from './murals.js';
 import { SOUTH } from './near-south.js';
-import { ALLEYS, SOUTH_PLACES, TILED } from './south-plan.js';
+import { ALWAYS, windOn } from './haight.js';
+import { evenly, faster } from './seward.js';
+import { ALLEYS, CALLE, HAIGHT, HYDRANT, SEWARD, SOUTH_PLACES, TILED } from './south-plan.js';
 
 const GROUND_Y = 11;
 const HILL_M = 34;
@@ -26,6 +29,7 @@ function groundAt(x: number, z: number): number {
 function bench() {
   const at = { x: 0, y: GROUND_Y, z: 0 };
   const heard: string[] = [];
+  const purse = { dollars: 1 };
   const meshes = new Map<string, Mesh>();
   const host = {
     materials: { get: () => new Material() },
@@ -37,6 +41,15 @@ function bench() {
       musicBox: () => heard.push('musicBox'),
       cue: (name: string) => heard.push(name),
     },
+    haptics: { play: () => undefined },
+    wallet: {
+      spend(amount: number) {
+        if (purse.dollars < amount) return false;
+        purse.dollars -= amount;
+        return true;
+      },
+    },
+    skyMs: () => Date.UTC(2026, 6, 1, 19, 5),
     note: () => undefined,
     groundAt,
     streetAt: groundAt,
@@ -52,7 +65,7 @@ function bench() {
       return mesh;
     },
   };
-  return { at, heard, host, meshes, tools };
+  return { at, heard, host, meshes, purse, tools };
 }
 
 function finish<T>(job: Building<T>): T {
@@ -186,5 +199,142 @@ describe('the tiled steps', () => {
     }
     expect(last).toBeGreaterThan(GROUND_Y + HILL_M * 0.9);
     expect(heard.length).toBeGreaterThan(5);
+  });
+});
+
+describe('the slides of Seward Street', () => {
+  const stand = SOUTH_PLACES.find(({ id }) => id === 'seward-slides')!.stand;
+
+  it('lays points at even steps along a bent line, from end to end', () => {
+    const line = evenly([[0, 0], [10, 0], [16, 8]], 40); // prettier-ignore
+    expect(line).toHaveLength(41);
+    expect(line[0]).toEqual([0, 0]);
+    expect(line[40]![0]).toBeCloseTo(16, 5);
+    const steps = line.slice(1).map(([x, z], i) => Math.hypot(x - line[i]![0], z - line[i]![1]));
+    expect(Math.max(...steps) / Math.min(...steps)).toBeLessThan(1.1);
+  });
+
+  it('is faster when steep, faster still when tucked in, and never stops', () => {
+    expect(faster(4, 0.6, 0.1, false)).toBeGreaterThan(faster(4, 0.3, 0.1, false));
+    expect(faster(6, 0.6, 0.1, true)).toBeGreaterThan(faster(6, 0.6, 0.1, false));
+    let mps = 5;
+    for (let i = 0; i < 200; i += 1) mps = faster(mps, 0, 0.1, false);
+    expect(mps).toBeGreaterThan(0.3);
+  });
+
+  it('takes whoever sits down at the top to the sand', () => {
+    const { at, life } = built(named('seward-slides'));
+    // Two steps on from where the map puts one down.
+    const [x, z] = SEWARD.line[0]!;
+    expect(Math.hypot(x - stand.x, z - stand.z)).toBeLessThan(5);
+    const top = life!.offer(step(x, GROUND_Y, z + 1));
+    expect(top?.prompt).toBe('Slide down');
+    top!.run();
+    expect(life!.inSeat).toBe(true);
+    for (let i = 0; i < 600 && life!.inSeat; i += 1) life!.step(step(stand.x, GROUND_Y, stand.z));
+    expect(life!.inSeat).toBe(false);
+    expect(Math.hypot(at.x - stand.x, at.z - stand.z)).toBeGreaterThan(8);
+    expect(life!.offer(step(at.x, at.y, at.z))).toBeNull();
+  });
+});
+
+describe('24th Street', () => {
+  it('cuts every paper to the same number of squares', () => {
+    for (const cut of CUTS) {
+      expect(cut).toHaveLength(CUTS[0]!.length);
+      for (const row of cut) expect(row).toHaveLength(CUTS[0]![0]!.length);
+    }
+  });
+
+  it('lifts the car, rocks it, and has it down again at the end', () => {
+    expect(stanceAt(-1)).toEqual({ lift: 0, pitch: 0, roll: 0 });
+    expect(stanceAt(SHOW_S)).toEqual({ lift: 0, pitch: 0, roll: 0 });
+    let last = stanceAt(0);
+    for (let t = 0; t < SHOW_S; t += 1 / 60) {
+      const now = stanceAt(t);
+      expect(Math.abs(now.lift - last.lift)).toBeLessThan(0.03);
+      expect(Math.abs(now.pitch - last.pitch)).toBeLessThan(0.05);
+      expect(Math.abs(now.roll - last.roll)).toBeLessThan(0.05);
+      last = now;
+    }
+  });
+
+  it('offers the switches at the car, and not while it hops', () => {
+    const { heard, life } = built(named('calle-24'));
+    const { from, to, car } = CALLE;
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const [ux, uz] = [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
+    const at = step(from[0] + ux * car.along - uz * (car.south + 2), GROUND_Y, from[1] + uz * car.along + ux * (car.south + 2)); // prettier-ignore
+    const offer = life!.offer(at);
+    expect(offer?.prompt).toBe('Hit the switches');
+    offer!.run();
+    expect(life!.offer(at)).toBeNull();
+    for (let i = 0; i <= SHOW_S * 10 + 1; i += 1) life!.step(at);
+    expect(heard.filter((name) => name === 'stepMetal').length).toBe(5);
+    expect(life!.offer(at)?.prompt).toBe('Hit the switches');
+  });
+});
+
+describe('the golden hydrant', () => {
+  it('shines when it is painted, and the paint dries', () => {
+    const { life, meshes } = built(named('golden-hydrant'));
+    const at = step(HYDRANT.x, GROUND_Y, HYDRANT.z + 1);
+    const wet = [...meshes.values()].find(({ visible }) => !visible)!;
+    life!.offer(at)!.run();
+    expect(wet.visible).toBe(true);
+    for (let i = 0; i < 1000; i += 1) life!.step(at);
+    expect(wet.visible).toBe(false);
+  });
+});
+
+describe('Haight and Ashbury', () => {
+  it('has a clock that goes right for a moment and then thinks better of it', () => {
+    expect(windOn(-1, 700)).toBe(0);
+    expect(windOn(3, 700)).toBe(700);
+    expect(windOn(60, 700)).toBe(0);
+    for (let t = 0; t < 9.2; t += 1 / 60) {
+      const to = windOn(t, 700);
+      expect(to >= 0 && to <= 700).toBe(true);
+    }
+  });
+
+  it('winds it from under it, and stands at twenty past four again after', () => {
+    const { life, meshes } = built(named('haight-ashbury'));
+    const points = meshes.get('haight-clock')!.geometry.getAttribute('position');
+    const before = Array.from(points.array);
+    const at = step(HAIGHT.clock.under[0], GROUND_Y, HAIGHT.clock.under[1]);
+    const wind = life!.offer(at)!;
+    expect(wind.prompt).toBe('Set the clock');
+    wind.run();
+    expect(life!.offer(at)).toBeNull();
+    for (let i = 0; i < 35; i += 1) life!.step(at);
+    expect(Array.from(points.array)).not.toEqual(before);
+    for (let i = 0; i < 80; i += 1) life!.step(at);
+    Array.from(points.array).forEach((n, i) => expect(n).toBeCloseTo(before[i]!, 5));
+    expect(ALWAYS).toBe(260);
+  });
+
+  it('plays for a dollar, once at a time, and not on credit', () => {
+    const { heard, life, purse } = built(named('haight-ashbury'));
+    const at = step(HAIGHT.player.at[0], GROUND_Y, HAIGHT.player.at[1] + 1.6);
+    life!.offer(at)!.run();
+    expect(purse.dollars).toBe(0);
+    expect(life!.offer(at)).toBeNull();
+    for (let i = 0; i < 60; i += 1) life!.step(at);
+    const played = heard.length;
+    life!.offer(at)!.run();
+    expect(heard.length).toBe(played);
+  });
+
+  it('kicks from the knee only: what hangs out of the window stays there', () => {
+    const { life, meshes } = built(named('haight-ashbury'));
+    const points = meshes.get('haight-legs')!.geometry.getAttribute('position');
+    const before = Array.from(points.array);
+    life!.step({ ...step(HAIGHT.shop.at[0], GROUND_Y, HAIGHT.shop.at[1] + 5), elapsedS: 0.9 });
+    const moved = Array.from({ length: points.count }, (_, i) => i).filter(
+      (i) => Math.abs(points.getZ(i) - before[i * 3 + 2]!) > 1e-4,
+    );
+    expect(moved.length).toBeGreaterThan(100);
+    expect(moved.length).toBeLessThan(points.count * 0.75);
   });
 });
