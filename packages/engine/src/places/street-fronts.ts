@@ -142,7 +142,7 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
     const y = host.streetAt(before.x, before.z);
     if (y === 0) return false;
     claimMaterials();
-    if (isCafe(plan)) cafeSheet?.paint(page, plan, night);
+    if (isCafe(plan)) cafeSheet?.paint(page, plan, night, !isTrading(plan));
     const built = buildFront(door.id, plan.front, page);
     // A bare front is a picture in a doorway and nothing else.
     const hasBody = (built.body.getAttribute('position') as { count: number } | undefined)?.count;
@@ -270,7 +270,7 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
         if (Math.abs(lit - front.boost) > Math.max(0.1, front.boost * 0.1)) {
           front.boost = lit;
           front.built.light(lit);
-          if (isCafe(plan)) cafeSheet?.paint(front.page, plan, night);
+          if (isCafe(plan)) cafeSheet?.paint(front.page, plan, night, !trades);
         }
       }
     },
@@ -279,7 +279,8 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
     paint(id, night): void {
       claimMaterials();
       const plan = planOf(id);
-      if (plan !== null && isCafe(plan)) cafeSheet?.paint(fronts.get(id)?.page ?? 0, plan, night);
+      if (plan !== null && isCafe(plan))
+        cafeSheet?.paint(fronts.get(id)?.page ?? 0, plan, night, !isTrading(plan));
     },
     standIns(): readonly Mesh[] {
       claimMaterials();

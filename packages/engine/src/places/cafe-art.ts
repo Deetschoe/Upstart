@@ -229,6 +229,34 @@ const strip = (seed: number): ArtPainter => {
   };
 };
 
+/** Glass with nobody behind it: a counter in the dark, chairs up on it, the street in the pane. */
+const unlit: ArtPainter = (c, w, h) => {
+  const dark = c.createLinearGradient(0, 0, 0, h);
+  dark.addColorStop(0, '#2b3440');
+  dark.addColorStop(1, '#161a20');
+  c.fillStyle = dark;
+  c.fillRect(0, 0, w, h);
+  const top = h * 0.68;
+  for (let x = w * 0.14; x < w * 0.95; x += 48) {
+    fill(c, '#12161b', x, top - 9, 22, 4);
+    for (const leg of [2, 17]) fill(c, '#12161b', x + leg, top - 28, 3, 20);
+  }
+  fill(c, '#12161b', 0, top - 5, w, h - top + 5);
+  c.fillStyle = 'rgba(190,210,230,0.09)';
+  for (const [from, wide] of [
+    [0.1, 0.16],
+    [0.32, 0.05],
+    [0.66, 0.22],
+  ] as const) {
+    c.beginPath();
+    c.moveTo(w * (from + 0.14), 0);
+    c.lineTo(w * (from + wide + 0.14), 0);
+    c.lineTo(w * (from + wide - 0.06), h);
+    c.lineTo(w * (from - 0.06), h);
+    c.fill();
+  }
+};
+
 const DRAWN: Readonly<Record<ArtName, ArtPainter>> = Object.freeze({
   fascia,
   menu,
@@ -263,8 +291,11 @@ export function artUv(
 
 export interface CafeSheet {
   readonly texture: CanvasTexture;
-  /** Paints a café onto a page. The same café at the same time of day is left alone. */
-  paint(page: number, plan: CafePlan, night: boolean): void;
+  /**
+   * Paints a café onto a page. The same café at the same time of day is left alone. One that is
+   * shut has nobody behind its glass.
+   */
+  paint(page: number, plan: CafePlan, night: boolean, shut?: boolean): void;
   dispose(): void;
 }
 
@@ -280,8 +311,8 @@ export function createCafeSheet(): CafeSheet {
   const shown: string[] = [];
   return {
     texture,
-    paint(page, plan, night): void {
-      const wanted = `${plan.id}${night ? ' at night' : ''}`;
+    paint(page, plan, night, shut = false): void {
+      const wanted = `${plan.id}${night ? ' at night' : ''}${shut ? ', shut' : ''}`;
       if (c === null || shown[page] === wanted) return;
       shown[page] = wanted;
       for (const name of Object.keys(ART) as ArtName[]) {
@@ -291,7 +322,8 @@ export function createCafeSheet(): CafeSheet {
         c.rect((page % 2) * PAGE_PX + x, Math.floor(page / 2) * PAGE_PX + y, w, h);
         c.clip();
         c.translate((page % 2) * PAGE_PX + x, Math.floor(page / 2) * PAGE_PX + y);
-        (plan.art?.[name] ?? DRAWN[name])(c, w, h, { night, plan });
+        const drawn = shut && (name === 'window' || name === 'doorway') ? unlit : undefined;
+        (drawn ?? plan.art?.[name] ?? DRAWN[name])(c, w, h, { night, plan });
         c.restore();
       }
       texture.needsUpdate = true;

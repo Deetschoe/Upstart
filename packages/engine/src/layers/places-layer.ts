@@ -375,7 +375,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const plan = fronts.planOf(id);
     const now = host.skyMs === undefined ? 0 : minutesOfDay(host.skyMs());
     const opens = plan === null ? undefined : opensAt(plan, now);
-    if (opens !== undefined) host.note(pictured('clock', clockText(opens)));
+    if (opens !== undefined) host.note(pictured('clock', `Opens ${clockText(opens)}`));
   }
 
   /** Opens the door from inside, and takes whoever walks through one out or in. */
