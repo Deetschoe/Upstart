@@ -262,7 +262,7 @@ export const BRANDS: Readonly<Partial<Record<string, Brand>>> = Object.freeze({
   autodesk: {
     palette: palette(0x2b2d30, 0xf0d44a, 0xf0efe9, 0xf0dc7a, 0x96948c),
     heroes: ['cityModel'],
-    sides: ['robot', 'workbench', 'crates', 'files'],
+    sides: ['robot', 'workbench', 'shelves', 'files'],
     lounge: ['cityModel'],
     screens: ['plan', 'gears', 'home'],
   },

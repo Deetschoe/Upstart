@@ -237,7 +237,7 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
       palette(0x3f7f8a, 0xe0b04a, 0xe9eeeb, 0x9fc0bc, 0x9c9c92),
     ],
     heroes: ['cityModel', 'workbench'],
-    sides: ['crates', 'files', 'lockers'],
+    sides: ['shelves', 'files', 'lockers'],
     screens: ['plan', 'home', 'chart'],
     desk: ['hardhat', 'rolls'],
     staff: ['builder1', 'builder2'],
