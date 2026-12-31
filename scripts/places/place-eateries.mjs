@@ -57,6 +57,7 @@ try {
   engine.valencia = await load('valencia/frontage.ts');
   engine.place = await load('district/place.ts');
   engine.furniture = await load('world/sf-furniture.ts');
+  engine.streets = await load('names/street-book.ts');
   for (const list of ['city', 'chinatown']) {
     const name = list.toUpperCase();
     engine[list] = {
@@ -119,7 +120,16 @@ const isBlocked = ({ x, z, headingRad }) => {
   });
 };
 
-function verdictOn(foot, frontM) {
+const streets = engine.streets.createStreetBook(
+  await readFile(join(ROOT, 'content/sf/street-names.txt'), 'utf8'),
+);
+/** The street somebody at the door is in: he stands on its pavement and looks for its sign. */
+const streetAt = ({ x, z, headingRad }) =>
+  streets.near(x + Math.sin(headingRad) * 3, z + Math.cos(headingRad) * 3, 60)[0]?.street.name;
+
+function verdictOn(foot, { frontM, street }) {
+  const isOn = street === undefined ? street : streetAt(foot);
+  if (isOn !== street) return { fault: `it is on ${isOn ?? 'no street'} and not on ${street}` };
   if (!isFree(foot, frontM)) return { fault: 'another door is too near' };
   const verdict = judge(world, foot, frontM);
   return verdict.fault === undefined && isBlocked(foot) ? { fault: 'a tree or a lamp is before it' } : verdict; // prettier-ignore
@@ -135,7 +145,8 @@ function isAcross({ x, z, headingRad }, near) {
   return false;
 }
 
-function find({ id, near, frontM }) {
+function find(slot) {
+  const { id, near } = slot;
   const why = new Map();
   const tried = new Set();
   let best = null;
@@ -155,7 +166,7 @@ function find({ id, near, frontM }) {
       tried.add(key);
       const awayM = Math.hypot(foot.x - near.x, foot.z - near.z);
       if (awayM > SEARCH_M || (best !== null && awayM >= best.score)) continue;
-      const verdict = verdictOn(foot, frontM);
+      const verdict = verdictOn(foot, slot);
       if (verdict.fault !== undefined) {
         why.set(verdict.fault, (why.get(verdict.fault) ?? 0) + 1);
         continue;
@@ -209,7 +220,7 @@ for (const slot of slots) {
     }
   } else if (old !== undefined) {
     const awayM = Math.hypot(old.x - slot.near.x, old.z - slot.near.z);
-    verdict = awayM > SEARCH_M ? { fault: 'its address has moved' } : verdictOn(old, slot.frontM);
+    verdict = awayM > SEARCH_M ? { fault: 'its address has moved' } : verdictOn(old, slot);
   }
   if (verdict.fault !== undefined) faults.push(`${slot.id}: ${verdict.fault}`);
   if (verdict.fault !== undefined || args.has('--fresh')) waiting.push(slot);

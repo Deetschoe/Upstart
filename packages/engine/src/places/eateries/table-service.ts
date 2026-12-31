@@ -19,8 +19,8 @@ import { bakeFor, type Seat, type SelfService } from '../room-kit.js';
 import { createShopPanel } from '../shop-panel.js';
 import { createWardrobe } from '../wardrobe.js';
 import { serve, type Dish, type Served } from './dish.js';
-import { isDrink, type Restaurant } from './restaurant.js';
-import { along, findRoutes, type Routes, type Spot } from './routes.js';
+import { isDrink, itemOf, type Restaurant } from './restaurant.js';
+import { along, findRoutes, lastSteps, type Routes, type Spot } from './routes.js';
 
 /** What a show has to work with. Everything is in the room's own metres. */
 export interface Stage {
@@ -54,6 +54,9 @@ const FOLLOWS = 2.2;
 const CARRY = Object.freeze({ aheadM: 0.36, upM: 1.08 });
 const SET_DOWN_S = 0.45;
 const EATER_M = 0.34;
+
+/** A cold glass goes to the mouth whole. A hot cup and a bowl stay on the table. */
+const isLifted = (dish: Dish): boolean => isDrink(dish) && dish.steams !== true;
 
 type Course = 'none' | 'cooking' | 'coming' | 'served';
 
@@ -163,7 +166,7 @@ export function createTableService({
     if (plate === null || served === null || dish === null || place === null) return;
     const hex = served.hexes[eaten] ?? 0xffffff;
     eaten += 1;
-    const drinks = isDrink(dish);
+    const drinks = isLifted(dish);
     morsel?.dispose();
     if (drinks) morsel = served.geometry.clone();
     else {
@@ -176,7 +179,8 @@ export function createTableService({
     tasting.start(what, [origin.x + x, origin.y + y + 0.03, origin.z + z]);
     served.geometry.setDrawRange(0, served.left[eaten] ?? 0);
     haptics.play('eat');
-    if (eaten >= served.hexes.length) host.eat?.();
+    if (eaten < served.hexes.length) return;
+    host.eat?.({ item: itemOf(dish), name: dish.name, dollars: dish.price });
   }
 
   function walk(deltaS: number): void {
@@ -232,7 +236,7 @@ export function createTableService({
     const ease = t * t * (3 - 2 * t);
     plate.position.set(from.x + (tx - from.x) * ease, from.y + (ty - from.y) * ease, from.z + (tz - from.z) * ease); // prettier-ignore
     plate.rotation.y = place.headingRad + Math.PI;
-    plate.visible = !(tasting.busy && dish !== null && isDrink(dish));
+    plate.visible = !(tasting.busy && dish !== null && isLifted(dish));
     if (t < 1) return;
     if (sinceS - deltaS < SET_DOWN_S) {
       mixer.cue('crockery', { strength: 0.6 });
@@ -259,7 +263,7 @@ export function createTableService({
 
   return {
     prompt(): string | null {
-      if (canEat()) return dish !== null && dish.sips === true ? 'to drink' : 'to eat';
+      if (canEat()) return dish !== null && isDrink(dish) ? 'to drink' : 'to eat';
       if (seat !== null) return null;
       return show?.prompt?.(here) ?? null;
     },
@@ -307,6 +311,7 @@ export function createTableService({
       });
     },
     hands: null,
+    comesBy: (at) => (routes === null ? [] : lastSteps(routes.to(at.table, at))),
     leave(): void {},
     dispose(): void {
       show?.dispose?.();

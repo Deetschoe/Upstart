@@ -22,6 +22,7 @@ import type { StoryEvent, StoryView } from '../gameplay/story.js';
 import type { Wallet } from '../gameplay/wallet.js';
 import type { PadLabels } from '../input/gamepad.js';
 import type { Haptics } from '../input/haptics.js';
+import type { Meal } from '../gameplay/meal.js';
 import type { PersonId } from '../people/cast-ids.js';
 import type { Tone } from '../people/greeting.js';
 import type { Gesture } from '../people/pose.js';
@@ -365,9 +366,10 @@ export interface WorldHost {
   restUp?(): void;
   /**
    * What a meal does for whoever had it. Given the item if it came out of the bag, from which
-   * the layer has already taken it, and nothing if it was eaten where it was bought.
+   * the layer has already taken it, what it was and cost if it was eaten where it was bought, and
+   * nothing where that has no name.
    */
-  eat?(outOfBag?: 'sushi'): void;
+  eat?(had?: 'sushi' | Meal): void;
   /** They have asked for less movement on the screen. */
   lessMotion?(): boolean;
   /** How far the nearest rubbish bag is that a punch from here would land on, `null` for none. */

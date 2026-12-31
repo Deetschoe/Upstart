@@ -64,7 +64,7 @@ export const RESTAURANT: Restaurant = {
     lamps: [[-1.35, 2.15, 2.1, 2.4, 0.8, [1, 0.88, 0.66]], [1.3, 2.15, 2.2, 2.6, 0.7, [1, 0.88, 0.66]], [1.3, 2.15, 4.2, 2.6, 0.7, [1, 0.88, 0.66]], [-0.8, 2.4, 7, 2.8, 0.7]], // prettier-ignore
   },
   counter: { x: -1.3, z: 4.75 },
-  pass: { x: 0.35, z: 5.2 },
+  pass: { x: 0.2, z: 5.2 },
   waiter: { id: 'busDriver', says: ['Do not cut it. A long noodle is a long life. You bite, that is on you.', 'Slurp. It cools the soup and annoys your mother.', 'Birthdays get the long one. So does everybody. We do not check.'] }, // prettier-ignore
   staff: [
     { id: 'infraEngineer', x: -1.35, z: 6.6, headingRad: Math.PI, says: ['Doubles every time. Eight goes is two hundred and fifty-six. I used to do this with servers.', 'Flour, water, salt, and the feeling that it is going wrong.'] }, // prettier-ignore
@@ -73,7 +73,7 @@ export const RESTAURANT: Restaurant = {
     { id: 'funemployed', x: 1.6 + 0.7, z: 4.65, headingRad: -Math.PI / 2, seated: true, says: ['I have been on this noodle since eleven. I think it is a loop.'] }, // prettier-ignore
   ],
   dishes: [
-    { name: 'Beef noodle soup', line: 'One noodle, one bowl. They did the folding for you.', price: 14, steams: true, sips: true, parts: soupBowl(slab(0.03, 0.02, 0.09, 0.07, 0.02, 0x6a3420, { n: 1, y: 0.085, yaw: 0.4 }), strewn(0, 0, 0.09, GREEN, 0.1, 10)) }, // prettier-ignore
+    { name: 'Beef noodle soup', line: 'One noodle, one bowl. They did the folding for you.', price: 14, steams: true, sips: true, isSoup: true, parts: soupBowl(slab(0.03, 0.02, 0.09, 0.07, 0.02, 0x6a3420, { n: 1, y: 0.085, yaw: 0.4 }), strewn(0, 0, 0.09, GREEN, 0.1, 10)) }, // prettier-ignore
     { name: 'Knife-cut noodles', line: 'Shaved into the pot from a metre away. Mostly into the pot.', price: 13, steams: true, parts: [plate(0.15, 0xf6f1e6, BLUE), slab(0, 0, 0.19, 0.13, 0.02, DOUGH, { n: 4, yaw: 0.3 }), strewn(0, 0, 0.09, 0xc4201a, 0.045, 7), strewn(0, 0, 0.09, GREEN, 0.047, 9)] }, // prettier-ignore
     { name: 'Lamb & cumin noodles', line: 'Wide as a belt, and you will need to let yours out.', price: 15, steams: true, parts: [plate(0.15, 0xf6f1e6, BLUE), strands(0, 0, 0.11, 0xe0b878, { y: 0.03, n: 3 }), balls(0, 0, 1, 0.03, 0x6a3420, { y: 0.07, flat: 0.6 }), strewn(0, 0, 0.09, 0xc4201a, 0.06, 9)] }, // prettier-ignore
     { name: 'Cold sesame noodles', line: 'For days when the fog has the day off.', price: 11, parts: [bowl(0.13, 0.07, BLUE, 0xd9b45a), strands(0, 0, 0.1, 0xd9a85a, { y: 0.045, n: 4 }), strewn(0, 0, 0.09, 0xfaf0d6, 0.075, 12), strewn(0, 0, 0.08, GREEN, 0.077, 9)] }, // prettier-ignore

@@ -7,6 +7,7 @@ import { GARMENTS, isWorn, putOn, takeOff, type Garment, type Ware } from './cat
 import { scoopOf, type Vessel } from './eateries/flavours.js';
 import { el, keyHint, openPanel, type PlacePanel } from './panel.js';
 import type { RoomPlan } from './room-kit.js';
+import { pastRunway } from './short-money.js';
 import type { Wardrobe } from './wardrobe.js';
 
 export interface ShopPanelOptions {
@@ -64,7 +65,7 @@ export function createShopPanel(options: ShopPanelOptions): PlacePanel {
     if (inventory.full && ware.latte !== true && ware.eatenHere !== true) {
       say('Your bag is full. Eat something.', 'bad');
     } else if (!wallet.spend(ware.price)) {
-      say(`That is $${String(ware.price - wallet.dollars)} past your runway.`, 'bad');
+      say(pastRunway(ware.price, wallet.dollars), 'bad');
     } else {
       if (!inventory.full && ware.eatenHere !== true) inventory.add(ware.item);
       if (mixer.cue('till')) {
@@ -108,7 +109,7 @@ export function createShopPanel(options: ShopPanelOptions): PlacePanel {
     }
     const owned = wardrobe.owns(garment);
     if (!owned && !wallet.spend(garment.price)) {
-      say(`That is $${String(garment.price - wallet.dollars)} past your runway.`, 'bad');
+      say(pastRunway(garment.price, wallet.dollars), 'bad');
       return;
     }
     wardrobe.wear(putOn(look, garment));

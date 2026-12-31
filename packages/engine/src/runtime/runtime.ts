@@ -115,6 +115,7 @@ import { spawnItemCommands, type SpawnKind } from '../gameplay/spawn-item.js';
 import { createTrashField, type TrashField } from '../gameplay/trash.js';
 import { createTileSurfaceProbe, type SurfaceProbe } from '../gameplay/trash-site.js';
 import { createWallet } from '../gameplay/wallet.js';
+import { DRINK_HEALTH, mealHealth, type Meal } from '../gameplay/meal.js';
 import { createStory, EMPTY_VIEW, type Story, type StoryEvent } from '../gameplay/story.js';
 import { STORY_POSTS, type Spot } from '../gameplay/story-script.js';
 import type { Pose } from '../gameplay/story-script.js';
@@ -903,8 +904,6 @@ const RESPAWN_DELAY_S = 1.5;
 
 const MAX_HEALTH = 100;
 const FOOD_HEALTH = 28;
-/** A drink is worse food. That is the trade: it heals a little and costs you later. */
-const DRINK_HEALTH = 10;
 
 /**
  * Multiplier on the character's speed while drunk — read off the clips, not chosen by taste.
@@ -1795,7 +1794,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (room !== null) {
       roomBlockers.length = 0;
       roomBlockers.push(...room.blockers);
-      layers?.collectMovers(asked.x, asked.z, 6, roomBlockers);
+      // In a chair nobody is in the way of anybody: a waiter who leans over must not shove him out.
+      if (layers?.isSittingDown !== true) {
+        layers?.collectMovers(asked.x, asked.z, 6, roomBlockers);
+      }
       return resolveWalkerCollision(asked, feetY, PLAYER_RADIUS_M, roomBlockers);
     }
     // Where the world ends their steps get them less and less far, and that is all.
@@ -3038,7 +3040,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // Narrower than `ItemKind` on purpose: a building is carried in the same slots and is not
   // food, and the `else` branch below would otherwise quietly pour one down the player.
-  function consume(item: 'food' | 'drink' | 'coffee' | 'sushi', isNamed = true): void {
+  function consume(item: 'food' | 'drink' | 'coffee' | 'sushi', isNamed = true, had?: Meal): void {
     // Good for exactly what a burrito is, and the story does not mind which it was.
     const kind = item === 'sushi' ? 'food' : item;
     // No clip plays. Neither pack ships an eat or a drink animation — the closest Mixamo
@@ -3050,10 +3052,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     storyEvents.push({ kind: 'use', item: kind });
     dressed?.setExpression('eating', EATING_FACE_S);
     const before = health;
-    heal(kind === 'food' ? FOOD_HEALTH : DRINK_HEALTH);
+    if (had !== undefined) heal(mealHealth(had));
+    else heal(kind === 'food' ? FOOD_HEALTH : DRINK_HEALTH);
     const gained = Math.round(health - before);
     if (gained > 0) hud.note(`${picture('heart', 'health')}+${String(gained)}`);
-    else if (isNamed) hud.note(pictured('check', ITEM_NAMES[item]));
+    else if (isNamed) hud.note(pictured('check', had?.name ?? ITEM_NAMES[item]));
     if (kind === 'coffee') {
       // Not a cure, whatever anybody says, but it helps.
       drunkenness.coffee();
@@ -4568,9 +4571,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       drunkenness.sober();
       timeOfDay.set(null);
     },
-    eat: (outOfBag) => {
+    eat: (had) => {
+      if (typeof had === 'object') consume(had.item, true, had);
       // From a plate, not from the bag: there is no item to name.
-      consume(outOfBag ?? 'food', outOfBag !== undefined);
+      else consume(had ?? 'food', had !== undefined);
     },
     lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),

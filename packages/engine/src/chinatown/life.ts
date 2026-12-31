@@ -8,6 +8,7 @@ import type { Vector3 } from 'three';
 
 import { minutesOfDay } from '../career/day-dial.js';
 import { createBubbles, type Mouth } from '../people/bubbles.js';
+import { pastRunway } from '../places/short-money.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import { playSound } from '../sights/sounds.js';
 import { buildFigure, type Figure } from '../valencia/folk-shapes.js';
@@ -372,6 +373,7 @@ export function createLife(host: WorldHost): Life {
   function pay(dollars: number): boolean {
     if (host.wallet.spend(dollars)) return true;
     mixer.cue('refused');
+    host.note(pastRunway(dollars, host.wallet.dollars));
     host.haptics.play('slotTick');
     return false;
   }

@@ -5,7 +5,7 @@ import type { Blocker } from '../../world/blockers.js';
 import { SEAT_REACH_M } from '../room-kit.js';
 import { buildRoom, loadPlan } from '../rooms.js';
 import { serve, strokesOf, type Dish } from './dish.js';
-import type { Restaurant } from './restaurant.js';
+import { itemOf, type Restaurant } from './restaurant.js';
 import { RESTAURANT_SLOTS, RESTAURANTS } from './restaurants.js';
 import { along, elbowRoomM, findRoutes } from './routes.js';
 import type { Stage } from './table-service.js';
@@ -54,6 +54,17 @@ describe('the restaurants', () => {
     for (const dish of RESTAURANT.dishes) check(dish);
   });
 
+  it('puts beer and wine in the bag as drink, other glasses as a cup, and soup as food', async () => {
+    const all = await Promise.all(kitchens.map(async ({ load }) => (await load()).RESTAURANT));
+    const names = (item: string): string[] =>
+      all.flatMap(({ dishes }) => dishes.filter((dish) => itemOf(dish) === item)).map(({ name }) => name); // prettier-ignore
+    expect(names('drink').sort()).toEqual(['Anchor-style steam beer', 'Beer', 'Tej', 'Wine, white, cold']); // prettier-ignore
+    expect(names('coffee')).toEqual(expect.arrayContaining(['Hot chocolate', 'Horchata', 'Buna']));
+    for (const soup of ['Jook', 'Beef noodle soup', 'Soup of the day']) {
+      expect(names('food')).toContain(soup);
+    }
+  });
+
   it.each(RESTAURANTS)('$name can be waited on at every free chair', async ({ id }) => {
     const plan = await loadPlan(id);
     if (plan === null) throw new Error(`There is no plan for ${id}.`);
@@ -70,7 +81,12 @@ describe('the restaurants', () => {
       // An arm, a tray and a bit of leaning over.
       const reach = Math.hypot(last.x - seat.table.x, last.z - seat.table.z);
       expect(reach, `${id}: the table at ${String(seat.table.x)}, ${String(seat.table.z)}`).toBeLessThan(1.35); // prettier-ignore
-      expect(elbowRoomM(last, seat), `${id}: the waiter shoves`).toBeGreaterThan(0.4);
+      let least = Infinity;
+      for (let walkedM = 0; !along(way, walkedM).isThere; walkedM += 0.05) {
+        least = Math.min(least, elbowRoomM(along(way, walkedM), seat));
+      }
+      least = Math.min(least, elbowRoomM(last, seat));
+      expect(least, `${id}: the waiter shoves whoever sits at ${String(seat.x)}, ${String(seat.z)}`).toBeGreaterThan(0.4); // prettier-ignore
     }
   });
 

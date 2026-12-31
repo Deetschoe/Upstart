@@ -69,10 +69,10 @@ export const RESTAURANT: Restaurant = {
   dishes: [
     { name: 'Raw fish salad', line: 'Everybody stands up and throws it. That is the recipe.', price: 14, parts: [ware(DEEP), heap(0, 0, 0.09, 0xf6f0e4, { n: 3, h: 0.05, fleck: 0xe0783a }), strewn(0, 0, 0.09, 0xb8322a, 0.055, 9), strewn(0, 0, 0.09, 0x5fa044, 0.058, 9)] }, // prettier-ignore
     { name: 'Beef chow fun', line: 'Wide noodles, high fire, low patience.', price: 12, steams: true, parts: [ware(RED), strands(0, 0, 0.1, 0xc98a4a, { y: 0.03, n: 3 }), slab(0.01, 0.01, 0.1, 0.08, 0.014, 0x6a3420, { n: 2, y: 0.05, yaw: 0.5 }), strewn(0, 0, 0.09, 0x6fae4c, 0.06, 10)] }, // prettier-ignore
-    { name: 'Jook', line: 'Rice that gave up, and is better for it.', price: 8, steams: true, sips: true, parts: [bowl(0.13, 0.08, 0xf0ece0, 0xe6ddca), soup(0.115, 0xf6efdc, { y: 0.064 }, 4), roll(0.05, 0, 0.1, 0.012, 0xd9a24a, { n: 1, y: 0.08, yaw: 0.8 }), strewn(-0.03, 0, 0.06, 0x5fa044, 0.078, 7)] }, // prettier-ignore
+    { name: 'Jook', line: 'Rice that gave up, and is better for it.', price: 8, steams: true, sips: true, isSoup: true, parts: [bowl(0.13, 0.08, 0xf0ece0, 0xe6ddca), soup(0.115, 0xf6efdc, { y: 0.064 }, 4), roll(0.05, 0, 0.1, 0.012, 0xd9a24a, { n: 1, y: 0.08, yaw: 0.8 }), strewn(-0.03, 0, 0.06, 0x5fa044, 0.078, 7)] }, // prettier-ignore
     { name: 'Noodle rolls with pork', line: 'Cold, rolled, cut. So are the remarks.', price: 9, parts: [ware(DEEP), ...[-0.045, 0.045].map((z) => roll(0, z, 0.2, 0.027, 0xf6f0e4, { n: 2, end: 0xb8322a, flat: 0.85 })), balls(0.11, 0, 1, 0.014, 0xe0b030)] }, // prettier-ignore
     { name: 'Fried wontons', line: 'Twelve on the plate. Count when I am not looking.', price: 7, parts: [ware(RED), balls(-0.03, 0, 5, 0.032, 0xd99a44, { ring: 0.065, flat: 0.7, tip: 0xc07a2c }), ...cup(0.1, 0.05, 0xd8461f, 0xf0ece0, 0.026)] }, // prettier-ignore
-    { name: 'Beer', line: 'Cold. It is in the fridge. You know where that is.', price: 5, wide: 0.1, sips: true, parts: [...glass(0, 0, 0.034, 0.12, 0xe6b03a, { foam: 0xfdf8ec }), round(0.09, 0.02, 0.022, 0xd99a44, { n: 1, t: 0.01 })] }, // prettier-ignore
+    { name: 'Beer', line: 'Cold. It is in the fridge. You know where that is.', price: 5, wide: 0.1, sips: true, isStrong: true, parts: [...glass(0, 0, 0.034, 0.12, 0xe6b03a, { foam: 0xfdf8ec }), round(0.09, 0.02, 0.022, 0xd99a44, { n: 1, t: 0.01 })] }, // prettier-ignore
   ],
   art: {
     fascia: signOf('三和粥粉麵'),

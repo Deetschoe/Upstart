@@ -1,7 +1,6 @@
 import { Material, PerspectiveCamera, Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PLACE_SITES } from '../gameplay/place-sites.js';
 import type { StoryEvent } from '../gameplay/story.js';
 import {
   createLayerStack,
@@ -10,9 +9,20 @@ import {
   type WorldHost,
 } from '../runtime/world-layer.js';
 import { loadCafePlan } from '../places/cafe-registry.js';
-import { DOORS } from '../places/doors.js';
-import { buildRoom } from '../places/rooms.js';
+import { DOORS, type PlaceId } from '../places/doors.js';
+import { buildRoom, loadPlan } from '../places/rooms.js';
+import type { ShopPanelOptions } from '../places/shop-panel.js';
 import { createPlacesLayer } from './places-layer.js';
+
+/** A menu that sells the first thing on it and shuts. */
+vi.mock('../places/shop-panel.js', () => ({
+  createShopPanel: ({ plan, onSold, onClose }: ShopPanelOptions) => {
+    const [first] = plan.menu;
+    if (first !== undefined) onSold?.(first);
+    onClose();
+    return { update: () => undefined, dispose: () => undefined };
+  },
+}));
 
 const STREET_FAR_M = 4000;
 
@@ -30,10 +40,12 @@ interface Bench {
   readonly notes: string[];
 }
 
-function bench(): Bench {
+function bench(place: PlaceId = 'cafe'): Bench {
   const log: string[] = [];
+  const door = DOORS.find(({ id }) => id === place);
+  if (door === undefined) throw new Error('no door');
   const camera = new PerspectiveCamera(60, 1, 0.1, STREET_FAR_M);
-  const at = { x: PLACE_SITES.cafe.x, y: 14, z: PLACE_SITES.cafe.z };
+  const at = { x: door.stand.x, y: 14, z: door.stand.z };
   const notes: string[] = [];
   const quiet = { play: () => undefined, doorChime: () => undefined, cue: () => true };
   const host = {
@@ -59,7 +71,7 @@ function bench(): Bench {
     for (let frame = 0; frame < count; frame += 1) {
       layers.update({
         deltaS: 0.05,
-        world: 'mission',
+        world: door.world,
         held: false,
         detached: false,
         story: null,
@@ -162,6 +174,29 @@ describe('the laptop in a café', () => {
 });
 
 describe('a chair in a restaurant', () => {
+  it('keeps the button to itself while the food is on its way', async () => {
+    const { layers, put, frames, arrive } = bench('shalimar');
+    await arrive();
+    expect(layers.interact()).toBe(true);
+    frames(30);
+    const plan = await loadPlan('shalimar');
+    const door = DOORS.find(({ id }) => id === 'shalimar');
+    if (plan === null || door === undefined) throw new Error('no plan');
+    const seat = buildRoom(plan, { x: 0, y: 0, z: 0 }, false).seats[0];
+    if (seat === undefined) throw new Error('no chair');
+    put(door.x + seat.x, door.z + seat.z, -120);
+    frames(1);
+    layers.interact();
+    frames(2);
+    expect(layers.prompt()).toBe(plan.counterPrompt);
+    layers.interact();
+    frames(2);
+    // Ordered, and nothing to press the button for. The bag must not have it either.
+    expect(layers.prompt()).toBeNull();
+    expect(layers.interact()).toBe(true);
+    expect(layers.isSittingDown).toBe(true);
+  });
+
   it('is kept by somebody who is squeezed past, and given up by a step', async () => {
     const { layers, put, frames, arrive } = bench();
     await arrive();

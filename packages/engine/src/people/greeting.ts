@@ -6,6 +6,7 @@
  */
 
 import type { Expression } from '../character/expression.js';
+import type { StagedPerson } from '../runtime/world-layer.js';
 import type { Person } from './person.js';
 
 export type Tone = 'friendly' | 'cheeky';
@@ -86,4 +87,14 @@ export function replyTo(tone: Tone, who: Listener, roll: number): Reply {
 
 export function fadeAnnoyance(annoyance: number, seconds: number): number {
   return Math.max(0, annoyance - Math.max(0, seconds) * FADES_PER_S);
+}
+
+/**
+ * What somebody says unasked in the room they were put into, or `null` where that is what they
+ * always say. The same face sells tickets at the airport and pancakes in a diner, and only the
+ * room knows which it is today. Lines that ask something are kept for the talk itself.
+ */
+export function linesHere(staged: StagedPerson | null | undefined): readonly string[] | null {
+  if (staged?.y === undefined || staged.replies !== undefined) return null;
+  return staged.says === undefined || staged.says.length === 0 ? null : staged.says;
 }

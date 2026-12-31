@@ -375,7 +375,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const plan = fronts.planOf(id);
     const now = host.skyMs === undefined ? 0 : minutesOfDay(host.skyMs());
     const opens = plan === null ? undefined : opensAt(plan, now);
-    if (opens !== undefined) host.note(pictured('clock', clockText(opens)));
+    if (opens !== undefined) host.note(pictured('clock', `Opens ${clockText(opens)}`));
   }
 
   /** Opens the door from inside, and takes whoever walks through one out or in. */
@@ -500,7 +500,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         const scoop = scoopOf(ware.art);
         if (scoop === null) return;
         cone.start(`${scoop.vessel}-${scoop.flavour.id}`);
-        host.eat?.();
+        host.eat?.({ item: 'food', name: ware.name, dollars: ware.price });
       },
       onClose: () => {
         panelDone = true;
@@ -535,7 +535,9 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         z: at.origin.z + seat.z,
         headingRad: seat.headingRad,
         // From right behind him his own head is in front of whatever he is brought.
-        ...(at.plan.servesAtTable === true ? { lookRad: overShoulder(at.plan.size, seat) } : {}),
+        ...(at.plan.servesAtTable === true
+          ? { lookRad: overShoulder(at.plan.size, seat, at.plan.guests, at.visit?.comesBy?.(seat)) }
+          : {}),
       },
       at.origin.y,
     );
@@ -783,7 +785,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
 
     interact(): boolean {
-      if (offer === null || frameNow === null) return false;
+      if (frameNow === null) return false;
+      // On a chair the button is the table's: while the food is on its way, or in the mouth, it
+      // must not get as far as the bag and the phone.
+      if (offer === null) return sitting !== null && panel === null;
       const taken = offer;
       offer = null;
       if (taken.kind === 'enter') useDoor(taken.door, false);

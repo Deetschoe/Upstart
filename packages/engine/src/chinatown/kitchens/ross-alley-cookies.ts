@@ -7,6 +7,7 @@ import { ease, loose } from '../../places/eateries/pastime.js';
 import type { Restaurant } from '../../places/eateries/restaurant.js';
 import { bar } from '../../places/eateries/seating.js';
 import type { PlaceBuilder } from '../../places/place-builder.js';
+import { pastRunway } from '../../places/short-money.js';
 import { createFortunes } from '../fortunes.js';
 import { createSlip, type Slip } from '../slip.js';
 import { crack } from '../tones.js';
@@ -221,6 +222,7 @@ export const RESTAURANT: Restaurant = {
         if (state === 'none') {
           if (!host.wallet.spend(PRICE)) {
             host.mixer.cue('refused');
+            host.note(pastRunway(PRICE, host.wallet.dollars));
             return;
           }
           [state, sinceS] = ['flat', 0];
@@ -236,6 +238,7 @@ export const RESTAURANT: Restaurant = {
         state = 'open';
         stage.play(crack(), 0.9, x, z);
         host.haptics.play('eat');
+        host.eat?.({ item: 'food', name: 'Fortune cookie', dollars: PRICE });
         slip ??= createSlip(host.container);
         slip.show(next());
         slipS = READ_S;
