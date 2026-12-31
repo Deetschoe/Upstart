@@ -22,7 +22,12 @@ import { SkylineBlock } from '../world/sf-skyline.js';
 import { SF_GRID_M } from '../world/sf-chunks.js';
 import { seatWalls } from '../world/sf-seat.js';
 import { SQUARE_M, boxOf, type Box, type Square } from './ground.js';
-import { createHeightTiles, type CoarseGround, type HeightTiles } from './height-tiles.js';
+import {
+  coarseHeight,
+  createHeightTiles,
+  type CoarseGround,
+  type HeightTiles,
+} from './height-tiles.js';
 import { createOuterMapLand, type OuterMapLand } from './map-land.js';
 import { measureWalls } from './walls.js';
 
@@ -65,6 +70,8 @@ export interface NearSquares {
 export interface OuterCity {
   /** Parent this into the scene. Squares come and go in it. */
   readonly root: Object3D;
+  /** The height of the land, roughly, and all of it at any time. */
+  readonly landAt: (x: number, z: number) => number;
   readonly ground: Pick<HeightTiles, 'field' | 'isRoad'>;
   readonly near: NearSquares;
   /** What a map shows of all of it, whether it has been fetched or not. It comes after the start. */
@@ -177,6 +184,7 @@ export function createOuterCity(
   // After the squares: it asks which of them would have been drawn from afar.
   const skyline = new Object3D();
   root.add(standing, skyline);
+  const landAt = (x: number, z: number): number => coarseHeight(coarse, x, z);
   const near = { meshes: new Set<Mesh>(), version: 0 };
   const closing = new AbortController();
   const places = new Map<string, Place>();
@@ -327,7 +335,7 @@ export function createOuterCity(
         }
         landed.push(() => {
           if (far.meshes === null || far.meshes.length === 0) return;
-          far.block = new SkylineBlock(far.meshes, materials);
+          far.block = new SkylineBlock(far.meshes, materials, landAt);
           skyline.add(far.block);
         });
       };
@@ -395,6 +403,7 @@ export function createOuterCity(
 
   return {
     root,
+    landAt,
     ground: tiles,
     near,
     get map() {

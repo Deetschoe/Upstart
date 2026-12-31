@@ -101,9 +101,7 @@ export function searchPlaces(
     const stop =
       pin.transit === undefined
         ? 0
-        : Math.max(
-            ...STOP_WORDS.map((word) => nameFit(typed, plainWords(`${pin.name} ${word}`))),
-          );
+        : Math.max(...STOP_WORDS.map((word) => nameFit(typed, plainWords(`${pin.name} ${word}`))));
     const words = plainWords(pin.transit === undefined ? KIND_WORDS[pin.kind] : STOP_KIND);
     const kind =
       typed.length === 1 ? Math.max(0, ...words.map((w) => nameFit(typed, [w]))) * KIND_WORTH : 0;

@@ -319,7 +319,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   }
   if (victorians !== null) root.add(victorians.mesh);
   // After the squares: it asks which of them would have been drawn from afar.
-  root.add(raiseSkyline(squares, materials));
+  root.add(raiseSkyline(squares, materials, outer?.landAt ?? null));
 
   return {
     root,
