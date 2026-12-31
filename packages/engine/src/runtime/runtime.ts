@@ -197,7 +197,7 @@ import {
 } from '../ui/chat.js';
 import { COVER_FADE_MS, createTravelCover } from '../ui/travel-cover.js';
 import { createTouchControls, type TouchControls } from '../ui/touch-controls.js';
-import { NO_KEY, TOUCH_LABELS } from '../ui/touch-labels.js';
+import { TOUCH_LABELS } from '../ui/touch-labels.js';
 import { lineLeft } from '../ui/touch-layout.js';
 import { createMapLand } from '../ui/map-land.js';
 import { createMapPanel, type MapPanel, type MapSound, type MapSource } from '../ui/map.js';
@@ -5270,14 +5270,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     view.skipTo = shortcut === null ? null : SHORTCUT_NAMES[shortcut.to];
     view.hasPhone = hasPhone;
     view.isPhoneOut = isPhoneInUse;
+    view.hasNews = layers?.phoneHasNews === true;
     view.maySlow = isStorySession;
     view.isSounding = mode === 'driving' && horn.isSounding;
     touch.draw();
     const isAtWheel = mode === 'driving' && riding === 'car';
-    touch.gauge(
-      'boost',
-      !isAtWheel ? null : boost.remainingS / (boost.recharging ? BOOST_REARM_S : BOOST_CAPACITY_S),
-    );
+    const left = boost.remainingS / (boost.recharging ? BOOST_REARM_S : BOOST_CAPACITY_S);
+    // A full one is not news.
+    touch.gauge('boost', isAtWheel && left < 1 ? left : null);
     touch.gauge('skip', shortcut !== null && skipHold.share > 0 ? skipHold.share : null);
     return view.place === 'menu' ? prompt : lineLeft(prompt);
   }
@@ -6260,7 +6260,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const { create, west } = gamepad.labels;
       // In hand it is used like anything else that is, on foot. At a wheel that button is the brake.
       const isUsed = quickBar.isPhone && mode === 'onFoot';
-      phoneTile.key = touchMode().active ? NO_KEY : !padInUse ? 'P' : isUsed ? west : create;
+      phoneTile.key = !padInUse ? 'P' : isUsed ? west : create;
       phoneTile.isHeld = padInUse && !isUsed;
       phoneTile.isNew = layers?.phoneHasNews === true;
       phoneTile.isInHand = quickBar.isPhone;
@@ -6270,7 +6270,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       drunk: drunkenness.level,
       slots: quickView,
       selected: quickBar.position,
-      phone: hasPhone ? phoneTile : null,
+      // Under a thumb it is one of the small buttons at the top.
+      phone: hasPhone && !touchMode().active ? phoneTile : null,
       prompt: drawTouch(currentPrompt(), isPhoneInUse),
       dollars: wallet.dollars,
     });

@@ -31,12 +31,12 @@ export interface ControlHints {
   learnt(hint: ControlHint): void;
 }
 
-/** Each of them has a button of its own on the glass, so there is nothing to be explained. */
+/** The cap is the very picture on the button, so a second drawing of it would say nothing. */
 const TOUCH_HINTS: Readonly<Record<ControlHint, string>> = Object.freeze({
-  fly: `${key('touch:fly')}${picture('fly', 'fly')}`,
-  flying: `${key('touch:descend')}${picture('land', 'come down')}${key('touch:dash')}${picture('boost', 'go fast')}`,
-  lookBack: `Hold${key('touch:lookBack')}${picture('behind', 'look behind')}`,
-  slowTime: `${key('touch:slowTime')}${picture('slow', 'slow time down')}`,
+  fly: `${key('touch:fly')}Fly`,
+  flying: `${key('touch:descend')}Come down ${key('touch:dash')}Go fast`,
+  lookBack: `Hold ${key('touch:lookBack')}Look behind`,
+  slowTime: `${key('touch:slowTime')}Slow time`,
 });
 
 function drawHint(hint: ControlHint, pad: PadLabels | null): string {

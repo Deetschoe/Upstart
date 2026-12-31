@@ -30,6 +30,8 @@ export interface TouchView {
   /** Where the rest of the drive could be left out to. */
   skipTo: string | null;
   hasPhone: boolean;
+  /** Somebody wrote, and it has not been read. */
+  hasNews: boolean;
   isPhoneOut: boolean;
   maySlow: boolean;
   /** What is on the horn: a bell on a bicycle. */
@@ -50,6 +52,7 @@ export function createTouchView(): TouchView {
     builds: null,
     skipTo: null,
     hasPhone: false,
+    hasNews: false,
     isPhoneOut: false,
     maySlow: false,
     isSounding: false,
@@ -66,6 +69,8 @@ export interface TouchSpot {
   readonly right: number;
   readonly bottom: number;
   readonly size: number;
+  /** A red dot: something on it has not been seen. */
+  readonly isNew?: boolean;
   /** Degrees the drawing is turned by. */
   readonly turned?: number;
 }
@@ -76,7 +81,7 @@ const BESIDE = { right: 104, bottom: 14, size: 64 };
 const ABOVE = { right: 16, bottom: 106, size: 72 };
 const BETWEEN = { right: 98, bottom: 90, size: 58 };
 const FAR = { right: 180, bottom: 16, size: 50 };
-const HIGH = { right: 26, bottom: 192, size: 50 };
+const HIGH = { right: 26, bottom: 187, size: 50 };
 const OUTSIDE = { right: 168, bottom: 78, size: 48 };
 
 export interface Offer {
@@ -202,7 +207,7 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
   }
   if (view.mayFly) spots.push({ name: 'fly', icon: 'fly', says: 'Fly', ...HIGH });
   if (view.builds !== null) {
-    const row = { bottom: isUpright ? 252 : 198, size: 44 };
+    const row = { bottom: isUpright ? 241 : 198, size: 44 };
     const from = isUpright ? 16 : 86;
     spots.push(
       { name: 'build', icon: 'company', says: view.builds, told: 'inside', ...OUTSIDE, size: 56 },
@@ -230,7 +235,9 @@ export function topSpots(view: TouchView): readonly TouchSpot[] {
   const spots: TouchSpot[] = [{ name: 'pause', icon: 'pause', says: 'Pause', ...at }];
   if (view.place === 'builder') return spots;
   spots.push({ name: 'map', icon: 'map', says: 'Map', ...at });
-  if (view.hasPhone) spots.push({ name: 'phone', icon: 'phone', says: 'Phone', ...at });
+  if (view.hasPhone) {
+    spots.push({ name: 'phone', icon: 'phone', says: 'Phone', isNew: view.hasNews, ...at });
+  }
   return spots;
 }
 

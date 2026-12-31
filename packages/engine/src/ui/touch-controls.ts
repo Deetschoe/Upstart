@@ -37,6 +37,8 @@ import {
 
 const STICK_PX = STICK_RADIUS_PX * 2;
 const KNOB_PX = 52;
+/** Upright the item bar takes the whole width at the bottom, and the thumbs stay above it. */
+const UPRIGHT_LIFT_PX = 64;
 const FONT = "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif";
 
 const STYLE = `
@@ -66,6 +68,7 @@ html[data-touch],html[data-touch] body{overscroll-behavior:none;touch-action:man
 .up-touch-top{position:absolute;top:calc(8px + var(--t));right:calc(10px + var(--r));display:flex;flex-direction:row-reverse;gap:8px}
 .up-touch-top button{position:relative;width:44px;height:44px}
 .up-touch-top button::before{inset:-4px}
+.up-touch-top button[data-new]::after{content:'';position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:${BRIDGE};box-shadow:0 0 0 1.5px ${PAPER}}
 .up-touch-sheet{position:absolute;top:calc(60px + var(--t));right:calc(10px + var(--r));display:grid;grid-template-columns:repeat(4,72px);gap:4px;padding:8px;border-radius:12px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK};pointer-events:auto}
 .up-touch .up-touch-sheet button{position:static;border:0;border-radius:8px;width:72px;height:62px;padding:6px 0 4px;background:none;font:650 12px/1.1 ${FONT};touch-action:manipulation}
 .up-touch .up-touch-sheet button::before{content:none}
@@ -74,6 +77,7 @@ html[data-touch],html[data-touch] body{overscroll-behavior:none;touch-action:man
 .up-touch-stick[data-rests]{opacity:.55}
 .up-touch-stick[data-runs]{border-color:${BRIDGE};box-shadow:inset 0 0 0 3px ${BRIDGE}}
 @media (orientation:portrait){
+.up-touch{--b:calc(${String(UPRIGHT_LIFT_PX)}px + env(safe-area-inset-bottom,0px))}
 .up-touch-top{flex-direction:column}
 .up-touch-sheet{top:calc(8px + var(--t));right:calc(64px + var(--r));grid-template-columns:repeat(3,72px)}}
 `;
@@ -107,7 +111,7 @@ export function isStickLand(x: number, y: number, width: number, height: number)
 function restingPlace(width: number, height: number): { readonly x: number; readonly y: number } {
   return width > height
     ? { x: Math.max(92, width * 0.13), y: height - 92 }
-    : { x: Math.max(86, width * 0.24), y: height - Math.max(96, height * 0.17) };
+    : { x: Math.max(86, width * 0.24), y: height - Math.max(134, height * 0.17) };
 }
 
 /** The builder's one finger belongs to the scene, except right on the stick. */
@@ -295,6 +299,7 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
       parent.append(node);
     }
     node.hidden = false;
+    node.toggleAttribute('data-new', spot.isNew === true);
     const { name, icon, says, told, size, turned = 0 } = spot;
     const picture = name === 'item' && view.item !== null ? view.item : null;
     const face = JSON.stringify([icon, says, told, size, turned, picture, spot.right, spot.bottom]);

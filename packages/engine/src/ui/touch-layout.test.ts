@@ -41,7 +41,7 @@ describe('the buttons under the right thumb', () => {
           expect(spot.size, spot.name).toBeGreaterThanOrEqual(44);
           // The smallest phone there is, 320 by 568, less the row of small ones at the top.
           expect(spot.right + spot.size, spot.name).toBeLessThanOrEqual(isUpright ? 320 : 400);
-          expect(spot.bottom + spot.size, spot.name).toBeLessThanOrEqual(isUpright ? 400 : 262);
+          expect(spot.bottom + spot.size, spot.name).toBeLessThanOrEqual(isUpright ? 288 : 262);
         }
         spots.forEach((a, i) => {
           for (const b of spots.slice(i + 1)) {
