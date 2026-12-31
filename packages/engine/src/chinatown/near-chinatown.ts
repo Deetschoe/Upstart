@@ -10,7 +10,7 @@ import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { meshOf } from '../sights/shapes.js';
-import type { Site } from '../squares/kit.js';
+import { turned, type Site } from '../squares/kit.js';
 import type { Blocker } from '../world/blockers.js';
 
 import { dragonGate } from './gate.js';
@@ -19,7 +19,10 @@ import { awayFrom, PARTS, partOf, wallsOf, type Part, type StreetName, type Wall
 import { dressWall, newSigns, type Fronts } from './shops.js';
 import { dragonLamps, strings } from './strung.js';
 
+const LATE_M = 90;
 const FORGET = 1.15;
+/** Out here the hill has no more of the house in it. */
+const PAST_WALL_M = 2.4;
 
 interface Up {
   readonly mesh: Mesh;
@@ -34,6 +37,8 @@ export interface NearChinatown {
   light(boost: number): void;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly isUp: boolean;
+  /** Something is missing right in front of the player, who has jumped here. */
+  readonly isLate: boolean;
   dispose(): void;
 }
 
@@ -81,10 +86,16 @@ export function nearChinatown(host: WorldHost): NearChinatown {
   const up = new Map<Part, Up>();
   let job: { readonly part: Part; readonly steps: Building<Up> } | null = null;
   let boosted = 1;
+  let isLate = false;
   /**
    * Up against a wall the hill already has the roof of the house in it, so the height that is
-   * looked for there is the one the wall was measured at.
+   * looked for there is the one of the street in front of it.
    */
+  const beside = ({ x, z, w, yaw }: Wall, px: number, pz: number): number => {
+    const along = (px - x) * Math.cos(yaw) - (pz - z) * Math.sin(yaw);
+    const [sx, sz] = turned([x, z], yaw, Math.max(-w / 2, Math.min(w / 2, along)), PAST_WALL_M);
+    return host.groundAt(sx, sz);
+  };
   const groundOf = (part: Part): Site['ground'] => {
     const walls = [...STREETS.flatMap(wallsOf), ...SING_FAT_MORE].filter(
       ({ x, z }) => partOf(x, z) === part,
@@ -101,7 +112,8 @@ export function nearChinatown(host: WorldHost): NearChinatown {
         best = away;
         nearest = wall;
       }
-      const y = nearest?.foot ?? host.groundAt(x, z);
+      // A shop on a slope stands higher or lower than the foot of its house: the street knows.
+      const y = nearest === null ? host.groundAt(x, z) : beside(nearest, x, z);
       return host.pavementAt?.(x, z, y) ?? y;
     };
   };
@@ -142,6 +154,7 @@ export function nearChinatown(host: WorldHost): NearChinatown {
       const next = PARTS.filter((one) => !up.has(one) && away(one) < one.seenM).sort(
         (one, other) => away(one) - away(other),
       )[0];
+      isLate = next !== undefined && away(next) < LATE_M;
       if (next !== undefined) job = { part: next, steps: raise(next) };
     },
     build(untilMs): void {
@@ -172,6 +185,9 @@ export function nearChinatown(host: WorldHost): NearChinatown {
     },
     get isUp() {
       return up.size > 0;
+    },
+    get isLate() {
+      return isLate && job !== null;
     },
     dispose(): void {
       job = null;

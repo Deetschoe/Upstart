@@ -19,6 +19,8 @@ const LINE = Object.freeze({ x0: 1185, z0: -1320, x1: 1040, z1: -2030 });
 const FETCH_M = 520;
 const FORGOTTEN_M = 700;
 const BUILD_MS = 1.2;
+/** For somebody who has jumped into the middle of it. */
+const LATE_MS = 4;
 const CHECK_S = 0.3;
 
 interface Live {
@@ -116,7 +118,7 @@ export function createChinatownLayer(host: WorldHost): WorldLayer {
         live.near.light(Math.min(6, Math.max(1, 0.95 / Math.max(0.05, lightLevel(host.scene)))));
       }
       if (live.near.isUp) hang(live.picture);
-      live.near.build(performance.now() + (held ? 8 : BUILD_MS));
+      live.near.build(performance.now() + (held ? 8 : live.near.isLate ? LATE_MS : BUILD_MS));
     },
     prompt: () => null,
     interact: () => false,

@@ -85,6 +85,21 @@ export function bazaarFront({ b }: Site, wall: Wall): void {
   const storey = (top - 0.95 - first) / storeys;
   b.at(x, first, z, yaw, () => {
     b.flush = true;
+    // The model of the city has glass and grey boards here, so the whole front goes in front of it.
+    b.panel(0, -0.3, 0.1, w, top - first + 0.3, BRICK);
+    const bays = Math.max(1, Math.round(w / 2.9));
+    for (let n = 0; n < storeys; n += 1)
+      for (let i = 0; i < bays; i += 1) {
+        const at = -w / 2 + (w / bays) * (i + 0.5);
+        b.panel(at, n * storey + 0.42, 0.13, 1.72, 1.66, paint(0x1b5a43));
+        const isLit = (n * 5 + i * 3) % 7 < 4;
+        const glass = (): void => {
+          b.panel(at, n * storey + 0.52, 0.16, 1.52, 1.46, piece('lattice', isLit ? 0xffe2a8 : 0x8fb0b8)); // prettier-ignore
+        };
+        if (isLit) b.shining(glass);
+        else glass();
+        if (n < storeys - 1) b.panel(at, n * storey + 2.2, 0.13, w / bays, 0.24, RED);
+      }
     for (let n = 0; n < storeys; n += 1) {
       const isTop = n === storeys - 1;
       if (!isTop && n % 2 === 0) continue;

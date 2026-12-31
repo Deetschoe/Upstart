@@ -57,6 +57,7 @@ const AT = Object.freeze({
   cookies: { x: 132, y: 770, w: 204, h: 34 },
   press: { x: 340, y: 770, w: 128, h: 84 },
   bags: { x: 472, y: 770, w: 96, h: 64 },
+  lattice: { x: 712, y: 650, w: 64, h: 64 },
   white: { x: 1000, y: 1000, w: 16, h: 16 },
 } satisfies Readonly<Record<string, Box>>);
 
@@ -409,6 +410,27 @@ function drawSheet(c: Brush, w: number, h: number): void {
   }
 }
 
+/** Panes behind carved bars, white so that they can be lit or not. */
+function drawLattice(c: Brush, w: number, h: number): void {
+  fill(c, '#f4f4f4', 0, 0, w, h);
+  c.strokeStyle = '#7d2a1f';
+  c.lineWidth = 3;
+  c.strokeRect(1.5, 1.5, w - 3, h - 3);
+  c.strokeRect(w * 0.28, h * 0.28, w * 0.44, h * 0.44);
+  c.beginPath();
+  for (const at of [0.28, 0.72]) {
+    c.moveTo(w * at, 0);
+    c.lineTo(w * at, h * 0.28);
+    c.moveTo(w * at, h * 0.72);
+    c.lineTo(w * at, h);
+    c.moveTo(0, h * at);
+    c.lineTo(w * 0.28, h * at);
+    c.moveTo(w * 0.72, h * at);
+    c.lineTo(w, h * at);
+  }
+  c.stroke();
+}
+
 const PIECES: readonly (readonly [keyof typeof AT, (c: Brush, w: number, h: number) => void])[] = [
   ['cards', drawCards],
   ['tank', drawTank],
@@ -433,6 +455,7 @@ const PIECES: readonly (readonly [keyof typeof AT, (c: Brush, w: number, h: numb
   ['cookies', (c, w, h) => { fill(c, '#f5ecd3', 0, 0, w, h); border(c, '#c2241c', w, h, 1.6, 1); set(c, PLAQUES.cookies, KAI, h * 0.58, w / 2, h * 0.38, w - 14, '#c2241c'); set(c, 'FORTUNE COOKIES  $1', LATIN, h * 0.25, w / 2, h * 0.81, w - 14, '#c2241c'); }],
   ['press', (c, w, h) => { drawView(c, 'press', w, h); }],
   ['bags', drawBags],
+  ['lattice', drawLattice],
 ]; // prettier-ignore
 
 /** Paints all of it, stopping often enough that no frame has much of it. */
