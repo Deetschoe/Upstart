@@ -296,7 +296,7 @@ export function* drawYard(shape: Shape): Generator<void> {
   const bartB = (BART_BOX.b0 + BART_BOX.b1) / 2;
   const bart = { x: worldX(home, bartA, bartB), z: worldZ(home, bartA, bartB) };
   shape.box(bart.x, FLOOR_Y, bart.z, 5, 2.9, 10, 0x5b6469);
-  shape.hung(bart.x, FLOOR_Y + 2.9, bart.z, 6.4, 0.5, 11.4, WHITE);
+  shape.box(bart.x, FLOOR_Y + 2.9, bart.z, 6.4, 0.5, 11.4, WHITE, SKIN.plain, 0, true);
   shape.box(bart.x, FLOOR_Y, bart.z - 5.05, 3, 2.4, 0.12, 0x10161c, SKIN.sign);
   panel(shape, ['BART', 'SAN FRANCISCO'], bart.x, FLOOR_Y + 3.5, bart.z - 4.4, 5.4, 1.9, Math.PI, 0x2166b0, 0xffffff);
   panel(shape, ['BART'], bart.x - 2.9, FLOOR_Y + 3.5, bart.z, 6, 1.6, WEST, 0x2166b0, 0xffffff);
