@@ -7,6 +7,7 @@
  */
 
 import { PlaceBuilder, type Bake, type Built, type Paint, type Point } from '../places/place-builder.js'; // prettier-ignore
+import { BOARD, BOARDS } from './boards.js';
 import { BOXES, paletteOf, partUv, pieceUv, type Palette, type PieceName } from './look.js';
 import {
   BENCHES_Z, BOOTH, GATE, GATES_Z, HALL, hallCeil, HOLE_M, PARAPET_M, pieces, PLATFORM, PLATFORM_Y,
@@ -680,6 +681,10 @@ export function raiseTunnels(): Built {
           b.quad([l, TRACK_Y, z1], [r, TRACK_Y, z1], [r, TRACK_Y, z0], [l, TRACK_Y, z0], floor);
           b.quad([l, top, z0], [r, top, z0], [r, top, z1], [l, top, z1], wall);
         }
+        // Dark at the end of it, or the sky would stand there.
+        const [near, far] = [Math.min(side * x0, side * x1), Math.max(side * x0, side * x1)];
+        const [p, q] = end > 0 ? [far, near] : [near, far];
+        b.quad([p, TRACK_Y, end * TUNNEL_M], [q, TRACK_Y, end * TUNNEL_M], [q, top, end * TUNNEL_M], [p, top, end * TUNNEL_M], flat(0x050505)); // prettier-ignore
         const reach = TUNNEL_M - PLATFORM.z;
         const middle = end * (PLATFORM.z + reach / 2);
         for (const r of [-0.84, 0.84]) b.box(side * TRACK_X + r, TRACK_Y, middle, 0.08, 0.14, reach, flat(0x55534f)); // prettier-ignore
@@ -690,6 +695,10 @@ export function raiseTunnels(): Built {
           for (const x of [x0 + 0.05, x1 - 0.05]) b.box(side * x, PLATFORM_Y + 2.1, at, 0.08, 0.16, 1.1, glow(0xffdf9e, 1.6)); // prettier-ignore
         }
       }
+    }
+    for (const { x, y, z } of BOARDS) {
+      b.box(x, y, z, BOARD.wide, BOARD.high, BOARD.deep, flat(0x15171a));
+      for (const off of [-1, 1]) b.box(x + off * 1.2, y + BOARD.high, z, 0.05, PLATFORM.ceil - y - BOARD.high, 0.05, flat(0x55595d)); // prettier-ignore
     }
   });
   return b.finish();
