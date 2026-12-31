@@ -54,7 +54,7 @@ const WATERFRONT: readonly MapPin[] = Object.freeze([
     x: 303,
     z: -3281,
     // Before the ship's wheel, with the crab stands behind it.
-    stand: Object.freeze({ x: 308, z: -3271.6, headingRad: -2.66 }),
+    stand: Object.freeze({ x: 306, z: -3275.4, headingRad: -2.66 }),
     nearM: LANDMARK_NEAR_M,
   }),
 ]);
@@ -66,6 +66,7 @@ function northern(
   sign: SightSign,
   [x, z]: readonly [x: number, z: number],
   [standX, standZ, headingRad]: readonly [x: number, z: number, headingRad: number],
+  also?: readonly string[],
 ): MapPin {
   return Object.freeze({
     id: `landmark ${id}`,
@@ -76,6 +77,7 @@ function northern(
     z,
     stand: Object.freeze({ x: standX, z: standZ, headingRad }),
     nearM: LANDMARK_NEAR_M,
+    ...(also && { also }),
   });
 }
 
@@ -94,14 +96,23 @@ const NORTH_PLACES: readonly MapPin[] = Object.freeze([
     'shipWheel',
     [1009, -649],
     [1012, -634.5, -2.94],
+    ['Cable car'],
+  ),
+  northern(
+    'chinatown',
+    'Chinatown',
+    'portal',
+    [1192.3, -1316.5],
+    [1190, -1296, -2.98],
+    ['Dragon Gate', 'Grant Avenue', 'Chinatown Gate'],
   ),
   northern('lombard-bends', 'Lombard Street', 'twist', [32, -2585], [116.5, -2604.5, -1.35]),
   northern('fog-bridge', 'Exploratorium', 'wave', [1850, -2541], [1833, -2511, 2.64]),
   northern('redwood-park', 'Redwood Park', 'leaf', [1488, -1820], [1478.5, -1853, 0.28]),
   northern('lyon-steps', 'Lyon Street Steps', 'portal', [-2410, -1636], [-2400.7, -1560.5, -3.02]),
-  northern('filbert-steps', 'Filbert Steps', 'leaf', [1340, -2584], [1399, -2589.4, -1.6]),
+  northern('filbert-steps', 'Filbert Steps', 'leaf', [1340, -2584], [1394.5, -2589.4, -1.6]),
   northern('sfmoma', 'SFMOMA', 'drum', [1611, -778], [1566, -738, 2.36]),
-  northern('fairmont', 'Fairmont Hotel', 'column', [803, -1511], [729.5, -1500.5, 1.57]),
+  northern('fairmont', 'Fairmont Hotel', 'column', [803, -1511], [732, -1500.5, 1.57]),
 ]);
 
 export const SIGHT_PINS: readonly MapPin[] = Object.freeze([

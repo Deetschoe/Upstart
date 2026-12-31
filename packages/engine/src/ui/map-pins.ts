@@ -110,6 +110,8 @@ export interface MapPin {
   readonly isQuiet?: boolean;
   /** What to say under its name instead of what kind of place it is. */
   readonly note?: string;
+  /** What else people call it, for whoever types that. */
+  readonly also?: readonly string[];
   /** A drawing of its own, for a building that has a silhouette everybody knows. */
   readonly sign?: SightSign;
   /** One of very many: without a name until the map is close enough to tell them apart. */
