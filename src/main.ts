@@ -32,8 +32,7 @@ import {
 } from '@upstart/engine';
 import { loadCareerSummary, shortDateOf } from '@upstart/game';
 
-import { roomInLink, roomsUrl } from './friend-link.js';
-import { isFreeRoamOpen, isUnderWay, noteFirstVisit } from './free-roam-lock.js';
+import { isNewPlayer, isUnderWay, noteFirstVisit } from './first-visit.js';
 import { bringOldSaves, browserStorage } from './old-saves.js';
 
 import type { Disposable, Game } from './game.js';
@@ -159,10 +158,6 @@ function inDollars(dollars: number): string {
   return `$${dollars.toLocaleString('en-US')}`;
 }
 
-function isInvited(): boolean {
-  return roomsUrl() !== null && roomInLink(window.location.search) !== null;
-}
-
 /** What the menu needs to know. Read again every time its list is shown. */
 function menuProgress(): MenuProgress {
   const storage = defaultStoryStorage();
@@ -178,9 +173,7 @@ function menuProgress(): MenuProgress {
             short: { day: shortDateOf(career.day), money },
           },
     story: storyProgress(),
-    // A friend's link opens it for this visit and is written nowhere: leaving the city loads the
-    // page without it, and then it has to be earned like everybody else's.
-    isFreeRoamOpen: isFreeRoamOpen(storage, isUnderWay(career)) || isInvited(),
+    isNew: isNewPlayer(storage, isUnderWay(career)),
     // Only read. A wallet writes when money moves, and none does here.
     onlineMoney: inDollars(createWallet(storage).dollars),
   };

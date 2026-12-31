@@ -51,8 +51,8 @@ export interface CareerLayerOptions {
   /** The introduction, for somebody who has not had it. Asked once, when the player is in. */
   readonly welcome?: {
     readonly isDue: () => boolean;
-    /** What it opens, by name, or `null` if that was open already. */
-    readonly unlocks: () => string | null;
+    /** Has had the keys told in the other mode, or before there was an introduction. */
+    readonly knowsKeys: () => boolean;
     readonly onDone: () => void;
   };
 }
@@ -218,7 +218,8 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
                 host,
                 card: () => director.card(),
                 code: HOME_CODE,
-                unlocks: asked.unlocks(),
+                kind,
+                knowsKeys: asked.knowsKeys(),
                 onDone: asked.onDone,
               })
             : null;

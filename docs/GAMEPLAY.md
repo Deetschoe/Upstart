@@ -18,10 +18,10 @@ The game opens on a main menu with two ways to play, side by side as drawn poste
 (`career` in the code and in addresses, with its day on the poster once it has begun) and **Online
 Mode** (`free`: the whole city, no missions). Each poster carries a price tag with the money that mode
 has, read from its own save and never written there. The two purses never touch, and
-`src/two-balances.test.ts` holds that. Whoever comes for the first time
-sees neither choice: one poster, Story Mode, with a green Start on it, and the settings. The introduction
-at the start of Story Mode (docs/CAREER.md, Decisions) opens Online Mode and everything else on this
-page. Anybody who had played before keeps it (`src/free-roam-lock.ts`).
+`src/two-balances.test.ts` holds that. Both can be chosen from the first visit on, and each begins
+with an introduction for somebody new (docs/CAREER.md, Decisions). Until one is over, the two posters and
+the settings are all there is on this page. Anybody who had played before sees the rest at once
+(`src/first-visit.ts`).
 Under Story Mode hangs a smaller slip, **Neighborhood story**: the older Mission story, with its own
 save and a bar for its thirteen chapters. What a poster is, said in a sentence, is its accessible label.
 Settings, Your character and Controls are square icon buttons with a label and a tooltip. Starting
@@ -58,7 +58,7 @@ The Mission is multiplayer, and Online Mode is with friends. Story Mode and the 
 **Invite** in the pause menu shows the link in large; pressing it copies it, and **New link** under it makes
 another in its place, which closes the old one to newcomers. The phone has the same card in **Friends**
 (`ui/invite-card.ts`). Whoever opens the link, up to 8 in all, picks a character and lands on
-the pavement beside whoever sent it, even with Online Mode still locked; it is locked again the next time.
+the pavement beside whoever sent it. Somebody new gets the introduction to Online Mode there.
 Until somebody is invited there is no connection at all.
 
 - Friends look the way they made themselves, in the car, on the bike or in the air as they are. Their

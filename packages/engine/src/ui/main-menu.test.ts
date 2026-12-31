@@ -26,15 +26,15 @@ describe('loadFigures', () => {
   });
 });
 
-const NEW: MenuProgress = { career: null, story: null, isFreeRoamOpen: false };
+const NEW: MenuProgress = { career: null, story: null, isNew: true };
 
 describe('modeEntries', () => {
-  it('gives a new player one thing to press, and a line that says what it is', () => {
-    expect(modeEntries(NEW).map(({ id }) => id)).toEqual(['career']);
+  it('gives a new player the two modes by name and nothing else', () => {
+    expect(modeEntries(NEW).map(({ label }) => label)).toEqual(['Story Mode', 'Online Mode']);
   });
 
   it('offers Story Mode and Online Mode, and the older story after them', () => {
-    expect(modeEntries({ ...NEW, isFreeRoamOpen: true }).map(({ label }) => label)).toEqual([
+    expect(modeEntries({ ...NEW, isNew: false }).map(({ label }) => label)).toEqual([
       'Story Mode',
       'Online Mode',
       'Neighborhood story',
@@ -43,7 +43,7 @@ describe('modeEntries', () => {
   });
 
   it('says what makes each one different, short enough for one line', () => {
-    const open = modeEntries({ ...NEW, isFreeRoamOpen: true });
+    const open = modeEntries({ ...NEW, isNew: false });
     const [career, free, story] = open;
     expect(career?.description).toMatch(/\$240/);
     expect(story?.description).toBe('A story in 13 chapters. It starts in the Mission');
@@ -57,7 +57,7 @@ describe('modeEntries', () => {
     const [career, , story] = modeEntries({
       career: { when: 'Wednesday 13 January, afternoon', standing: 'Junior builder, $1,412' },
       story: { chapter: 'Works on my machine', number: 3 },
-      isFreeRoamOpen: true,
+      isNew: false,
     });
     expect(career).toMatchObject({
       label: 'Continue Story Mode',

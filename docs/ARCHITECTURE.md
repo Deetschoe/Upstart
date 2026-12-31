@@ -1125,7 +1125,6 @@ pause, Invite, and open the link in another window.
   itself after 6 s (`vehicle/friend-horns.ts`). Here too, an old client ignores it and an old server drops it.
 - `runtime.company` is "connected"; a server that owns the cars is a different thing. Taking a car,
   travelling and jobs ask for the second one only.
-- Opening a link passes the Online Mode lock for that visit and writes nothing to the save.
 - Every failure is one short line, then the city goes on alone and tries again by itself, later each time.
 
 | Setting           | Where                       | What                                                               |

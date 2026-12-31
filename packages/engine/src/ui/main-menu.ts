@@ -58,11 +58,8 @@ export interface CareerProgress {
 export interface MenuProgress {
   readonly career: CareerProgress | null;
   readonly story: StoryProgress | null;
-  /**
-   * Online Mode is opened by the introduction to Story Mode. Until then it is not on the list, nor is
-   * anything else: whoever comes for the first time has one button to press.
-   */
-  readonly isFreeRoamOpen: boolean;
+  /** Here for the first time: the two modes and the settings are all there is to choose from. */
+  readonly isNew: boolean;
   /** What is in the pocket of Online Mode, which is not the one of Story Mode: "$412". */
   readonly onlineMoney?: string;
 }
@@ -136,11 +133,11 @@ export interface ModeEntry {
 }
 
 /**
- * The two ways to play, and the older story under the first. Each line says what the others are not.
- * Story Mode alone for as long as that is all there is to press.
+ * The two ways to play, and the older story under the first for whoever has been here before. Each line
+ * says what the others are not.
  */
 export function modeEntries(progress: MenuProgress): readonly ModeEntry[] {
-  const { career, story, isFreeRoamOpen } = progress;
+  const { career, story, isNew } = progress;
   const entries: readonly ModeEntry[] = [
     {
       id: 'career',
@@ -164,7 +161,7 @@ export function modeEntries(progress: MenuProgress): readonly ModeEntry[] {
           : `Chapter ${String(story.number)} of ${String(CHAPTERS.length)}: ${story.chapter}`,
     },
   ];
-  return isFreeRoamOpen ? entries : entries.slice(0, 1);
+  return isNew ? entries.filter(({ id }) => id !== 'story') : entries;
 }
 
 /**
@@ -175,7 +172,7 @@ export function modeEntries(progress: MenuProgress): readonly ModeEntry[] {
  * sums side by side say that the money is not shared, and nobody has to read it.
  */
 export function entryLook(id: string, progress: MenuProgress): EntryLook | null {
-  const { career, story, isFreeRoamOpen, onlineMoney } = progress;
+  const { career, story, onlineMoney } = progress;
   switch (id) {
     case 'career':
       return {
@@ -184,7 +181,6 @@ export function entryLook(id: string, progress: MenuProgress): EntryLook | null 
         name: MODE_NAMES.career,
         foot: career?.short === undefined ? [] : [icon('calendar', 18), career.short.day],
         money: career === null ? FIRST_MONEY : (career.short?.money ?? null),
-        ...(isFreeRoamOpen ? {} : { action: career === null ? 'Start' : 'Continue' }),
       };
     case 'free':
       return {
@@ -219,7 +215,7 @@ export function entryLook(id: string, progress: MenuProgress): EntryLook | null 
 const NOTHING_PLAYED: MenuProgress = Object.freeze({
   career: null,
   story: null,
-  isFreeRoamOpen: true,
+  isNew: false,
 });
 
 const MEGABYTE = 1_000_000;
@@ -291,7 +287,7 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
 
   const items = (): MenuItem[] => {
     const progress = options.progress?.() ?? NOTHING_PLAYED;
-    const { career, story, isFreeRoamOpen } = progress;
+    const { career, story, isNew } = progress;
     const go =
       (mode: GameMode, startOver = false) =>
       (): void => {
@@ -302,7 +298,7 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
       describe: true,
       run: go(entry.id),
     }));
-    if (career !== null && isFreeRoamOpen) {
+    if (career !== null && !isNew) {
       list.push({
         id: 'careerOver',
         label: `Start ${MODE_NAMES.career} over`,
@@ -316,7 +312,7 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
         run: go('career', true),
       });
     }
-    if (story !== null && isFreeRoamOpen) {
+    if (story !== null && !isNew) {
       list.push({
         id: 'startOver',
         label: 'Start the neighborhood story over',
@@ -342,7 +338,7 @@ export function showMainMenu(options: MainMenuOptions): MainMenu {
       });
     }
     // Volume and vibration may be wanted before anything is played. The rest can wait.
-    if (!isFreeRoamOpen) return list;
+    if (isNew) return list;
     if (changeCharacter !== undefined) {
       list.push({
         id: 'character',

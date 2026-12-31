@@ -1,10 +1,11 @@
 /**
- * The introduction to Story Mode: the landlady says what the game is about and which key does what,
- * while the player is already standing in the street and may do all of it.
+ * The introductions: what the game is about and which key does what, told while the player is already
+ * standing in the street and may do all of it. Story Mode takes a minute and a half, Online Mode less
+ * than a minute. Whoever has had the keys told in one is not told them again in the other.
  *
  * It takes nothing away. The steps follow one another by themselves, a key goes to the next one
  * for whoever knows it already, and what has been done gets a tick. A minute and a half in all is
- * as long as anybody listens, and `welcome.test.ts` holds that. What it opens is said at the end.
+ * as long as anybody listens, and `welcome.test.ts` holds that.
  */
 
 import { key, picture, promptNodes } from '../hud/prompt-text.js';
@@ -28,7 +29,7 @@ import type { CareerCard } from './contract.js';
 /** Long enough for a line and a look at the key. */
 export const STEP_S = 7.5;
 /** How long the last card stays. */
-export const UNLOCKED_S = 6;
+export const END_S = 6;
 const NEXT_CODE = 'Enter';
 const WALKING_MPS = 0.8;
 const RUNNING_MPS = 5;
@@ -45,8 +46,12 @@ export interface WelcomeStep {
   readonly keys: string;
   /** One line, read once. */
   readonly line: string;
+  /** Which introduction it is a part of. Left out, both, and it is about a key. */
+  readonly only?: CareerKind;
   readonly isDone?: (seen: Seen) => boolean;
 }
+
+type CareerKind = 'career' | 'free';
 
 function dollars(amount: number): string {
   return `$${amount.toLocaleString('en-US')}`;
@@ -57,12 +62,15 @@ export function welcomeSteps(
   card: CareerCard | null,
   code: string,
   pad: PadLabels | null,
+  kind: CareerKind,
+  knowsKeys: boolean,
 ): readonly WelcomeStep[] {
   const rent = card?.rent;
   const use = pad?.north ?? 'E';
-  return [
+  const steps: readonly WelcomeStep[] = [
     {
       icon: 'coin',
+      only: 'career',
       keys: `${dollars(card?.dollars ?? 0)} → ${picture('work', 'work')} → ${picture('company', 'your own company')}`,
       line: 'That is all you have. Find work, pay the rent, start a company.',
     },
@@ -96,13 +104,19 @@ export function welcomeSteps(
     {
       icon: 'phone',
       keys: `${key(pad ? `Hold ${pad.create}` : 'P')}${picture('phone')}Phone`,
-      line: 'Messages, jobs, your bank and your company are on it.',
+      line:
+        kind === 'career'
+          ? 'Messages, jobs, your bank and your company are on it.'
+          : 'Jobs, messages, the camera, and the link that brings your friends.',
       isDone: ({ isPhoneUp }) => isPhoneUp,
     },
     {
       icon: 'map',
       keys: `${key(pad?.create ?? 'M')}${picture('map')}Map`,
-      line: 'Pick a place on it, and the way there is drawn in the street.',
+      line:
+        kind === 'career'
+          ? 'Pick a place on it, and the way there is drawn in the street.'
+          : 'Pick a place on it, press Go here, and you are there.',
     },
     {
       icon: 'bag',
@@ -111,11 +125,13 @@ export function welcomeSteps(
     },
     {
       icon: 'sun',
+      only: 'career',
       keys: `${picture('sun', 'morning')} → ${picture('clock', 'afternoon')} → ${picture('moon', 'evening')} → ${picture('bed', 'bed')}`,
       line: 'A shift uses up a part of the day. Your bed ends it.',
     },
     {
       icon: 'rent',
+      only: 'career',
       keys: `${picture('rent')}Home ${picture('lock', 'door code')}${code}`,
       line:
         rent === undefined
@@ -124,10 +140,12 @@ export function welcomeSteps(
     },
     {
       icon: 'work',
+      only: 'career',
       keys: `${picture('work')}${card?.short ?? 'Ask for work'}`,
       line: 'Your first job is where the marker is. Good luck.',
     },
   ];
+  return steps.filter(({ only }) => (only === undefined ? !knowsKeys : only === kind));
 }
 
 const STYLE = `
@@ -156,8 +174,9 @@ export interface WelcomeOptions {
   readonly card: () => CareerCard | null;
   /** Of the street door. */
   readonly code: string;
-  /** What finishing it opens, by name. Left out, it was open already and nothing is announced. */
-  readonly unlocks: string | null;
+  readonly kind: CareerKind;
+  /** Told already, in the other mode or before there was an introduction. */
+  readonly knowsKeys: boolean;
   /** The last step is over, or was gone past. Called once. */
   readonly onDone: () => void;
 }
@@ -177,15 +196,15 @@ function part(className: string): HTMLDivElement {
 }
 
 export function createWelcome(options: WelcomeOptions): Welcome {
-  const { host, card, code, unlocks, onDone } = options;
+  const { host, card, code, kind, knowsKeys, onDone } = options;
   addPaperStyle();
   addStyle('upstart-welcome-style', STYLE);
   let pad = host.padLabels();
-  let steps = welcomeSteps(card(), code, pad);
+  let steps = welcomeSteps(card(), code, pad, kind, knowsKeys);
   let at = 0;
   let shownS = 0;
   let isTicked = false;
-  let phase: 'telling' | 'unlocked' | 'over' = 'telling';
+  let phase: 'telling' | 'ending' | 'over' = 'telling';
 
   const root = part('up-welcome');
   root.setAttribute('role', 'status');
@@ -228,7 +247,7 @@ export function createWelcome(options: WelcomeOptions): Welcome {
   }
 
   function goOn(): void {
-    if (phase === 'unlocked') {
+    if (phase === 'ending') {
       over();
       return;
     }
@@ -241,16 +260,15 @@ export function createWelcome(options: WelcomeOptions): Welcome {
       return;
     }
     onDone();
-    if (unlocks === null) {
-      over();
-      return;
-    }
-    phase = 'unlocked';
+    phase = 'ending';
     root.removeAttribute('data-done');
     root.dataset['unlocked'] = '';
     face.innerHTML = iconMarkup('star', 34);
     keys.textContent = 'Achievement unlocked';
-    line.textContent = `${unlocks}. It is on the first screen, and friends can come too.`;
+    line.textContent =
+      kind === 'career'
+        ? 'You know your way around. The rest is up to you.'
+        : 'The whole city is open, and friends can come too.';
     host.mixer.cue('chapterDone');
     host.haptics.play('menuConfirm');
   }
@@ -272,15 +290,15 @@ export function createWelcome(options: WelcomeOptions): Welcome {
       if (phase === 'over') return;
       if (root.hidden !== isInTheWay) root.hidden = isInTheWay;
       if (isInTheWay) return;
-      if (phase === 'unlocked') {
+      if (phase === 'ending') {
         shownS += seen.frame.deltaS;
-        if (shownS >= UNLOCKED_S) over();
+        if (shownS >= END_S) over();
         return;
       }
       const inHand = host.padLabels();
       if (inHand !== pad) {
         pad = inHand;
-        steps = welcomeSteps(card(), code, pad);
+        steps = welcomeSteps(card(), code, pad, kind, knowsKeys);
         tell();
       }
       if (!isTicked && steps[at]?.isDone?.(seen) === true) {

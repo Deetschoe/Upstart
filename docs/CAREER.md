@@ -182,10 +182,11 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 
 - Career is played on the city map, not in the Mission. The owner asked for that.
 - Company data is served from `content/companies/` and is no part of `dist/`.
-- A new player sees one button, Start. Story Mode begins with an introduction of 90 seconds at most
-  (`career/welcome.ts` in the engine): eleven steps that follow one another by themselves, Enter for the next
-  one. At its end it says "Achievement unlocked" and Online Mode is open, for good. Whoever has any older
-  save, a shift worked or a night slept has it already. A friend's link goes past the lock.
+- A new player sees Story Mode and Online Mode, and may press either. Story Mode begins with an introduction
+  of 90 seconds at most (`career/welcome.ts` in the engine): eleven steps that follow one another by
+  themselves, Enter for the next one, and "Achievement unlocked" at its end. Online Mode has a shorter one,
+  the seven steps about keys, in under a minute. Whoever had that first is told only the other four in Story
+  Mode. Online Mode tells nobody who has an older save, a shift worked or a night slept.
 - Story Mode has its own money. Shops and taxis take from it; the wallet of Online Mode is not touched, and
   the menu shows both, each on its own poster. `career/shared-money.ts` in the engine is the only join.
 - Working at a café table pays nothing in a career. The job is at the desk that hired the player.

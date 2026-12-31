@@ -4,7 +4,7 @@ import type { PadLabels } from '../input/gamepad.js';
 import { padLabels } from '../input/gamepad.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { CareerCard } from './contract.js';
-import { createWelcome, STEP_S, UNLOCKED_S, welcomeSteps, type Welcome } from './welcome.js';
+import { createWelcome, END_S, STEP_S, welcomeSteps, type Welcome } from './welcome.js';
 
 /** As much of an element as the plate touches. */
 class FakeElement {
@@ -66,27 +66,41 @@ const CARD = {
 const PADS: readonly (PadLabels | null)[] = [null, padLabels('dualsense'), padLabels('xbox')];
 
 describe('what the introduction says', () => {
-  it('takes a minute at least, and no longer than a minute and a half with what it opens', () => {
-    const wholeS = welcomeSteps(CARD, '1234', null).length * STEP_S + UNLOCKED_S;
+  it('takes a minute at least, and no longer than a minute and a half with its end', () => {
+    const wholeS = welcomeSteps(CARD, '1234', null, 'career', false).length * STEP_S + END_S;
     expect(wholeS).toBeGreaterThan(80);
     expect(wholeS).toBeLessThanOrEqual(90);
   });
 
   it.each(PADS)('has a line for every step that is read in the time it stands', (pad) => {
-    for (const { line } of welcomeSteps(CARD, '1234', pad)) {
+    for (const { line } of welcomeSteps(CARD, '1234', pad, 'career', false)) {
       // Four words a second is a fast reader; the keys want a look as well.
       expect(line.split(' ').length).toBeLessThanOrEqual(STEP_S * 2.4);
     }
   });
 
   it('says the code, the rent and the day it is due', () => {
-    const home = welcomeSteps(CARD, '1234', null).find(({ icon }) => icon === 'rent');
+    const home = welcomeSteps(CARD, '1234', null, 'career', false).find(
+      ({ icon }) => icon === 'rent',
+    );
     expect(home?.keys).toContain('1234');
     expect(home?.line).toContain('$1,000 by Sunday 31 January');
   });
 
+  it('says nothing of rent or days in Online Mode, which has neither', () => {
+    const icons = welcomeSteps(CARD, '1234', null, 'free', false).map(({ icon }) => icon);
+    expect(icons).toEqual(['person', 'run', 'door', 'car', 'phone', 'map', 'bag']);
+  });
+
+  it('tells only what is new to somebody who had the keys in Online Mode', () => {
+    const icons = welcomeSteps(CARD, '1234', null, 'career', true).map(({ icon }) => icon);
+    expect(icons).toEqual(['coin', 'sun', 'rent', 'work']);
+  });
+
   it('names no key of the keyboard to somebody with a controller', () => {
-    const said = welcomeSteps(CARD, '1234', padLabels('dualsense')).map(({ keys }) => keys);
+    const said = welcomeSteps(CARD, '1234', padLabels('dualsense'), 'career', false).map(
+      ({ keys }) => keys,
+    );
     for (const name of ['W', 'Shift', 'Space', 'E', 'P', 'M', 'Tab']) {
       expect(said.join()).not.toContain(`⟦${name}⟧`);
     }
@@ -123,7 +137,7 @@ describe('the introduction', () => {
     vi.unstubAllGlobals();
   });
 
-  function start(unlocks: string | null): Welcome {
+  function start(kind: 'career' | 'free' = 'career', knowsKeys = false): Welcome {
     const host = {
       container: {
         append: (node: FakeElement) => {
@@ -138,7 +152,8 @@ describe('the introduction', () => {
       host,
       card: () => CARD,
       code: '1234',
-      unlocks,
+      kind,
+      knowsKeys,
       onDone: () => {
         isDone += 1;
       },
@@ -157,33 +172,36 @@ describe('the introduction', () => {
   }
   const enter = { code: 'Enter', repeat: false, defaultPrevented: false, target: null };
 
-  it('runs by itself to what it opens, says so, and is gone', () => {
-    const welcome = start('Online Mode');
-    const stepsS = welcomeSteps(CARD, '1234', null).length * STEP_S;
+  it('runs by itself to its end, says so, and is gone', () => {
+    const welcome = start();
+    const stepsS = welcomeSteps(CARD, '1234', null, 'career', false).length * STEP_S;
     run(welcome, stepsS - 1);
     expect(isDone).toBe(0);
     run(welcome, 1.5);
     expect(isDone).toBe(1);
     expect(plate.textContent).toContain('Achievement unlocked');
-    expect(plate.textContent).toContain('Online Mode');
-    run(welcome, UNLOCKED_S);
+    run(welcome, END_S);
     expect(welcome.isOver).toBe(true);
     expect(plate.isGone).toBe(true);
     expect(isDone).toBe(1);
   });
 
-  it('announces nothing to somebody who had it already', () => {
-    const welcome = start(null);
-    for (const _ of welcomeSteps(CARD, '1234', null)) {
+  it('of Online Mode is over in under a minute, or in a few presses', () => {
+    const steps = welcomeSteps(CARD, '1234', null, 'free', false);
+    expect(steps.length * STEP_S + END_S).toBeLessThan(60);
+    const welcome = start('free');
+    for (const _ of steps) {
       run(welcome, 0.25);
       press(enter);
     }
     expect(isDone).toBe(1);
+    expect(plate.textContent).toContain('Achievement unlocked');
+    press(enter);
     expect(welcome.isOver).toBe(true);
   });
 
   it('waits out of sight while something else has the screen, deaf to its key', () => {
-    const welcome = start('Online Mode');
+    const welcome = start();
     run(welcome, 0.25);
     const before = plate.textContent;
     run(welcome, 60, true);
@@ -195,7 +213,7 @@ describe('the introduction', () => {
   });
 
   it('goes on once for a key that is held down', () => {
-    const welcome = start('Online Mode');
+    const welcome = start();
     run(welcome, 0.25);
     press(enter);
     const second = plate.textContent;
@@ -204,7 +222,7 @@ describe('the introduction', () => {
   });
 
   it('ticks off what has been done', () => {
-    const welcome = start('Online Mode');
+    const welcome = start();
     run(welcome, 0.25);
     press(enter);
     run(welcome, 0.5);
@@ -214,7 +232,7 @@ describe('the introduction', () => {
   });
 
   it('changes over to a controller that is picked up', () => {
-    const welcome = start('Online Mode');
+    const welcome = start();
     run(welcome, 0.25);
     press(enter);
     expect(plate.textContent).toContain('W');

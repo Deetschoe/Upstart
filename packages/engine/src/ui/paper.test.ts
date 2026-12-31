@@ -74,19 +74,11 @@ describe('keyFace', () => {
 });
 
 describe('the choices as pictures', () => {
-  const NEW: MenuProgress = { career: null, story: null, isFreeRoamOpen: false };
+  const NEW: MenuProgress = { career: null, story: null, isNew: true };
 
   it('gives the two modes a card each', () => {
-    const open = { ...NEW, isFreeRoamOpen: true };
-    expect(entryLook('career', open)).toMatchObject({ kind: 'poster', name: MODE_NAMES.career });
-    expect(entryLook('free', open)).toMatchObject({ kind: 'poster', name: MODE_NAMES.free });
-    expect(entryLook('career', open)).not.toHaveProperty('action');
-  });
-
-  it('writes a button on the card that is there alone', () => {
-    expect(entryLook('career', NEW)).toMatchObject({ action: 'Start' });
-    const career = { when: 'Monday 4 January, morning', standing: 'Looking for work' };
-    expect(entryLook('career', { ...NEW, career })).toMatchObject({ action: 'Continue' });
+    expect(entryLook('career', NEW)).toMatchObject({ kind: 'poster', name: MODE_NAMES.career });
+    expect(entryLook('free', NEW)).toMatchObject({ kind: 'poster', name: MODE_NAMES.free });
   });
 
   it('keeps the older story as a smaller choice', () => {
@@ -97,7 +89,7 @@ describe('the choices as pictures', () => {
     const played: MenuProgress = {
       career: null,
       story: null,
-      isFreeRoamOpen: true,
+      isNew: false,
       onlineMoney: '$1,840',
     };
     expect(entryLook('career', played)).toMatchObject({ money: '$240' });
