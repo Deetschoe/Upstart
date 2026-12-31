@@ -30,6 +30,10 @@ export interface Dish {
   /** Out of a glass or a bowl, and not off a fork. */
   readonly sips?: true;
   readonly steams?: true;
+  /** Sipped, and food all the same. */
+  readonly isSoup?: true;
+  /** Beer, wine and the like: all the other glasses and cups leave the head alone. */
+  readonly isStrong?: true;
 }
 
 const PICTURE = 64;

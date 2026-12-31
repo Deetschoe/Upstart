@@ -238,6 +238,7 @@ export const RESTAURANT: Restaurant = {
         state = 'open';
         stage.play(crack(), 0.9, x, z);
         host.haptics.play('eat');
+        host.eat?.({ item: 'food', name: 'Fortune cookie', dollars: PRICE });
         slip ??= createSlip(host.container);
         slip.show(next());
         slipS = READ_S;

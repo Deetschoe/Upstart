@@ -5,7 +5,7 @@ import type { Blocker } from '../../world/blockers.js';
 import { SEAT_REACH_M } from '../room-kit.js';
 import { buildRoom, loadPlan } from '../rooms.js';
 import { serve, strokesOf, type Dish } from './dish.js';
-import type { Restaurant } from './restaurant.js';
+import { itemOf, type Restaurant } from './restaurant.js';
 import { RESTAURANT_SLOTS, RESTAURANTS } from './restaurants.js';
 import { along, elbowRoomM, findRoutes } from './routes.js';
 import type { Stage } from './table-service.js';
@@ -52,6 +52,17 @@ describe('the restaurants', () => {
     expect(RESTAURANT.dishes.length).toBeLessThanOrEqual(6);
     expect(new Set(RESTAURANT.dishes.map(({ name }) => name)).size).toBe(RESTAURANT.dishes.length);
     for (const dish of RESTAURANT.dishes) check(dish);
+  });
+
+  it('puts beer and wine in the bag as drink, other glasses as a cup, and soup as food', async () => {
+    const all = await Promise.all(kitchens.map(async ({ load }) => (await load()).RESTAURANT));
+    const names = (item: string): string[] =>
+      all.flatMap(({ dishes }) => dishes.filter((dish) => itemOf(dish) === item)).map(({ name }) => name); // prettier-ignore
+    expect(names('drink').sort()).toEqual(['Anchor-style steam beer', 'Beer', 'Tej', 'Wine, white, cold']); // prettier-ignore
+    expect(names('coffee')).toEqual(expect.arrayContaining(['Hot chocolate', 'Horchata', 'Buna']));
+    for (const soup of ['Jook', 'Beef noodle soup', 'Soup of the day']) {
+      expect(names('food')).toContain(soup);
+    }
   });
 
   it.each(RESTAURANTS)('$name can be waited on at every free chair', async ({ id }) => {

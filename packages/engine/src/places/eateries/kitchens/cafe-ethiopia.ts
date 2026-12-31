@@ -53,7 +53,7 @@ export const RESTAURANT: Restaurant = {
     { name: 'Doro wat', line: 'Chicken, chillies, an egg. Sunday, on a weekday.', price: 18, wide: 0.19, steams: true, parts: [plate(0.185, 0xe8e4da), bread(), heap(0, 0, 0.09, WAT, { n: 2 }), roll(-0.03, 0, 0.1, 0.022, 0x7a3218, { y: 0.05, yaw: 0.5, n: 1, end: 0xf3ead6 }), round(0.05, 0.04, 0.025, 0xfbf6ea, { t: 0.02, y: 0.05, n: 1, dots: SUN })] }, // prettier-ignore
     { name: 'Kitfo', line: 'Minced, buttered, warmed by a look.', price: 19, parts: [leaf(0.32, 0.26), roll(-0.09, 0.03, 0.13, 0.022, INJERA, { yaw: 1.2, n: 2 }), heap(0.03, -0.01, 0.065, 0x9c2f22, { n: 3, fleck: SUN }), heap(0.11, 0.05, 0.03, 0xf3efdf, { n: 1 })] }, // prettier-ignore
     { name: 'Fish tibs', line: 'In a clay pan, still arguing with the onions.', price: 18, steams: true, parts: [tray(0.36, 0.24, CLAY, { lift: 0.03, lining: 0x5a3020 }), strewn(0, 0, 0.12, 0xe9d9e2, 0.04, 9), ...[-0.08, 0, 0.08].map((x, i) => roll(x, (i % 2) * 0.05 - 0.02, 0.08, 0.02, 0xd9a05a, { yaw: i, n: 1 })), strewn(0, 0, 0.12, GREENS, 0.055, 8)] }, // prettier-ignore
-    { name: 'Tej', line: 'Honey wine, from a flask that is also a lab.', price: 9, wide: 0.1, sips: true, parts: [...glass(0, 0, 0.05, 0.085, 0xe8a52c), ...glass(0, 0, 0.02, 0.14, 0xe8a52c, { n: 1 })] }, // prettier-ignore
+    { name: 'Tej', line: 'Honey wine, from a flask that is also a lab.', price: 9, wide: 0.1, sips: true, isStrong: true, parts: [...glass(0, 0, 0.05, 0.085, 0xe8a52c), ...glass(0, 0, 0.02, 0.14, 0xe8a52c, { n: 1 })] }, // prettier-ignore
     { name: 'Buna', line: 'Coffee, from where coffee is from.', price: 4, wide: 0.08, sips: true, steams: true, parts: [plate(0.055, 0xfaf6ea, RED), cup(0, 0, 0x2a150c, 0xfaf6ea, 0.032)] }, // prettier-ignore
   ],
   art: {

@@ -500,7 +500,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         const scoop = scoopOf(ware.art);
         if (scoop === null) return;
         cone.start(`${scoop.vessel}-${scoop.flavour.id}`);
-        host.eat?.();
+        host.eat?.({ item: 'food', name: ware.name, dollars: ware.price });
       },
       onClose: () => {
         panelDone = true;
@@ -785,7 +785,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     },
 
     interact(): boolean {
-      if (offer === null || frameNow === null) return false;
+      if (frameNow === null) return false;
+      // On a chair the button is the table's: while the food is on its way, or in the mouth, it
+      // must not get as far as the bag and the phone.
+      if (offer === null) return sitting !== null && panel === null;
       const taken = offer;
       offer = null;
       if (taken.kind === 'enter') useDoor(taken.door, false);

@@ -60,7 +60,7 @@ export const RESTAURANT: Restaurant = {
     { name: 'Shaken beef', line: 'By the pan. Nobody threatened it.', price: 32, steams: true, parts: [plate(0.16, CLOTH, JADE), strewn(0, 0, 0.13, 0x6f9a44, 0.024, 12), ...[[-0.05, -0.03], [0.04, -0.045], [0, 0.03], [0.07, 0.03], [-0.06, 0.05]].map(([x = 0, z = 0]) => slab(x, z, 0.04, 0.04, 0.034, 0x5a2a1a, { yaw: x * 20, y: 0.02 })), strewn(0, 0, 0.1, 0xe6dcea, 0.06, 6)] }, // prettier-ignore
     { name: 'Soft shell crab', line: 'It left its armour at home. Bad day for it.', price: 24, parts: [tray(0.32, 0.22, WOOD, { wood: true }), ...[-0.07, 0.07].map((x) => fold(x, 0, 0.12, 0xd98f42, { yaw: x * 5, tall: 0.05 })), wedge(0, 0.08, 0xf0d23c)] }, // prettier-ignore
     { name: 'Banana fritters', line: 'You smell of garlic already. Finish strong.', price: 12, steams: true, parts: [plate(0.14, CLOTH, GOLD), ...[-0.04, 0.04].map((z) => roll(-0.02, z, 0.14, 0.026, 0xc9822c, { n: 2, yaw: 0.15 })), balls(0.08, 0, 1, 0.034, 0xfdf6e4)] }, // prettier-ignore
-    { name: 'Wine, white, cold', line: 'It helps the crab. It is not for you.', price: 13, wide: 0.1, sips: true, parts: [...glass(0, 0, 0.038, 0.12, 0xf0e2a0), heap(0.08, 0.02, 0.02, CLOTH, { n: 1 })] }, // prettier-ignore
+    { name: 'Wine, white, cold', line: 'It helps the crab. It is not for you.', price: 13, wide: 0.1, sips: true, isStrong: true, parts: [...glass(0, 0, 0.038, 0.12, 0xf0e2a0), heap(0.08, 0.02, 0.02, CLOTH, { n: 1 })] }, // prettier-ignore
   ],
   art: {
     // The green dragon the name is about, over the ocean at the end of the tram line.

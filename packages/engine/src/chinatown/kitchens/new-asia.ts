@@ -242,7 +242,7 @@ export const RESTAURANT: Restaurant = {
         [state, sinceS] = ['taken', 0];
         stage.play(slap(), 0.35, cx, cz);
         host.haptics.play('eat');
-        host.eat?.();
+        host.eat?.({ item: 'food', name: 'Dim sum', dollars: PRICE });
       },
     };
   },

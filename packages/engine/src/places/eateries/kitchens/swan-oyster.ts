@@ -46,7 +46,7 @@ export const RESTAURANT: Restaurant = {
     { name: 'Clam chowder', line: 'Thin, on purpose. Boston may write a letter.', price: 9, wide: 0.13, steams: true, parts: [bowl(0.105, 0.06, WHITE, 0xe6e2d8), soup(0.095, 0xf4ecd6, { y: 0.05 }, 4), strewn(0, 0, 0.07, 0xe9c27a, 0.06, 6), strewn(0, 0, 0.06, 0x4f8a3c, 0.062, 5)] }, // prettier-ignore
     { name: 'Sicilian sashimi', line: 'Not on the board. You did not hear it from me.', price: 29, parts: [plate(0.17, WHITE, NAVY), ...[0, 1, 2, 3, 4, 5].map((i) => round(Math.sin(i * 1.05) * 0.09, Math.cos(i * 1.05) * 0.09, 0.034, [PINK, 0xf3cfc0, 0xc8344a][i % 3] ?? PINK, { n: 1, t: 0.012, long: 1.4 })), strewn(0, 0, 0.13, 0x3f5a34, 0.03, 9), strewn(0, 0, 0.12, 0xe8e0c0, 0.032, 7)] }, // prettier-ignore
     { name: 'Smoked trout', line: 'On rye, with the respect of a small nap.', price: 14, parts: [leaf(0.3, 0.2), ...[-0.07, 0.07].flatMap((x) => [round(x, 0, 0.055, 0x7a4c2c, { n: 2, t: 0.016 }), heap(x, 0, 0.04, 0xe8b094, { n: 1, y: 0.028, h: 0.018 })]), strewn(0, 0, 0.09, 0x6f9a44, 0.05, 6)] }, // prettier-ignore
-    { name: 'Anchor-style steam beer', line: 'It is ten in the morning. We do not judge. We pour.', price: 7, wide: 0.1, sips: true, parts: glass(0, 0, 0.04, 0.13, 0xc9822c, { foam: 0xfdf6e4 }) }, // prettier-ignore
+    { name: 'Anchor-style steam beer', line: 'It is ten in the morning. We do not judge. We pour.', price: 7, wide: 0.1, sips: true, isStrong: true, parts: glass(0, 0, 0.04, 0.13, 0xc9822c, { foam: 0xfdf6e4 }) }, // prettier-ignore
   ],
   art: {
     // Whoever painted it had seen a crab, but possibly only the one.

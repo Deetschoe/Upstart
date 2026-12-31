@@ -2270,9 +2270,11 @@ Taqueria is in the Mission, Kasa in the Castro, Besharam in Dogpatch, Shalimar a
 Pinecrest Diner by Union Square, Swan Oyster Depot on Polk Street, Liguria in North Beach, Boudin at Fisherman's Wharf,
 Marufuku in Japantown, Burma Superstar in the Richmond, Kevin's Noodle House and Thanh Long in the Sunset.
 Sit down at a table and order there, or order at the counter: the menu is drawn, the waiter carries the dish over, and
-`E` or triangle eats it bite by bite. Food fills as food from a shop does. In every room there is one thing to do
-that costs nothing: spread a dosa, shuck an oyster, feed the sourdough, play the jukebox. They keep hours. A few
-only open in the evening, and one closes at one o'clock. The front stays where it is, with the lights down.
+`E` or triangle eats it bite by bite. A meal heals more the dearer it is, 50 at the most, and at full health it is ticked off by name
+(`gameplay/meal.ts`). To go, a hot or soft drink is a cup, and only beer and wine go to the head. In every room there
+is one thing to do that costs nothing: spread a dosa, shuck an oyster, feed the sourdough, play the jukebox. They keep
+hours. A few only open in the evening, and one closes at one o'clock. The front stays where it is, dark and empty, and
+the door says when it opens.
 Restaurants have a filter of their own on the map and are found by name or by what they cook.
 
 **Gus's Community Market** is at 1101 4th Street in Mission Bay, in Online Mode and Story Mode, and it is dear. You serve

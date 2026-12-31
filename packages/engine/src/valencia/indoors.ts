@@ -291,11 +291,12 @@ function bakery(kitchen: Kitchen): Room {
     },
     prompt: () => isNear && !kitchen.tasting.busy ? `to have a slice $${String(SLICE_DOLLARS)}` : null, // prettier-ignore
     interact(): boolean {
-      if (!isNear || kitchen.tasting.busy) return false;
+      if (!isNear) return false;
+      if (kitchen.tasting.busy) return true;
       if (!kitchen.pays(SLICE_DOLLARS, 'arizmendi')) return true;
       kitchen.eat(morsel, [PIZZA_SPOT.x + 0.1, 1.1, 5.05]);
       kitchen.puff(PIZZA_SPOT.x + 0.1, 1.15, 5, 0.09, 0.4);
-      kitchen.host.eat?.();
+      kitchen.host.eat?.({ item: 'food', name: 'Pizza', dollars: SLICE_DOLLARS });
       return true;
     },
     close(): void {
@@ -441,7 +442,7 @@ function dumplings(kitchen: Kitchen): Room {
         kitchen.puff(tx, 0.84, tz, 0.07, 0.36);
         // The six of them are one meal.
         if (left === 0) {
-          kitchen.host.eat?.();
+          kitchen.host.eat?.({ item: 'food', name: 'Soup dumplings', dollars: BASKET_DOLLARS });
           clear();
         }
       }

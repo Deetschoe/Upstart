@@ -124,13 +124,16 @@ const LETTERS = Object.freeze({
 });
 
 const wareOf = (dish: Dish): Ware => ({
-  item: isDrink(dish) ? 'drink' : 'food',
+  item: itemOf(dish),
   name: dish.name,
   line: dish.line,
   price: dish.price,
   picture: pictureOf(dish),
 });
-export const isDrink = ({ sips, steams }: Dish): boolean => sips === true && steams !== true;
+export const isDrink = ({ sips, isSoup }: Dish): boolean => sips === true && isSoup !== true;
+/** What it is in the bag. There a hot chocolate is a cup, and only what goes to the head a can. */
+export const itemOf = (dish: Dish): 'food' | 'drink' | 'coffee' =>
+  !isDrink(dish) ? 'food' : dish.isStrong === true ? 'drink' : 'coffee';
 
 const WALL_PIECE_M = 1;
 

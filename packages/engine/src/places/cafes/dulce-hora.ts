@@ -667,7 +667,7 @@ export const CAFE_PLAN: CafePlan = Object.freeze({
   menu: Object.freeze([
     LATTE,
     { item: 'coffee', name: 'Café de olla', line: 'Cinnamon, clove, and the good pot.', price: 5 },
-    { item: 'drink', name: 'Champurrado', line: 'You could stand a spoon in it.', price: 6 },
+    { item: 'coffee', name: 'Champurrado', line: 'You could stand a spoon in it.', price: 6 },
     {
       item: 'food',
       art: 'bun',
