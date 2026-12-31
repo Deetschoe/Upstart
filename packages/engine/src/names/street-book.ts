@@ -1,7 +1,7 @@
 /**
  * Every street of San Francisco by name: where it runs, what it crosses, and which park is which.
  *
- * One small file, `content/sf/street-names.txt`, written by `scripts/sf-addresses.mjs` from the
+ * Two small files, `content/sf/street-names.txt` and that of the far south, written by `scripts/sf-addresses.mjs` from the
  * city's own lists. The sign on the screen, the signs on the corners and the names on the map all
  * read this, so they never disagree. It knows the names only: it works just as well where nobody
  * has built the street.
@@ -117,15 +117,17 @@ function numbersOf(line: string): readonly number[] {
   return [line.charCodeAt(0) - 97, ...steps.map((step) => Number.parseInt(step, 36))];
 }
 
+/** Two files may have a part of the same street each. */
 function read(text: string): Draft[] {
-  const drafts: Draft[] = [];
+  const drafts = new Map<string, Draft>();
   let draft: Draft | null = null;
   for (const line of text.split('\n')) {
     if (line === '' || line.startsWith('# ')) continue;
     if (!PACKED.test(line) && (/[A-Za-z]/.test(line) || line.startsWith('#'))) {
       const kind = line.startsWith('#') ? 'freeway' : line.startsWith('~') ? 'place' : 'street';
-      draft = { name: kind === 'street' ? line : line.slice(1), kind, lines: [], outlines: [] };
-      drafts.push(draft);
+      const name = kind === 'street' ? line : line.slice(1);
+      draft = drafts.get(line) ?? { name, kind, lines: [], outlines: [] };
+      drafts.set(line, draft);
       continue;
     }
     if (draft === null) continue;
@@ -143,7 +145,7 @@ function read(text: string): Draft[] {
     if (size === 0) draft.outlines.push(points);
     else draft.lines.push({ size, points });
   }
-  return drafts;
+  return [...drafts.values()];
 }
 
 export function isInside(outline: Float32Array, x: number, z: number): boolean {

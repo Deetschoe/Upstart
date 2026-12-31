@@ -7,8 +7,9 @@ import { createStreetBook } from './street-book.js';
 
 const FILE = fileURLToPath(new URL('../../../../content/sf/street-names.txt', import.meta.url));
 const text = readFileSync(FILE, 'utf8');
+const south = readFileSync(FILE.replace('.txt', '-south.txt'), 'utf8');
 const started = performance.now();
-const book = createStreetBook(text);
+const book = createStreetBook(`${text}\n${south}`);
 const tookMs = performance.now() - started;
 
 const namesAt = (x: number, z: number): string[] =>
@@ -21,6 +22,7 @@ const corner = (a: string, b: string): { x: number; z: number } | undefined =>
 describe('the names of the streets', () => {
   it('are small enough to be fetched at the start', () => {
     expect(text.length).toBeLessThan(102_400);
+    expect(south.length).toBeLessThan(40_000);
   });
   it('are ready in the blink of an eye', () => {
     expect(tookMs).toBeLessThan(400);
@@ -41,6 +43,11 @@ describe('the names of the streets', () => {
       ['Cortland Ave', 'Mission St'],
       ['Taraval St', '28th Ave'],
       ['3rd St', 'Palou Ave'],
+      ['Mission St', 'Geneva Ave'],
+      ['Ocean Ave', 'Plymouth Ave'],
+      ['Leland Ave', 'Bayshore Blvd'],
+      ['3rd St', 'Gilman Ave'],
+      ['Sagamore St', 'Plymouth Ave'],
     ] as const) {
       expect(corner(a, b), `${a} and ${b}`).toBeDefined();
     }
@@ -60,10 +67,17 @@ describe('the names of the streets', () => {
       '80',
     ]);
   });
+  it('keep a street that goes on into the far south one street', () => {
+    const named = book.streets.map(({ name }) => name);
+    expect(new Set(named).size).toBe(named.length);
+    expect(namesAt(-250, 4105)).toContain('Mission St');
+  });
   it('name the park one stands in', () => {
     expect(book.placeAt(-5000, 1300)).toBe('Golden Gate Park');
     expect(book.placeAt(-1366, 281)).toBe('Alamo Square');
     expect(book.placeAt(350, 3950)).toBe('Bernal Heights Park');
+    expect(book.placeAt(347, 6810)).toBe('McLaren Park');
+    expect(book.placeAt(-2322, 5932)).toBe('Balboa Park');
     expect(book.placeAt(-47, 1545)).toBeNull();
   });
 });

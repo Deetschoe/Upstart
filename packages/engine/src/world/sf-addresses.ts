@@ -14,8 +14,10 @@ import { nameFit, plainWords } from './fuzzy.js';
 export const ADDRESSES_URL = '/content/sf/addresses.txt';
 /** The rest of the city, round the model. Written in the same way. */
 export const OUTER_ADDRESSES_URL = '/content/sf/addresses-outer.txt';
-/** And what lies south of that, from Bernal Heights to the line of the county. */
+/** And what lies south of that, from Bernal Heights to Glen Park. */
 export const SOUTH_ADDRESSES_URL = '/content/sf/addresses-south.txt';
+/** From there to the line of the county. */
+export const FAR_SOUTH_ADDRESSES_URL = '/content/sf/addresses-far-south.txt';
 
 /** A place on a street, before it is known what is built there. */
 export interface StreetSpot {
@@ -424,7 +426,8 @@ async function textAt(url: string): Promise<string> {
 
 /** Fetched the first time somebody searches, and once. A failure is forgotten, to be tried again. */
 export function loadAddressBook(): Promise<AddressBook> {
-  book ??= Promise.all([ADDRESSES_URL, OUTER_ADDRESSES_URL, SOUTH_ADDRESSES_URL].map(textAt))
+  const urls = [ADDRESSES_URL, OUTER_ADDRESSES_URL, SOUTH_ADDRESSES_URL, FAR_SOUTH_ADDRESSES_URL];
+  book ??= Promise.all(urls.map(textAt))
     .then((texts) => createAddressBook(texts.join('\n')))
     .catch((error: unknown) => {
       book = null;

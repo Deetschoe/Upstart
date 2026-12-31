@@ -80,8 +80,9 @@ describe('the addresses of San Francisco', async () => {
   const book = createAddressBook(text);
   const outer = readFileSync(content('sf/addresses-outer.txt'), 'utf8');
   const south = readFileSync(content('sf/addresses-south.txt'), 'utf8');
+  const farSouth = readFileSync(content('sf/addresses-far-south.txt'), 'utf8');
   /** What the game looks in: a street whose first block is outside the model is in two lists. */
-  const whole = createAddressBook([text, outer, south].join('\n'));
+  const whole = createAddressBook([text, outer, south, farSouth].join('\n'));
   const file = readFileSync(content('sf/ground.bin'));
   const { isRoad, heightfield } = await decodeSfGround(
     file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
@@ -146,6 +147,7 @@ describe('the addresses of San Francisco', async () => {
   it('goes on to the ocean and the southern hills with the list of the rest', () => {
     expect(outer.length).toBeLessThan(330_000);
     expect(south.length).toBeLessThan(330_000);
+    expect(farSouth.length).toBeLessThan(330_000);
     for (const [address, x, z] of [
       ['1090 Point Lobos Ave', -8339, 34],
       ['1500 Great Hwy', -7887, 2298],
@@ -158,6 +160,10 @@ describe('the addresses of San Francisco', async () => {
       ['3401 Mission St', -250, 4105],
       ['701 Portola Dr', -2997, 3868],
       ['4705 3rd St', 2551, 4882],
+      ['5700 3rd St', 2129, 5844],
+      ['5028 Mission St', -1843, 6759],
+      ['1155 Ocean Ave', -3127, 6181],
+      ['284 Leland Ave', 901, 7319],
       // And what was there before is where it was.
       ['710 Steiner St', -1187, 313],
     ] as const) {

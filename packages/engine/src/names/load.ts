@@ -7,6 +7,8 @@ import { FOOT_Z } from '../outer/ground.js';
 import { createStreetBook, type StreetBook } from './street-book.js';
 
 export const STREET_NAMES_URL = '/content/sf/street-names.txt';
+/** The same for what lies south of Glen Park, as far as the line of the county. */
+export const FAR_SOUTH_NAMES_URL = '/content/sf/street-names-south.txt';
 
 /** Every so many of the points that the freeway is drawn with. */
 const FREEWAY_EVERY = 3;
@@ -25,18 +27,20 @@ function freewaySouth(): Float32Array {
 const islandLoop = (): Float32Array =>
   new Float32Array(BAY.loop.stations.flatMap(({ x, z }) => [x, z]));
 
+async function textAt(url: string): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Street names: ${String(response.status)}`);
+  return (await response.text()).trimEnd();
+}
+
 let shared: Promise<StreetBook> | null = null;
 let ready: StreetBook | null = null;
 
 /** Fetched once for the whole game. Asked again, it is the same one. */
 export function loadStreetBook(): Promise<StreetBook> {
-  shared ??= fetch(STREET_NAMES_URL)
-    .then((response) => {
-      if (!response.ok) throw new Error(`Street names: ${String(response.status)}`);
-      return response.text();
-    })
-    .then((text) => {
-      ready = createStreetBook(`${text.trimEnd()}\n${AIRPORT}\n`, [
+  shared ??= Promise.all([STREET_NAMES_URL, FAR_SOUTH_NAMES_URL].map(textAt))
+    .then((texts) => {
+      ready = createStreetBook([...texts, AIRPORT, ''].join('\n'), [
         { name: '101', lines: [{ size: 1, points: freewaySouth() }] },
         { name: '80', lines: [{ size: 1, points: islandLoop() }] },
       ]);
