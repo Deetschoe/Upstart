@@ -6,7 +6,8 @@ import type { Building } from '../sights/scene.js';
 import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
 import { barn, college, yard } from './balboa.js';
 import { point, stadium } from './candlestick.js';
-import { AMPH, BARN, BEACH, COLLEGE, EXCELSIOR, GREENWAY, LAKE, LIBRARY, STADIUM, TOWER, YARD } from './east-plan.js'; // prettier-ignore
+import { cowPalace } from './cowpalace.js';
+import { AMPH, BARN, BEACH, COLLEGE, COW, EXCELSIOR, GREENWAY, LAKE, LIBRARY, STADIUM, TOWER, YARD } from './east-plan.js'; // prettier-ignore
 import { greenway, library } from './valley.js';
 import { excelsior } from './excelsior.js';
 import { amphitheater, lake, tanks, tower } from './mclaren.js';
@@ -25,6 +26,7 @@ export const EAST: readonly Square[] = Object.freeze([
   { name: 'valley-library', note: 'the library on Leland Avenue', x: LIBRARY.middle[0], z: LIBRARY.middle[1], seenM: 380, landY: 1, build: library },
   { name: 'candlestick-ground', note: 'what is left of the stadium at Candlestick', x: STADIUM.at[0], z: STADIUM.at[1], seenM: 620, landY: 1, build: stadium },
   { name: 'candlestick-beach', note: 'the kites, sails and tables of Jackrabbit Beach', x: BEACH.at[0], z: BEACH.at[1], seenM: 520, landY: 1, build: point },
+  { name: 'cow-palace', note: 'the Cow Palace with its ribs, its bills and its bull', x: COW.front[0], z: COW.front[1], seenM: 900, landY: 1, build: cowPalace },
 ]); // prettier-ignore
 
 export function nearEast(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {

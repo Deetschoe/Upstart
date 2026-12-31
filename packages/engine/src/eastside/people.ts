@@ -4,7 +4,7 @@ import type { Post, Trail } from '../park/folk.js';
 import type { ExtraPlace } from '../people/extras.js';
 import { turned } from '../squares/kit.js';
 import type { Spot2 } from '../squares/squares-plan.js';
-import { AMPH, BEACH, COLLEGE, EXCELSIOR, GREENWAY, LAKE, LIBRARY, STADIUM, TOWER, YARD } from './east-plan.js'; // prettier-ignore
+import { AMPH, BEACH, COLLEGE, COW, EXCELSIOR, GREENWAY, LAKE, LIBRARY, STADIUM, TOWER, YARD } from './east-plan.js'; // prettier-ignore
 
 type Row = readonly [along: number, out: number, turn: number, doing: Post['doing'], y?: number];
 
@@ -144,6 +144,29 @@ export const POSTS: readonly Post[] = Object.freeze([
     [0, 0, 0.2, 'look'],
     [1.3, 0.3, -0.4, 'stand'],
     [-9, 8, 0, 'lounge'],
+  ]),
+  // The jam: five who go round, one who blows the whistle, and two who only lost their way.
+  ...[5.2, 6.6, 7.6, 5.7, 7.2].map((r, i): Post => {
+    const round = turned(COW.front, COW.yaw, ...COW.derby);
+    const a = i * 0.55;
+    return {
+      x: round[0] + Math.sin(a) * r,
+      z: round[1] + Math.cos(a) * r,
+      yaw: a,
+      doing: 'skate',
+      round,
+      place: 'rodeo',
+    };
+  }),
+  ...at(COW.front, COW.yaw, 'rodeo', [
+    [COW.derby[0], COW.derby[1], 0.4, 'stand'],
+    [24.4, 12.5, 1.3, 'look'],
+    [24.8, 11, 1.5, 'look'],
+    [COW.bull[0] - 1, COW.bull[1] + 4.6, Math.PI - 0.2, 'look'],
+    [COW.bull[0] + 0.6, COW.bull[1] + 4.9, Math.PI + 0.2, 'look'],
+    [-5.6, 7.4, 1.4, 'stand'],
+    [-4.2, 7.5, -1.5, 'stand'],
+    [6, 7.6, 0, 'look'],
   ]),
 ]);
 

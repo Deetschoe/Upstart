@@ -34,6 +34,9 @@ export interface Runway extends Strip {
   readonly names: readonly [string, string];
 }
 
+/** The Cow Palace, which stands on both sides of the city's line: no tree of ours grows in it. */
+export const isCowPalace = (x: number, z: number): boolean => Math.hypot(x + 121, z - 7900) < 68;
+
 /** The glass front of Terminal 2, and the middle of its doors. Everybody arrives here. */
 export const FRONT_X = 2560;
 export const DOOR_Z = 18180;

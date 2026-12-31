@@ -8,6 +8,7 @@ import type { Building, Step } from '../sights/scene.js';
 import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
 import { LOOPS } from './candlestick.js';
+import { RIDE } from './cowpalace.js';
 import { BEACH, EAST_PLACES, EXCELSIOR, YARD } from './east-plan.js';
 import { lifeOf } from './kit.js';
 import { skipsOf } from './mclaren.js';
@@ -312,5 +313,36 @@ describe('Candlestick', () => {
       const { x, z } = sail.position;
       expect((x - shore[0]) * 0.86 + (z - shore[1]) * 0.5).toBeGreaterThan(8);
     }
+  });
+});
+
+describe('the Cow Palace', () => {
+  it('has a bull that runs for a dollar, throws its rider and waits until he is up again', () => {
+    const square = named('cow-palace');
+    const { life, meshes, notes, purse } = built(square);
+    const { offer, x, z } = find(square, life, 'Start');
+    const [bull, rider] = [meshes.get('cow-palace-bull')!, meshes.get('cow-palace-rider')!];
+    const away = (): number =>
+      Math.hypot(bull.position.x - rider.position.x, bull.position.z - rider.position.z);
+    offer.run();
+    expect(purse.dollars).toBe(8);
+    let most = 0;
+    for (let s = 0; s < RIDE.s - 0.2; s += 0.1) {
+      life.step(step(x, z, { elapsedS: s }));
+      most = Math.max(most, Math.abs(bull.rotation.x));
+      expect(away()).toBeLessThan(0.01);
+      expect(life.offer(step(x, z))?.prompt).not.toBe(offer.prompt);
+    }
+    expect(most).toBeGreaterThan(0.2);
+    for (let s = 0; s < 1.5; s += 0.1) life.step(step(x, z));
+    expect(away()).toBeGreaterThan(1.5);
+    expect(notes).toHaveLength(1);
+    for (let s = 0; s < 4; s += 0.1) life.step(step(x, z));
+    expect(away()).toBeLessThan(0.01);
+    expect(life.offer(step(x, z))?.prompt).toBe(offer.prompt);
+    purse.dollars = 0;
+    offer.run();
+    life.step(step(x, z));
+    expect(life.offer(step(x, z))?.prompt).toBe(offer.prompt);
   });
 });

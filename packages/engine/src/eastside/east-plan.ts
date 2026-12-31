@@ -254,6 +254,22 @@ export const BEACH = Object.freeze({
   sail: { at: [3549, 7408] as const, yaw: -2.11, y: -0.35 },
 });
 
+/** The Cow Palace on its lots south of Geneva Avenue, the front of it towards the avenue. */
+export const COW = Object.freeze({
+  /** The middle of the front, at its foot. Along runs to the west from there, out to the avenue. */
+  front: [-111, 7874] as const,
+  yaw: 2.79,
+  half: 45,
+  deep: 62,
+  spring: 11,
+  rise: 14,
+  yard: 15.5,
+  derby: [35, 8.8] as const,
+  bull: [-32, 9] as const,
+  /** Where the county line crosses the forecourt: from x to x, on z. */
+  line: [-98, -62, 7872] as const,
+});
+
 export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
   {
     id: 'excelsior-mission',
@@ -335,5 +351,14 @@ export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: 3492,
     z: 7352,
     stand: { x: 3472, z: 7362, headingRad: 1.3 },
+  },
+  {
+    id: 'cow-palace',
+    name: 'Cow Palace',
+    also: ['Rodeo', 'Roller Derby', 'Geneva Avenue', 'Daly City'],
+    sign: 'horn',
+    x: -111,
+    z: 7874,
+    stand: { x: -101, z: 7855, headingRad: 0 },
   },
 ]);

@@ -18,7 +18,7 @@ import { lineWidth, strokeText } from './lettering.js';
 import { FREEWAY_HALF, LANE_M, type RoadPoint, type Route } from './routes.js';
 import { Shape, SKIN, type Lay, type Plan } from './shape.js';
 import { BILLBOARDS, billboard, GANTRIES, gantry, panel, writeOn } from './signs.js';
-import { isAirport, padAt } from './site.js';
+import { isAirport, isCowPalace, padAt } from './site.js';
 import {
   FIRST_ROW, PAVEMENT_M, STREET_DX, STREET_DZ, STREET_HALF, STREET_LIFT, STREET_X0, STREET_Z0, streetX, streetZ, type Lot,
 } from './town.js'; // prettier-ignore
@@ -478,7 +478,7 @@ export function* buildChunk(
     if (inlandAt(x, z) < 90 || isAirport(x, z) || town.slopeAt(x, z) > 0.5) continue;
     const road = routes.near(x, z);
     if (road !== null && road.distance < road.half + 9) continue;
-    if (town.streetAt(x, z) || inLot(x, z) || z < FOOT_Z) continue;
+    if (town.streetAt(x, z) || inLot(x, z) || z < FOOT_Z || isCowPalace(x, z)) continue;
     tree(near, x, land.groundAt(x, z), z, 0.8 + hash2(n, cx + cz * 31) * 0.9);
     if (n % 16 === 0) yield;
   }

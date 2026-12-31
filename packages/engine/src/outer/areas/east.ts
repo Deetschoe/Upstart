@@ -121,6 +121,14 @@ const SAND: Corners = [
   [3474, 7428],
   [3498, 7378],
 ];
+/** What of the Cow Palace and its forecourt is on this side of the line. */
+const PALACE: Corners = [
+  [-164, 7858],
+  [-146, 7838],
+  [-58, 7871],
+  [-62, 7884],
+  [-90, 7884],
+];
 
 export const EAST: OuterArea = Object.freeze<OuterArea>({
   ...NOTHING,
@@ -139,10 +147,11 @@ export const EAST: OuterArea = Object.freeze<OuterArea>({
     SCIENCE_HALL,
     LIBRARY,
   ],
-  streets: [BOWL, TRACKS],
+  streets: [BOWL, TRACKS, PALACE],
   treeless: [MEADOW],
-  furniture: [BLUE_TOWER, GREEN_TANKS, BOWL, TRACKS, CAR_BARN, SCIENCE_HALL, LIBRARY, LOTS],
+  furniture: [BLUE_TOWER, GREEN_TANKS, BOWL, TRACKS, CAR_BARN, SCIENCE_HALL, LIBRARY, LOTS, PALACE],
   ground: [
+    { within: PALACE, kind: 'paving', over: 'all' },
     { within: FORECOURT, kind: 'paving', over: 'growth' },
     { within: PLAZA, kind: 'paving', over: 'growth' },
     { within: DEPOT, kind: 'paving', over: 'growth' },
