@@ -5,7 +5,7 @@ import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { LoanedRide } from '../vehicle/loaned.js';
 import type { Blocker } from '../world/blockers.js';
 
-import { YARD_BLOCKERS } from './hall-plan.js';
+import { SOLID, YARD_BLOCKERS } from './hall-plan.js';
 import { createRental, RENTAL_BAY } from './rental.js';
 import { FLOOR_Y } from './site.js';
 import { terminalOf, turnOf, worldX, worldZ } from './terminals.js';
@@ -107,7 +107,7 @@ describe('the car from the counter', () => {
       const x = worldX(t, RENTAL_BAY.a, RENTAL_BAY.b);
       const z = worldZ(t, RENTAL_BAY.a, RENTAL_BAY.b);
       const [halfX, halfZ] = Math.abs(Math.sin(turnOf(t))) > 0.7 ? [2.35, 0.95] : [0.95, 2.35];
-      const hit = YARD_BLOCKERS.filter(
+      const hit = [...YARD_BLOCKERS, ...SOLID.flatMap(({ blockers }) => blockers)].filter(
         (one) =>
           one.minX < x + halfX &&
           one.maxX > x - halfX &&

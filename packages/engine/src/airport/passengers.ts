@@ -23,6 +23,7 @@ import {
   SHOP_FRONTS,
 } from './hall-plan.js';
 import { LOOKERS, TERRACE_UP } from './heights.js';
+import { CASE_SPOT, YOGIS } from './museum.js';
 import { FLOOR_Y } from './site.js';
 import {
   atGate,
@@ -165,6 +166,8 @@ export function passengersOf(t: Terminal): Passengers {
   const bar = (BAR.b0 + BAR.b1) / 2;
   stand([BAR.a0 + 1.4, bar + 0.8], OUT, 'serve');
   for (const b of [bar - 2.4, bar + 3.6]) stand([BAR.a0 - 0.55, b], IN);
+  for (const mat of YOGIS) stand(mat, IN);
+  stand([CASE_SPOT.a - 0.2, CASE_SPOT.b - 3.6], IN);
   if (t.hasClaim) {
     stand([LOST_DESK.a1 + 0.5, (LOST_DESK.b0 + LOST_DESK.b1) / 2], OUT, 'serve');
     stand([RENTAL_DESK.a0 - 0.5, (RENTAL_DESK.b0 + RENTAL_DESK.b1) / 2], IN, 'serve');

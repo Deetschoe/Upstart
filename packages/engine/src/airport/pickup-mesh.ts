@@ -64,9 +64,9 @@ export function drawRobotaxi(s: Shape): void {
 /** What Karl has left: fog grey, with a door off another one. */
 export function drawRental(s: Shape): void {
   saloon(s, 0xb9c2c6, 0xb9c2c6);
-  s.box(0.925, 0.36, 0.35, 0.02, 0.56, 1.1, 0x2f8f5b);
+  s.box(0.925, 0.36, 0.52, 0.02, 0.5, 1.06, 0x2f8f5b);
   s.box(-0.3, 0.83, 1.9, 0.5, 0.15, 0.6, 0x8d9396, SKIN.plain, 0.4);
-  for (const side of [-1, 1]) writeOn(s, 'KARL RENTS', side * 0.94, 0.5, -0.85, 0.2, side * RIGHT, 0x1f5f3d, SKIN.plain);
+  for (const side of [-1, 1]) writeOn(s, 'KARL RENTS', side * 0.94, 0.56, -0.62, 0.12, side * RIGHT, 0x1f5f3d, SKIN.plain);
   s.box(0, 0.5, -2.36, 0.5, 0.15, 0.02, WHITE, SKIN.plain, 0, true);
   writeOn(s, 'FOG 1', 0, 0.52, -2.375, 0.1, Math.PI, 0x14323d, SKIN.plain);
 } // prettier-ignore

@@ -6,6 +6,7 @@
 import type { Blocker } from '../world/blockers.js';
 
 import { GARDEN_BLOCKERS } from './gardens.js';
+import { CASES, YOGA_WALLS } from './museum.js';
 import { FLOOR_Y, GARAGE, LANE, TOWER } from './site.js';
 import {
   box, CLAIM, CLAIM_WAY, DOOR_HALF, gateBox, HALL, TERMINALS, toBlocker, wallsOf, BRIDGE, WALL_THICK, type Box, type Gate, type Terminal,
@@ -235,6 +236,8 @@ function furniture(t: Terminal): Box[] {
     TUNNEL,
     CAFE,
     BAR,
+    ...CASES,
+    ...YOGA_WALLS,
     RIDE_STAND,
     ...t.gates.map(gateDesk),
     ...t.gates.flatMap(bridgeSides),

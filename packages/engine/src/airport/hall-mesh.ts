@@ -23,6 +23,7 @@ import {
   RIDE_STAND, ROOF_LIFT_A, ropesOf, SHOP_FRONTS, TRAIN_LIFT_A, TUNNEL, type Rope,
 } from './hall-plan.js'; // prettier-ignore
 import { drawClaim, drawClaimBoards, drawCrewDoor } from './claim-mesh.js';
+import { drawCases, drawYoga } from './museum.js';
 import { passengersOf } from './passengers.js';
 import { SKIN, type Shape } from './shape.js';
 import type { TerminalId } from './site.js';
@@ -377,7 +378,15 @@ export function* drawInside(t: Terminal): Generator<void, Shape> {
     put(shape, BAR.a0 - 0.4, 0.7, b, 0.38, 0.08, 0.38, 0x7a2f2f, SKIN.sign, 0, true);
   }
   liftDoor(shape, TRAIN_LIFT_A, 'AIRTRAIN', 0x14456b);
-  if (t.id === 't2') liftDoor(shape, ROOF_LIFT_A, 'SKYTERRACE', 0x2f8f5b);
+  if (t.id === 't2') {
+    liftDoor(shape, ROOF_LIFT_A, 'SKYTERRACE', 0x2f8f5b);
+    // On the way out, over the shoulder of whoever comes back from the claim hall.
+    board(shape, ['< BART'], 0.6, 2.9, 6.2, 4, 0.9, FACES_IN, 0x1f5fa8);
+  } else {
+    board(shape, ['BART', 'AT TERMINAL 2'], TRAIN_LIFT_A + 5.4, 2.6, -HALL.half + 0.52, 4.6, 1.2, FACES_RIGHT, 0x1f5fa8);
+  }
+  drawCases(shape, t.id, manner.main);
+  drawYoga(shape);
   pierShops(t).forEach((plan, n) => {
     shop(shape, n === 0 ? 'GOLDEN GATE GOODS' : 'BAY NEWS', plan, FACES_IN, n === 0 ? 0xb8452f : 0x2a3c63);
   });

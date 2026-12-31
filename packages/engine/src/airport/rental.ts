@@ -21,8 +21,8 @@ import { FLOOR_Y } from './site.js';
 import { turnOf, worldX, worldZ, type Terminal } from './terminals.js';
 
 export const RENT_DOLLARS = 60;
-/** At the kerb of a terminal, past the last of the bollards and clear of the lamp. */
-export const RENTAL_BAY = Object.freeze({ a: -9.4, b: 36 });
+/** At the kerb of a terminal, past the last of the bollards and of everybody who waits. */
+export const RENTAL_BAY = Object.freeze({ a: -9.4, b: -33 });
 /** From the door, and how far beside it somebody is set down. */
 const REACH_M = 2.2;
 const BESIDE_M = 0.7;

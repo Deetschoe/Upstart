@@ -1,6 +1,7 @@
 /** What the airport sells, over which counter, and what is said about it. */
 
 import { BAR, CAFE, LOST_SPOT, pierShops, RENTAL_SPOT, SHOP_FRONTS } from './hall-plan.js';
+import { CASE_SPOT, SHOWS, YOGA_SPOT } from './museum.js';
 import type { Terminal } from './terminals.js';
 
 /** What becomes of it: eaten where it is bought, put in the bag, taken home, or only said. */
@@ -95,6 +96,16 @@ const RENT: Ware = Object.freeze({
     '"The last one drove off by itself. It does that now."',
   ]),
 });
+const YOGA: Ware = Object.freeze({
+  prompt: 'to breathe',
+  cost: 0,
+  gives: 'word',
+  says: Object.freeze([
+    'In for four. Out for four. Your gate has changed.',
+    'You are a mountain. The mountain has a middle seat.',
+    'Nobody has thought about work for nine seconds. It is a record here.',
+  ]),
+});
 
 const HALL_WARES = [NEWS, COFFEE, BOOK] as const;
 
@@ -112,6 +123,13 @@ export function countersOf(t: Terminal): readonly Counter[] {
       at(`pier-${String(n)}`, plan.a1 + 0.9, mid(plan.b0, plan.b1) + 1.6, n === 0 ? GLOBE : NEWS),
     ),
     at('bar', BAR.a0 - 0.9, mid(BAR.b0, BAR.b1) + 0.8, WINE, 2.2),
+    at('yoga', YOGA_SPOT.a, YOGA_SPOT.b, YOGA, 1.3),
+    at('museum', CASE_SPOT.a, CASE_SPOT.b, {
+      prompt: 'to read the label',
+      cost: 0,
+      gives: 'word',
+      says: SHOWS[t.id].says,
+    }),
     ...(t.hasClaim
       ? [
           at('lost', LOST_SPOT.a, LOST_SPOT.b, LOST, 2.4),
