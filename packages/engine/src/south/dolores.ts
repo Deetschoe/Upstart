@@ -4,7 +4,7 @@
  */
 
 import { bench, DARK_WOOD, paint, parkBuilder, STONE, WHITE } from '../park/parts.js';
-import type { Paint, PlaceBuilder } from '../places/place-builder.js';
+import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import type { Building } from '../sights/scene.js';
 import { archedWall, ball, lathe, layOut, strut } from '../sights/shapes.js';
 import { pillar, under as groundUnder, type Site } from '../squares/kit.js';
@@ -176,6 +176,80 @@ function carving(b: PlaceBuilder): void {
       lathe(b, side * x, y - 0.4, 0.2, [[r * 0.5, 0], [r, r * 0.7], [r * 0.6, r * 1.6], [0.04, r * 2.1]], TRIM, 6); // prettier-ignore
 }
 
+/** A tower: where across the front, how high, and the belfries stacked on it. */
+type Tower = readonly [
+  x: number,
+  high: number,
+  tiers: readonly (readonly [r: number, tall: number])[],
+];
+
+/** Where nave and transept meet, how wide the transept is, and the dome over it. */
+const CROSS = Object.freeze({ z: -37, half: 5.4, foot: 16.4, r: 5.3, drum: 6.6 });
+
+/** A round pane that looks out of the wall. */
+function disc(
+  b: PlaceBuilder,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  wears: Paint,
+  sides: number,
+): void {
+  const at = (i: number): Point => {
+    const turn = (i / sides) * Math.PI * 2;
+    return [x + Math.cos(turn) * r, y + Math.sin(turn) * r, z];
+  };
+  for (let i = 0; i < sides; i += 1) b.triangle([x, y, z], at(i), at(i + 1), wears);
+}
+
+/** The transept, and over the crossing the big dome with its four-leaved windows. */
+function crossing(b: PlaceBuilder): void {
+  const { half, eaves, ridge } = BIG;
+  const { z, foot, r, drum } = CROSS;
+  b.at(0, 0, z, Math.PI / 2, () => {
+    b.box(0, -3, 0, CROSS.half * 2, eaves + 3, half * 2 + 0.8, CREAM);
+    tiles(b, CROSS.half + 0.4, eaves, ridge - 1.2, half + 0.7, -half - 0.7);
+  });
+  for (const side of [-1, 1])
+    b.at(side * (half + 0.4), 0, z, (side * Math.PI) / 2, () => {
+      const top = ridge - 1.2;
+      b.triangle([-CROSS.half, eaves, 0], [CROSS.half, eaves, 0], [0, top, 0], CREAM);
+      b.at(0, 5.2, 0, 0, () => {
+        archWindow(b, { wide: 4.6, spring: 3.4, rise: 2, bars: [4, 3] }, GLOW, TRIM);
+      });
+    });
+  lathe(b, 0, foot, z, [[r, 0], [r, drum], [r + 0.45, drum + 0.15], [r + 0.45, drum + 0.6], [r + 0.1, drum + 0.65]], (row) => (row === 0 ? CREAM : TRIM), 16); // prettier-ignore
+  for (let i = 0; i < 8; i += 1) {
+    const turn = ((i + 0.5) / 8) * Math.PI * 2;
+    b.at(Math.sin(turn) * r, foot + drum - 1.7, z + Math.cos(turn) * r, turn, () => {
+      disc(b, 0, 0, 0.02, 1.02, TRIM, 10);
+      for (const [x, y] of [
+        [0, 0.4],
+        [0.4, 0],
+        [0, -0.4],
+        [-0.4, 0],
+      ] as const)
+        // prettier-ignore
+        disc(b, x, y, 0.05, 0.42, DARK, 7);
+    });
+  }
+  const up = foot + drum + 0.6;
+  const shell = [[r, 0], [r * 0.93, 1.5], [r * 0.74, 2.9], [r * 0.46, 3.9], [0.95, 4.35]] as const; // prettier-ignore
+  lathe(b, 0, up, z, shell, TILE, 16);
+  for (let i = 0; i < 8; i += 1) {
+    const turn = (i / 8) * Math.PI * 2;
+    shell.slice(1).forEach(([r1, y1], k) => {
+      const [r0, y0] = shell[k]!;
+      const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+      strut(b, [sin * r0, up + y0, z + cos * r0], [sin * r1, up + y1, z + cos * r1], 0.24, TILE_EDGE, 3); // prettier-ignore
+    });
+  }
+  lathe(b, 0, up + 4.3, z, [[0.95, 0], [0.95, 1.9], [1.2, 2], [1.2, 2.2], [0.8, 2.7], [0.08, 3.2]], (row) => (row > 2 ? TILE : TRIM), 8); // prettier-ignore
+  b.box(0, up + 7.4, z, 0.12, 1.8, 0.12, GOLD);
+  b.box(0, up + 8.45, z, 0.95, 0.12, 0.12, GOLD);
+}
+
 function* basilica(b: PlaceBuilder): Building<void> {
   const { half, nave, aisle, eaves, ridge, long } = BIG;
   // Hall and aisles, with a rounded end that looks at the school.
@@ -189,9 +263,13 @@ function* basilica(b: PlaceBuilder): Building<void> {
   tiles(b, nave + 0.5, eaves, ridge, -0.6, -long + 0.5);
   lathe(b, 0, -3, -long + 0.8, [[5.6, 0], [5.6, 13.6], [5.9, 13.7], [0.1, 16.4]], (row) => (row === 2 ? TILE : CREAM), 12); // prettier-ignore
   yield;
+  crossing(b);
+  yield;
   for (const side of [-1, 1])
     for (let i = 0; i < 6; i += 1) {
       const z = -8.6 - i * 7;
+      // There the transept stands before the wall.
+      if (Math.abs(z - CROSS.z) < CROSS.half + 1) continue;
       b.box(side * (half + 0.2), -3, z + 3.5, 0.55, aisle + 2.4, 0.9, TRIM);
       b.at(side * half, 2, z, (side * Math.PI) / 2, () => {
         archWindow(b, { wide: 1.5, spring: 2.6, rise: 0.75, bars: [2, 1] }, PANE, TRIM, false);
@@ -233,10 +311,18 @@ function* basilica(b: PlaceBuilder): Building<void> {
   });
   yield;
 
-  for (const [x, high, tier] of [
-    [-7.9, 16.4, 4],
-    [7.9, 21.6, 6.2],
-  ] as const) {
+  for (const [x, high, tiers] of [
+    [-7.9, 16.4, [[2.05, 4]]],
+    [
+      7.9,
+      19.6,
+      [
+        [2.1, 4.4],
+        [1.65, 3.5],
+        [1.2, 2.6],
+      ],
+    ],
+  ] as const satisfies readonly Tower[]) {
     b.box(x, -3, -2.2, 5.2, high + 3, 5.2, CREAM);
     for (const y of [5.6, 11.2, high - 0.3]) b.box(x, y, -2.2, 5.6, 0.36, 5.6, TRIM);
     for (const side of [-1, 1])
@@ -250,8 +336,11 @@ function* basilica(b: PlaceBuilder): Building<void> {
     for (const cx of [-1, 1])
       for (const cz of [-1, 1])
         lathe(b, x + cx * 2.35, high + 0.05, -2.2 + cz * 2.35, [[0.3, 0], [0.42, 0.5], [0.2, 1], [0.04, 1.8]], TRIM, 5); // prettier-ignore
-    belfry(b, x, high, -2.2, 2.05, tier, tier < 5);
-    if (tier > 5) belfry(b, x, high + tier + 0.5, -2.2, 1.45, 3.6, true);
+    let foot = high;
+    tiers.forEach(([r, tall], i) => {
+      belfry(b, x, foot, -2.2, r, tall, i === tiers.length - 1);
+      foot += tall + 0.5;
+    });
     yield;
   }
 }
