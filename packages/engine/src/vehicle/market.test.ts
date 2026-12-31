@@ -49,12 +49,31 @@ describe('the adverts', () => {
       for (let day = 0; day < 60; day += 1) {
         const list = listingsOn(day, seed, NOBODY);
         expect(list.length).toBeGreaterThanOrEqual(5);
-        expect(new Set(list.map(({ seller }) => seller.person)).size).toBe(
-          Math.min(10, list.length),
-        );
+        expect(new Set(list.map(({ seller }) => seller.person)).size).toBe(list.length);
         expect(new Set(list.map(({ corner }) => corner)).size).toBe(list.length);
       }
     }
+  });
+
+  it('stay where they are for as long as they are up', () => {
+    for (const seed of SEEDS) {
+      const first = new Map<string, Partial<ReturnType<typeof listingsOn>[number]>>();
+      for (let day = 0; day < 200; day += 1) {
+        for (const { key, corner, seller, asking, lowest } of listingsOn(day, seed, NOBODY)) {
+          const now = { corner, seller, asking, lowest };
+          expect(now).toEqual(first.get(key) ?? now);
+          first.set(key, now);
+        }
+      }
+    }
+  });
+
+  it('do not move when the player buys one of them', () => {
+    const all = listingsOn(4, 7, NOBODY);
+    const [bought] = all;
+    if (bought === undefined) throw new Error('nothing for sale');
+    const rest = listingsOn(4, 7, new Set([bought.model.id]));
+    expect(rest).toEqual(all.slice(1));
   });
 
   it('have a car for under two hundred dollars from the first morning on', () => {
@@ -106,6 +125,13 @@ describe('the days of the story', () => {
     expect(dayOfCard('Friday 1 January, morning')).toBe(0);
     expect(dayOfCard('Monday 1 February, evening')).toBe(31);
     expect(dayOfCard('some day')).toBeNull();
+  });
+
+  it('go on after New Year', () => {
+    expect(dayOfCard('Friday 31 December, evening')).toBe(364);
+    expect(dayOfCard('Saturday 1 January, morning')).toBe(365);
+    expect(dayOfCard('Tuesday 29 February, morning')).toBe(365 + 59);
+    expect(dayOfCard('Monday 1 January, morning')).toBe(365 + 366);
   });
 });
 
@@ -199,6 +225,15 @@ describe('the books of the market', () => {
     expect(ledger.listings().some(({ key }) => key === listing.key)).toBe(true);
     ledger.setDay(23);
     expect(ledger.garage.deal).toBeNull();
+  });
+
+  it('keep what was bought in December when it is January', () => {
+    const ledger = createLedger(shelf(), 'g', 5);
+    ledger.setDay(dayOfCard('Friday 31 December, evening') ?? 0);
+    const [listing] = ledger.listings();
+    if (listing !== undefined) ledger.bought(listing, 50, at);
+    ledger.setDay(dayOfCard('Saturday 1 January, morning') ?? 0);
+    expect(ledger.garage.owned).toHaveLength(1);
   });
 
   it('are empty again when the calendar goes back', () => {

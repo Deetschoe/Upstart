@@ -25,14 +25,16 @@ export interface Gates {
   /** The leaves that are shut, as something to run into or jump. */
   readonly walls: readonly Wall[];
   /**
-   * Somebody on foot at a place in the hall. `tap` is asked once when they come up to a lane, with
-   * whether they are on their way in, and says whether it opens.
+   * Somebody on foot at a place in the hall. `tap` is asked when they come up to a lane, with
+   * whether they are on their way in, and says whether it opens. That must cost nothing: whoever
+   * walks along the gates is read by one after the other. `passed` comes once, on the way through.
    */
   step(
     deltaS: number,
     x: number,
     z: number,
     tap: (lane: number, isIn: boolean) => boolean,
+    passed: (lane: number, isIn: boolean) => void,
     jumped: (lane: number, isIn: boolean) => void,
   ): void;
   /** Forgets who stood where. The leaves shut by themselves. */
@@ -58,7 +60,7 @@ export function createGates(): Gates {
     get walls() {
       return walls;
     },
-    step(deltaS, x, z, tap, jumped): void {
+    step(deltaS, x, z, tap, passed, jumped): void {
       let isNew = false;
       for (let lane = 0; lane < LANES; lane += 1) {
         const at = laneZ(lane);
@@ -69,7 +71,8 @@ export function createGates(): Gates {
         if (isKnown && abs(x - laneX(lane % GATE.lanes)) < IN_LANE_M) {
           const isOpen = (untilS[lane] ?? 0) > 0;
           if (was < 0 !== is < 0 && abs(was - is) < 2) {
-            if (!isOpen) jumped(lane, isIn);
+            if (isOpen) passed(lane, isIn);
+            else jumped(lane, isIn);
             untilS[lane] = isOpen ? AFTER_S : 0;
             deafS[lane] = AGAIN_S;
           } else if (
@@ -81,6 +84,8 @@ export function createGates(): Gates {
             // prettier-ignore
             deafS[lane] = AGAIN_S;
             if (tap(lane, isIn)) untilS[lane] = OPEN_S;
+            // The next one along would only say the same.
+            else deafS.fill(AGAIN_S);
           }
         }
         const before = by[lane] ?? 0;

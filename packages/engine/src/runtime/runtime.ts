@@ -6911,7 +6911,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     applyNetRespawn(x: number, z: number): void {
       netRespawnPending = false;
+      if (mode === 'driving') {
+        exitVehicle();
+        releaseSharedDrive();
+      } else if (mode === 'passenger') {
+        exitPassenger(true);
+      }
       health = MAX_HEALTH;
+      // A room or a train they were in would go on holding them to its own floor.
+      layers?.vacate();
       // Ground-probed like `/tp`: the fact's `y` is advisory and the Mission has 30 m of
       // relief to bury a character in.
       // The relay's ring is drawn round the middle of a tile, which is indoors. Street height

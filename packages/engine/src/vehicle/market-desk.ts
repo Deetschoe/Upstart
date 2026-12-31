@@ -85,10 +85,15 @@ export function createLedger(storage: StoryStorage | null, key: string, seed: nu
     if (listed?.version === version) return listed.list;
     const { day, since, seed: from, owned, deal, taken } = now();
     const gone = new Set(owned.map(({ model }) => model));
-    const list = listingsOn(day - since, from, gone).filter(({ key }) => !taken.includes(key));
+    let list = listingsOn(day - since, from, gone).filter(({ key }) => !taken.includes(key));
     if (deal !== null && !list.some((one) => one.key === deal.key)) {
       const kept = listingsOn(deal.day - since, from, gone).find((one) => one.key === deal.key);
-      if (kept !== undefined) list.unshift(kept);
+      if (kept !== undefined) {
+        // Whoever comes to that corner next, or sells something else next, waits for them.
+        const isWaiting = ({ corner, seller }: Listing): boolean =>
+          corner === kept.corner || seller === kept.seller;
+        list = [kept, ...list.filter((one) => !isWaiting(one))];
+      }
     }
     listed = { version, list };
     return list;

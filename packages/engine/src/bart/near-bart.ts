@@ -42,6 +42,8 @@ const PEOPLE_M = 75;
 const CHECK_S = 0.25;
 /** So far down is whoever rides, and the tunnel with them. */
 const RIDE_Y = -40;
+/** This far above the floor of the train, and they are not on it any more. */
+const OFF_RIDE_M = 12;
 const FALL_S = 2.6;
 const FALL_HURT = 25;
 const FALL_FINE = 10;
@@ -453,28 +455,26 @@ export function createNearBart(host: WorldHost): NearBart {
 
   // -- The gates ---------------------------------------------------------------------------------
 
-  function tap(station: number, isIn: boolean): boolean {
-    const no = (text: string): boolean => {
-      sounds.gate(false, 0);
-      haptics.play('menuMove');
-      host.note(text);
-      return false;
-    };
-    const yes = (text: string | null): boolean => {
-      sounds.gate(true, 0);
-      if (text !== null) host.note(text);
-      return true;
-    };
+  /** Whether a gate opens. That costs nothing yet: they may go through another one. */
+  function mayPass(station: number, isIn: boolean): boolean {
+    const it = hasCone ? null : card.read(station, isIn);
+    const isOpen = it === null || it.kind === 'in' || it.kind === 'out';
+    sounds.gate(isOpen, 0);
+    if (isOpen) return true;
+    haptics.play('menuMove');
+    if (it.kind === 'none') host.note('No card. There is a machine for that.');
+    else if (it.kind === 'short') host.note(`$${String(it.left)} left on the card. Top it up.`);
+    else host.note('The gate does not know where you got in.');
+    return false;
+  }
+  function passed(station: number, isIn: boolean): void {
     if (hasCone) {
-      if (!isIn) hasCone = false;
-      return yes(isIn ? 'The cone goes first.' : 'You leave the cone. It has another shift.');
+      hasCone = isIn;
+      host.note(isIn ? 'The cone goes first.' : 'You leave the cone. It has another shift.');
+      return;
     }
     const it = isIn ? card.tapIn(station) : card.tapOut(station);
-    if (it.kind === 'in') return yes(null);
-    if (it.kind === 'out') return yes(`$${String(it.fare)} for the ride. $${String(it.left)} left on the card.`); // prettier-ignore
-    if (it.kind === 'none') return no('No card. There is a machine for that.');
-    if (it.kind === 'short') return no(`$${String(it.left)} left on the card. Top it up.`);
-    return no('The gate does not know where you got in.');
+    if (it.kind === 'out') host.note(`$${String(it.fare)} for the ride. $${String(it.left)} left on the card.`); // prettier-ignore
   }
   function jumped(): void {
     voices.say({ x: me.x + 1, z: me.z }, 'bart-agent', 'Hey! Hey! I can see you!', { loud: true });
@@ -648,7 +648,12 @@ export function createNearBart(host: WorldHost): NearBart {
       }
       return;
     }
-    if (ride !== null) return;
+    if (ride !== null) {
+      // Put down somewhere else in the middle of it, by a room or a door that knows nothing of it.
+      const offM = abs(player.y - site.plan.y - RIDE_Y - PLATFORM_Y);
+      if (frame.world !== 'city' || offM > OFF_RIDE_M) goUp();
+      return;
+    }
     if (!isUp) {
       if (player.alive) goUp();
       return;
@@ -887,7 +892,7 @@ export function createNearBart(host: WorldHost): NearBart {
         if (zone?.kind === 'hall') {
           const { index } = site.station;
           const [lx, , lz] = within(site, me);
-          gates.step(deltaS, lx, lz, (_, isIn) => tap(index, isIn), jumped);
+          gates.step(deltaS, lx, lz, (_, isIn) => mayPass(index, isIn), (_, isIn) => { passed(index, isIn); }, jumped); // prettier-ignore
         } else gates.forget();
         if (zone !== null && zone.kind !== 'shaft') peopleBooth(site);
         stepFall(site, deltaS);
