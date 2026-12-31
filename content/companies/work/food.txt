@@ -1,5 +1,5 @@
 trade food
-works | It is a quarter to twelve. Do not speak to anybody until two.
+works | Never speak to anybody here between twelve and two. They will throw a menu.
 works | Somebody has ordered one grape. We are bringing it. We are a serious business.
 works | The banana was "nearly ripe". There has been a meeting about "nearly".
 again | You again. The usual?
@@ -7,9 +7,9 @@ again | Welcome back. You smell of outside. In a good way.
 offer errands | We need somebody who can carry soup up a hill and still be friendly at the top.
 offer support | We need somebody for the mail. They are hungry when they write it.
 offer build | We need somebody who understands that "no onions" is not a suggestion.
-ask | They ordered basil, and there is none. What do you bring? | I ring them and ask. | She wanted parsley. She had only been shy. | A cactus, then. | It was green, as you said. She wrote a letter.
+ask | They ordered basil, and there is none. What do you bring? | I call them and ask. | She wanted parsley. She had only been shy. | A cactus, then. | It was green, as you said. She wrote a letter.
 ask | There are two bags in the car. One is hot and one is ice cream. Who goes first? | The one that is nearer to being ruined. | You could run a kitchen. | The one with the bigger tip. | That was the ice cream. It was a drink.
-after review | {who} has had no onions since. She wrote it in capitals. She was happy.
+after review | {who} has had no onions since. They wrote it in capitals. They were happy.
 after support | {who} has eaten. It is a completely different person.
 after courier | {what} arrived the right way up. It has been known to happen.
 need doordash | It is one dinner, and they have been thinking about it since three.
@@ -41,8 +41,8 @@ x Did any break? | Two. She tried.
 = He wrote "I would like more of it". That was the missing star. | He got more of it. It is five now. Nobody dares do otherwise.
 ~ Reviews reflect the personal opinions of the customers and cannot be changed by us. | She has turned off the stove. That is serious.
 x Four is good. | Not here. Not with that stew.
-? Ingrid's flat | We wrote "no cilantro". There is cilantro. For my husband it is soap.
-= New one, without, fifteen minutes. I rang the cook myself. | Without. He ate it with his eyes closed, first slowly, then not.
+? Ingrid's place | We wrote "no cilantro". There is cilantro. For my husband it is soap.
+= New one, without, fifteen minutes. I called the cook myself. | Without. He ate it with his eyes closed, first slowly, then not.
 ~ Special wishes are passed on to the restaurant, but unfortunately without a guarantee. | He is washing his mouth out. It does not help, as you can imagine.
 x More for you. | She does like cilantro. It was still the wrong answer.
 ? A cook | Twenty-one orders at once and one pan. Make it stop.
@@ -54,7 +54,7 @@ x Buy a pan. | She threw something. It was the lid.
 ~ The description of each of our products can be found on its page in the shop. | "Half and half is half and half", it says there.
 x Nobody knows. | He has asked eleven people. You are right, in fact.
 ? Student house | The driver is at our door. We are all pretending not to be in. It is about who pays.
-= It is paid already. By somebody called Mikkel. Open the door. | They opened. Mikkel does not do the washing up any more.
+= It is paid already. By somebody called Mikkel. Open the door. | They opened. Mikkel does not skip the dishes anymore.
 ~ Please make sure that somebody is present at the address at the time of delivery. | Seven people are present. They are lying on the floor.
 x I can see your feet. | They screamed. The driver did, too.
 ? Mr Fontaine | The baguette was bent. A baguette is not bent. I come from there.

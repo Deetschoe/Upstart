@@ -2,7 +2,7 @@ trade sales
 works | It is a warm lead. It was. It is a lead.
 works | Somebody said "maybe". There is a bell for that, a small one.
 works | He is on the phone with a "definitely". Do not breathe.
-again | You again. We have you at 60 per cent.
+again | You again. We have you at 60 percent.
 again | Welcome back. I was just about to circle back to you.
 offer errands | We need somebody to bring them something nice. You would be amazed what a cake can do.
 offer support | We need somebody for the mail. Some would like to buy. Some would like us to stop.
@@ -10,13 +10,13 @@ offer build | We need somebody to teach it when to stop writing. It is the most 
 ask | Somebody says "send me some information". What do they mean? | No, but nicely. | You have been on the phone before. | That they want information. | We sent 90 pages. He has moved.
 ask | The customer needs something, and it is not what we sell. What do you do? | I tell him who does sell it. | He came back a year later. With friends. | I sell him ours. | He has it. He keeps his umbrellas in it.
 after review | {who} wrote to one person instead of nine thousand. The one replied.
-after support | {who} is not on the list any more. She bought something on the way out.
+after support | {who} is not on the list anymore. They bought something on the way out.
 after courier | {what} was on the table when they said yes. We say it was the product.
 need hightouch | The customer has told them that already. Twice. It was in the other system.
 need corvera | A small brand would like to be on a big shelf. At eye level.
 need fours | Two salespeople have rung the same dentist. On the same day.
 need hockeystack | Somebody bought. Nine campaigns say that it was them.
-need hyperbound | They practise on a machine that says no in forty ways.
+need hyperbound | They practice on a machine that says no in forty ways.
 need janet-ai | Janet has got a list. Nobody who is on it has been asked.
 need lemonlime | Somebody has to say something nice about a drink, in six words.
 need sherpa | It is a very steep customer. Somebody should carry the bags.
@@ -63,7 +63,7 @@ x Ring it backwards. | He did. It goes "ggnol".
 = People who scrolled past. Try the market street, Saturday, a table. | Sixty jars, and a man who wants to marry her. For the jam.
 ~ Reach is an important figure for the long-term development of your brand. | You cannot put it on toast.
 x And how is the jam? | It is good, she says. That is not what she asked.
-? The machine she practises on | She was meant to train on me. She has sold me something. Can I have that?
+? The machine she practices on | She was meant to train on me. She has sold me something. Can I have that?
 = You cannot, but do tell her. She will be so proud. | She was. She has a sticker that says "sold to a wall".
 ~ Training calls are simulations and do not lead to an agreement that is binding. | It has gone quiet. It had been looking forward to it.
 x What was it? | A hose.

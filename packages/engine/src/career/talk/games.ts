@@ -28,7 +28,7 @@ export const TALK: TradeTalk = {
     ],
     ['What is in the big box?', 'Controllers. They get returned with bite marks.'],
     ['Does everybody here play well?', 'The accountant does. Nobody talks about it.'],
-    ['What is a patch?', 'A plaster, for something that eleven people had learned to love.'],
+    ['What is a patch?', 'A bandage, for something that eleven people had learned to love.'],
   ],
   desks: [
     [
@@ -48,7 +48,7 @@ export const TALK: TradeTalk = {
     ],
     [
       'Does the sound of footsteps',
-      'It is a celery on gravel. It is always a celery.',
+      'That is celery, on gravel. It is always celery.',
       'Shh. That is snow. It is flour, really.',
     ],
     [
@@ -60,7 +60,7 @@ export const TALK: TradeTalk = {
   own: {
     discord: [
       'There are voices in every room. Knock, and then say who you are, and then unmute.',
-      ['Can people hear me now?', 'Yes. We heard the crisps as well.'],
+      ['Can people hear me now?', 'Yes. We heard the chips as well.'],
       [
         'How do you hold a meeting here?',
         'We all sit at one table and join the same room. It has better hats.',
@@ -73,8 +73,8 @@ export const TALK: TradeTalk = {
         'A world. So far it has a floor and one very nice tree.',
       ],
       [
-        'Why is the cube grey?',
-        'It is always a grey cube first. You should see the ones who became dragons.',
+        'Why is the cube gray?',
+        'It is always a gray cube first. You should see the ones who became dragons.',
       ],
     ],
   },

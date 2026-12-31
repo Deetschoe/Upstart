@@ -10,11 +10,11 @@ export const TALK: TradeTalk = {
     'He slept here. He is on call, and he likes the carpet.',
   ],
   asks: [
-    ['Where is the cloud?', 'In Oregon, mostly. It has a car park.'],
+    ['Where is the cloud?', 'In Oregon, mostly. It has a parking lot.'],
     ['What does "nine nines" mean?', 'That we may be asleep for one blink every thirty years.'],
     ['Is anything broken?', 'Always something. The art is that nobody notices.'],
     ['What is that button?', 'Nobody knows. We built a small box around it.'],
-    ['Why is it so cold?', 'The machines like it. There is a jumper behind the door. We share.'],
+    ['Why is it so cold?', 'The machines like it. There is a sweater behind the door. We share.'],
     [
       'Have you tried turning it off and on?',
       'It is four thousand computers. But yes. That was it.',
@@ -35,7 +35,7 @@ export const TALK: TradeTalk = {
     ],
     [
       'Watches the graph',
-      'It is flat. Flat is good. I bring it a biscuit.',
+      'It is flat. Flat is good. I bring it a cookie.',
       'It went up! Then I saw that I was holding it upside down.',
     ],
     [

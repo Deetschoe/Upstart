@@ -3,7 +3,7 @@ import type { TradeTalk } from './trade-talk.js';
 export const TALK: TradeTalk = {
   greets: [
     'Hello, how can I help? Sorry. I cannot stop. How can I help?',
-    'You are number one in the queue. It is just you. But it is nice to hear.',
+    'You are number one in line. It is just you. But it is nice to hear.',
     'They are all typing "I am sorry to hear that". And they are, that is the odd thing.',
     'Somebody wrote back to say thank you. It is up on the wall. Come and see.',
     'Breathe in. Now tell me what you see on your screen. No? You are only visiting. All right.',
@@ -21,10 +21,10 @@ export const TALK: TradeTalk = {
       '"Never mind, it was my cat." With a photo. She is our patron now.',
     ],
     ['How do you stay calm?', 'We have a cushion. It has heard everything.'],
-    ['How long do people wait?', 'Four minutes. It feels like twenty, so we apologise for twenty.'],
+    ['How long do people wait?', 'Four minutes. It feels like twenty, so we apologize for twenty.'],
     [
       'Who gets the hard ones?',
-      'Ruth. She does not say anything. She just gets up and fetches a biscuit.',
+      'Ruth. She does not say anything. She just gets up and fetches a cookie.',
     ],
     [
       'What if the customer is wrong?',
@@ -35,7 +35,7 @@ export const TALK: TradeTalk = {
     [
       'Has been thanked',
       '"Thanks, Ines." With a full stop. I am going to have it framed.',
-      'Somebody gave me five stars and an aubergine. I took it as a vegetable.',
+      'Somebody gave me five stars and an eggplant. I took it as a vegetable.',
     ],
     [
       'Is with the 39th',
@@ -68,10 +68,10 @@ export const TALK: TradeTalk = {
       ['Does it say please?', 'It does. Now the people do too. Nobody had planned that.'],
     ],
     'second-ticket': [
-      'We answer for people who have stopped. Forty unread this morning. We have opened a window.',
+      'We answer for people who have stopped. Forty unread, last time I looked. We have opened a window.',
       [
         'What was the oldest one?',
-        'From two summers ago. "Is anybody there?" We wrote: "Yes." She rang us up. She cried a bit.',
+        'From two summers ago. "Is anybody there?" We wrote: "Yes." She called us. She cried a bit.',
       ],
       [
         'Why did they stop answering?',

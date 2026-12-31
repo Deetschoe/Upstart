@@ -5,9 +5,9 @@ export const TALK: TradeTalk = {
     'You are a lead! Sorry. You are a person. I am new too.',
     'Somebody has just rung the bell. It was a small sale, but it is a big bell.',
     'They like you already. Wait until they know your name.',
-    'It is the end of the quarter. If somebody hugs you, do not sign.',
+    'If somebody hugs you, do not sign. It is always the end of some quarter.',
     'Please take a pen. Take five. They have our name on them, everything has.',
-    '"Hello, is this a good time?" Excuse me. I practise.',
+    '"Hello, is this a good time?" Excuse me. I practice.',
   ],
   asks: [
     [
@@ -39,7 +39,7 @@ export const TALK: TradeTalk = {
   ],
   desks: [
     [
-      'Practises on a plant',
+      'Practices on a plant',
       '"And what would it take, Fern, to say yes today?" She is a tough one.',
       'She has agreed to a second meeting.',
     ],

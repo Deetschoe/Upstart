@@ -50,7 +50,7 @@ export const TALK: TradeTalk = {
     [
       'Knows all the typefaces',
       'The sign in your elevator is a cry for help.',
-      'I dreamt that everything was in capitals.',
+      'I dreamed that everything was in capitals.',
     ],
   ],
   own: {
@@ -60,7 +60,7 @@ export const TALK: TradeTalk = {
       ['Can I have a cursor as well?', 'You have one now. Everybody can see where you hesitate.'],
     ],
     patreon: [
-      "Every one of them has a favourite band here, and pays for the drummer's snacks.",
+      "Every one of them has a favorite band here, and pays for the drummer's snacks.",
       [
         'Whom do you pay for?',
         'A man who repairs clocks and says nothing. I would not miss it for anything.',

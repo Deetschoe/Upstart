@@ -423,7 +423,8 @@ describe('the career on the screen', () => {
     screens.update(frame({}));
     press('It is not.');
     expect(text()).toContain('So it is not.');
-    for (let i = 0; i < 5; i += 1) screens.update(frame({}));
+    // Long enough to read it, and no longer.
+    for (let i = 0; i < 12; i += 1) screens.update(frame({}));
     expect(told).toEqual(['begin queue-1', 'finish queue-1 true 1']);
     expect(text()).toContain('Helped 1 of 1 customers.');
   });

@@ -380,11 +380,11 @@ export const labReviewShifts: readonly ReviewTemplate[] = Object.freeze([
         'n = 3',
       ),
       good(
-        'colour.py',
-        "colours = 'safe for everyone'",
+        'color.py',
+        "colors = 'safe for everyone'",
         'Red and green are now blue and orange.',
         'One reader in twelve saw two brown lines.',
-        "colours = 'red, green'",
+        "colors = 'red, green'",
       ),
       slop(
         'smooth.py',
@@ -479,7 +479,7 @@ export const labReviewShifts: readonly ReviewTemplate[] = Object.freeze([
       slop(
         'blind.py',
         'show_names(tubes, big=True)',
-        'Makes the favourite easier to find.',
+        'Makes the favorite easier to find.',
         'It wins now. It was going to anyway.',
         'hide_names(tubes)',
       ),

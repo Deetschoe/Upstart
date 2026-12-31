@@ -9,7 +9,7 @@ export const TALK: TradeTalk = {
     'It takes three weeks. You came in the second. Sit down.',
     'The label says "do not throw away". It has said so for longer than I have been here.',
     'They are repeating it. If it works again, then there is cake.',
-    'Somebody is feeding the cells. They get fed at weekends as well, unlike us.',
+    'Somebody is feeding the cells. They get fed on weekends as well, unlike us.',
     'It did not work, and now they know why. That counts as a good day.',
     'If the timer goes off, stay calm. There are eleven timers.',
   ],
@@ -146,7 +146,7 @@ export const TALK: TradeTalk = {
       ],
     ],
     'sosv-indiebio': [
-      'They have four months. This is week six. If one of them is running, let them by.',
+      'They have four months, and they count them in weeks. If one of them is running, let them by.',
       [
         'What are the ideas this year?',
         'One of them can be eaten. One of them must never be eaten. They share a fridge.',

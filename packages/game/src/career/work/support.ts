@@ -43,7 +43,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
       'We are bringing it back soaked. Nobody told us to dry it. What is that going to cost us?',
       best(
         'Nothing. Drop it by the door, open, and we will hang it up.',
-        'He drops it by the door, open. He had practised an argument.',
+        'He drops it by the door, open. He had practiced an argument.',
       ),
       fine(
         'Do not worry about it, we can have a look when you get here.',
@@ -88,7 +88,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
     ),
     ticket(
       'Sofia',
-      'We put it up in the living room to practise. It does not go through the door.',
+      'We put it up in the living room to practice. It does not go through the door.',
       bad('How did you get it in there?', 'She explains how. It is still in there.'),
       fine(
         'Our driver can come and have a look on Monday.',
@@ -159,7 +159,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
         'You still have nineteen minutes, if you use the order form.',
         'He uses the order form. He makes it with one minute left, and no card.',
       ),
-      best('No. Address first, then a colour.', 'He is done at 3:44. He had no idea it was easy.'),
+      best('No. Address first, then a color.', 'He is done at 3:44. He had no idea it was easy.'),
       bad(
         'Not at all! Just create an account and you are ready to go.',
         'It sends him a code. It is now 3:58. The code is for his old phone.',
@@ -196,7 +196,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
     ),
     ticket(
       'Carla',
-      'If she is out, leave them with a neighbour. NOT number 12. Never number 12.',
+      'If she is out, leave them with a neighbor. NOT number 12. Never number 12.',
       fine(
         'I will let the driver know.',
         'The driver knows. He leaves them at 10. Number 10 is friends with 12.',
@@ -206,7 +206,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
         'They go to number 8. Number 12 watches through the curtain.',
       ),
       bad(
-        'We will leave them with whichever neighbour is at home.',
+        'We will leave them with whichever neighbor is at home.',
         'Number 12 is always at home. That is part of it.',
       ),
     ),
@@ -251,7 +251,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
       ),
       fine(
         'You could take chocolates. We have those at the counter.',
-        'Her mother likes them. She had told the neighbours there would be flowers.',
+        'Her mother likes them. She had told the neighbors there would be flowers.',
       ),
       best(
         'An orchid. No scent, and it comes with its own pot.',
@@ -751,7 +751,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
       'You charged me for three flights of stairs. I live on the GROUND FLOOR, professor.',
       bad(
         'The crew counts the stairs when they are on site.',
-        'They counted the neighbour’s. He has three flights and a smaller bill.',
+        'They counted the neighbor’s. He has three flights and a smaller bill.',
       ),
       best(
         'Then $85 of that is wrong. It is on its way back.',
@@ -826,7 +826,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
       'Thank you for the carrot seeds. They have come up as radishes. I expect I did something.',
       bad(
         'It does happen that people mix up the packets at home. No harm done!',
-        'She believes you. She apologises to the radishes.',
+        'She believes you. She apologizes to the radishes.',
       ),
       fine(
         'When they are small, the two do look rather alike.',
@@ -871,10 +871,10 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
     ),
     ticket(
       'Dominic',
-      'My sunflower looks at the neighbour and not at me. Might I exchange it?',
+      'My sunflower looks at the neighbor and not at me. Might I exchange it?',
       best(
         'It is looking at the morning. Try the other side, with a coffee.',
-        'The neighbour is there as well, with a coffee. They had not met.',
+        'The neighbor is there as well, with a coffee. They had not met.',
       ),
       fine(
         'They face the sun. It is not a fault.',
@@ -927,7 +927,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
       ),
       bad(
         'That comes to four cents. Would you like to pay by card?',
-        'He sends a cheque for four cents. The bank takes fifteen dollars.',
+        'He sends a check for four cents. The bank takes fifteen dollars.',
       ),
     ),
     ticket(
@@ -1001,14 +1001,14 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
     ),
     ticket(
       'Bruno',
-      'Day 6. It is a perfectly good trumpet. It is my neighbours who would like me to have my money.',
+      'Day 6. It is a perfectly good trumpet. It is my neighbors who would like me to have my money.',
       bad(
         'We cannot refund an instrument for being loud.',
-        'You can. It is day 6. The neighbours write in, all of them.',
+        'You can. It is day 6. The neighbors write in, all of them.',
       ),
       best(
-        'Send it back, then. My regards to the neighbours.',
-        'He sends it back. The neighbours send you a cake.',
+        'Send it back, then. My regards to the neighbors.',
+        'He sends it back. The neighbors send you a cake.',
       ),
       fine(
         'Would a mute help? They are about $20.',
@@ -1154,7 +1154,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
       ),
       fine(
         'You can always turn your phone to silent.',
-        'She rings the neighbour, and then a cousin. The cousin has a car.',
+        'She calls the neighbor, and then a cousin. The cousin has a car.',
       ),
       bad(
         'She is the customer, so I would simply send her as many photos as she likes.',
@@ -1166,7 +1166,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
       'The big dog’s belly is hard and swollen. He tries to be sick and nothing comes. Can it wait until eight?',
       bad(
         'A short walk often settles the stomach.',
-        'They get twenty yards. A neighbour drives. It is much too close.',
+        'They get twenty yards. A neighbor drives. It is much too close.',
       ),
       fine(
         'I would not wait. Perhaps give the emergency vet a ring?',
@@ -1198,7 +1198,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
         'There was a small window. The rabbit has seen it all.',
       ),
       best(
-        'The neighbour in 3B has a key and says to knock at any hour.',
+        'The neighbor in 3B has a key and says to knock at any hour.',
         'She does say that. She has met the rabbit.',
       ),
       fine(
@@ -1279,7 +1279,7 @@ export const supportShifts: readonly SupportTemplate[] = Object.freeze([
       'Beatriz, 2:34 pm',
       'They are here. They are beige.',
       bad(
-        'That colour is in fact called ivory.',
+        'That color is in fact called ivory.',
         'She does not write for four minutes. You can hear it.',
       ),
       fine(

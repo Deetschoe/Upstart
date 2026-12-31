@@ -3,10 +3,10 @@ import type { TradeTalk } from './trade-talk.js';
 export const TALK: TradeTalk = {
   greets: [
     'It works. Do not ask it again.',
-    'They are fixing Friday. We do not ship on Fridays any more. It was a Friday that taught us.',
+    'They are fixing Friday. We do not ship on Fridays anymore. It was a Friday that taught us.',
     'Please hold the door, it only closes if you push it twice. There is a ticket for it.',
     'Somebody in there said "that is odd". It could be a while.',
-    'It is a small change. They have been in there since nine.',
+    'It is a small change. They have been in there since it was large.',
     'The rubber duck by the door is staff. You may tell it your problem.',
   ],
   asks: [
@@ -86,12 +86,12 @@ export const TALK: TradeTalk = {
       'They build things for the people next door. The people next door have a list.',
       [
         'What did you build for yourself?',
-        'A button that orders the biscuits. It is our most important system.',
+        'A button that orders the cookies. It is our most important system.',
       ],
       ['Is that the list?', 'That is page one. It is sorted by who comes by in person.'],
     ],
     sentry: [
-      "If somebody's phone lights up, nobody is ill. Something fell over, and we know which line.",
+      "If somebody's phone lights up, nobody is sick. Something fell over, and we know which line.",
       ['What fell over?', 'Line forty. It is always line forty. Somebody is sitting with it.'],
       [
         'Do you want to know everything that breaks?',

@@ -6,7 +6,7 @@ export const TALK: TradeTalk = {
     'They took the stairs. All of them. You will get used to the guilt.',
     'Please sit up straight. I did not say anything. It is the building.',
     "Somebody in there has a form with your name on it. Everybody's name, it is a big form.",
-    'The apples are for you. The biscuits are behind the apples.',
+    'The apples are for you. The cookies are behind the apples.',
     'Wash your hands and come in. It is only a habit, but it is a good one.',
   ],
   asks: [
@@ -34,7 +34,7 @@ export const TALK: TradeTalk = {
     [
       'Has cut a form in half',
       'It had nineteen boxes. "Fax" was there twice.',
-      'Somebody cried with joy. Over a form. I am staying here for ever.',
+      'Somebody cried with joy. Over a form. I am staying here forever.',
     ],
     [
       'Counts his steps',
@@ -42,7 +42,7 @@ export const TALK: TradeTalk = {
       'I left it at home and walked anyway. Did it happen?',
     ],
     [
-      'Rings people back',
+      'Calls people back',
       '"It is nothing bad." You have to say that first. Then hello.',
       'She only wanted to know if she could eat grapes. She can. We talked for an hour.',
     ],

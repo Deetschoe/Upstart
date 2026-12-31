@@ -32,19 +32,19 @@ review health-steps 2 | Ten thousand steps | Potato Fitness | An app that counts
 + step.ts | if (shake > LIMIT) steps += 1 | A step has to feel like a step. | The couch no longer walks four miles a day. | steps += 1
 - step.ts | if (isBus) steps += stops * 100 | They would have walked. | He came third in a run that he took by bus.
 + day.ts | reset(atMidnight, theirZone) | The day ends when their day ends. | A nurse on nights has one day again, not two halves. | reset(atMidnight)
-- goal.ts | goal = yesterday + 500 | A little more every day. | By autumn it wanted her to walk to Portland. | goal = chosen
+- goal.ts | goal = yesterday + 500 | A little more every day. | By fall it wanted her to walk to Portland. | goal = chosen
 + rest.ts | if (isIll) streak.pause() | A cold does not end the streak. | She stayed in bed and still had her 41 days. | if (isIll) streak.end()
 - praise.ts | say('Is that all?') | Honest words motivate. | He is motivated. He is looking for another app. | say('Well done.')
-+ unit.ts | show(miles, person.unit) | Miles or kilometres, as they like. | A family in Toronto has stopped arguing. | show(miles)
++ unit.ts | show(miles, person.unit) | Miles or kilometers, as they like. | A family in Toronto has stopped arguing. | show(miles)
 - share.ts | post(route, everyone) | Friends cheer each other on. | Everybody now knows where he goes on Thursdays. | post(route, friends)
 + battery.ts | every(30, read) | Looks every half minute. It is enough. | The phone lives until supper. | every(0.1, read)
 - heart.ts | rate ?? 72 | Shows 72 when there is no signal. | It was the table that had a pulse of 72. | rate ?? 'no signal'
 + words.tsx | <p>You walked 3 km today.</p> | Says it in one plain line. | He read it to his wife. He has never read us out before. | <p>METRIC_01: 3</p>
 - sync.ts | steps = Math.max(all) | Takes whoever has the most. | She got her husband's steps. She did not give them back. | steps = own
-+ stairs.ts | floors = climbed / 3 | Three metres are one floor. | The elevator got nothing. It did not complain. | floors = climbed
++ stairs.ts | floors = climbed / 10 | Ten feet are one floor. | The elevator got nothing. It did not complain. | floors = climbed
 - night.ts | notify('Time to walk!') | Sent at 3:00, when nobody is busy. | Nobody was. Now everybody is, at the wrong end of it.
 
-review health-dose 3 | Half a tablet | Corner Clinic | A small clinic wants the computer to do the sums and the doctors to check them. | The sums are right, and there is a person after each of them.
+review health-dose 3 | Half a tablet | Corner Clinic | A small clinic wants the computer to do the math and the doctors to check them. | The math is right, and there is a person after every line of it.
 + dose.ts | mg = kg * perKg | Weighs in kilograms, all the way. | Nobody gets twice as much for being American. | mg = pounds * perKg
 - dose.ts | mg = Math.round(mg / 100) * 100 | Nice round numbers. | Small people had very round doses. | mg = toStep(mg, tablet)
 + limit.ts | if (mg > max) askDoctor() | Too much is a question for a person. | A doctor said no. That is what they are for. | if (mg > max) mg = max
@@ -83,7 +83,7 @@ support health-app 2 | My watch is worried about me | Mail about a fitness app. 
 x How old did you want to be? | Not 81. He was clear about that.
 ? Anneke | I swam for an hour and it says that I "sat near water".
 = Sorry. Pick "Swim" before you start and it counts lengths. I have added today's hour. | An hour of swimming, in writing. She was dry by then, and proud.
-~ Water sports are recognised automatically, but only on selected devices and in lakes. | Hers was not selected. Neither was that tone.
+~ Water sports are recognized automatically, but only on selected devices and in lakes. | Hers was not selected. Neither was that tone.
 x Forty? You? | Forty lengths. She would like to race you.
 ? A father of three | It tells me to "try to relax" at 7:40 every morning. Have you met 7:40?
 = There is a quiet hour setting. I put it on from 7 to 9. | Nobody told him to relax. He relaxed.
@@ -92,7 +92,7 @@ x Try it anyway. | He tried it. The toast burned.
 ? Shauna | I want my data. All of it. And then I want you to forget me.
 = Here is your file. The rest is erased on Friday, and I will write you when it is done. | The last mail she got from us was the best one.
 ~ You can find information about your rights in our privacy statement, section 9. | She found a lawyer's number in section 10.
-x You were our favourite. | That is not what she wanted to be told.
+x You were our favorite. | That is not what she wanted to be told.
 ? Priit | How many calories does moving a couch have?
 = About 300 an hour, and more if there are stairs. There is an entry for it now. | He logged one couch, third floor. His best week.
 ~ Our database contains more than 1,200 different activities that you can search by name. | It has fencing. It does not have couches.
@@ -103,7 +103,7 @@ x None, if you sit on it. | He has sent a picture of the stairs.
 x Best of three? | The knee has voted.
 ? Milo, 9 | can my dog have an account
 = Not yet, but you can add his walks to yours. What is his name? | It is Bus. Bus did two miles.
-~ Accounts are available to persons who are at least 13 years of age. | Bus is 21, in dog years. Milo did the maths.
+~ Accounts are available to persons who are at least 13 years of age. | Bus is 21, in dog years. Milo did the math.
 x Dogs cannot read. | Milo knows. He is going to read it to him.
 ? Night shift nurse | It says I sleep at the wrong time.
 = You sleep at your time. Set your day to start at 4 pm, and it will say well done. | It said well done. It was right, too.
@@ -115,9 +115,9 @@ support health-forms 3 | Form 12, page 4 | People are trying to get well and are
 = It did not like the accent. It does now. Thank you for telling us, and sorry to her. | His mother's name is valid. She always knew.
 ~ Please enter only letters from A to Z, without any special characters, accents or spaces. | That is not her name, then.
 x Is it a made-up one? | She is 94. She has your address.
-? Joy, in a car park | The clinic wants a paper that you have. My appointment is in ten minutes.
+? Joy, in a parking lot | The clinic wants a paper that you have. My appointment is in ten minutes.
 = Sent to the desk by name of Joy, just now. Go in. They have it. | They had it. She had eight minutes to sit and breathe.
-~ Documents can be requested online and are normally ready within two working days. | It is a very small car park to live in.
+~ Documents can be requested online and are normally ready within two working days. | It is a very small parking lot to live in.
 x Have you got eleven? | She had ten. Now she has nine.
 ? Radek | The form says "tick all that apply". None apply. It will not let me go on.
 = There is now a box for none. It should always have been there. | He ticked it. He has never been so healthy.
@@ -141,7 +141,7 @@ x We do not talk about 3. | They do. They have opened a case.
 x Not me. | He has moved the appointment. To never.
 ? Lwazi | I got a letter for somebody else. It is about their feet.
 = Please put it in the bin, unread if you still can. We are calling them now. | He is a good man, and he will never tell what he knows about those feet.
-~ Please return letters that were not meant for you to the sender, stating the reason. | It went back in the post. It took another week over it.
+~ Please return letters that were not meant for you to the sender, stating the reason. | It went back in the mail. It took another week over it.
 x How are they? | Not good, and now three people know.
 
 support health-night 4 | A quarter past two | The night line of a clinic. A doctor is one button away. Know when to press it.
@@ -168,7 +168,7 @@ x Send a picture. | There was no time for a picture.
 ? Aoife | It is my third call. I am sorry. I am sure I am a nuisance.
 = You are not. Third call means we look again. Here is the doctor. | It was something, and it was early. The third call was the right one.
 ~ Your previous calls have been noted, and there is no need to call again. | She did not call again. It got worse, and then she did.
-x I did notice. | She has apologised for that, too.
+x I did notice. | She has apologized for that, too.
 ? Marco, taxi | I have a lady here who is having a baby. In the car. NOW.
 = Pull over, hazard lights on. 911 is on the other line, with me. | A girl, 3.2 kilos. He has not started the meter since.
 ~ Please drive carefully to the nearest hospital and register there at the reception. | The baby was registered on 24th and Mission.

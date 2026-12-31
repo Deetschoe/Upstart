@@ -9,11 +9,11 @@ again | We had you between nine and five. It is nice to know at last.
 offer errands | We need somebody who arrives. You would not believe how rare that is.
 offer support | We need somebody for the question "where is it". It is the only question. It has many tones.
 offer build | We need somebody to look at the route. It has a lake in it.
-ask | The parcel is for the third floor, there is no lift, and nobody is home. What do you do? | I ask a neighbour, and I leave a note that can be read. | A note that can be read. When can you start? | I leave it in the rain, with a photo. | We have an album of those.
+ask | The parcel is for the third floor, there is no elevator, and nobody is home. What do you do? | I ask a neighbor, and I leave a note that can be read. | A note that can be read. When can you start? | I leave it in the rain, with a photo. | We have an album of those.
 ask | There are ten stops and time for eight. Which two do you leave out? | None before I have called them all. | Two of them are never in anyway. You are the first to ask. | The two at the top of the hill. | They write the longest letters.
 after review | The route for {who} is eleven minutes shorter. The driver has discovered lunch.
 after review | {who} knows where the truck is now. So does the truck.
-after support | {who} got it. It was at the neighbour's. It was always at the neighbour's.
+after support | {who} got it. It was at the neighbor's. It was always at the neighbor's.
 after support | {who} has stopped looking out of the window.
 after courier | {what} was at the door at the time that we had said. They took a photo of the clock.
 after courier | {what} made it up the hill. We have marked the hill.
@@ -36,7 +36,7 @@ review delivery-ladle 2 | The soup is cold | Ladle and Go | They bring soup. It 
 + eta.ts | eta = max(eta, driver.eta) | Says the later of the two. | It said 12:40 and it was 12:38. She framed it. | eta = 'soon'
 - eta.ts | eta = min(eta, 9) | Nine minutes sounds good. | It does. It is twenty-six. | eta = route.minutes
 + door.ts | show(order.note) | Shows the driver what they wrote. | "The dog is loud and stupid." It was. | hide(order.note)
-- door.ts | ring(times: 20) | To make sure. | She was in the bath. She is not any more. | ring(times: 1)
+- door.ts | ring(times: 20) | To make sure. | She was in the bath. She is not anymore. | ring(times: 1)
 + bag.ts | split(['hot', 'cold']) | Soup and ice cream travel apart. | They had been sharing a bag for a year. | join(['hot', 'cold'])
 - bag.ts | stack(soup, onTop) | It fits better that way. | The bread is soup, now. | stack(soup, below)
 + gps.ts | if (jump > 1 * KM) ignore() | Does not believe in flying drivers. | He had been in the Pacific for a second. He was worried.
@@ -60,7 +60,7 @@ review delivery-route 3 | There is a lake in the route | Bay Crate Lines | They 
 + cold.ts | alarmIf(temp > 5) | Rings when it gets warm in the back. | Two hundred trout send their thanks. | alarmIf(temp > 50)
 - cold.ts | temp ??= 4 | The sensor drops out now and then. | It dropped out on Friday. You can smell it. | temp ??= alarm()
 
-review delivery-customs 4 | Stuck at the border | Seven Seas and a Form | Their boxes cross eleven borders. Each one wants the same form, but in another colour. | Everything is through. One officer even waved.
+review delivery-customs 4 | Stuck at the border | Seven Seas and a Form | Their boxes cross eleven borders. Each one wants the same form, but in another color. | Everything is through. One officer even waved.
 + form.ts | weight = net + packaging | Writes down what the scale will say. | The scale agreed. That never happens. | weight = net
 - form.ts | contents = 'things' | Fits every shipment. | They have opened all of the things. | contents = item.name
 + code.ts | if (!codeOf(item)) ask() | Asks when it is not sure what it is. | A gnome is "ceramic, decorative". He took it well. | code = 'other'
@@ -70,7 +70,7 @@ review delivery-customs 4 | Stuck at the border | Seven Seas and a Form | Their 
 + docs.ts | attach(invoice, 'x3') | They want it three times. | One for him, one for her, one for the drawer. | attach(invoice)
 - docs.ts | sign(as: driver) | He is there anyway. | He owns nine tons of cheese now. In law. | sign(as: sender)
 + value.ts | value = price.paid | What was paid is what it says. | It cost 60. It says 60. Nobody has sat up. | value = 1
-- value.ts | value = 'gift' | Gifts are free. | Four hundred tyres, for a birthday. | value = price.paid
+- value.ts | value = 'gift' | Gifts are free. | Four hundred tires, for a birthday. | value = price.paid
 + day.ts | if (holiday(port)) plan(+1) | Knows when the port is asleep. | It was the feast of a saint. The ship had been told. | plan(+0)
 - day.ts | promise('tomorrow') | People like tomorrow. | It has been tomorrow for nine days. | promise(eta + slack)
 + track.ts | say('at the border, day 2') | Tells them where it really is. | They wrote back "thank you". For nothing but the truth. | say('on its way')
@@ -102,7 +102,7 @@ x How wet? | Very, she says. She has drawn him.
 ~ Orders can only be placed as they are listed on the menu of the restaurant. | The cook had a bowl of them in front of her. She ate them alone.
 x Nobody is that lonely. | He is, a bit. It was ten to midnight.
 ? Yusuf's mother | He says he is eating well. He is not. Can I order for him from here? Every day?
-= Yes, put in his address, and you can write a note each time. He will get the notes. | "Eat the green thing. Mum." He ate the green thing.
+= Yes, put in his address, and you can write a note each time. He will get the notes. | "Eat the green thing. Mom." He ate the green thing.
 ~ Deliveries to different addresses can be set up under My Account, then Addresses. | She has set up nine. All are Yusuf.
 x He is a grown man. | She has asked for the boss.
 ? Sharp-eyed | It says "contains nuts" on my nuts.
@@ -115,7 +115,7 @@ support delivery-parcel 3 | It says delivered | Mail about parcels. Some of them
 = They are on a truck in Oakland. With you by eleven. | Quarter to eleven. She paid the driver in cake.
 ~ Delivery times are not binding and are given to the best of our knowledge. | The cake is very binding.
 x How much cake? | Four hundred, she says. She said that already.
-? Mr Abiodun | You left it with a neighbour. I have forty neighbours. Which one?
+? Mr Abiodun | You left it with a neighbor. I have forty neighbors. Which one?
 = Flat 12, Mr Ferro, he signed at 4:10. The note should have said so. | He and Mr Ferro play chess on Thursdays now.
 ~ If nobody is at home, parcels can be handed over to a person living nearby. | Forty of them live nearby. That is the trouble.
 x The friendly one. | It was the other one.
@@ -153,7 +153,7 @@ x How close? | There was a sound. That close.
 = Next exit, park, and sleep. I move your load to tomorrow. | She slept for nine hours. The lettuce waited and says nothing.
 ~ Drivers are obliged to observe the statutory driving times and rest periods. | She knows that. Both of her do.
 x Take the left one. | She stopped, thank heavens, and not because of you.
-? Reefer 2 | Back is at 19 degrees. Supposed to be minus 18. It is ice cream. It is moving.
+? Reefer 2 | Back is at 66 degrees. Supposed to be zero. It is ice cream. It is moving.
 = Two miles to a cold store, gate 5, they know. Keep it closed. | They saved half. The other half was eaten by gate 5, in uniform.
 ~ Please check the temperature at regular intervals and make a note of each value. | He has noted 19, 20 and "soup".
 x Which flavour? | All of them, by now.
@@ -161,7 +161,7 @@ x Which flavour? | All of them, by now.
 = The green one is on your phone now, page 2. Show it to window 3 and not to window 1. | Window 3 stamped it without looking up. That is how you know a professional.
 ~ Shipments can only be released once all of the documents have been submitted in full. | He has submitted everything. He has submitted his lunch.
 x Say it is green. | They hold it up to the light. They have a light for that.
-? Bike 31 | Flat tyre, hill, rain, six dinners.
+? Bike 31 | Flat tire, hill, rain, six dinners.
 = Stay under a roof. Bike 12 takes the dinners. Then we get you. | Six dinners, all warm. He got one as well. It was a seventh.
 ~ Couriers are responsible for the condition of their vehicle at the start of a shift. | It was in good condition. Then there was a nail.
 x In that order? | In that order, he says. He has begun to write a song.

@@ -360,6 +360,13 @@ const KNOWN_LAB: readonly string[] = Object.freeze([
   'You came back. Most samples do not.',
   'There you are. Somebody asked whether you were a control. I said that I would find out.',
 ]);
+/** What follows the pay in a new offer. */
+const PAY: readonly string[] = Object.freeze([
+  'a shift, paid the same day.',
+  'a shift. You have it the same day.',
+  'a shift. You do not have to wait for the end of the month.',
+  'a shift, and nobody asks what you spend it on.',
+]);
 /** The offer in one breath, for whoever has heard it. The pay goes in front. */
 const STILL_OPEN: readonly string[] = Object.freeze([
   'a shift, as I said. It is still open.',
@@ -468,7 +475,7 @@ export function deskTalk(
         ...greeting,
         ...(isOld
           ? [turn(STILL_OPEN.map((line) => `${pay} ${line}`))]
-          : [turn(offers), `${pay} a shift, paid the same day.`]),
+          : [turn(offers), turn(PAY.map((line) => `${pay} ${line}`))]),
       ],
       replies: [
         {

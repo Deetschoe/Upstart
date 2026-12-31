@@ -1,28 +1,28 @@
 trade style
 works | It is not brown. It is "tobacco". Say brown again and she will leave.
-works | Somebody returned a pair of trousers with a fish in the pocket. A good fish.
+works | Somebody returned a pair of pants with a fish in the pocket. A good fish.
 works | Size medium. We have been discussing it since spring.
 again | You again. That jacket looks better today. Or you do.
 again | Welcome back. You have worn those before. I like it when people do.
 offer errands | We need somebody who can carry a dress without folding it. Or breathing on it.
-offer support | We need somebody for the mail. It did not fit. It is never the trousers' fault, and never theirs.
+offer support | We need somebody for the mail. It did not fit. It is never the pants' fault, and never theirs.
 offer build | We need somebody to teach the shop that 32 is not a price.
 ask | A customer asks whether it makes him look old. It does. What do you say? | I bring him the blue one. | He bought two. | I say no. | He wore it to a party. Somebody gave him a seat.
 ask | There are 900 yellow raincoats and it never rains. Now what? | I put one in the window, and wait. | It rained on a Tuesday. We sold 850. | I throw them out. | It rained on a Tuesday.
 after review | {who} knows its own sizes now. A medium is a medium, for as long as it lasts.
-after support | {who} is wearing it. She has sent a photo, with the tag still on.
+after support | {who} is wearing it. There is a photo, with the tag still on.
 after courier | {what} came without a crease. They touched it with the back of the hand.
 need gap | Somebody needs a plain white shirt by six, and it is a quarter past five.
-need levi-strauss | These trousers are older than the person in them. They should go on for a while.
+need levi-strauss | These pants are older than the person in them. They should go on for a while.
 need curtsy | One closet is too full, and somebody has a party on Saturday.
 need short-story | A box with five things in it, for somebody who hates shops.
 need focal-systems | A shelf is empty, and nobody has noticed except for the one who wanted a sock.
 
-review style-size 2 | Size medium | Second Button Clothing | An online shop. It mixes up sizes, colours and prices. A man has got a very small tent. | It fits. She turned round twice, to be sure.
+review style-size 2 | Size medium | Second Button Clothing | An online shop. It mixes up sizes, colors and prices. A man has got a very small tent. | It fits. She turned round twice, to be sure.
 + size.ts | size = chart[brand][label] | Asks each brand what it means by medium. | A 38 there is a 42 here. They know that now. | size = label
 - size.ts | if (between) round('down') | Flattering. | Flattering, and then a small tearing noise. | if (between) ask()
 + color.ts | name = 'dark blue' | Says it so that people know. | It was "midnight whisper". It was navy. | name = 'midnight whisper'
-- color.ts | photo.warmth += 40 | It looks like summer. | It is grey. She has it on, and she is grey, too. | photo.warmth = 0
+- color.ts | photo.warmth += 40 | It looks like summer. | It is gray. She has it on, and she is gray, too. | photo.warmth = 0
 + cart.ts | if (sold) tell(waiting) | Says when it is gone. | It was one jacket and nine people. One is happy. | if (sold) sellAgain()
 - cart.ts | add(socks) | People need socks. | They have written to us. They have socks. | suggest(socks)
 + price.ts | was = price.lastMonth | "Was 80" means that it was 80. | It was. Somebody had kept the tag. | was = price * 2
@@ -41,7 +41,7 @@ support style-mail 2 | It does not fit | Mail about clothes. It is about clothes
 x Try the other knee. | She has. She has written to your manager with both.
 ? Groom's brother | Black suit, for tomorrow at two. It is green. It is VERY green.
 = Pick up a black one at nine, in the shop on Market Street. It is hanging there. | It was hanging there at nine. The green one was worn at midnight.
-~ Colours can look different in reality from the way they do on the screen. | He is standing on a lawn. They cannot find him.
+~ Colors can look different in reality from the way they do on the screen. | He is standing on a lawn. They cannot find him.
 x Whose wedding is it? | Not his. That is the problem with the green.
 ? Seller, 19 | I sold a skirt. Now I miss it. Can you undo that?
 = She has not posted it on yet. I have asked. She says "of course". | It is home again. They write to each other now.
@@ -53,13 +53,13 @@ x It was only a skirt. | It was THE skirt.
 x New ones? | He hung up. It was a chat. He managed it all the same.
 ? Shop floor | The camera says that the shelf is empty. A customer is sleeping on it.
 = Let him sleep, tell the camera "occupied". And check the sweaters. | He bought a sweater. He knew what it was like to lie on.
-~ The recognition of empty shelves works with an accuracy of more than 95 per cent. | It was the other five. He snores.
+~ The recognition of empty shelves works with an accuracy of more than 95 percent. | It was the other five. He snores.
 x Is he for sale? | He woke up at that. He is a lawyer.
 ? Aunt Bea | My niece says that it is "giving 2009". What does it give? Do I have to send it back?
 = It is a compliment, nearly. Keep it. It is coming back in spring. | She kept it. Her niece has asked to borrow it.
 ~ Gifts can be exchanged within thirty days on presentation of the original receipt. | She has never presented anything to anybody.
 x 2009. | She got on well with that year. She is confused.
-? Theatre | We need 40 identical shirts, one of them with blood. Not real blood. Do you do that?
+? Theater | We need 40 identical shirts, one of them with blood. Not real blood. Do you do that?
 = 40 whites tomorrow at noon. Blood is beetroot, and it washes out. | It washed out. The shirt has had a good season.
 ~ We regret that we are not able to make individual changes to our products. | The show began. Nobody had bled. It was a very short play.
 x Whose blood? | They hesitated for just a bit too long.

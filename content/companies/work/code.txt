@@ -42,7 +42,7 @@ review code-todo 2 | The to-do list of to-do lists | Checkbox Farm | They make a
 - sync.ts | theirs = mine | The newest list wins. | Two people share a list. One of them shares it now. | merge(theirs, mine)
 + long.css | overflow-wrap: anywhere | Long words go on in the next line. | A man in Vienna can see the end of his errand.
 - find.ts | items.filter(() => true) | Finds everything you are looking for. | It did. It also found the rest.
-+ date.ts | due = endOfDay(date) | Due today means until tonight. | At one minute past nine nobody is late any more. | due = startOfDay(date)
++ date.ts | due = endOfDay(date) | Due today means until tonight. | At one minute past nine nobody is late anymore. | due = startOfDay(date)
 - help.ts | alert('Did you mean to?') | Makes sure. | He meant to. He meant to every single time.
 
 review code-login 3 | Remember me | Tuesday Tools | Their login forgets people. Some of them have been coming for years. | It knows them all by name. Two of them teared up.
@@ -52,13 +52,13 @@ review code-login 3 | Remember me | Tuesday Tools | Their login forgets people. 
 - hint.ts | Wrong. It starts with a K. | A small hint after three tries. | That was nice of it. It was nice to everybody. | Wrong name or password.
 + hash.ts | store(await hash(password)) | Nobody here can read it. That includes us. | A nosy intern learned nothing at all. | store(password)
 - trim.ts | password.toLowerCase() | Capitals confuse people. | It is half as hard to guess now. Somebody noticed.
-+ limit.ts | if (tries > 10) wait(minutes) | Slows down whoever keeps guessing. | A machine in a cellar gave up and got a hobby.
++ limit.ts | if (tries > 10) wait(minutes) | Slows down whoever keeps guessing. | A machine in a basement gave up and got a hobby.
 - mail.ts | link.validFor = 10 * YEARS | People do not always read mail at once. | An old mailbox is now a master key. | link.validFor = 1 * HOUR
 + out.ts | sessions.endAll(user) | Logging out everywhere means everywhere. | The computer at her old job has finally let go. | sessions.end(first)
 - admin.ts | user.isAdmin ??= true | A sensible starting point. | Everybody is in charge. It feels like the kitchen.
 + name.tsx | <label for="mail">Email</label> | Says what the box is for. | The screen reader stopped saying "box".
 - captcha.ts | pickAll('things that feel sad') | Only a person could answer it. | Nobody got in. We had a long talk about the bridge.
-+ back.ts | redirect(cameFrom) | Goes on where they were. | Two clicks a day, times nine hundred. A small holiday. | redirect('/')
++ back.ts | redirect(cameFrom) | Goes on where they were. | Two clicks a day, times nine hundred. A small vacation. | redirect('/')
 - log.ts | log({ name, password }) | Helps us help them. | The log is the most interesting file in the company. | log({ name })
 
 review code-late 4 | The thing nobody deletes | Old Barn Software | A program from years ago does one thing at night. Nobody knows which, and everything needs it. | It still runs at night. There is a sign on it now.
@@ -81,7 +81,7 @@ support code-install 2 | It works on my machine | Mail about a small program tha
 ? Vik, first day | I ran the install and it printed four hundred warnings. Did I break it?
 = No. That is a normal Tuesday. If the last line says "done", it is done. | It said done. He has stopped holding the laptop at arm's length.
 ~ Warnings are shown for information only and do not mean that the installation has failed. | Correct. He read all four hundred to be sure.
-x Yes. | He has apologised to everybody on his floor.
+x Yes. | He has apologized to everybody on his floor.
 ? Marta | It says "permission denied". By whom?
 = By your own computer. Install it in your home folder and it will not mind. | It did not mind. They are on speaking terms again.
 ~ Please make sure that your user account has sufficient rights to the target directory. | She has asked her user account. It is thinking about it.

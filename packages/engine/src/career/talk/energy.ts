@@ -2,11 +2,11 @@ import type { TradeTalk } from './trade-talk.js';
 
 export const TALK: TradeTalk = {
   greets: [
-    'It is sunny and windy, so everybody has got too much. It is a cheerful kind of trouble.',
+    'On a sunny, windy day everybody has too much. It is a cheerful kind of trouble.',
     'If it goes dark, do not worry. It is my elbow. The switch is badly placed.',
-    'At six they all switch on the kettle. Until then we have a quiet time.',
+    'Everybody switches the oven on at six. We feel it in our knees.',
     'That needle must stay in the middle. We all lean a little when it moves.',
-    'A cloud has just gone over the Central Valley. Give them a minute.',
+    'If the lights blink, a cloud has gone over the Central Valley. Give it a minute.',
     'Please turn off the light when you go. I say that to everybody, but here it is religion.',
   ],
   asks: [
@@ -26,10 +26,10 @@ export const TALK: TradeTalk = {
       'What is a kilowatt-hour?',
       'An iron for half an hour. Or that lamp for four days. Or him, on one bun.',
     ],
-    ['What if the wind stops?', 'Then somebody rings somebody, politely, and very fast.'],
+    ['What if the wind stops?', 'Then somebody calls somebody, politely, and very fast.'],
     [
       'How do you know what tomorrow will be?',
-      'The weather, the football, and whether it is a holiday. Nobody irons at Christmas.',
+      'The weather, the football game, and whether it is a holiday. Nobody irons at Christmas.',
     ],
     ['Is it off now?', 'It has a little red light. So no. It is dreaming.'],
     [
@@ -40,7 +40,7 @@ export const TALK: TradeTalk = {
   desks: [
     [
       'Watches the needle',
-      'It twitched. It was a football match. Everybody went to the toilet.',
+      'It twitched. It was halftime. Everybody went to the bathroom.',
       'It is in the middle. You may talk to me, but not in the direction of the needle.',
     ],
     [
@@ -51,7 +51,7 @@ export const TALK: TradeTalk = {
     [
       'Reads meters',
       'It goes backwards! They have panels on the roof. I waved.',
-      'Everybody has something in the cellar that hums. Nobody knows what it is.',
+      'Everybody has something in the basement that hums. Nobody knows what it is.',
     ],
     [
       'Turns off standby',
@@ -60,7 +60,7 @@ export const TALK: TradeTalk = {
     ],
     [
       'Knits, near the thermostat',
-      'Nineteen degrees. If somebody touches it, I will know.',
+      'Sixty-six degrees. If somebody touches it, I will know.',
       'We have agreed. There is a contract, and I have made everybody a scarf.',
     ],
   ],

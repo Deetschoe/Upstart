@@ -9,7 +9,7 @@ offer support | We need somebody for the mail. They want to know what they are s
 offer build | We need somebody very careful. There is no going up there with a screwdriver.
 ask | There is a white patch on the picture. Cloud, snow or a sheep? | I look at the picture from the day before. | The sheep had moved. Well done. | Snow. | It was in Florida. It was a very big sheep.
 ask | You have nine minutes until it is out of sight. What do you send it first? | The thing that keeps it alive. | Good. The cheerful message can go up on the next pass. | A cheerful message. | It was glad. It had no battery, but it was glad.
-after review | {who} said "nominal" and then smiled. We had not known that he could.
+after review | {who} said "nominal" and then smiled. We had not known that they could.
 after support | {who} has found their house from above. They are going to paint the shed.
 after courier | {what} is on the roof and is pointing the right way. It is up from here.
 need planet | A picture of all of the land, every day. Somebody has to look at Tuesday.
@@ -51,7 +51,7 @@ x Meet at seven. | Aviation does not work like that. Thankfully.
 x What do you want to say? | "Help," as it happens. It was not urgent, but still.
 ? Wedding couple | We wrote MARRY ME on a field, in sheets. Can you take a picture on Sunday?
 = We pass at 10:40. Make the letters as big as a bus. She said yes? | She said yes at 10:41. You can see it. You can see her run.
-~ Single images can be ordered in our shop, with a resolution of three metres per pixel. | That is a very small MARRY.
+~ Single images can be ordered in our shop, with a resolution of three meters per pixel. | That is a very small MARRY.
 x There may be clouds. | There was one. It says MARRY M.
 ? A lawyer | You can see into my client's garden. What can you see?
 = A green rectangle and a smaller, blue one. No people, ever. | He was a little disappointed on behalf of his client.
@@ -59,10 +59,10 @@ x There may be clouds. | There was one. It says MARRY M.
 x The pool is leaking. | It was. That did not help.
 ? Class 3B | IS IT LONELY UP THERE
 = It says hello to 200 others every day. And you can say hello on Friday. | They said hello. It beeped. Nobody will forget that.
-~ The satellite is an unmanned technical device at a height of about 500 kilometres. | They have drawn it. It is crying.
+~ The satellite is an unmanned technical device at a height of about 500 kilometers. | They have drawn it. It is crying.
 x A bit. | They have written it 28 letters.
 ? Desk, night | Two of them are going to be very close at 4:12. How close is close?
-= Three hundred metres. I am moving ours now, up by a mile. | They went past each other at 4:12, and did not say a word.
+= A thousand feet. I am moving ours now, up by a mile. | They went past each other at 4:12, and did not say a word.
 ~ Approaches of this kind take place several times a week and are usually harmless. | "Usually", said the desk, and looked at the clock.
 x They can wave. | One of them has no arms. The other had a solar panel.
 

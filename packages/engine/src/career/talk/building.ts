@@ -18,11 +18,11 @@ export const TALK: TradeTalk = {
       'What is on the blueprint?',
       'A house, a coffee ring, and a second house, where the coffee ring was.',
     ],
-    ['Why is that door so small?', 'On the drawing it was a cupboard. In life it is a surprise.'],
+    ['Why is that door so small?', 'On the drawing it was a closet. In life it is a surprise.'],
     ['Who drew the stairs?', 'Somebody who only ever goes down.'],
     ['What is in the bucket?', 'It was there when we moved in. It is now on the plan.'],
-    ['What does the client want?', 'More light. And no windows, because of the neighbours.'],
-    ['What do you do about mistakes?', 'On paper, a rubber. After that, a plant in front of it.'],
+    ['What does the client want?', 'More light. And no windows, because of the neighbors.'],
+    ['What do you do about mistakes?', 'On paper, an eraser. After that, a plant in front of it.'],
     [
       'Do you do it yourself at home?',
       'I hung a shelf. It is a slide now. The cat is very pleased.',
@@ -31,12 +31,12 @@ export const TALK: TradeTalk = {
   desks: [
     [
       'Measures again',
-      'Two metres and a bit. It is the bit that keeps me here.',
+      'Eight feet and a bit. It is the bit that keeps me here.',
       'I measured the tape measure. I should not have done that.',
     ],
     [
       'Moves a wall',
-      'Only ten centimetres. Now the toilet has a view.',
+      'Only four inches. Now the bathroom has a view.',
       'It took a second to do. Somewhere a man with a hammer has just sat down.',
     ],
     [
@@ -60,7 +60,7 @@ export const TALK: TradeTalk = {
       'There is a bridge on that screen, a chair on that one, and the back one has a dragon with load-bearing wings.',
       [
         'Does the bridge hold?',
-        'In here it does. They have put four thousand elephants on it. It is a good afternoon for them.',
+        'In here it does. They have put four thousand elephants on it. They have never had so much room.',
       ],
       [
         'Who needs the dragon?',

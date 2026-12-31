@@ -121,7 +121,7 @@ const BACK: Readonly<Record<Exclude<Standing, 'new'>, readonly string[]>> = Obje
   known: [
     'You have been here before. The plant remembers you.',
     'Back again. I have stopped writing your name in pencil.',
-    'You know the way. Most people walk into the cupboard once.',
+    'You know the way. Most people walk into the closet once.',
   ],
   works: [
     'Your desk is where you left it. The good chair is not.',
@@ -159,7 +159,7 @@ const ANYBODY: readonly Desk[] = Object.freeze([
   ],
   [
     'First week',
-    'I know where the toilet is and who has the keys. I am nearly senior.',
+    'I know where the bathroom is and who has the keys. I am nearly senior.',
     'I have asked everybody their name twice. The third time I will move away.',
   ],
   [

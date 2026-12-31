@@ -574,7 +574,7 @@ export function createCareer(options: CareerOptions): Career {
       const company = world.company(companyId);
       return company
         ? doorOf(state, company, world.nameOf)
-        : { open: false, missing: ['Nobody by that name is here any more.'] };
+        : { open: false, missing: ['Nobody by that name is here anymore.'] };
     },
     office,
     outdoors() {

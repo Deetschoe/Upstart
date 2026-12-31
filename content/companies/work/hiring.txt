@@ -10,7 +10,7 @@ offer build | We need somebody who makes sure that the machine reads page two as
 ask | Two people are equally good, and one is nervous. Who is it going to be? | I give the nervous one a glass of water and ask again. | She has been here for nine years. She runs the place. | The other one. | He left after a week. Very relaxed.
 ask | There is a gap in the CV. Two years. What do you ask? | Nothing that he does not want to tell me. | He told us. It was a good story, and a hard one. | What he was thinking. | Of his mother, he said. We looked at our shoes.
 after review | {who} has read all of them. To the end. There was a pilot on page two.
-after support | {who} got an answer. It was a no. She wrote back "thank you, you are the first".
+after support | {who} got an answer. It was a no. They wrote back "thank you, you are the first".
 after courier | {what} was on the desk on the first day. She thinks it is always like that here.
 need checkr | Somebody has the job, if he is who he says. He is. He would like it in writing.
 need ashby | Nine people are to interview one person. Nobody has told the one.
@@ -38,7 +38,7 @@ review hiring-sort 2 | It reads the first page | Second Look Hiring | Their tool
 
 support hiring-mail 2 | We will be in touch | Mail from people who have applied, and from people who have to choose. All of them are nervous.
 ? Ruben, day 19 | You said "by Friday". I have now been through three Fridays. Am I still in it?
-= You are. The boss was ill. You hear from me on Tuesday, either way. | He heard on Tuesday. It was a yes. He heard it standing up.
+= You are. The boss was sick. You hear from me on Tuesday, either way. | He heard on Tuesday. It was a yes. He heard it standing up.
 ~ Due to the large number of applications the process may take longer than expected. | There were two applications.
 x Which Friday? | He laughed. It was not a nice laugh.
 ? Hiring, 1 job | 4,000 people have applied. For a barista. One of them is a surgeon.
@@ -48,16 +48,16 @@ x Take the surgeon. | She had only wanted to ask whether the job was gone.
 ? Dana, first day | I am here. I have no desk, no laptop, and nobody knows who I am. I have a balloon.
 = Go to the third floor, to Noor. I have told her. Lunch is on us. | Noor had a desk, a laptop, and a second balloon.
 ~ All of the information about your first day is in the welcome mail in your new mailbox. | It is in the mailbox. The mailbox is in the laptop. The laptop is not there.
-x What colour? | Red. It is the only one who knows her.
+x What color? | Red. It is the only one who knows her.
 ? Background check | It says that I was in prison in Ohio. I have never been to Ohio. I do want to go.
-= That is another Peter Moss. Corrected, and I have told them. | He got the job. He went to Ohio in his holidays. It was all right.
+= That is another Peter Moss. Corrected, and I have told them. | He got the job. He went to Ohio on his vacation. It was all right.
 ~ You have the right to object to the results in writing within a period of ten days. | He starts on Monday. That is in three.
 x What for? | He did not know. He was curious himself, by then.
 ? Boss of a small firm | I have to tell nine people that it is a no. I have not slept. Is there a template?
 = Yes, but add one line of your own for each. It takes an hour. | It took her two. Four of them wrote back, and one brought cake.
 ~ Rejections can be sent to all of the remaining applicants at once with a single click. | It was one click. She felt it nine times.
 x Do not tell them. | They are still waiting. All of them have a clean shirt.
-? Kitchen, 16:40 | My dishwasher is ill. I have 90 guests at six. Can anybody wash? Anybody?
+? Kitchen, 16:40 | My dishwasher is sick. I have 90 guests at six. Can anybody wash? Anybody?
 = Ines, ten minutes away, 28 an hour. She is putting her shoes on. | Ines washed 412 plates and got a dessert. She comes on Fridays now.
 ~ We recommend that you plan your staff requirements at least two weeks in advance. | He had planned. Then somebody ate an oyster.
 x Paper plates. | It is that kind of restaurant now.

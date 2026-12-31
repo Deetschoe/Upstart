@@ -2,11 +2,11 @@ import type { TradeTalk } from './trade-talk.js';
 
 export const TALK: TradeTalk = {
   greets: [
-    'Did you have a good journey? It is what we say. How was the elevator?',
+    'Did you have a good trip? It is what we say. How was the elevator?',
     'Your room is not ready. You do not have one. I just like saying it.',
     'Please leave the suitcase there. It has been waiting for somebody since spring.',
-    'It is eleven in the morning, and in four other places it is not.',
-    'The key opens everything except for the thing that you want.',
+    'It is one time here, and four other times on the wall. We answer in all of them.',
+    'The key opens everything except what you want.',
     'There is a small soap for you. Everybody gets one.',
   ],
   asks: [
@@ -21,7 +21,7 @@ export const TALK: TradeTalk = {
       'What does "sea view" mean?',
       'That there is a sea, that there is a view, and that you should bring a chair to stand on.',
     ],
-    ['Is it noisy?', '"Lively," we say. You can hear the neighbour choose his cereal.'],
+    ['Is it noisy?', '"Lively," we say. You can hear the neighbor choose his cereal.'],
     ['Late check-out?', 'We have all wanted that. Not only from hotels.'],
     [
       'How many stars do you have?',
@@ -40,7 +40,7 @@ export const TALK: TradeTalk = {
       'Four stars, because of the moon. It was too bright. I will speak to it.',
     ],
     [
-      'Has never travelled',
+      'Has never traveled',
       'I have sent nine thousand people to Rome. I had soup at my desk.',
       'I know all the time zones. I am tired in most of them.',
     ],

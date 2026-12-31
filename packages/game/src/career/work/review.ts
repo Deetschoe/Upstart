@@ -389,7 +389,7 @@ export const reviewShifts: readonly ReviewTemplate[] = Object.freeze([
       slop(
         'camera.ts',
         'guessOwner(socks)',
-        'Recognises customers by their laundry.',
+        'Recognizes customers by their laundry.',
         'Nobody agreed to that.',
       ),
       slop(
@@ -517,7 +517,7 @@ export const reviewShifts: readonly ReviewTemplate[] = Object.freeze([
     id: 'review-row-f',
     level: 3,
     title: 'Row F, seat 12',
-    client: 'A theatre with 212 seats and a pillar',
+    client: 'A theater with 212 seats and a pillar',
     brief: 'It sells seats. One of them is behind the pillar, and the agent has ideas about it.',
     batteryS: 86,
     cardS: [5.8, 4.2],
@@ -680,7 +680,7 @@ export const reviewShifts: readonly ReviewTemplate[] = Object.freeze([
       ),
       slop(
         'text.css',
-        'color: palest-grey',
+        'color: palest-gray',
         'Gave the text a calmer look.',
         'So calm that it has left.',
         'color: black',
@@ -733,7 +733,7 @@ export const reviewShifts: readonly ReviewTemplate[] = Object.freeze([
       good(
         'promo.ts',
         NOTHING,
-        'Nobody can use this offer any more.',
+        'Nobody can use this offer anymore.',
         'Unless they bring 2014 with them.',
         'if (year === 2014) discount()',
       ),
@@ -1153,7 +1153,7 @@ export const reviewShifts: readonly ReviewTemplate[] = Object.freeze([
         'load.ts',
         'unit = "megawatts"',
         'We were off by a thousand. Sorry.',
-        'It found it, and it apologised.',
+        'It found it, and it apologized.',
         'unit = "kilowatts"',
       ),
       good(
@@ -1315,7 +1315,7 @@ export const reviewShifts: readonly ReviewTemplate[] = Object.freeze([
         'photos.ts',
         'photo(before), photo(after)',
         'Takes a picture before and after.',
-        'Ends most arguments in a harbour.',
+        'Ends most arguments in a harbor.',
       ),
       slop(
         'brush.ts',
@@ -1366,7 +1366,7 @@ export const reviewShifts: readonly ReviewTemplate[] = Object.freeze([
         'ropes.ts',
         'if (tangled) pull(harder)',
         'Frees itself from any rope.',
-        'And the boat from the harbour.',
+        'And the boat from the harbor.',
       ),
     ],
   },

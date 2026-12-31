@@ -40,7 +40,7 @@ export const TALK: TradeTalk = {
     [
       'Trusts nobody',
       'I like you. Show me something with a photo on it.',
-      'My mother rang. I asked her two questions only she would know.',
+      'My mother called. I asked her two questions only she would know.',
     ],
     [
       'Reads the logs',
@@ -60,7 +60,7 @@ export const TALK: TradeTalk = {
   ],
   own: {
     okta: [
-      'One login, and all the doors open. You still have to ask me about the toilet.',
+      'One login, and all the doors open. You still have to ask me about the bathroom.',
       [
         'How many passwords do you have?',
         'One. I had fifty once. I had them on a note, and the note had a password.',
@@ -75,7 +75,7 @@ export const TALK: TradeTalk = {
       [
         'Proof of what?',
         'That what is written is done, and that what is done is written.',
-        'We have a photo of a locked cupboard. It is a very popular photo.',
+        'We have a photo of a locked cabinet. It is a very popular photo.',
       ],
       ['When is the audit?', 'It is always in three weeks. That is what keeps us young.'],
     ],

@@ -35,7 +35,7 @@ export const TALK: TradeTalk = {
       'I found it. It was a birthday, in the column for shoes.',
     ],
     [
-      'Colours in the charts',
+      'Colors in the charts',
       'Never red and green next to each other. And never, ever a pie.',
       'It was a good chart. Then they asked for a third axis.',
     ],
@@ -51,13 +51,13 @@ export const TALK: TradeTalk = {
     ],
     [
       'Has a dashboard for it',
-      'I made one for the milk. It is down three per cent.',
+      'I made one for the milk. It is down three percent.',
       'It shows how many people look at dashboards. It is one. It is me.',
     ],
   ],
   own: {
     amplitude: [
-      'They saw you take the stairs, turn round, and take the elevator. It is their favourite kind of story.',
+      'They saw you take the stairs, turn round, and take the elevator. It is their favorite kind of story.',
       [
         'What do people do in an app?',
         'They look for the button. When they have found it, they look for the other one.',
@@ -71,7 +71,7 @@ export const TALK: TradeTalk = {
       'It is all in one place. It took them a while, and now nobody dares to sneeze.',
       [
         'What is a lakehouse?',
-        'You put everything into the lake, and then you want it back in a cupboard. That.',
+        'You put everything into the lake, and then you want it back in a closet. That.',
       ],
       ['How much data is that?', 'If it were paper, the building next door would also be paper.'],
     ],

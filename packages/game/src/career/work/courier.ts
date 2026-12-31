@@ -95,7 +95,7 @@ export const courierShifts: readonly CourierTemplate[] = Object.freeze([
     drops: [
       drop(
         'client',
-        'forty carpet samples, all of them grey',
+        'forty carpet samples, all of them gray',
         'Lay them out by the window, lightest on the left. Take your time.',
       ),
       drop(
@@ -178,7 +178,7 @@ export const courierShifts: readonly CourierTemplate[] = Object.freeze([
       drop(
         'home-office',
         'a suitcase of left-over pens',
-        'Into the cupboard, with last year’s suitcase of pens.',
+        'Into the closet, with last year’s suitcase of pens.',
       ),
     ],
   },
