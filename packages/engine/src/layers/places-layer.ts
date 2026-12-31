@@ -68,6 +68,8 @@ const WALKING_MPS = 0.5;
 const INSIDE_M = 0.95;
 /** Out of a chair: this far from it. */
 const STOOD_UP_M = 0.12;
+/** Shoved no further than this, somebody who has not touched the stick is sat back down. */
+const SHOVED_M = 0.6;
 const NOTHING: readonly Blocker[] = Object.freeze([]);
 
 interface Prepared {
@@ -622,10 +624,16 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     // The frame he sat down on still says where he stood.
     if (!sitting.settled) sitting.settled = away < STOOD_UP_M * 0.8;
     else if (away > STOOD_UP_M) {
-      const { from } = sitting;
+      const { from, seat } = sitting;
       const { headingRad } = frame.player;
       const lookRad = Math.atan2(frame.forwardX, frame.forwardZ);
-      const { y } = inside.origin;
+      const { x: ox, y, z: oz } = inside.origin;
+      if (frame.steerX === 0 && frame.steerZ === 0 && away < SHOVED_M) {
+        // Somebody squeezed past. That is no reason to lose the chair and the lunch.
+        const back = { x: ox + seat.x, z: oz + seat.z, headingRad: seat.headingRad, lookRad };
+        host.movePlayer(back, y);
+        return;
+      }
       standUp();
       // Back to where he sat down from: getting up on the spot is standing in the chair.
       host.movePlayer({ x: from.x, z: from.z, headingRad, lookRad }, y);

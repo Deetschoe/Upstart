@@ -23,7 +23,7 @@ interface Bench {
   readonly log: string[];
   /** Whoever is not the shop moving the player. */
   put(x: number, z: number, y?: number): void;
-  frames(count: number): void;
+  frames(count: number, steer?: number): void;
   /** Stands him at the door until its plan has been fetched. */
   arrive(): Promise<void>;
   /** What the game said to him, last first. */
@@ -55,7 +55,7 @@ function bench(): Bench {
     },
   };
   const layers = createLayerStack(host as unknown as WorldHost, [createPlacesLayer]);
-  const frames = (count: number): void => {
+  const frames = (count: number, steer = 0): void => {
     for (let frame = 0; frame < count; frame += 1) {
       layers.update({
         deltaS: 0.05,
@@ -68,6 +68,8 @@ function bench(): Bench {
         forwardX: 0,
         forwardZ: 1,
         car: null,
+        steerX: 0,
+        steerZ: steer,
         player: { ...at, headingRad: 0, speedMps: 0, alive: true, mode: 'onFoot', flying: false },
       } as unknown as WorldFrame);
     }
@@ -155,6 +157,31 @@ describe('the laptop in a café', () => {
     expect(layers.busy).toBe(false);
     expect(layers.isSittingDown).toBe(true);
     layers.vacate();
+    expect(layers.isSittingDown).toBe(false);
+  });
+});
+
+describe('a chair in a restaurant', () => {
+  it('is kept by somebody who is squeezed past, and given up by a step', async () => {
+    const { layers, put, frames, arrive } = bench();
+    await arrive();
+    layers.interact();
+    frames(30);
+    const plan = await loadCafePlan('cafe');
+    const door = DOORS.find(({ id }) => id === 'cafe');
+    if (plan === null || door === undefined) throw new Error('no plan');
+    const seat = buildRoom(plan, { x: 0, y: 0, z: 0 }, false).seats[0];
+    if (seat === undefined) throw new Error('no chair');
+    const [x, z] = [door.x + seat.x, door.z + seat.z];
+    put(x, z, -120);
+    frames(1);
+    layers.interact();
+    frames(2);
+    put(x + 0.2, z, -120);
+    frames(2);
+    expect(layers.isSittingDown).toBe(true);
+    put(x + 0.2, z, -120);
+    frames(1, 1);
     expect(layers.isSittingDown).toBe(false);
   });
 });

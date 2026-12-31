@@ -5,8 +5,10 @@ import type { Blocker } from '../../world/blockers.js';
 const CELL_M = 0.2;
 /** Half as wide as a waiter who turns sideways where he has to. */
 const BODY_M = 0.2;
-/** From the chair, so as not to be stood on. */
-const APART_M = 0.62;
+/** People are square to walk into, this far to each side. See `people.ts`. */
+const SQUARE_M = 0.26;
+/** From there to the middle of whoever is in the chair, or they are shoved out of it. */
+const APART_M = 0.42;
 
 export interface Spot {
   readonly x: number;
@@ -16,6 +18,12 @@ export interface Spot {
 export interface Routes {
   /** From the pass to wherever a plate can be put down on `table`, corners only. */
   to(table: Spot, seat: Spot): readonly Spot[];
+}
+
+/** From the edge of somebody standing at `spot` to the middle of whoever sits at `seat`. */
+export function elbowRoomM(spot: Spot, seat: Spot): number {
+  const over = (a: number, b: number): number => Math.max(0, Math.abs(a - b) - SQUARE_M);
+  return Math.hypot(over(spot.x, seat.x), over(spot.z, seat.z));
 }
 
 /** @param blockers In the city's metres, as the room has them. */
@@ -69,7 +77,7 @@ export function findRoutes(
       let least = Infinity;
       for (const cell of queue) {
         const spot = at(cell);
-        if (Math.hypot(spot.x - seat.x, spot.z - seat.z) < APART_M) continue;
+        if (elbowRoomM(spot, seat) < APART_M) continue;
         const away = Math.hypot(spot.x - table.x, spot.z - table.z);
         if (away < least) [end, least] = [cell, away];
       }

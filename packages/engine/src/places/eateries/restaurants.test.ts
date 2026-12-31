@@ -7,7 +7,7 @@ import { buildRoom, loadPlan } from '../rooms.js';
 import { serve, strokesOf, type Dish } from './dish.js';
 import type { Restaurant } from './restaurant.js';
 import { RESTAURANT_SLOTS, RESTAURANTS } from './restaurants.js';
-import { along, findRoutes } from './routes.js';
+import { along, elbowRoomM, findRoutes } from './routes.js';
 import type { Stage } from './table-service.js';
 
 const ORIGIN = { x: 100, y: -120, z: 50 };
@@ -70,6 +70,7 @@ describe('the restaurants', () => {
       // An arm, a tray and a bit of leaning over.
       const reach = Math.hypot(last.x - seat.table.x, last.z - seat.table.z);
       expect(reach, `${id}: the table at ${String(seat.table.x)}, ${String(seat.table.z)}`).toBeLessThan(1.35); // prettier-ignore
+      expect(elbowRoomM(last, seat), `${id}: the waiter shoves`).toBeGreaterThan(0.4);
     }
   });
 
