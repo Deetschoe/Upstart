@@ -38,6 +38,8 @@ import { FROM_ELEVATOR, type CareerRoom, type Origin } from './office-room.js';
 import { createSigns } from './office-signs.js';
 import { accentOf } from './office-themes.js';
 import { buildOffice, hexOf, type Office } from './offices.js';
+import { createRallyCorner } from './rally-corner.js';
+import type { RallyPanel } from './rally-panel.js';
 
 const OWNER = 'companies';
 /** As far down as the shops, which are never open at the same time. */
@@ -50,6 +52,8 @@ const CLEAR_OF_SHOPS_M = 45;
 /** Not the shops' own number, which their layer takes as a sign that it has to put it back. */
 const INDOOR_FAR_M = 61;
 const REACH_M = 1.8;
+/** From the free pad on the sofa to whoever may pick it up. */
+const PAD_REACH_M = 2.2;
 const FACING_RAD = 0.9;
 const WALKING_MPS = 0.5;
 const THROUGH_IN_M = 0.62;
@@ -90,6 +94,7 @@ type Offer =
   | { readonly kind: 'enter'; readonly entrance: Entrance }
   | { readonly kind: 'exit' }
   | { readonly kind: 'elevator' }
+  | { readonly kind: 'play' }
   | { readonly kind: 'work'; readonly job: WorkJob | null; readonly noWork: string };
 
 /** Into (-pi, pi]. */
@@ -125,6 +130,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   const doors = createStreetDoors(host, signs);
   const fade = createDoorFade(host.container);
   const indoor = createIndoorLight(host.scene, INDOOR_FAR_M);
+  const corner = createRallyCorner(host);
 
   const buildings = new Map<string, CompanyBuilding>();
   const tenants = new Map<string, readonly CompanyRecord[]>();
@@ -137,6 +143,8 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   /** How far the desk with work on it is, so that a neighbour does not answer for it. */
   let deskM = Number.POSITIVE_INFINITY;
   let panel: PlacePanel | null = null;
+  /** The same as `panel` while that is the one with the game in it. */
+  let game: RallyPanel | null = null;
   let isPanelDone = false;
   /** Through a door on foot, he keeps walking behind the fade. */
   let isWalkingThrough = false;
@@ -231,7 +239,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
     const paint = materials.get('interiors');
     const body = new Mesh(built.body, paint);
     body.name = 'company-room';
-    const meshes = [body];
+    const meshes: Mesh[] = [body];
     if (built.signs !== null) {
       const names = new Mesh(built.signs, signs.material);
       names.name = 'company-room-signs';
@@ -244,6 +252,11 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       mesh.receiveShadow = false;
       budget.addMergedStatic(mesh.name, mesh, 'the office, lobby or room the player is in');
     }
+    if (office?.arena !== undefined) {
+      const picture = corner.screen(office.arena, origin);
+      budget.addMergedStatic(picture.name, picture, 'the tournament on the big screen');
+      meshes.push(picture);
+    }
     const { size, blockers, moving } = built;
     let arm: Mesh | null = null;
     if (moving !== undefined) {
@@ -251,7 +264,11 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       robot.name = 'company-room-arm';
       robot.castShadow = robot.receiveShadow = false;
       robot.position.set(origin.x + moving.at.x, origin.y + moving.at.y, origin.z + moving.at.z);
-      budget.addMergedStatic(robot.name, robot, 'the robot of the lab the player is in');
+      budget.addMergedStatic(
+        robot.name,
+        robot,
+        'what moves by itself in there: a robot, a satellite',
+      );
       meshes.push(robot);
       arm = robot;
     }
@@ -405,7 +422,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   function closePanel(): void {
     isPanelDone = false;
     panel?.dispose();
-    panel = null;
+    panel = game = null;
   }
 
   function openElevator(): void {
@@ -426,6 +443,12 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       onClose: () => {
         isPanelDone = true;
       },
+    });
+  }
+
+  function play(): void {
+    panel = game = corner.play(() => {
+      isPanelDone = true;
     });
   }
 
@@ -451,6 +474,11 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
           deskM = DESK_FIRST * Math.hypot(workDesk.x - x, workDesk.z - z);
         }
         return { kind: 'work', job: work, noWork };
+      }
+      const pad = at.office?.arena?.pad;
+      if (pad !== undefined && isNear(pad, PAD_REACH_M)) {
+        deskM = DESK_FIRST * Math.hypot(pad.x - x, pad.z - z);
+        return { kind: 'play' };
       }
       return isNear({ x: 0, z: 0.6 }, 1.4) ? { kind: 'elevator' } : null;
     }
@@ -505,6 +533,9 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       if (panel !== null && (isPanelDone || !frame.player.alive || inside === null)) closePanel();
       panel?.update(frame.held ? 0 : frame.deltaS);
       work(frame.held ? 0 : frame.deltaS);
+      if (inside?.office?.arena !== undefined) {
+        corner.step(frame.held ? 0 : frame.deltaS, frame.player, game);
+      }
       const isOutside = inside === null && (host.room?.() ?? null) === null;
       doors.update(frame, {
         shown: isOutside && frame.world === 'city',
@@ -523,6 +554,8 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
           return 'to go outside';
         case 'elevator':
           return 'to call the elevator';
+        case 'play':
+          return 'to join the tournament';
         case 'work':
           return offer.job === null ? 'to ask about work' : `to start: ${offer.job.title}`;
         case undefined:
@@ -536,6 +569,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       if (kind === 'enter') enter(offer.entrance, false);
       else if (kind === 'exit') leave(false);
       else if (kind === 'elevator') openElevator();
+      else if (kind === 'play') play();
       else if (offer.job !== null && options.onWork !== undefined) options.onWork(offer.job);
       else host.note(offer.noWork);
       offer = null;
@@ -571,6 +605,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       if (hasStaged) host.stage(OWNER, []);
       doors.dispose();
       setOfficeDoorways([]);
+      corner.dispose();
       signs.dispose();
     },
   };

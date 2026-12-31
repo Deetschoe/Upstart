@@ -10,12 +10,16 @@ import type { PersonId } from './cast-ids.js';
 import { reply, topic, type Person, type Topic } from './person.js';
 
 const PLAY: readonly Topic[] = Object.freeze([
-  topic('bracket', ['The bracket is on the big screen. So is the reason nobody has shipped today.']),
+  topic('bracket', [
+    'The bracket is on the big screen. So is the reason nobody has shipped today.',
+  ]),
   topic(
     'warmup',
     ['Are you here for the tournament or for a job?'],
     [
-      reply('The tournament.', ['Good answer. First to three. The left pad drifts, take the right.']),
+      reply('The tournament.', [
+        'Good answer. First to three. The left pad drifts, take the right.',
+      ]),
       reply('A job.', ['Then lose politely. The one in the hoodie signs things.']),
     ],
   ),
@@ -42,7 +46,9 @@ const CODE: readonly Topic[] = Object.freeze([
     ['Would you ship it on a Friday?'],
     [
       reply('Of course.', ['Then you may also have my phone. It rings on Saturdays.']),
-      reply('Never.', ['We have that on a poster. We ship on Fridays, but we have it on a poster.']),
+      reply('Never.', [
+        'We have that on a poster. We ship on Fridays, but we have it on a poster.',
+      ]),
     ],
   ),
 ]);
@@ -52,10 +58,7 @@ const DEAL: readonly Topic[] = Object.freeze([
   topic(
     'round',
     ['Do you round up or down?'],
-    [
-      reply('Up.', ['Sales is over there.']),
-      reply('Down.', ['Finance is over here. Welcome.']),
-    ],
+    [reply('Up.', ['Sales is over there.']), reply('Down.', ['Finance is over here. Welcome.'])],
   ),
 ]);
 const MOVE: readonly Topic[] = Object.freeze([
@@ -125,7 +128,7 @@ export const OFFICE_HANDS: readonly Person[] = Object.freeze([
       from: 1,
       first: ["GG! Who's next?"],
       talk: PLAY,
-      shouts: ['One more. Just one more.', "Did you see that? Tell me somebody saw that!"],
+      shouts: ['One more. Just one more.', 'Did you see that? Tell me somebody saw that!'],
     },
     {
       skin: '#c68a5e',

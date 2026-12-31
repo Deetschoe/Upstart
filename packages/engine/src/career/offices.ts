@@ -2,7 +2,7 @@
 
 import type { CompanyRecord } from '@upstart/shared';
 
-import { addLaptop, type RoomKit, type Spot } from '../places/room-kit.js';
+import { addLaptop, type RoomKit, type RoomSize, type Spot } from '../places/room-kit.js';
 import { addShell } from '../places/rooms.js';
 import { dice } from '../places/sheet.js';
 import { armPose, buildArm } from './lab-arm.js';
@@ -30,12 +30,16 @@ import {
   lampGrid,
   plainWalls,
   type CareerRoom,
+  type MovingPart,
   type Origin,
 } from './office-room.js';
+import { ARENA_SCREEN } from './office-props.js';
+import { buildSatellite, HUNG_M, satellitePose } from './office-satellite.js';
 import { shapeOf } from './office-signs.js';
 import { OFFICE_LOOKS, type OfficeExtra, type OfficeLook } from './office-templates.js';
 import { styleOf, type Style } from './office-themes.js';
 import { addPane, addSkyline } from './office-view.js';
+import type { Arena } from './rally-corner.js';
 
 export interface Office extends CareerRoom {
   readonly layout: OfficeLayout;
@@ -46,6 +50,8 @@ export interface Office extends CareerRoom {
   /** Not at a desk: on the sofa in front of the game, or next to what everybody looks at. */
   readonly posts: readonly Post[];
   readonly style: Style;
+  /** Where a tournament is on. */
+  readonly arena?: Arena;
 }
 
 /** Floor behind the elevator wall of a glass office, for the camera to look across. */
@@ -61,6 +67,13 @@ export function seedOf(id: string): number {
 }
 
 export const hexOf = (colour: string): number => Number.parseInt(colour.slice(1), 16);
+
+/** `share` of the second colour in the first. */
+const blend = (one: number, other: number, share: number): number =>
+  [16, 8, 0].reduce((sum, shift) => {
+    const [from, to] = [(one >> shift) & 255, (other >> shift) & 255];
+    return sum | (Math.round(from + (to - from) * share) << shift);
+  }, 0);
 
 const POTS: readonly number[] = Object.freeze([0xd9d4c8, 0x9c5a46, 0x4a5560]);
 
@@ -82,6 +95,7 @@ function furnish(
     readonly layout: OfficeLayout;
     readonly accent: number;
     readonly random: () => number;
+    readonly neighbour: number;
   },
 ): void {
   const { b } = kit;
@@ -139,10 +153,32 @@ function glassWalls(kit: RoomKit, look: OfficeLook, wall: number): void {
 export function lookOf(company: CompanyRecord, { palette, look }: Style): OfficeLook {
   const base = OFFICE_LOOKS[company.template];
   const { mood } = palette;
-  if (mood === undefined) return { ...base, ...look };
+  if (mood === undefined) {
+    // Half the floors have painted what hangs up there, and the other half only what it hangs from.
+    const isBare = company.template === 'startup-floor' && seedOf(company.id) % 2 === 0;
+    const ceiling = isBare ? blend(base.ceiling, palette.feature, 0.4) : palette.wall;
+    return { ...base, ...(company.template === 'startup-floor' ? { ceiling } : {}), ...look };
+  }
   const { ambient, tint, power, ceiling, trim, deskTop } = mood;
   const lamp = { ...base.lamp, tint, power };
   return { ...base, ambient, ceiling, trim, deskTop, lamp, ...look };
+}
+
+function movingIn(look: OfficeLook, { hero, palette }: Style, size: RoomSize): MovingPart | null {
+  if (hero === 'earth') {
+    const at = { x: 0, y: size.height - HUNG_M, z: size.depth * 0.45 };
+    return { geometry: buildSatellite(palette.accent), at, pose: satellitePose };
+  }
+  if (!look.extras.includes('robot-bench')) return null;
+  return { geometry: buildArm(palette.accent), at: armSpot(size.depth), pose: armPose };
+}
+
+/** The picture hangs where the furniture leaves a hole for it, facing the elevator. */
+function arenaIn(look: OfficeLook, { hero }: Style, depth: number): Arena | null {
+  if (hero !== 'arena' || look.screen === 'bench') return null;
+  const back = look.glass ? depth - 0.12 : depth;
+  const { w, h, y, z } = ARENA_SCREEN;
+  return { screen: { x: 0, y: y + h / 2, z: back - z, w, h }, pad: { x: 0, z: back - 3.7 } };
 }
 
 /** `neighbour` counts the companies of the building, so that no two of them get the same room. */
@@ -235,7 +271,9 @@ export function buildOffice(
     deskChair(kit, look, place, chairHex);
   }
 
-  for (const extra of look.extras) furnish(kit, extra, { look, layout, accent, random });
+  for (const extra of look.extras) {
+    furnish(kit, extra, { look, layout, accent, random, neighbour });
+  }
   const how = { ...colours, kit, trim: look.trim, top: look.deskTop, screens: style.screens };
   const dressing: Dressing = { kit, style, look, layout, how };
   const posts = furnishBack(dressing);
@@ -261,6 +299,8 @@ export function buildOffice(
     kit.floor(1, floor);
   }
 
+  const moving = movingIn(look, style, size);
+  const arena = arenaIn(look, style, size.depth);
   const signW = NAME_WALL_M.w - 0.16;
   const signs = [
     {
@@ -274,9 +314,8 @@ export function buildOffice(
   ] as const;
   return {
     ...finishRoom(kit, signs),
-    ...(look.extras.includes('robot-bench')
-      ? { moving: { geometry: buildArm(accent), at: armSpot(size.depth), pose: armPose } }
-      : {}),
+    ...(moving === null ? {} : { moving }),
+    ...(arena === null ? {} : { arena }),
     layout,
     workDesk,
     seats: nearest.slice(1),

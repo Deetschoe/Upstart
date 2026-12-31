@@ -49,7 +49,9 @@ const ITEMS = Object.freeze({
     b.box(0, 0, 0, 0.26, 0.05, 0.16, { hex: 0x33363d });
     for (let i = 0; i < 5; i += 1) {
       b.panel(-0.09 + i * 0.045, 0.015, 0.082, 0.025, 0.02, { hex: accent, glow: 1.2 });
-      b.box(-0.09 + i * 0.045, 0.02, -0.1, 0.014, 0.014, 0.06, { hex: i % 2 === 0 ? second : accent });
+      b.box(-0.09 + i * 0.045, 0.02, -0.1, 0.014, 0.014, 0.06, {
+        hex: i % 2 === 0 ? second : accent,
+      });
     }
   },
   cube(b, { accent, second, random }): void {
@@ -75,7 +77,15 @@ const ITEMS = Object.freeze({
     b.box(0, 0.025, 0.06, 0.1, 0.004, 0.04, { hex: 0xb9d6b0 });
     for (let i = 0; i < 9; i += 1) {
       const hex = i === 8 ? accent : PALE;
-      b.box(-0.032 + (i % 3) * 0.032, 0.025, 0.015 - Math.floor(i / 3) * 0.035, 0.022, 0.008, 0.022, { hex });
+      b.box(
+        -0.032 + (i % 3) * 0.032,
+        0.025,
+        0.015 - Math.floor(i / 3) * 0.035,
+        0.022,
+        0.008,
+        0.022,
+        { hex },
+      );
     }
   },
   bottle(b, { accent, second }): void {
@@ -87,7 +97,16 @@ const ITEMS = Object.freeze({
     b.tin(0, 0, 0, 0.04, 0.055, 0.08, { hex: accent }, { sides: 7, top: { hex: 0x3b2a20 } });
     for (let i = 0; i < 5; i += 1) {
       const [x, z] = [Math.cos(i * 1.26) * 0.05, Math.sin(i * 1.26) * 0.05];
-      b.tin(x, 0.07, z, 0.028, 0.004, 0.13, { hex: i % 2 === 0 ? 0x4f8f52 : 0x6cab5b }, { sides: 4, top: null });
+      b.tin(
+        x,
+        0.07,
+        z,
+        0.028,
+        0.004,
+        0.13,
+        { hex: i % 2 === 0 ? 0x4f8f52 : 0x6cab5b },
+        { sides: 4, top: null },
+      );
     }
   },
   parts(b, { accent, random }): void {
@@ -126,7 +145,16 @@ const ITEMS = Object.freeze({
   globe(b, { accent }): void {
     b.tin(0, 0, 0, 0.06, 0.05, 0.015, { hex: DARK }, { sides: 8 });
     b.box(0, 0.015, 0, 0.012, 0.06, 0.012, { hex: DARK });
-    b.tin(0, 0.06, 0, 0.045, 0.085, 0.06, { hex: 0x3f7f98 }, { sides: 9, under: { hex: 0x3f7f98 } });
+    b.tin(
+      0,
+      0.06,
+      0,
+      0.045,
+      0.085,
+      0.06,
+      { hex: 0x3f7f98 },
+      { sides: 9, under: { hex: 0x3f7f98 } },
+    );
     b.tin(0, 0.12, 0, 0.085, 0.045, 0.06, { hex: 0x3f7f98 }, { sides: 9 });
     b.box(0.03, 0.1, 0.055, 0.06, 0.05, 0.03, { hex: accent });
   },
@@ -246,14 +274,23 @@ export function deskOf(kit: RoomKit, look: OfficeLook, place: DeskPlace, how: De
       b.box(w / 2 - 0.2, 0, 0.05, 0.2, 0.46, 0.42, { hex: 0x15161c });
       b.box(w / 2 - 0.2, 0.06, -0.165, 0.1, 0.34, 0.01, { hex: second, glow: 1.25 });
     }
-    const art = random() > 0.22 ? (how.screens[Math.floor(random() * how.screens.length)] ?? null) : null;
+    const art =
+      random() > 0.22 ? (how.screens[Math.floor(random() * how.screens.length)] ?? null) : null;
     if (look.screen === 'laptop' || mine) {
       b.at(0, 0.765, 0.02, Math.PI, () => {
         addLaptop(b, 0xc9d0d4, true);
       });
     } else {
       monitor(b, how, isBattle ? 0.86 : 0.52, art);
-      b.box(0, 0.755, -0.12, 0.36, 0.015, 0.13, isBattle ? { hex: accent, glow: 0.9 } : { hex: 0xd9dcdf });
+      b.box(
+        0,
+        0.755,
+        -0.12,
+        0.36,
+        0.015,
+        0.13,
+        isBattle ? { hex: accent, glow: 0.9 } : { hex: 0xd9dcdf },
+      );
     }
     if (random() > 0.35) {
       const item = how.items[Math.floor(random() * how.items.length)];

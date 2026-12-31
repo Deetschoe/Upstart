@@ -112,8 +112,7 @@ export const ART = Object.freeze({
     for (let i = 0; i < 6; i += 1) {
       const high = 0.2 + i * 0.07 + p.random() * 0.2;
       p.rect(0.08 + i * 0.145, 0.1, 0.18 + i * 0.145, high, i % 2 === 0 ? p.accent : p.second);
-      if (i > 0)
-        p.line(0.13 + (i - 1) * 0.145, before, 0.13 + i * 0.145, high + 0.18, 0.03, PAPER);
+      if (i > 0) p.line(0.13 + (i - 1) * 0.145, before, 0.13 + i * 0.145, high + 0.18, 0.03, PAPER);
       before = high + 0.18;
     }
   },

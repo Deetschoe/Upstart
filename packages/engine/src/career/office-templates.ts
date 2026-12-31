@@ -8,12 +8,7 @@ import type { OfficeTemplate } from '@upstart/shared';
 import type { LabExtra } from './lab-room.js';
 import { WARM, WHITE, type Lamp } from '../places/room-kit.js';
 
-export type OfficeExtra =
-  | 'beams'
-  | 'rug'
-  | 'pendants'
-  | 'stripe'
-  | LabExtra;
+export type OfficeExtra = 'beams' | 'rug' | 'pendants' | 'stripe' | LabExtra;
 
 export interface OfficeLook {
   readonly heightM: number;

@@ -208,7 +208,16 @@ export function hangOverhead({ kit, style, layout, look, how }: Dressing): void 
     case 'baskets':
       for (let z = 6; z < depth - 1; z += 2.6) {
         b.box(0, height - 0.5, z, 0.01, 0.5, 0.01, { hex: 0x5a4632 });
-        b.tin(0, height - 0.72, z, 0.16, 0.26, 0.22, { hex: 0xb98650 }, { sides: 9, under: { hex: 0xb98650 } });
+        b.tin(
+          0,
+          height - 0.72,
+          z,
+          0.16,
+          0.26,
+          0.22,
+          { hex: 0xb98650 },
+          { sides: 9, under: { hex: 0xb98650 } },
+        );
         kit.leaves(0, height - 0.52, z, 0.34, 7);
       }
       return;

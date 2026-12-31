@@ -114,7 +114,11 @@ export function bicycle(b: PlaceBuilder, y: number, z: number, hex: number): voi
       bar(b, [x - c, y + r - s], [x + c, y + r + s], z, 0.008, STEEL);
     }
   }
-  const [seat, pedals, head] = [[-0.16, y + 0.86], [-0.06, y + 0.3], [0.36, y + 0.84]] as const;
+  const [seat, pedals, head] = [
+    [-0.16, y + 0.86],
+    [-0.06, y + 0.3],
+    [0.36, y + 0.84],
+  ] as const;
   bar(b, [-0.52, y + r], pedals, z + 0.01, 0.035, hex);
   bar(b, [-0.52, y + r], [-0.14, y + 0.78], z + 0.01, 0.03, hex);
   bar(b, pedals, seat, z + 0.01, 0.04, hex);
@@ -347,7 +351,8 @@ export const PROPS = Object.freeze({
         const turn = (i / 8) * Math.PI * 2;
         const [x, y] = [Math.cos(turn), Math.sin(turn)];
         b.box(x * 0.8, 1.15 + y * 0.8, 0.45, 0.09, 0.09, 0.06, { hex: how.trim });
-        if (i < 3) bar(b, [-x * 0.34, 1.18 - y * 0.34], [x * 0.34, 1.18 + y * 0.34], 0.56, 0.05, DARK);
+        if (i < 3)
+          bar(b, [-x * 0.34, 1.18 - y * 0.34], [x * 0.34, 1.18 + y * 0.34], 0.56, 0.05, DARK);
       }
       b.box(0, 1.1, 0.5, 0.16, 0.16, 0.14, { hex: how.accent });
     },
@@ -442,7 +447,8 @@ export const PROPS = Object.freeze({
       }
       for (const x of [-0.8, 0.75]) {
         // A machine that has been printing the same bracket since Tuesday.
-        for (const side of [-1, 1]) b.box(x + side * 0.24, 0.92, 0.4, 0.04, 0.56, 0.4, { hex: DARK });
+        for (const side of [-1, 1])
+          b.box(x + side * 0.24, 0.92, 0.4, 0.04, 0.56, 0.4, { hex: DARK });
         b.box(x, 1.44, 0.4, 0.52, 0.06, 0.42, { hex: DARK });
         b.box(x, 0.92, 0.4, 0.44, 0.03, 0.36, { hex: STEEL });
         b.box(x, 0.95, 0.4, 0.16, 0.14, 0.14, { hex: how.accent });
@@ -562,7 +568,8 @@ export const PROPS = Object.freeze({
       b.box(0.33, 1.2, 0.14, 0.58, 0.09, 0.12, { hex: BOARD });
       // A ladder, and two hats on a nail.
       for (const x of [0.75, 1.15]) bar(b, [x, 0], [x, 2.1], 0.4, 0.05, how.accent);
-      for (let i = 0; i < 6; i += 1) b.box(0.95, 0.25 + i * 0.32, 0.4, 0.4, 0.035, 0.05, { hex: how.accent });
+      for (let i = 0; i < 6; i += 1)
+        b.box(0.95, 0.25 + i * 0.32, 0.4, 0.4, 0.035, 0.05, { hex: how.accent });
       for (const x of [-0.35, 0.3]) {
         b.tin(x, 1.3, 0.3, 0.17, 0.15, 0.03, { hex: 0xf0b83c }, { sides: 9 });
         b.tin(x, 1.33, 0.3, 0.13, 0.07, 0.1, { hex: 0xf0b83c }, { sides: 9 });
@@ -691,7 +698,9 @@ export const PROPS = Object.freeze({
       }
       for (let i = 0; i < 24; i += 1) {
         const hex = (i + Math.floor(i / 12)) % 2 === 0 ? PALE : how.second;
-        b.panel(-1.42 + (i % 12) * 0.258, 0.93 + Math.floor(i / 12) * 0.26, 0.012, 0.25, 0.25, { hex });
+        b.panel(-1.42 + (i % 12) * 0.258, 0.93 + Math.floor(i / 12) * 0.26, 0.012, 0.25, 0.25, {
+          hex,
+        });
       }
       b.box(-0.8, 0.91, 0.36, 0.66, 0.02, 0.5, { hex: DARK });
       b.tin(-0.95, 0.93, 0.4, 0.13, 0.14, 0.17, { hex: 0xb8503f }, { sides: 10 });
@@ -701,7 +710,16 @@ export const PROPS = Object.freeze({
       b.box(0.72, 1.62, 0.17, 1.5, 0.05, 0.32, { hex: OAK });
       for (let i = 0; i < 7; i += 1) {
         const x = 0.1 + i * 0.2;
-        b.tin(x, 1.67, 0.17, 0.05, 0.06, 0.1 + how.random() * 0.16, { hex: mixed(how) }, { sides: 7 });
+        b.tin(
+          x,
+          1.67,
+          0.17,
+          0.05,
+          0.06,
+          0.1 + how.random() * 0.16,
+          { hex: mixed(how) },
+          { sides: 7 },
+        );
       }
       b.box(0.5, 0.91, 0.36, 0.44, 0.02, 0.3, { hex: 0xa9713f });
       b.tin(1.05, 0.91, 0.4, 0.09, 0.16, 0.1, { hex: PALE }, { sides: 9 });
@@ -837,7 +855,16 @@ export const PROPS = Object.freeze({
       for (let i = 0; i < 4; i += 1) {
         // Rolls of cloth, on end.
         const hex = i % 2 === 0 ? how.second : mixed(how);
-        b.tin(0.62 + i * 0.13, 0.81, 0.2, 0.055, 0.055, 0.6 + how.random() * 0.2, { hex }, { sides: 8 });
+        b.tin(
+          0.62 + i * 0.13,
+          0.81,
+          0.2,
+          0.055,
+          0.055,
+          0.6 + how.random() * 0.2,
+          { hex },
+          { sides: 8 },
+        );
       }
     },
   },
@@ -923,7 +950,8 @@ export const PROPS = Object.freeze({
         b.box(x, 0.98, 0.1, 0.09, 0.025, 0.025, { hex: i === 1 ? how.accent : PALE });
       }
       b.box(-0.75, 0.62, 0.55, 0.9, 0.05, 0.5, { hex: OAK });
-      for (const side of [-1, 1]) b.box(-0.75 + side * 0.4, 0, 0.55, 0.04, 0.62, 0.44, { hex: how.trim });
+      for (const side of [-1, 1])
+        b.box(-0.75 + side * 0.4, 0, 0.55, 0.04, 0.62, 0.44, { hex: how.trim });
       b.box(-0.8, 0.67, 0.55, 0.24, 0.05, 0.3, { hex: how.accent });
       b.box(-0.8, 0.72, 0.55, 0.2, 0.04, 0.27, { hex: how.second });
     },
@@ -1167,7 +1195,16 @@ export const PROPS = Object.freeze({
       b.box(0, 0, 1.5, 3.6, 0.014, 2.1, { hex: 0x4a3f86 });
       b.box(0, 0.014, 1.5, 3.2, 0.004, 1.7, { hex: 0x342c66 });
       b.box(0.1, 0.06, 1.55, 1.1, 0.3, 0.5, { hex: 0x23242c });
-      b.tin(0.4, 0.36, 1.5, 0.08, 0.13, 0.08, { hex: second }, { sides: 9, top: { hex: 0xe8b04a } });
+      b.tin(
+        0.4,
+        0.36,
+        1.5,
+        0.08,
+        0.13,
+        0.08,
+        { hex: second },
+        { sides: 9, top: { hex: 0xe8b04a } },
+      );
       for (const x of [-0.2, 0.05]) b.box(x, 0.36, 1.6, 0.16, 0.04, 0.09, { hex: PALE });
       b.at(0, 0, 3.15, Math.PI, () => {
         sofa(b, 2.8, accent, second);
