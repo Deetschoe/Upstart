@@ -17,7 +17,7 @@ import type { Blocker } from '../world/blockers.js';
 import { createCard, type Purse } from './card.js';
 import { createGates, isPaid } from './gates.js';
 import { createKit, trainSpan, WAYS, type Kit, type TrainNow } from './kit.js';
-import { DOORS_CLOSE_S, DOORS_SHUT_S, DWELL_S, FULL_MPS, isLast, LEAST_FARE, nextStop, type Way } from './line.js'; // prettier-ignore
+import { AIRPORT, DOORS_CLOSE_S, DOORS_SHUT_S, DWELL_S, FULL_MPS, isLast, LEAST_FARE, nextStop, type Way } from './line.js'; // prettier-ignore
 import { createOutdoors, LEVEL_BELOW } from './outdoors.js';
 import { openMachine, openStops, type PlacePanel } from './panels.js';
 import { isTaken, type Riders } from './people.js';
@@ -48,6 +48,8 @@ const JUMP_FINED = 0.35;
 const CAMERA_STEPS = 14;
 /** 24th St Mission. */
 const HOME_STATION = 5;
+/** South of here a place on the map is the airport's. */
+const AIRPORT_Z = 16_500;
 const TURN = Math.PI * 2;
 const clamp = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));
@@ -128,6 +130,7 @@ export function createNearBart(host: WorldHost): NearBart {
   let nowS = Date.now() / 1000;
   let stepS = 1 / 60;
   let warned = '';
+  let isShown = false;
   const me = { x: 0, y: 0, z: 0 };
 
   const siteHere = (): Site | null => (here === null ? null : sites.get(here));
@@ -599,6 +602,23 @@ export function createNearBart(host: WorldHost): NearBart {
     sites.want(wanted, peopled);
     level = outdoors.level();
   }
+  /** Somebody on the way to the airport stands at a station and may not know what it is good for. */
+  function showWay(frame: WorldFrame): void {
+    const to = host.phone?.waypoint ?? null;
+    if (to === null || to.z < AIRPORT_Z) isShown = false;
+    else if (
+      !isShown &&
+      here === null &&
+      nearest !== null &&
+      nearest !== AIRPORT &&
+      frame.player.mode === 'onFoot' &&
+      awayFrom(nearest, me.x, me.z) < 14
+    ) {
+      // prettier-ignore
+      isShown = true;
+      host.note(`${STATIONS[nearest]?.name ?? 'BART'}: the train goes to SFO.`);
+    }
+  }
   const soon = (way: Way): number => {
     const since = kit?.trains[way].sinceS ?? 0;
     return since > DOORS_CLOSE_S ? 99 : -since;
@@ -844,6 +864,7 @@ export function createNearBart(host: WorldHost): NearBart {
       if (checkS <= 0) {
         checkS = CHECK_S;
         lookRound(frame);
+        showWay(frame);
       }
       if (kitJob !== null && nearest !== null) {
         const until = performance.now() + 1.6;

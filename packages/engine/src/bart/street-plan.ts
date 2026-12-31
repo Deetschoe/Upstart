@@ -86,7 +86,7 @@ export function streetWalls(plan: Plan): Wall[] {
     return [
       wallOf(at, [-0.9, -half + 0.3], [deep, -half + 0.3], high, 0.3),
       wallOf(at, [-0.9, half - 0.3], [deep, half - 0.3], high, 0.3),
-      wallOf(at, [0.45, -half], [0.45, half], high, 0.15),
+      wallOf(at, [0.55, -half], [0.55, half], high, 0.15),
       wallOf(at, [deep - 0.2, -half], [deep - 0.2, half], high, 0.2),
       wallOf(at, [s, u - 0.45], [s, u + 0.45], PYLON_HIGH_M, 0.14),
     ];

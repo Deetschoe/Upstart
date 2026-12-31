@@ -140,7 +140,9 @@ export function atStreet(station: Station): { readonly x: number; readonly z: nu
   const [first] = station.entrances;
   if (station.house !== null || first === undefined) return station.house ?? station;
   const f = frameOf(station);
-  return { x: Math.round(worldX(f, first.x, first.z)), z: Math.round(worldZ(f, first.x, first.z)) };
+  // Before the top step, and not on it.
+  const [x, z] = [first.x - 2.4 * Math.sin(first.turn), first.z - 2.4 * Math.cos(first.turn)];
+  return { x: Math.round(worldX(f, x, z)), z: Math.round(worldZ(f, x, z)) };
 }
 
 export interface Turned {
