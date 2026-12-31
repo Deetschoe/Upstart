@@ -53,10 +53,10 @@ export class Way {
     const [a, b, c, d] = [[s0, u0], [s0, u1], [s1, u1], [s1, u0]].map(([s = 0, u = 0]) => (h: number) => this.p(s, u, h)); // prettier-ignore
     if (a === undefined || b === undefined || c === undefined || d === undefined) return;
     const { steel } = this;
-    // Seen from over it `s` runs down the page and `u` to the left.
+    // Seen from over it `s` runs down the page and `u` to the left, so a lid goes across first.
     for (const [p, q] of [[a, d], [d, c], [c, b], [b, a]] as const) steel.quad(q(h0), p(h0), p(h1), q(h1), hex, glow); // prettier-ignore
-    steel.quad(a(h1), d(h1), c(h1), b(h1), top, glow);
-    if (h0 > 1.2) steel.quad(b(h0), c(h0), d(h0), a(h0), hex, glow);
+    steel.quad(a(h1), b(h1), c(h1), d(h1), top, glow);
+    if (h0 > 1.2) steel.quad(d(h0), c(h0), b(h0), a(h0), hex, glow);
   }
 }
 
@@ -200,9 +200,9 @@ function canopy(way: Way): void {
   const ring = (d: number): readonly [Point, Point, Point, Point] => [way.p(front, -u, high + d), way.p(back, -u, low + d), way.p(back, u, low + d), way.p(front, u, high + d)]; // prettier-ignore
   const [a, b, c, d] = ring(0.2);
   const [e, f, g, k] = ring(0);
-  way.steel.quad(a, b, c, d, 0x9fb4bf);
-  way.steel.quad(k, g, f, e, 0xe9ecec, 0.5);
-  for (const [p, q, r, s] of [[e, f, b, a], [f, g, c, b], [g, k, d, c], [k, e, a, d]] as const) way.steel.quad(p, q, r, s, BLUE); // prettier-ignore
+  way.steel.quad(d, c, b, a, 0x9fb4bf);
+  way.steel.quad(e, f, g, k, 0xe9ecec, 0.5);
+  for (const [p, q, r, s] of [[e, f, b, a], [f, g, c, b], [g, k, d, c], [k, e, a, d]] as const) way.steel.quad(s, r, q, p, BLUE); // prettier-ignore
   // Bars down the sides, for the glass that is always being cleaned.
   for (const side of [-1, 1]) {
     for (let s = 1.6; s < HOLE_M; s += 1.6) way.steel.bar(way.p(s, side * (EDGE_U - 0.12), PARAPET_M), way.p(s, side * (EDGE_U - 0.12), h(s)), 0.05, STEEL, 3); // prettier-ignore
@@ -222,10 +222,10 @@ function tower(way: Way): void {
     for (let n = 0; n < 3; n += 1) {
       const [a, b] = [-half + (n * 2 * half) / 3, -half + ((n + 1) * 2 * half) / 3];
       const hex = (k: number): number => panes[(row * 3 + n * 5 + k * 7) % 4] ?? 0;
-      way.steel.quad(way.p(s - half, u + b, h0), way.p(s - half, u + a, h0), way.p(s - half, u + a, h1), way.p(s - half, u + b, h1), hex(0), by); // prettier-ignore
-      way.steel.quad(way.p(s + half, u + a, h0), way.p(s + half, u + b, h0), way.p(s + half, u + b, h1), way.p(s + half, u + a, h1), hex(1), by); // prettier-ignore
-      way.steel.quad(way.p(s + a, u - half, h0), way.p(s + b, u - half, h0), way.p(s + b, u - half, h1), way.p(s + a, u - half, h1), hex(2), by); // prettier-ignore
-      way.steel.quad(way.p(s + b, u + half, h0), way.p(s + a, u + half, h0), way.p(s + a, u + half, h1), way.p(s + b, u + half, h1), hex(3), by); // prettier-ignore
+      way.steel.quad(way.p(s - half, u + a, h0), way.p(s - half, u + b, h0), way.p(s - half, u + b, h1), way.p(s - half, u + a, h1), hex(0), by); // prettier-ignore
+      way.steel.quad(way.p(s + half, u + b, h0), way.p(s + half, u + a, h0), way.p(s + half, u + a, h1), way.p(s + half, u + b, h1), hex(1), by); // prettier-ignore
+      way.steel.quad(way.p(s + b, u - half, h0), way.p(s + a, u - half, h0), way.p(s + a, u - half, h1), way.p(s + b, u - half, h1), hex(2), by); // prettier-ignore
+      way.steel.quad(way.p(s + a, u + half, h0), way.p(s + b, u + half, h0), way.p(s + b, u + half, h1), way.p(s + a, u + half, h1), hex(3), by); // prettier-ignore
     }
     for (const [x, y] of [[-half, -half], [-half, half], [half, half], [half, -half]] as const) way.steel.bar(way.p(s + x, u + y, h0), way.p(s + x, u + y, h1), 0.1, DARK, 4); // prettier-ignore
   }
@@ -268,7 +268,7 @@ function house(way: Way, look: Palette, ahead: number, lean: number): void {
     const at = (s: number, isEdge: boolean, d: number): Point => way.p(s, isEdge ? u : 0, (isEdge ? edge : mid) + d); // prettier-ignore
     const [s0, s1] = [-2.2, deep + 0.7];
     const quad = (a: Point, b: Point, c: Point, d: Point, hex: number, by = 0): void => {
-      if (side > 0) way.steel.quad(a, b, c, d, hex, by);
+      if (side < 0) way.steel.quad(a, b, c, d, hex, by);
       else way.steel.quad(d, c, b, a, hex, by);
     };
     quad(at(s0, false, 0.22), at(s1, false, 0.22), at(s1, true, 0.22), at(s0, true, 0.22), 0xd6dcda, 0.1); // prettier-ignore
@@ -291,8 +291,8 @@ function house(way: Way, look: Palette, ahead: number, lean: number): void {
         return way.p(-min(ahead, s + d * slab), u, h + u * lean);
       };
       const tone = shade(0xa39d94, (n + roundOf(s / slab)) % 2 === 0 ? 1 : 0.93);
-      way.steel.quad(at(1, 0, 0.03), at(0, 0, 0.03), at(0, 1, 0.03), at(1, 1, 0.03), tone);
-      if (s + slab >= ahead) way.steel.quad(at(1, 1, -0.4), at(1, 0, -0.4), at(1, 0, 0.03), at(1, 1, 0.03), tone); // prettier-ignore
+      way.steel.quad(at(1, 1, 0.03), at(0, 1, 0.03), at(0, 0, 0.03), at(1, 0, 0.03), tone);
+      if (s + slab >= ahead) way.steel.quad(at(1, 0, -0.4), at(1, 1, -0.4), at(1, 1, 0.03), at(1, 0, 0.03), tone); // prettier-ignore
     }
   }
 }
