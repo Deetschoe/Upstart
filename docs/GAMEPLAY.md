@@ -2012,9 +2012,12 @@ where the companies on the map come from. What the player does with it:
 - **A door with a company behind it** leads to a lobby with a directory. The elevator goes to every
   floor that is open to the player, and says of the others what is missing.
 - **The person at the front** says what the company does, who it is for and whether it is hiring,
-  and is who to ask for work. The player's own desk is where a shift begins.
+  and is who to ask for work. The player's own desk is where a shift begins. What is said depends on the
+  trade, the company, the hour and who has been there before, and people at their desks have a word or two
+  about theirs (`career/office-talk.ts`).
 - **Three kinds of work.** Reading changes on the laptop, a support queue against its customers'
-  patience, and rounds with a parcel to real doors in the city, on foot or driving.
+  patience, and rounds with a parcel to real doors in the city, on foot or driving. Each trade has
+  shifts of its own, and they come first (`content/companies/work/`).
 - **A life science company is a lab** (`career/lab-room.ts`): coats by the door, a glass wall, benches with
   bottles and microscopes, a hood, freezers at -80 and a robot that sorts racks while anybody is there
   (`career/lab-arm.ts`, one draw call). The jobs, the three kinds of work, the interview and what people

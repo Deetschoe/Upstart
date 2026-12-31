@@ -64,6 +64,24 @@ always says what is missing.
 Reading changes (13 shifts), the support queue (11) and courier rounds (11). None repeats until all of
 its kind have been done. A drop is a real door within 900 m of the employer.
 
+Beside these ordinary shifts, every trade of `company-trade.ts` has work of its own: three of each kind
+for the bigger trades and one for the smallest, in `content/companies/work/<trade>.txt`. A payments
+company has rounding to read, a delivery company cold soup to answer for. A shift offers the work of
+the company's trade first, and the ordinary work once that is done. The same file has what the trade says
+at an interview, in an offer, in a message and after a shift, and a `need` line for a company that
+wants the work for a reason of its own. `work/trade-text.ts` says how a file is written and reads it, the
+moment somebody goes to that company and never before. While it is on its way, or if it does not come,
+the ordinary work is offered. Ids of shifts are in the saves and stay for good.
+
+## Talk in the offices
+
+The front desk and everybody at a desk near enough can be talked to, in Story Mode and Online Mode.
+`career/office-talk.ts` in the engine picks what they say, by the trade, the company, its size and floor,
+the hour, and whether the player works there, was turned down or has been in before. The words are in
+`career/talk/<trade>.ts`, loaded while the elevator is on its way. Featured companies and landmarks
+have a greeting and questions of their own. Of all that fits, whatever has been heard least comes next.
+What a real company does comes from its record alone, and what goes wrong is small and made up.
+
 ## Labs
 
 A company with the template `wet-lab` is a life science company, about one in five. The steps of the
@@ -181,7 +199,8 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 ## Decisions
 
 - Career is played on the city map, not in the Mission. The owner asked for that.
-- Company data is served from `content/companies/` and is no part of `dist/`.
+- Company data and the work of the trades (`work/`, 0.27 MB, one file of about 12 KB at a time) are served
+  from `content/companies/` and are no part of `dist/`.
 - A new player sees Story Mode and Online Mode, and may press either. Story Mode begins with an introduction
   of 90 seconds at most (`career/welcome.ts` in the engine): eleven steps that follow one another by
   themselves, Enter for the next one, and "Achievement unlocked" at its end. Online Mode has a shorter one,
