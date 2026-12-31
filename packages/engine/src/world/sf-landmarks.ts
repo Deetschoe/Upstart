@@ -41,10 +41,12 @@ import { MAIN_LIBRARY } from './landmarks/main-library.js';
 import { OPERA_HOUSE, VETERANS_BUILDING } from './landmarks/war-memorial.js';
 import { BALLPARK, HOME, INFIELD_RAD, STANDS } from './landmarks/ballpark-plan.js';
 import { COIT_TOWER } from './landmarks/coit-tower.js';
+import { FAIRMONT } from './landmarks/fairmont.js';
 import { PACIFIC_UNION } from './landmarks/pacific-union.js';
 import { PALACE } from './landmarks/palace.js';
 import { PETER_PAUL } from './landmarks/peter-paul.js';
 import { SAINT_PATRICK } from './landmarks/saint-patrick.js';
+import { SFMOMA } from './landmarks/sfmoma.js';
 import { TRANSIT_CENTER } from './landmarks/transit-center.js';
 
 /**
@@ -741,6 +743,8 @@ const DESIGNS: readonly Design[] = Object.freeze([
   PACIFIC_UNION,
   SAINT_PATRICK,
   TRANSIT_CENTER,
+  SFMOMA,
+  FAIRMONT,
 ] satisfies Design[]);
 
 /** Every landmark the city has, for a map, a door or a mission to find. */
