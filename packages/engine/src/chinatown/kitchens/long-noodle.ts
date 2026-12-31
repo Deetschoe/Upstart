@@ -121,7 +121,7 @@ export const RESTAURANT: Restaurant = {
       for (const [i, dx] of [-0.72, -0.6, 0.7].entries()) b.tin(x + dx, y, z - 0.18 + (i % 2) * 0.2, 0.08, 0.06, 0.09, { hex: DOUGH }, { sides: 9, top: { hex: FLOUR } }); // prettier-ignore
       kit.solid(x - 0.9, z - 0.36, x + 0.9, z + 0.36, 1);
       longTable(kit, 1.6, 3.3, 3.6, { top: 0xd9b88a, bench: BLUE, each: 0.9 });
-      bar(kit, { x: -2.55, z: 3.9, long: 1.4, along: 'z', side: 1, front: { hex: BLUE }, top: { hex: 0xd9b88a }, stool: FLOUR, seats: 1, deep: 0.5 }); // prettier-ignore
+      bar(kit, { x: -2.55, z: 4.5, long: 1.4, along: 'z', side: 1, front: { hex: BLUE }, top: { hex: 0xd9b88a }, stool: FLOUR, seats: 1, deep: 0.5 }); // prettier-ignore
       for (const [gx, gz] of [[x, z], [1.6, 2.2], [1.6, 4.3]] as const) globe(kit, gx, 2.2, gz, 0.19, 0xfff2d2, BLUE); // prettier-ignore
       kit.onWall('west', () => {
         framed(kit, 0.2, 1.5, 'strip', 2.2, 0.7, BLUE);

@@ -13,8 +13,8 @@ import { GOLD, INK, lantern, lattice, signOf, slips } from '../inside.js';
 const [ROSE, BAMBOO, CLAY, TEA, WHITE] = [0x7a4a30, 0xc9a86a, 0x9a4a30, 0xc88a34, 0xf6f1e6];
 const TINS = [0x2f6a4a, 0xb3261d, 0xd9a03a, 0x2c5a8a, 0x7a3a5a, 0xe6d6b4] as const;
 /** The tasting table, and the cup on it that is meant. */
-const CUP = Object.freeze({ x: -0.55, y: 0.79, z: 4.7 });
-const PET = Object.freeze({ x: 0.15, y: 0.79, z: 4.72 });
+const CUP = Object.freeze({ x: -0.2, y: 0.79, z: 4.7 });
+const PET = Object.freeze({ x: 0.5, y: 0.79, z: 4.72 });
 /** How high the pot goes, in metres over the cup, and what she thinks of it. */
 const HEIGHTS = [
   [0.18, 'to pour'],
@@ -55,7 +55,7 @@ export const RESTAURANT: Restaurant = {
   pass: { x: 1.8, z: 5.15 },
   waiter: { id: 'fogWatcher', says: ['Boiling? You want to cook it or drink it?', 'First pour is for the frog. The frog has standards.', 'Smell. No, smell again. You were thinking about yourself.'] }, // prettier-ignore
   staff: [
-    { id: 'tailor', x: -0.9, z: 5.55, headingRad: Math.PI, says: ['This one is for the liver. That one is for the wallet.', 'Taste is free. Leaving with nothing is what costs you.'] }, // prettier-ignore
+    { id: 'tailor', x: -0.55, z: 5.55, headingRad: Math.PI, says: ['This one is for the liver. That one is for the wallet.', 'Taste is free. Leaving with nothing is what costs you.'] }, // prettier-ignore
   ],
   guests: [
     { id: 'doomer', x: -1.9, z: 1.5 + 0.67, headingRad: Math.PI, seated: true, says: ['Eleventh cup. I am calm, and I can hear the traffic lights.'] }, // prettier-ignore
@@ -84,7 +84,14 @@ export const RESTAURANT: Restaurant = {
     (kit) => {
       const { b } = kit;
       // One side is for her and one is for whoever has time.
-      bar(kit, { x: -0.55, z: 4.7, long: 3.4, along: 'x', side: -1, front: { region: 'wood', hex: ROSE }, top: { region: 'wood', hex: 0xa8703c }, stool: 0x2f6a4a, seats: 2, deep: 0.62 }); // prettier-ignore
+      bar(kit, { x: -0.55, z: 4.7, long: 3.4, along: 'x', side: -1, front: { region: 'wood', hex: ROSE }, top: { region: 'wood', hex: 0xa8703c }, stool: 0x2f6a4a, seats: 0, deep: 0.62 }); // prettier-ignore
+      // Both stools at the end away from the pot, or sitting down comes before tasting.
+      for (const x of [-1.95, -1.3]) {
+        b.tin(x, 0.4, 4.03, 0.19, 0.19, 0.07, { hex: 0x2f6a4a }, { sides: 10 });
+        b.tin(x, 0, 4.03, 0.05, 0.05, 0.4, { hex: GOLD }, { sides: 6, top: null });
+        b.tin(x, 0, 4.03, 0.16, 0.035, 0.05, { hex: INK }, { sides: 8 });
+        kit.seat(x, 4.03, 0);
+      }
       for (const { x, y, z } of [CUP]) {
         b.box(x + 0.2, y - 0.035, z, 1.25, 0.035, 0.36, { region: 'wood', hex: BAMBOO });
         for (let i = 0; i < 9; i += 1) b.box(x - 0.33 + i * 0.13, y, z, 0.05, 0.004, 0.32, { hex: INK }); // prettier-ignore
@@ -193,7 +200,7 @@ export const RESTAURANT: Restaurant = {
         });
       },
       prompt: (at) => {
-        if (isPouring() || (done > last && sinceS < 5) || !isNear(at, 0.4, 3.75, 1.15)) return null;
+        if (isPouring() || (done > last && sinceS < 5) || !isNear(at, 0.4, 3.75, 1.1)) return null;
         return done < last ? (HEIGHTS[done]?.[1] ?? null) : 'to give the frog its share';
       },
       use: () => {

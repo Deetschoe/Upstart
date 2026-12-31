@@ -97,8 +97,8 @@ export const RESTAURANT: Restaurant = {
     { id: 'ticketAgent', x: -2.6, z: 9.7, headingRad: Math.PI, says: ['A stamp on the card for every basket. The card is the truth.', 'We close at three. Not today. Today we close when you do.'] }, // prettier-ignore
   ],
   guests: [
-    { id: 'optimist', x: 3.3 - 0.86, z: 5.6, headingRad: Math.PI / 2, seated: true, says: ['I have said yes to the cart eleven times. I do not know how to stop.'] }, // prettier-ignore
-    { id: 'office8', x: 3.3 + 0.86, z: 5.6, headingRad: -Math.PI / 2, seated: true, says: ['Whoever reaches the bill first wins. She is quick for seventy.'] }, // prettier-ignore
+    { id: 'optimist', x: 3.75 - 0.86, z: 5.6, headingRad: Math.PI / 2, seated: true, says: ['I have said yes to the cart eleven times. I do not know how to stop.'] }, // prettier-ignore
+    { id: 'office8', x: 3.75 + 0.86, z: 5.6, headingRad: -Math.PI / 2, seated: true, says: ['Whoever reaches the bill first wins. She is quick for seventy.'] }, // prettier-ignore
   ],
   dishes: [
     { name: 'Shrimp dumplings', line: 'Pleats: ten. Fewer, and somebody hears about it.', price: 7, steams: true, parts: steamer(balls(0, 0, 4, 0.032, 0xf6ece4, { ring: 0.052, y: 0.06, flat: 0.82, tip: 0xf0a48a })) }, // prettier-ignore
@@ -145,7 +145,8 @@ export const RESTAURANT: Restaurant = {
     },
     (kit) => {
       const { b } = kit;
-      for (const [x, z] of [[-3.3, 2.4], [3.3, 2.4]] as const) roundTable(kit, x, z, { cloth: CREAM, chair: RED }); // prettier-ignore
+      // Far enough from the lane that whoever walks it is asked about the cart, not about a chair.
+      for (const [x, z] of [[-3.75, 2.4], [3.75, 2.4]] as const) roundTable(kit, x, z, { cloth: CREAM, chair: RED }); // prettier-ignore
       roundTable(kit, 0, 4.35, { cloth: 0xe04a34, chair: GOLD, n: 4, turn: Math.PI / 4 });
       kit.onWall('east', () => { framed(kit, 1.6, 1.6, 'strip', 3.4, 1.04, RED); framed(kit, -3, 1.5, 'poster', 0.9, 1.18, GOLD); }); // prettier-ignore
       kit.onWall('west', () => { framed(kit, 3, 1.5, 'posterTwo', 0.9, 1.18, GOLD); framed(kit, -1, 1.5, 'menu', 2, 1.24, GOLD); }); // prettier-ignore
@@ -154,9 +155,9 @@ export const RESTAURANT: Restaurant = {
       for (const z of [0.9, 7.9]) b.box(0, 3.6, z, 10, 0.12, 0.16, { hex: GOLD });
     },
     (kit) => {
-      roundTable(kit, -3.3, 5.6, { cloth: CREAM, chair: RED });
-      roundTable(kit, 3.3, 5.6, { cloth: CREAM, chair: RED, n: 4, turn: Math.PI / 2 });
-      for (const [x, z] of [[-3.3, 2.4], [3.3, 2.4], [-3.3, 5.6], [3.3, 5.6]] as const) lantern(kit, x, 3, z, 0.27); // prettier-ignore
+      roundTable(kit, -3.75, 5.6, { cloth: CREAM, chair: RED });
+      roundTable(kit, 3.75, 5.6, { cloth: CREAM, chair: RED, n: 4, turn: Math.PI / 2 });
+      for (const [x, z] of [[-3.75, 2.4], [3.75, 2.4], [-3.75, 5.6], [3.75, 5.6]] as const) lantern(kit, x, 3, z, 0.27); // prettier-ignore
       lantern(kit, 0, 3.05, 4.35, 0.36);
     },
   ],
