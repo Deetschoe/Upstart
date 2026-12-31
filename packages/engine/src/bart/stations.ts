@@ -76,14 +76,14 @@ export const STATIONS: readonly Station[] = Object.freeze([
     x: 1961.5, z: -1556.5, yaw: MARKET, house: null,
     entrances: [
       { id: 'a', street: 'Market & Main', x: -11.4, z: 8.5, turn: 0, y: 17.9, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
-      { id: 'b', street: 'Market & Spear', x: 11.4, z: -28.5, turn: 0, y: 16.9, via: 'right', door: door('x+', 0, 0), over: 'canopy' },
+      { id: 'b', street: 'Market & Drumm', x: -11.4, z: -28.5, turn: 0, y: 17.24, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
     ],
   },
   {
     index: 1, name: 'Montgomery St', sign: 'MONTGOMERY', style: 'montgomery',
     x: 1605.1, z: -1200.7, yaw: MARKET, house: null,
     entrances: [
-      { id: 'a', street: 'Market & Montgomery', x: -11.4, z: -36, turn: 0, y: 15.4, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
+      { id: 'a', street: 'Market & Montgomery', x: -11.4, z: -30, turn: 0, y: 15.25, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
       { id: 'b', street: 'Market & 2nd St', x: 11.4, z: 35.6, turn: PI, y: 20.7, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
     ],
   },
@@ -100,7 +100,7 @@ export const STATIONS: readonly Station[] = Object.freeze([
     x: 483.4, z: -79.4, yaw: MARKET, house: null,
     entrances: [
       { id: 'a', street: 'UN Plaza', x: -47.4, z: 23.9, turn: 2.504, y: 20.6, via: 'end', door: door('x-', 12.5, 18), over: 'rail' },
-      { id: 'b', street: 'Market & 7th St', x: 14.4, z: -2.2, turn: PI, y: 19.3, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
+      { id: 'b', street: 'Market & 7th St', x: -18.4, z: -4.5, turn: PI, y: 19.19, via: 'right', door: door('x-', 0, 0), over: 'canopy' },
     ],
   },
   {

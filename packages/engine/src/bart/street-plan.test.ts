@@ -1,8 +1,21 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
-import { planOf } from './plan.js';
+import { wholeGround } from '../outer/whole-ground.js';
+import { decodeSfGround } from '../world/sf-ground.js';
+import { HOLE_M, planOf, shaftX, shaftZ } from './plan.js';
 import { atStreet, frameOf, STATIONS, worldX, worldZ } from './stations.js';
 import { houseAt, streetWalls } from './street-plan.js';
+
+const CITY = new URL('../../../../content/sf/', import.meta.url);
+
+/** The road as it was baked, to its kerbs. */
+async function bakedRoad(): Promise<(x: number, z: number) => boolean> {
+  const read = (file: string): ArrayBuffer => new Uint8Array(readFileSync(new URL(file, CITY))).buffer;
+  const model = await decodeSfGround(read('ground.bin'));
+  return (await wholeGround(model, (name) => read(`outer/${name}`))).isRoad;
+}
 
 describe('what stands in the street', () => {
   it('leaves the way to the top step and to the door open', () => {
@@ -18,6 +31,29 @@ describe('what stands in the street', () => {
       }
     }
   });
+  it('stands on the pavement, and not where the cars drive', async () => {
+    const isRoad = await bakedRoad();
+    const inRoad = new Set<string>();
+    for (const station of STATIONS) {
+      const f = frameOf(station);
+      const plan = planOf(station);
+      const look = (what: string, x: number, z: number): void => {
+        if (isRoad(worldX(f, x, z), worldZ(f, x, z))) inRoad.add(`${station.name}, ${what}`);
+      };
+      for (const { ax, az, bx, bz } of streetWalls(plan)) {
+        for (let t = 0; t <= 1; t += 0.1) look('a wall', ax + (bx - ax) * t, az + (bz - az) * t);
+      }
+      for (const shaft of plan.shafts) {
+        const what = `the stairs ${shaft.entrance?.id ?? ''}`;
+        for (let along = -1.6; along <= HOLE_M; along += 0.8) {
+          for (const u of [-3, -1.5, 0, 1.5, 3]) {
+            look(what, shaftX(shaft, along, u), shaftZ(shaft, along, u));
+          }
+        }
+      }
+    }
+    expect([...inRoad]).toEqual([]);
+  }, 30_000);
   it('has a house where there are no steps, but not at the airport', () => {
     for (const station of STATIONS) {
       const isHouse = station.style === 'glen' || station.style === 'balboa';
