@@ -154,6 +154,21 @@ export class Shape {
     this.tri(p, r, s, hex, skin);
   }
 
+  /** Something thin that is seen from either side. */
+  both(p: Point, q: Point, r: Point, s: Point, hex: number, skin: number = SKIN.plain): void {
+    this.quad(p, q, r, s, hex, skin);
+    this.quad(s, r, q, p, hex, skin);
+  }
+
+  /** The strip between two rings, from the first to the second. `at` gives a corner of either. */
+  hoop(
+    sides: number, at: (k: number, end: 0 | 1) => Point, hex: number | ((k: number) => number), skin: number = SKIN.plain,
+  ): void {
+    for (let k = 0; k < sides; k += 1) {
+      this.quad(at(k, 0), at(k + 1, 0), at(k + 1, 1), at(k, 1), typeof hex === 'number' ? hex : hex(k), skin);
+    }
+  } // prettier-ignore
+
   /**
    * A box standing at y0. `turn` rotates it on the ground from facing +z towards +x, so its
    * local z runs along a heading.
@@ -188,6 +203,13 @@ export class Shape {
     this.quad(at(-w, d, y1), at(w, d, y1), at(w, -d, y1), at(-w, -d, y1), hex, skin);
     if (base) this.quad(at(-w, -d, y0), at(w, -d, y0), at(w, d, y0), at(-w, d, y0), hex, skin);
   }
+
+  /** A box that stands on nothing, so that its underside shows too. */
+  hung(
+    x: number, y0: number, z: number, wide: number, high: number, deep: number, hex: number, skin: number = SKIN.plain,
+  ): void {
+    this.box(x, y0, z, wide, high, deep, hex, skin, 0, true);
+  } // prettier-ignore
 
   /** A long low wall whose foot follows the ground from one end to the other. */
   fence(

@@ -15,40 +15,32 @@ function wheels(s: Shape, half: number, z: number, r: number): void {
   for (const side of [-1, 1]) {
     // Eight corners are round enough at a kerb.
     s.box(side * half, 0.02, z, 0.24, r * 2, r * 1.2, DARK);
-    s.box(side * half, 0.02 + r * 0.4, z, 0.24, r * 1.2, r * 2, DARK, SKIN.plain, 0, true);
+    s.hung(side * half, 0.02 + r * 0.4, z, 0.24, r * 1.2, r * 2, DARK);
     s.box(side * (half + 0.02), 0.02 + r * 0.6, z, 0.24, r * 0.8, r * 0.8, 0xa9afb2);
   }
 }
 
 /** A body with a waist, and a cabin that leans in at the top. */
 function saloon(s: Shape, hex: number, roof: number): void {
-  s.box(0, 0.32, 0, 1.84, 0.5, 4.7, hex, SKIN.plain, 0, true);
+  s.hung(0, 0.32, 0, 1.84, 0.5, 4.7, hex);
   s.box(0, 0.82, 0, 1.76, 0.14, 4.5, hex);
-  const [low, high] = [0.96, 1.5];
-  const at = (x: number, y: number, z: number): readonly [number, number, number] => [x, y, z];
-  const [a0, a1, b0, b1] = [-1.75, 1.25, -1.2, 0.5];
-  const [w0, w1] = [0.84, 0.66];
-  s.quad(at(-w0, low, a1), at(w0, low, a1), at(w1, high, b1), at(-w1, high, b1), GLASS, SKIN.sign);
-  s.quad(at(w0, low, a0), at(-w0, low, a0), at(-w1, high, b0), at(w1, high, b0), GLASS, SKIN.sign);
-  s.quad(at(w0, low, a1), at(w0, low, a0), at(w1, high, b0), at(w1, high, b1), GLASS, SKIN.sign);
-  s.quad(
-    at(-w0, low, a0),
-    at(-w0, low, a1),
-    at(-w1, high, b1),
-    at(-w1, high, b0),
-    GLASS,
-    SKIN.sign,
-  );
-  s.box(0, high, (b0 + b1) / 2, w1 * 2 + 0.06, 0.07, b1 - b0 + 0.1, roof, SKIN.plain, 0, true);
+  const [low, high, b0, b1] = [0.96, 1.5, -1.2, 0.5];
+  // Round the four panes, from the left of the windscreen.
+  s.hoop(4, (k, end) => {
+    const x = (k % 4 === 1 || k === 2 ? 1 : -1) * (end === 0 ? 0.84 : 0.66);
+    const isFront = k % 4 < 2;
+    return end === 0 ? [x, low, isFront ? 1.25 : -1.75] : [x, high, isFront ? b1 : b0];
+  }, GLASS, SKIN.sign);
+  s.hung(0, high, (b0 + b1) / 2, 1.38, 0.07, b1 - b0 + 0.1, roof);
   for (const side of [-1, 1]) {
     s.box(side * 0.79, low, -0.3, 0.1, 0.5, 0.1, hex);
-    s.box(side * 0.7, 0.62, 2.33, 0.36, 0.14, 0.06, LAMP, SKIN.sign, 0, true);
-    s.box(side * 0.7, 0.62, -2.33, 0.36, 0.14, 0.06, REAR, SKIN.sign, 0, true);
-    s.box(side * 0.98, 0.98, 0.95, 0.16, 0.12, 0.1, hex, SKIN.plain, 0, true);
+    s.hung(side * 0.7, 0.62, 2.33, 0.36, 0.14, 0.06, LAMP, SKIN.sign);
+    s.hung(side * 0.7, 0.62, -2.33, 0.36, 0.14, 0.06, REAR, SKIN.sign);
+    s.hung(side * 0.98, 0.98, 0.95, 0.16, 0.12, 0.1, hex);
   }
   wheels(s, 0.82, 1.42, 0.34);
   wheels(s, 0.82, -1.42, 0.34);
-}
+} // prettier-ignore
 
 export function drawRobotaxi(s: Shape): void {
   saloon(s, WHITE, WHITE);
@@ -67,7 +59,7 @@ export function drawRental(s: Shape): void {
   s.box(0.925, 0.36, 0.52, 0.02, 0.5, 1.06, 0x2f8f5b);
   s.box(-0.3, 0.83, 1.9, 0.5, 0.15, 0.6, 0x8d9396, SKIN.plain, 0.4);
   for (const side of [-1, 1]) writeOn(s, 'KARL RENTS', side * 0.94, 0.56, -0.62, 0.12, side * RIGHT, 0x1f5f3d, SKIN.plain);
-  s.box(0, 0.5, -2.36, 0.5, 0.15, 0.02, WHITE, SKIN.plain, 0, true);
+  s.hung(0, 0.5, -2.36, 0.5, 0.15, 0.02, WHITE);
   writeOn(s, 'FOG 1', 0, 0.52, -2.375, 0.1, Math.PI, 0x14323d, SKIN.plain);
 } // prettier-ignore
 
@@ -83,21 +75,21 @@ export function drawCab(s: Shape): void {
 
 export function drawShuttle(s: Shape): void {
   const teal = 0x2a8494;
-  s.box(0, 0.4, -0.35, 2.2, 0.85, 6.4, WHITE, SKIN.plain, 0, true);
+  s.hung(0, 0.4, -0.35, 2.2, 0.85, 6.4, WHITE);
   s.box(0, 0.5, -0.35, 2.23, 0.24, 6.42, teal);
   s.box(0, 1.25, -0.5, 2.12, 0.85, 6.1, GLASS, SKIN.sign);
-  s.box(0, 2.1, -0.5, 2.2, 0.55, 6.2, WHITE, SKIN.plain, 0, true);
+  s.hung(0, 2.1, -0.5, 2.2, 0.55, 6.2, WHITE);
   for (const z of [-3.5, -2.1, -0.6, 0.9, 2.4]) {
     for (const side of [-1, 1]) s.box(side * 1.05, 1.25, z, 0.12, 0.85, 0.16, WHITE);
   }
   // The nose of the van it was built on.
-  s.box(0, 0.4, 3.1, 1.9, 0.72, 1.1, WHITE, SKIN.plain, 0, true);
+  s.hung(0, 0.4, 3.1, 1.9, 0.72, 1.1, WHITE);
   const g = [[-0.95, 1.12, 3.4], [0.95, 1.12, 3.4], [0.95, 2.1, 2.56], [-0.95, 2.1, 2.56]] as const; // prettier-ignore
   s.quad(g[0], g[1], g[2], g[3], GLASS, SKIN.sign);
   for (const side of [-1, 1]) {
-    s.box(side * 0.72, 0.72, 3.64, 0.32, 0.18, 0.06, LAMP, SKIN.sign, 0, true);
-    s.box(side * 0.9, 0.8, -3.57, 0.18, 0.4, 0.06, REAR, SKIN.sign, 0, true);
-    s.box(side * 1.18, 1.35, 2.8, 0.2, 0.36, 0.1, DARK, SKIN.plain, 0, true);
+    s.hung(side * 0.72, 0.72, 3.64, 0.32, 0.18, 0.06, LAMP, SKIN.sign);
+    s.hung(side * 0.9, 0.8, -3.57, 0.18, 0.4, 0.06, REAR, SKIN.sign);
+    s.hung(side * 1.18, 1.35, 2.8, 0.2, 0.36, 0.1, DARK);
     writeOn(s, 'PARK AND PRAY', side * 1.11, 2.26, -0.5, 0.26, side * RIGHT, teal, SKIN.plain);
   }
   writeOn(s, 'HOTELS', 0, 2.26, 2.62, 0.26, 0, 0xffb84a, SKIN.sign);
@@ -123,9 +115,9 @@ export function drawPickupLane(shape: Shape): void {
   for (const [end, way] of [[z1, 1], [z0, -1]] as const) {
     const mid = end + (way * LANE.mouthM) / 2;
     shape.box(x, FLOOR_Y, mid, LANE.half * 2 + 1, 3.6, LANE.mouthM, 0xb7b3a8);
-    shape.box(x, FLOOR_Y + 3.6, mid, LANE.half * 2 + 1.4, 0.25, LANE.mouthM + 0.4, WHITE, SKIN.plain, 0, true);
+    shape.hung(x, FLOOR_Y + 3.6, mid, LANE.half * 2 + 1.4, 0.25, LANE.mouthM + 0.4, WHITE);
     shape.box(x, FLOOR_Y, end - way * 0.01, LANE.half * 2, 3, 0.04, 0x14181c, SKIN.sign);
-    shape.box(x, FLOOR_Y + 2.9, end - way * 0.05, LANE.half * 2 - 0.4, 0.07, 0.06, LAMP, SKIN.sign, 0, true);
+    shape.hung(x, FLOOR_Y + 2.9, end - way * 0.05, LANE.half * 2 - 0.4, 0.07, 0.06, LAMP, SKIN.sign);
     panel(shape, [way > 0 ? 'NO ENTRY' : 'LEVEL BELOW'], x, FLOOR_Y + 3.05, end - way * 0.1, LANE.half * 2, 0.5, way > 0 ? Math.PI : 0, way > 0 ? 0xb8452f : 0x14456b, WHITE, 0.08);
   }
 } // prettier-ignore

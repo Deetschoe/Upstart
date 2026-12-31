@@ -485,13 +485,13 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
         ? [CHECK.a, 0]
         : atGate(goal.gate, -4.5, -3.9);
     marks = Object.freeze([
-      Object.freeze({
+      {
         id: `airport-${word}`,
         x: worldX(goal.terminal, at, bt),
         z: worldZ(goal.terminal, at, bt),
         icon: 'plane' as const,
         colour: hexOf(flight.airline.main),
-      }),
+      },
     ]);
   }
 

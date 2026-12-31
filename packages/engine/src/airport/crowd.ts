@@ -42,20 +42,20 @@ const KERBS: readonly Point[] = [
 ];
 
 const LINES: Partial<Record<PersonId, readonly string[]>> = Object.freeze({
-  tourist: Object.freeze(['We packed for sunshine. Nobody told us about July.']),
-  newcomer: Object.freeze(['First trip home since I moved here.']),
-  office1: Object.freeze(['Two meetings in Seattle, then straight back.']),
-  office3: Object.freeze(['Is this the line for security?']),
-  office5: Object.freeze(['I am always too early. I like it here.']),
-  office6: Object.freeze(['Window seat. I never get the window seat.']),
-  office8: Object.freeze(['My gate changed twice already.']),
-  investor: Object.freeze(['Board meeting in New York. They could have called.']),
-  doomer: Object.freeze(['One way. I might come back for the burritos.']),
-  optimist: Object.freeze(['You can see the bay from the left side. Sit on the left.']),
-  fogWatcher: Object.freeze(['I come for the planes. Watch the far runway.']),
-  office10: Object.freeze(['Twelve hours in the air. I brought three books.']),
-  office12: Object.freeze(['They are calling our row next, I think.']),
-  teacher: Object.freeze(['Everybody still has their pass? Hold it up.']),
+  tourist: ['We packed for sunshine. Nobody told us about July.'],
+  newcomer: ['First trip home since I moved here.'],
+  office1: ['Two meetings in Seattle, then straight back.'],
+  office3: ['Is this the line for security?'],
+  office5: ['I am always too early. I like it here.'],
+  office6: ['Window seat. I never get the window seat.'],
+  office8: ['My gate changed twice already.'],
+  investor: ['Board meeting in New York. They could have called.'],
+  doomer: ['One way. I might come back for the burritos.'],
+  optimist: ['You can see the bay from the left side. Sit on the left.'],
+  fogWatcher: ['I come for the planes. Watch the far runway.'],
+  office10: ['Twelve hours in the air. I brought three books.'],
+  office12: ['They are calling our row next, I think.'],
+  teacher: ['Everybody still has their pass? Hold it up.'],
 });
 
 /** Everybody without a job at the airport is somebody else's cast on an ordinary day. */
@@ -159,7 +159,7 @@ export function createCrowd(): Crowd {
     const says = LINES[id];
     return Object.freeze({
       id,
-      at: Object.freeze(poseOf(t, a, b, facing)),
+      at: poseOf(t, a, b, facing),
       y: FLOOR_Y,
       ...(says === undefined ? {} : { says }),
       ...(name === undefined ? {} : { name, ...TRAVELLER }),
@@ -223,21 +223,21 @@ export function createCrowd(): Crowd {
       person(t, 'office12', seat(8.2, -2.6), aside, sit),
       person(t, 'fogWatcher', atGate(g, -0.75, 5.6), out),
       person(t, 'teacher', [20.6, 11.2], IN),
-      Object.freeze({ id: 'pupil1', at: poseOf(t, 21.4, 12.3, RIGHT + 0.4), y: FLOOR_Y }),
-      Object.freeze({ id: 'pupil2', at: poseOf(t, 21.9, 10.2, LEFT - 0.6), y: FLOOR_Y }),
+      { id: 'pupil1', at: poseOf(t, 21.4, 12.3, RIGHT + 0.4), y: FLOOR_Y },
+      { id: 'pupil2', at: poseOf(t, 21.9, 10.2, LEFT - 0.6), y: FLOOR_Y },
       ...travellers.flatMap((one, n) => {
         const id = WALKERS[n];
         if (id === undefined) return [];
         const words = LINES[id] ?? NOTHING;
         const who = person(t, id, [one.a, one.b], IN, { lead: one.lead });
         return [
-          Object.freeze({
+          {
             ...who,
             serves: true,
             get says() {
               return AT_LEISURE.has(one.phase) ? words : NOTHING;
             },
-          }),
+          },
         ];
       }),
     ]);

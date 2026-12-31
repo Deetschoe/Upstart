@@ -209,7 +209,7 @@ function garageFloor(shape: Shape, floor: number, y: number): void {
   const { minX, maxX, minZ, maxZ } = GARAGE;
   const [midX, midZ, long, wide] = [(minX + maxX) / 2, (minZ + maxZ) / 2, maxZ - minZ, maxX - minX];
   const [hue, name] = LEVELS[floor] ?? LEVELS[0];
-  shape.box(midX, y - 0.1, midZ, wide, 0.42, long, 0xbdb9af, SKIN.plain, 0, true);
+  shape.hung(midX, y - 0.1, midZ, wide, 0.42, long, 0xbdb9af);
   // `along` runs along a face from its middle, and `inward` into the building.
   const faces = [
     { long, put: (along: number, inward: number) => [minX + inward, midZ + along] as const, isEnd: false, facing: WEST },
@@ -220,7 +220,7 @@ function garageFloor(shape: Shape, floor: number, y: number): void {
   faces.forEach((face, side) => {
     const piece = (along: number, inward: number, up: number, run: number, high: number, deep: number, hex: number, skin: number = SKIN.plain): void => {
       const [x, z] = face.put(along, inward);
-      shape.box(x, y + up, z, face.isEnd ? run : deep, high, face.isEnd ? deep : run, hex, skin, 0, true);
+      shape.hung(x, y + up, z, face.isEnd ? run : deep, high, face.isEnd ? deep : run, hex, skin);
     };
     piece(0, 0.15, 0.3, face.long, 0.72, 0.3, 0xcbc7bd);
     piece(0, 0.12, 0.78, face.long, 0.12, 0.3, hue);
@@ -285,7 +285,7 @@ export function* drawYard(shape: Shape): Generator<void> {
       // At Terminal 2 the lane of the taxis is in between.
       const post = t.id === 't2' ? -9.9 : -11.6;
       shape.box(worldX(t, post, b), FLOOR_Y, worldZ(t, post, b), 0.16, 7, 0.16, DARK);
-      shape.box(worldX(t, post - 0.8, b), FLOOR_Y + 6.9, worldZ(t, post - 0.8, b), t.inX === 0 ? 0.4 : 2.2, 0.14, t.inX === 0 ? 2.2 : 0.4, 0xffe2ad, SKIN.sign, 0, true);
+      shape.hung(worldX(t, post - 0.8, b), FLOOR_Y + 6.9, worldZ(t, post - 0.8, b), t.inX === 0 ? 0.4 : 2.2, 0.14, t.inX === 0 ? 2.2 : 0.4, 0xffe2ad, SKIN.sign);
     }
   }
   const home = terminalOf('t2');
@@ -296,7 +296,7 @@ export function* drawYard(shape: Shape): Generator<void> {
   const bartB = (BART_BOX.b0 + BART_BOX.b1) / 2;
   const bart = { x: worldX(home, bartA, bartB), z: worldZ(home, bartA, bartB) };
   shape.box(bart.x, FLOOR_Y, bart.z, 5, 2.9, 10, 0x5b6469);
-  shape.box(bart.x, FLOOR_Y + 2.9, bart.z, 6.4, 0.5, 11.4, WHITE, SKIN.plain, 0, true);
+  shape.hung(bart.x, FLOOR_Y + 2.9, bart.z, 6.4, 0.5, 11.4, WHITE);
   shape.box(bart.x, FLOOR_Y, bart.z - 5.05, 3, 2.4, 0.12, 0x10161c, SKIN.sign);
   panel(shape, ['BART', 'SAN FRANCISCO'], bart.x, FLOOR_Y + 3.5, bart.z - 4.4, 5.4, 1.9, Math.PI, 0x2166b0, 0xffffff);
   panel(shape, ['BART'], bart.x - 2.9, FLOOR_Y + 3.5, bart.z, 6, 1.6, WEST, 0x2166b0, 0xffffff);
@@ -341,7 +341,7 @@ export function* drawYard(shape: Shape): Generator<void> {
   }
   for (const z of [minZ + 30, midZ, maxZ - 30]) {
     shape.box(midX, deck, z, 0.2, 6, 0.2, STEEL);
-    shape.box(midX, deck + 6, z, 5, 0.16, 0.5, 0xffe2ad, SKIN.sign, 0, true);
+    shape.hung(midX, deck + 6, z, 5, 0.16, 0.5, 0xffe2ad, SKIN.sign);
   }
   panel(
     shape,
@@ -393,7 +393,7 @@ export function* drawYard(shape: Shape): Generator<void> {
     }
   }
   shape.box(TOWER.x, FLOOR_Y + 50.6, TOWER.z, 0.2, 7, 0.2, STEEL);
-  shape.box(TOWER.x, FLOOR_Y + 57.4, TOWER.z, 0.6, 0.6, 0.6, 0xff4a3a, SKIN.sign, 0, true);
+  shape.hung(TOWER.x, FLOOR_Y + 57.4, TOWER.z, 0.6, 0.6, 0.6, 0xff4a3a, SKIN.sign);
   drawCab(shape);
   writeOn(shape, 'SFO', TOWER.x - 6.7, FLOOR_Y + 41.9, TOWER.z, 1.3, WEST, 0x1f4f63);
   yield;

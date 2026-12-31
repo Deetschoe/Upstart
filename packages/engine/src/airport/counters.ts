@@ -29,7 +29,7 @@ const ware = (thing: string, cost: number, gives: Gives, ...says: string[]): War
     prompt: `to buy ${thing}, $${String(cost)}`,
     cost,
     gives,
-    says: Object.freeze(says),
+    says,
   });
 
 const NEWS = ware(
@@ -79,32 +79,32 @@ const LOST: Ware = Object.freeze({
   prompt: 'to ask for your bag',
   cost: 0,
   gives: 'word',
-  says: Object.freeze([
+  says: [
     '"Your bag is in Denver. It says it likes it there."',
     '"Black, with wheels? We have four hundred. Tell me about its personality."',
     '"It went round eleven times. Then it gave up."',
     '"You did not check a bag? Then it is doing very well."',
-  ]),
+  ],
 });
 const RENT: Ware = Object.freeze({
   prompt: 'to ask for a car',
   cost: 0,
   gives: 'word',
-  says: Object.freeze([
+  says: [
     '"Compact, midsize, or whatever is left?" Nothing is left.',
     '"We have insurance. We could sell you just the insurance."',
     '"The last one drove off by itself. It does that now."',
-  ]),
+  ],
 });
 const YOGA: Ware = Object.freeze({
   prompt: 'to breathe',
   cost: 0,
   gives: 'word',
-  says: Object.freeze([
+  says: [
     'In for four. Out for four. Your gate has changed.',
     'You are a mountain. The mountain has a middle seat.',
     'Nobody has thought about work for nine seconds. It is a record here.',
-  ]),
+  ],
 });
 
 const HALL_WARES = [NEWS, COFFEE, BOOK] as const;

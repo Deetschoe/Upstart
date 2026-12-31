@@ -44,8 +44,8 @@ export interface Belt {
   readonly b: number;
 }
 export const BELTS: readonly [Belt, Belt] = Object.freeze([
-  Object.freeze({ a: 44, b: 46 }),
-  Object.freeze({ a: 44, b: 62 }),
+  { a: 44, b: 46 },
+  { a: 44, b: 62 },
 ]);
 /** `bend` to the middle of the belt, `outer` to its edge. */
 export const BELT_ROUND = Object.freeze({ half: 5.4, bend: 1.25, outer: 1.7 });
@@ -55,8 +55,8 @@ export const LOST_SPOT = Object.freeze({ a: 54.2, b: 68 });
 export const RENTAL_DESK = box(32, 32.8, 50, 58, 1.1);
 export const RENTAL_SPOT = Object.freeze({ a: 34, b: 54 });
 export const CLAIM_COLUMNS = Object.freeze([
-  Object.freeze({ a: 38, b: 54 }),
-  Object.freeze({ a: 50, b: 54 }),
+  { a: 38, b: 54 },
+  { a: 50, b: 54 },
 ]);
 export const CLAIM_BENCHES: readonly Box[] = Object.freeze([
   box(56.8, 57.6, 41, 46, 0.95),
@@ -85,10 +85,10 @@ export const OPEN_DESK = 4;
 
 /** Where tickets are sold without anybody: three by the doors and three down the hall. */
 export const KIOSKS = Object.freeze([
-  Object.freeze({ a: 13, b: -9 }),
-  Object.freeze({ a: 13, b: -6.6 }),
-  Object.freeze({ a: 13, b: 6.6 }),
-  Object.freeze({ a: 13, b: 9 }),
+  { a: 13, b: -9 },
+  { a: 13, b: -6.6 },
+  { a: 13, b: 6.6 },
+  { a: 13, b: 9 },
 ]);
 
 /** Behind the hall's right hand wall, open to it. */
@@ -261,23 +261,21 @@ function kerb(t: Terminal): Box[] {
 export const SOLID: readonly { readonly terminal: Terminal; readonly blockers: readonly Blocker[] }[] =
   Object.freeze(
     TERMINALS.map((terminal) =>
-      Object.freeze({
+      ({
         terminal,
-        blockers: Object.freeze(
-          [...furniture(terminal), ...kerb(terminal)].map((one) => toBlocker(terminal, one)),
-        ),
+        blockers: [...furniture(terminal), ...kerb(terminal)].map((one) => toBlocker(terminal, one)),
       }),
     ),
   ); // prettier-ignore
 
 export const YARD_BLOCKERS: readonly Blocker[] = Object.freeze([
-  Object.freeze({ ...GARAGE, maxY: FLOOR_Y + 14 }),
-  Object.freeze({
+  { ...GARAGE, maxY: FLOOR_Y + 14 },
+  {
     minX: TOWER.x - 6,
     maxX: TOWER.x + 6,
     minZ: TOWER.z - 6,
     maxZ: TOWER.z + 6,
     maxY: 70,
-  }),
+  },
   ...GARDEN_BLOCKERS,
 ]);

@@ -149,17 +149,15 @@ const TERMINAL_OF: Readonly<Record<string, TerminalId>> = {
 
 /** Those with every seat sold, so that no gate stands idle and no plane is there for nothing. */
 export const SOLD_OUT: readonly Service[] = Object.freeze(
-  Object.entries(FULL).map(([gate, [by, number, name, everyMin, firstMin]]) =>
-    Object.freeze({
-      code: `${AIRLINES[by].code} ${number}`,
-      airline: AIRLINES[by],
-      to: { name },
-      terminal: TERMINAL_OF[gate.charAt(0)] ?? 't2',
-      gate,
-      everyMin,
-      firstMin,
-    }),
-  ),
+  Object.entries(FULL).map(([gate, [by, number, name, everyMin, firstMin]]) => ({
+    code: `${AIRLINES[by].code} ${number}`,
+    airline: AIRLINES[by],
+    to: { name },
+    terminal: TERMINAL_OF[gate.charAt(0)] ?? 't2',
+    gate,
+    everyMin,
+    firstMin,
+  })),
 );
 
 /** Everything on the board. One to a gate. */

@@ -5,7 +5,7 @@
 
 import { arrivalsAt } from './arrivals.js';
 import {
-  blob, board, BOARD, DARK, FACES_DOOR, FACES_IN, FACES_LEFT, FACES_RIGHT, label, lineLong, planShape, put, stand, STEEL,
+  blob, board, BOARD, DARK, FACES_DOOR, FACES_IN, FACES_LEFT, FACES_RIGHT, label, lineLong, planShape, put, hang, stand, STEEL,
   WALL, WHITE, YELLOW,
 } from './draw.js'; // prettier-ignore
 import {
@@ -89,7 +89,7 @@ function hallWalls(shape: Shape, t: Terminal, manner: Manner): void {
   }
   for (const [a, b0, b1] of [[security, 20, 28], [gates, 20, 28], [security, -13, 9], [gates, -13, 9]] as const) {
     const at = a + (a === security ? 0.25 : -0.25);
-    put(shape, at, 3.3, (b0 + b1) / 2, 0.5, partition - 3.3, b1 - b0, manner.main, SKIN.sign, 0, true);
+    hang(shape, at, 3.3, (b0 + b1) / 2, 0.5, partition - 3.3, b1 - b0, manner.main);
   }
   const letters = t.letters.join(' ');
   label(shape, `SECURITY   GATES ${letters}`, security - 0.05, 3.7, -2, 0.8, FACES_DOOR);
@@ -97,12 +97,12 @@ function hallWalls(shape: Shape, t: Terminal, manner: Manner): void {
   label(shape, 'EXIT', gates + 0.05, 3.7, 24, 0.85, FACES_IN);
   for (const b of [-24, -12, 12, 24]) {
     for (let a = 6; a < HALL.deep; a += 10) {
-      put(shape, a, roofAt(a) - 1.4, b, 5.4, 0.14, 0.5, 0xfff6de, SKIN.sign, 0, true);
+      hang(shape, a, roofAt(a) - 1.4, b, 5.4, 0.14, 0.5, 0xfff6de);
     }
   }
   // Overhead, on the way in.
   board(shape, ['< CHECK-IN', '^ ALL GATES'], 20, 5.2, -14, 7, 1.9, FACES_DOOR);
-  put(shape, 20, 7.1, -14, 0.1, roofAt(20) - 7.1, 0.1, STEEL, SKIN.sign, 0, true);
+  hang(shape, 20, 7.1, -14, 0.1, roofAt(20) - 7.1, 0.1, STEEL);
 } // prettier-ignore
 
 function checkIn(shape: Shape, t: Terminal): void {
@@ -113,7 +113,7 @@ function checkIn(shape: Shape, t: Terminal): void {
     if (by === undefined) return;
     const mid = (b0 + b1) / 2;
     put(shape, 35.3, 0, mid, 0.6, 7.4, b1 - b0, by.main);
-    put(shape, 34.97, 6.3, mid, 0.08, 0.24, b1 - b0 - 0.6, by.accent, SKIN.sign, 0, true);
+    hang(shape, 34.97, 6.3, mid, 0.08, 0.24, b1 - b0 - 0.6, by.accent);
     const size = Math.min(1.15, ((b1 - b0 - 1.4) * 6) / (by.name.length * 5.8));
     label(shape, by.name.toUpperCase(), 34.93, 4.6, mid, size, FACES_DOOR);
   });
@@ -122,7 +122,7 @@ function checkIn(shape: Shape, t: Terminal): void {
     const by = (lines.length > 1 && n < 2 ? lines[0] : lines.at(-1)) ?? null;
     const open = n === OPEN_DESK;
     put(shape, DESK_A + 0.5, 0, b, 1, 1.02, 3.2, by?.main ?? STEEL);
-    put(shape, DESK_A + 0.45, 1.02, b, 1.2, 0.1, 3.4, WHITE, SKIN.sign, 0, true);
+    hang(shape, DESK_A + 0.45, 1.02, b, 1.2, 0.1, 3.4, WHITE);
     put(shape, DESK_A + 0.62, 1.12, b + 0.9, 0.08, 0.5, 0.7, DARK);
     put(shape, DESK_A + 0.5, 1.12, b - 1.5, 0.08, 2, 0.08, STEEL);
     board(shape, [open ? 'TICKETS' : 'BAG DROP'], DESK_A + 0.5, 2.9, b, 2.6, 0.62, FACES_DOOR, open ? 0x2f8f5b : BOARD);
@@ -131,9 +131,9 @@ function checkIn(shape: Shape, t: Terminal): void {
   const by = lines[0];
   for (const { a, b } of KIOSKS) {
     put(shape, a + 0.3, 0, b, 0.4, 1.05, 0.5, 0x4c565c);
-    put(shape, a + 0.27, 1.05, b, 0.24, 0.62, 0.86, 0x2b3338, SKIN.sign, 0, true);
+    hang(shape, a + 0.27, 1.05, b, 0.24, 0.62, 0.86, 0x2b3338);
     put(shape, a + 0.13, 1.12, b, 0.06, 0.48, 0.74, 0x9fdbe2);
-    put(shape, a + 0.27, 1.67, b, 0.3, 0.3, 0.86, by?.main ?? BOARD, SKIN.sign, 0, true);
+    hang(shape, a + 0.27, 1.67, b, 0.3, 0.3, 0.86, by?.main ?? BOARD);
     label(shape, 'TICKETS', a + 0.1, 1.75, b, 0.12, FACES_DOOR);
     label(shape, 'START', a + 0.09, 1.3, b, 0.1, FACES_DOOR, 0x14323d);
   }
@@ -178,8 +178,8 @@ function liftDoor(shape: Shape, a: number, name: string, hex: number): void {
   for (const side of [-1, 1]) {
     put(shape, a + side * 0.56, 0.04, b + 0.08, 1.08, 2.34, 0.08, side < 0 ? 0xb4bcc0 : 0xaab2b6);
   }
-  put(shape, a + 1.95, 1.05, b - 0.05, 0.16, 0.26, 0.06, STEEL, SKIN.sign, 0, true);
-  put(shape, a + 1.95, 1.14, b, 0.07, 0.07, 0.06, 0xffc45a, SKIN.sign, 0, true);
+  hang(shape, a + 1.95, 1.05, b - 0.05, 0.16, 0.26, 0.06, STEEL);
+  hang(shape, a + 1.95, 1.14, b, 0.07, 0.07, 0.06, 0xffc45a);
   board(shape, [name], a, 2.95, b + 0.1, 4.6, 0.85, FACES_RIGHT, hex);
 }
 
@@ -210,13 +210,13 @@ function rope(shape: Shape, [a0, b0, a1, b1]: Rope): void {
     put(shape, a, 0, b, 0.07, 0.98, 0.07, STEEL);
   }
   const alongA = Math.abs(a1 - a0) > Math.abs(b1 - b0);
-  put(shape, (a0 + a1) / 2, 0.84, (b0 + b1) / 2, alongA ? long : 0.03, 0.07, alongA ? 0.03 : long, 0x2a3c63, SKIN.sign, 0, true);
+  hang(shape, (a0 + a1) / 2, 0.84, (b0 + b1) / 2, alongA ? long : 0.03, 0.07, alongA ? 0.03 : long, 0x2a3c63);
 } // prettier-ignore
 
 /** What hangs over the check-in hall. In Terminal 2 it is fog; elsewhere it is sails. */
 function art(shape: Shape, t: Terminal, manner: Manner): void {
   const hung = (a: number, y: number, b: number): void =>
-    put(shape, a, y, b, 0.03, roofAt(a) - y, 0.03, STEEL, SKIN.sign, 0, true);
+    hang(shape, a, y, b, 0.03, roofAt(a) - y, 0.03, STEEL);
   if (t.id === 't2') {
     for (const [a, y, b, size] of [[9, 7, -17, 1.9], [14, 8.6, -24, 1.3], [5, 8.8, -8, 1.1], [12, 8.8, 23, 1.4]] as const) {
       for (const [da, dy, db, s] of [[0, 0, 0, 1], [1.1, -0.1, 0.5, 0.75], [-1.1, -0.15, -0.4, 0.8], [0.3, 0.5, -0.8, 0.65], [-0.3, 0.45, 0.8, 0.6]] as const) {
@@ -246,25 +246,25 @@ function art(shape: Shape, t: Terminal, manner: Manner): void {
 function security(shape: Shape): void {
   const NAVY = 0x2a3c63;
   stand(shape, PODIUM, NAVY);
-  put(shape, 43.8, 1.15, -3, 0.9, 0.08, 1.3, WHITE, SKIN.sign, 0, true);
+  hang(shape, 43.8, 1.15, -3, 0.9, 0.08, 1.3, WHITE);
   // What is wanted, as a picture of it: a pass with a tick beside it.
   board(shape, ['BOARDING PASS'], 45.4, 2.75, -4.6, 4.4, 0.8, FACES_DOOR, NAVY);
-  put(shape, 45.36, 1.5, -5.4, 0.1, 1.15, 2, WHITE, SKIN.sign, 0, true);
-  put(shape, 45.32, 2.32, -5.4, 0.1, 0.33, 2, 0x2f7f86, SKIN.sign, 0, true);
-  for (let n = 0; n < 9; n += 1) put(shape, 45.32, 1.62, -6.2 + n * 0.2, 0.1, 0.4, 0.05 + (n % 3) * 0.03, DARK, SKIN.sign, 0, true);
+  hang(shape, 45.36, 1.5, -5.4, 0.1, 1.15, 2, WHITE);
+  hang(shape, 45.32, 2.32, -5.4, 0.1, 0.33, 2, 0x2f7f86);
+  for (let n = 0; n < 9; n += 1) hang(shape, 45.32, 1.62, -6.2 + n * 0.2, 0.1, 0.4, 0.05 + (n % 3) * 0.03, DARK);
   const long = BELT.a1 - BELT.a0;
   const mid = (BELT.a0 + BELT.a1) / 2;
-  put(shape, mid, 0.35, 4.8, long, 0.5, 1.2, STEEL, SKIN.sign, 0, true);
-  put(shape, mid, 0.86, 4.8, long - 0.1, 0.03, 0.9, DARK, SKIN.sign, 0, true);
+  hang(shape, mid, 0.35, 4.8, long, 0.5, 1.2, STEEL);
+  hang(shape, mid, 0.86, 4.8, long - 0.1, 0.03, 0.9, DARK);
   for (let a = BELT.a0 + 0.5; a < BELT.a1; a += 2.2) put(shape, a, 0, 4.8, 0.14, 0.4, 0.9, 0x59636a);
   for (const b of [3.95, 5.65]) put(shape, 54.1, 0, b, 3, 1.9, 0.3, 0xc7cdd0);
-  put(shape, 54.1, 1.35, 4.8, 3, 0.55, 2, 0xc7cdd0, SKIN.sign, 0, true);
+  hang(shape, 54.1, 1.35, 4.8, 3, 0.55, 2, 0xc7cdd0);
   for (const a of [TUNNEL.a0, TUNNEL.a1]) put(shape, a, 0.9, 4.8, 0.04, 0.45, 1.3, 0x14181c);
   for (const a of [48.6, 50, 57.4, 59]) {
-    put(shape, a, 0.89, 4.8, 0.9, 0.05, 0.7, 0xb9bfc2, SKIN.sign, 0, true);
+    hang(shape, a, 0.89, 4.8, 0.9, 0.05, 0.7, 0xb9bfc2);
     for (const side of [-1, 1]) {
-      put(shape, a, 0.89, 4.8 + side * 0.34, 0.9, 0.16, 0.04, 0xb9bfc2, SKIN.sign, 0, true);
-      put(shape, a + side * 0.44, 0.89, 4.8, 0.04, 0.16, 0.7, 0xb9bfc2, SKIN.sign, 0, true);
+      hang(shape, a, 0.89, 4.8 + side * 0.34, 0.9, 0.16, 0.04, 0xb9bfc2);
+      hang(shape, a + side * 0.44, 0.89, 4.8, 0.04, 0.16, 0.7, 0xb9bfc2);
     }
   }
   // Somebody else's things, still coming out of the other end.
@@ -275,7 +275,7 @@ function security(shape: Shape): void {
     put(shape, ARCH.a, 0, b, 0.7, 2.35, 0.32, 0xe4e7e8);
     put(shape, ARCH.a, 0.4, b + (b < 0 ? 0.17 : -0.17), 0.5, 1.6, 0.02, 0x8fe3a0);
   }
-  put(shape, ARCH.a, 2.35, 0, 0.7, 0.36, 2.64, 0xe4e7e8, SKIN.sign, 0, true);
+  hang(shape, ARCH.a, 2.35, 0, 0.7, 0.36, 2.64, 0xe4e7e8);
   for (const b of [CHECK.b0, CHECK.b1]) put(shape, CHECK.a, 0, b, 0.2, 2.6, 0.14, STEEL);
 } // prettier-ignore
 
@@ -364,9 +364,9 @@ export function* drawInside(t: Terminal): Generator<void, Shape> {
   yield;
   // The board hangs in sight of the doors but not over the way to security: its underside
   // passing above the camera reads as a black hole in the ceiling.
-  put(shape, BOARD_A, 3.9, BOARD_B, 0.4, 5, 15.4, 0x0d1115, SKIN.sign, 0, true);
-  put(shape, BOARD_A, 3.76, BOARD_B, 0.5, 0.14, 15.6, manner.main, SKIN.sign, 0, true);
-  for (const b of [-5, 5]) put(shape, BOARD_A, 8.9, BOARD_B + b, 0.12, 4.8, 0.12, STEEL, SKIN.sign, 0, true);
+  hang(shape, BOARD_A, 3.9, BOARD_B, 0.4, 5, 15.4, 0x0d1115);
+  hang(shape, BOARD_A, 3.76, BOARD_B, 0.5, 0.14, 15.6, manner.main);
+  for (const b of [-5, 5]) hang(shape, BOARD_A, 8.9, BOARD_B + b, 0.12, 4.8, 0.12, STEEL);
   SHOP_FRONTS.forEach(([a0, a1], n) => {
     const [name, hex] = HALL_SHOPS[n] ?? HALL_SHOPS[0];
     shop(shape, name, { a0, a1, b0: 28.6, b1: 31.7, high: 4.4 }, FACES_LEFT, hex);
@@ -375,7 +375,7 @@ export function* drawInside(t: Terminal): Generator<void, Shape> {
   shop(shape, 'THE LAST CALL', BAR, FACES_DOOR, 0x33305a);
   for (let b = BAR.b0 + 2.6; b < BAR.b1 - 0.6; b += 1.2) {
     put(shape, BAR.a0 - 0.4, 0, b, 0.07, 0.7, 0.07, STEEL);
-    put(shape, BAR.a0 - 0.4, 0.7, b, 0.38, 0.08, 0.38, 0x7a2f2f, SKIN.sign, 0, true);
+    hang(shape, BAR.a0 - 0.4, 0.7, b, 0.38, 0.08, 0.38, 0x7a2f2f);
   }
   liftDoor(shape, TRAIN_LIFT_A, 'AIRTRAIN', 0x14456b);
   if (t.id === 't2') {
@@ -393,7 +393,7 @@ export function* drawInside(t: Terminal): Generator<void, Shape> {
   yield;
   for (const plan of benchesOf(t)) bench(shape, plan, manner.main);
   for (const { a, b, hex } of passengersOf(t).bags) {
-    put(shape, a, 0.06, b, 0.26, 0.6, 0.42, hex, SKIN.sign, 0, true);
+    hang(shape, a, 0.06, b, 0.26, 0.6, 0.42, hex);
     put(shape, a, 0.66, b, 0.04, 0.3, 0.24, STEEL);
   }
   for (const run of ropesOf(t)) rope(shape, run);

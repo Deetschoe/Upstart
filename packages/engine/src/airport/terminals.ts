@@ -102,15 +102,11 @@ function forked(
     ...placing(id),
     name,
     short,
-    letters: Object.freeze([left, right]),
+    letters: [left, right],
     international: false,
-    floors: Object.freeze([
-      lounge(-80, 80),
-      box(86, 170, -80, -54, PIER_HIGH),
-      box(86, 170, 54, 80, PIER_HIGH),
-    ]),
-    gates: Object.freeze([...gates(left, -1), ...gates(right, 1)]),
-    wings: Object.freeze([box(0, 60, -80, -32.6, 9.5), box(0, 60, 32.6, 80, 9.5)]),
+    floors: [lounge(-80, 80), box(86, 170, -80, -54, PIER_HIGH), box(86, 170, 54, 80, PIER_HIGH)],
+    gates: [...gates(left, -1), ...gates(right, 1)],
+    wings: [box(0, 60, -80, -32.6, 9.5), box(0, 60, 32.6, 80, 9.5)],
     hasClaim: true,
   });
 }
@@ -121,17 +117,17 @@ function alongside(id: TerminalId, letter: string, side: 1 | -1): Terminal {
     ...placing(id),
     name: `International Terminal ${letter}`,
     short: letter,
-    letters: Object.freeze([letter]),
+    letters: [letter],
     international: true,
-    floors: Object.freeze([side < 0 ? lounge(-165, 32) : lounge(-32, 165)]),
-    gates: Object.freeze([
+    floors: [side < 0 ? lounge(-165, 32) : lounge(-32, 165)],
+    gates: [
       gate(`${letter}1`, 86, side * 52, 1, 0),
       gate(`${letter}2`, 86, side * 92, 1, 0),
       gate(`${letter}3`, 62, side * 106, -1, 0),
       gate(`${letter}4`, 86, side * 132, 1, 0),
       gate(`${letter}5`, 62, side * 146, -1, 0),
-    ]),
-    wings: Object.freeze([]),
+    ],
+    wings: [],
     hasClaim: false,
   });
 }
@@ -140,24 +136,24 @@ function alongside(id: TerminalId, letter: string, side: 1 | -1): Terminal {
 export const TERMINALS: readonly Terminal[] = Object.freeze([
   alongside('intlA', 'A', -1),
   forked('t1', 'Harvey Milk Terminal 1', '1', 'C', 'B'),
-  Object.freeze({
+  {
     ...placing('t2'),
     name: 'Terminal 2',
     short: '2',
-    letters: Object.freeze(['D']),
+    letters: ['D'],
     international: false,
-    floors: Object.freeze([lounge(-32, 32), box(86, 200, -13, 13, PIER_HIGH)]),
-    gates: Object.freeze([
+    floors: [lounge(-32, 32), box(86, 200, -13, 13, PIER_HIGH)],
+    gates: [
       gate('D1', 108, -13, 0, -1),
       gate('D2', 108, 13, 0, 1),
       gate('D3', 147, -13, 0, -1),
       gate('D4', 147, 13, 0, 1),
       gate('D5', 184, -13, 0, -1),
       gate('D6', 184, 13, 0, 1),
-    ]),
-    wings: Object.freeze([box(0, 86, -80, -32.6, 9.5), box(0, 86, 32.6, 80, 9.5)]),
+    ],
+    wings: [box(0, 86, -80, -32.6, 9.5), box(0, 86, 32.6, 80, 9.5)],
     hasClaim: true,
-  }),
+  },
   forked('t3', 'Terminal 3', '3', 'F', 'E'),
   alongside('intlG', 'G', 1),
 ]);

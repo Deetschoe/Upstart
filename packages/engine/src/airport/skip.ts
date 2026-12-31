@@ -43,7 +43,7 @@ export interface SkipWatch {
 function kerbSpots(halfWidthM: number): readonly WorldPose[] {
   const x = RING.maxX + RING_HALF - halfWidthM - KERB_GAP_M;
   return Object.freeze(
-    KERB_SPOTS_M.map((along) => Object.freeze({ x, z: DOOR_Z + along, headingRad: Math.PI })),
+    KERB_SPOTS_M.map((along) => ({ x, z: DOOR_Z + along, headingRad: Math.PI })),
   );
 }
 

@@ -56,10 +56,10 @@ function park(): MapArea {
 
 const strip = ({ ax, az, bx, bz, half }: Strip, colour: string): MapStrip =>
   Object.freeze({
-    points: Object.freeze([
+    points: [
       { x: ax, z: az },
       { x: bx, z: bz },
-    ]),
+    ],
     wideM: half * 2,
     colour,
   });
@@ -81,24 +81,24 @@ export function mapArt(): MapArt {
   const routes = createRoutes();
   const green = park();
   art = Object.freeze({
-    roads: Object.freeze([
+    roads: [
       { points: routes.freeway.points, wideM: FREEWAY_HALF * 2 },
       { points: routes.ring.points, wideM: 16 },
-    ]),
-    strips: Object.freeze([
+    ],
+    strips: [
       ...TAXIWAYS.map((one) => strip(one, '#7a828d')),
       ...RUNWAYS.map((one) => strip(one, '#3c434d')),
-    ]),
-    areas: Object.freeze([green, { ...GARAGE, colour: '#8b919b' }, ...roofs()]),
-    names: Object.freeze([
+    ],
+    areas: [green, { ...GARAGE, colour: '#8b919b' }, ...roofs()],
+    names: [
       name('Mission', -120, 1620, 9000, false, 2000),
       name('San Francisco', 300, -500, 40000, false, 9000),
       name('San Bruno Mountain', -1400, 10386, 30000),
       name(MCLAREN.name, 40, 6640, 9000, true),
       name(BALBOA.name, -2290, 6090, 5000, true),
       name('South San Francisco', 700, 12400, 30000),
-    ]),
-    airport: Object.freeze({ x: FRONT_X, z: DOOR_Z }),
+    ],
+    airport: { x: FRONT_X, z: DOOR_Z },
   });
   return art;
 }

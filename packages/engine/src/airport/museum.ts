@@ -4,7 +4,7 @@
  */
 
 import {
-  board, DARK, FACES_DOOR, FACES_IN, label, put, stand, STEEL, WHITE,
+  board, DARK, FACES_DOOR, FACES_IN, label, put, hang, stand, STEEL, WHITE,
 } from './draw.js'; // prettier-ignore
 import { SKIN, type Shape } from './shape.js';
 import type { TerminalId } from './site.js';
@@ -146,16 +146,16 @@ export function drawCases(s: Shape, id: TerminalId, main: number): void {
   const { name, thing } = SHOWS[id];
   CASE_B.forEach((b, n) => {
     put(s, CASE_A, 0, b, CASE_HALF_A * 2, PLINTH, CASE_HALF_B * 2, main);
-    put(s, CASE_A, PLINTH, b, CASE_HALF_A * 2 - 0.1, 0.03, CASE_HALF_B * 2 - 0.1, 0xfff6de, SKIN.sign, 0, true);
-    put(s, CASE_A, LID - 0.1, b, CASE_HALF_A * 2, 0.1, CASE_HALF_B * 2, DARK, SKIN.sign, 0, true);
-    put(s, CASE_A, LID - 0.13, b, CASE_HALF_A * 2 - 0.3, 0.03, CASE_HALF_B * 2 - 0.3, 0xfff6de, SKIN.sign, 0, true);
+    hang(s, CASE_A, PLINTH, b, CASE_HALF_A * 2 - 0.1, 0.03, CASE_HALF_B * 2 - 0.1, 0xfff6de);
+    hang(s, CASE_A, LID - 0.1, b, CASE_HALF_A * 2, 0.1, CASE_HALF_B * 2, DARK);
+    hang(s, CASE_A, LID - 0.13, b, CASE_HALF_A * 2 - 0.3, 0.03, CASE_HALF_B * 2 - 0.3, 0xfff6de);
     for (const x of [-1, 1]) {
       for (const z of [-1, 1]) {
         put(s, CASE_A + x * (CASE_HALF_A - 0.03), PLINTH, b + z * (CASE_HALF_B - 0.03), 0.05, LID - PLINTH, 0.05, STEEL);
       }
     }
-    put(s, CASE_A - CASE_HALF_A - 0.03, 0.42, b, 0.04, 0.26, 0.5, WHITE, SKIN.sign, 0, true);
-    for (const y of [0.49, 0.56, 0.61]) put(s, CASE_A - CASE_HALF_A - 0.05, y, b, 0.03, 0.025, 0.36, DARK, SKIN.sign, 0, true);
+    hang(s, CASE_A - CASE_HALF_A - 0.03, 0.42, b, 0.04, 0.26, 0.5, WHITE);
+    for (const y of [0.49, 0.56, 0.61]) hang(s, CASE_A - CASE_HALF_A - 0.05, y, b, 0.03, 0.025, 0.36, DARK);
     exhibit(s, thing, n, b);
   });
   for (const side of [-1, 1]) put(s, CASE_A, LID, MIDDLE_B + side * 1.2, 0.08, 0.5, 0.08, STEEL);
@@ -173,16 +173,16 @@ export function drawYoga(s: Shape): void {
     stand(s, wall, WOOD, SKIN.sign, 0, 1.1);
     stand(s, wall, GLASS, SKIN.sign, 1.1);
   }
-  put(s, YOGA.a0 + 0.08, PANE, midB, 0.24, 0.16, YOGA.b1 - YOGA.b0, WOOD, SKIN.sign, 0, true);
+  hang(s, YOGA.a0 + 0.08, PANE, midB, 0.24, 0.16, YOGA.b1 - YOGA.b0, WOOD);
   for (const b of [IN_FROM, IN_TO]) put(s, YOGA.a0 + 0.08, 0, b, 0.24, PANE, 0.12, WOOD);
   board(s, ['YOGA ROOM'], YOGA.a0 - 0.08, PANE + 0.16, midB, 5, 0.85, FACES_DOOR, 0x2f7a78);
   label(s, 'NO CALLS', YOGA.a0 - 0.02, 1.7, 21, 0.3, FACES_DOOR, 0x2a3c63);
   // The mirror, with a barre in front of it.
   put(s, YOGA.a1 - 0.1, 0, midB, 0.12, 2.4, YOGA.b1 - YOGA.b0 - 0.4, 0xdcebee);
   for (const b of [21.4, 24, 26.6]) put(s, YOGA.a1 - 0.17, 0, b, 0.02, 2.4, 0.04, STEEL);
-  put(s, YOGA.a1 - 0.35, 1, midB, 0.06, 0.06, YOGA.b1 - YOGA.b0 - 0.6, WOOD, SKIN.sign, 0, true);
+  hang(s, YOGA.a1 - 0.35, 1, midB, 0.06, 0.06, YOGA.b1 - YOGA.b0 - 0.6, WOOD);
   MATS.forEach((b, n) => {
-    put(s, MAT_A, 0.05, b, 2, 0.03, 0.8, [0x7a4fa8, 0xd9903d, 0x2f7f86, 0xb8452f][n] ?? DARK, SKIN.sign, 0, true);
+    hang(s, MAT_A, 0.05, b, 2, 0.03, 0.8, [0x7a4fa8, 0xd9903d, 0x2f7f86, 0xb8452f][n] ?? DARK);
   });
   // One has left the mat rolled out and the shoes, and has gone to the wrong gate.
   for (const [a, b] of [[81.6, 19.7], [81.6, 20], [81.6, 28], [81.65, 28.3], [81.6, 21.9], [81.65, 22.2]] as const) put(s, a, 0.05, b, 0.3, 0.12, 0.12, 0x3a2a20);

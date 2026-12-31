@@ -157,7 +157,7 @@ export function* buildChunk(
   const lampAt = (x: number, z: number, armX: number, armZ: number): void => {
     const y = land.groundAt(x, z);
     near.box(x, y, z, 0.16, 7.2, 0.16, 0x4b5054);
-    near.box(
+    near.hung(
       x + armX * 0.8,
       y + 7.1,
       z + armZ * 0.8,
@@ -166,8 +166,6 @@ export function* buildChunk(
       0.3 + Math.abs(armZ) * 1.4,
       0xffe2ad,
       SKIN.sign,
-      0,
-      true,
     );
   };
   const fromI = Math.floor((x0 - STREET_X0) / STREET_DX) - 1;
@@ -668,7 +666,7 @@ function building(far: Shape, near: Shape, lot: Lot): void {
     return;
   }
   // A cornice over the street, which is what makes a box a San Francisco box.
-  near.box(
+  near.hung(
     faceX + outX * 0.15,
     topY - 0.45,
     faceZ + outZ * 0.15,
@@ -676,9 +674,6 @@ function building(far: Shape, near: Shape, lot: Lot): void {
     0.6,
     front === 'south' ? 0.6 : wide,
     0xf2ede2,
-    SKIN.plain,
-    0,
-    true,
   );
 }
 

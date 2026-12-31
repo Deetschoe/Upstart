@@ -1,6 +1,8 @@
 /** A terminal from outside, in its own plan: roofs, glass, name, kerb, and a bridge to every plane. */
 
-import { DARK, FACES_DOOR, label, planShape, put, stand, STEEL, WHITE, YELLOW } from './draw.js';
+import {
+  DARK, FACES_DOOR, hang, label, planShape, put, stand, STEEL, WHITE, YELLOW,
+} from './draw.js'; // prettier-ignore
 import { BOLLARD_A, BOLLARDS, COLUMN_A, COLUMNS, GLASS_WALLS, wingsOf } from './hall-plan.js';
 import { TERRACE } from './heights.js';
 import { drawTerrace } from './heights-mesh.js';
@@ -36,11 +38,11 @@ function wings(shape: Shape, t: Terminal): void {
         put(shape, w.a0 - 0.1, y, midB + (wide - 4) * (n / 11 - 0.5), 0.2, 2.4, 0.16, WHITE);
       }
     }
-    put(shape, midA, w.high, midB, long + 1.2, 0.5, wide + 0.8, ROOF, SKIN.plain, 0, true);
+    shape.hung(midA, w.high, midB, long + 1.2, 0.5, wide + 0.8, ROOF);
     for (let a = w.a0 + 14; a < w.a1 - 6; a += 24) {
       // People stand there.
       if (t.id === 't2' && midB < 0 && a > TERRACE.a0 - 4) continue;
-      put(shape, a, w.high + 0.5, midB, 6, 2.2, 9, STEEL, SKIN.plain);
+      shape.box(a, w.high + 0.5, midB, 6, 2.2, 9, STEEL);
     }
   }
 }
@@ -94,12 +96,12 @@ function lowRoofs(shape: Shape, t: Terminal): void {
       if (b1 - b0 < 0.1) continue;
       const [midA, midB] = [(floor.a0 + floor.a1) / 2, (b0 + b1) / 2];
       const [long, wide] = [floor.a1 - floor.a0, b1 - b0];
-      put(shape, midA, PIER_HIGH, midB, long, 0.05, wide, CEILING, SKIN.ceiling, 0, true);
-      put(shape, midA, PIER_HIGH + 0.05, midB, long + 1.2, 0.6, wide + 1.2, ROOF, SKIN.plain, 0, true);
+      shape.hung(midA, PIER_HIGH, midB, long, 0.05, wide, CEILING, SKIN.ceiling);
+      shape.hung(midA, PIER_HIGH + 0.05, midB, long + 1.2, 0.6, wide + 1.2, ROOF);
       const along = long > wide;
       const run = (along ? long : wide) - 6;
       put(shape, midA, PIER_HIGH + 0.65, midB, along ? run : 5, 0.9, along ? 5 : run, 0xa9c4cb);
-      put(shape, midA, PIER_HIGH - 0.04, midB, along ? run : 3.2, 0.05, along ? 3.2 : run, 0xfff8e6, SKIN.sign, 0, true);
+      hang(shape, midA, PIER_HIGH - 0.04, midB, along ? run : 3.2, 0.05, along ? 3.2 : run, 0xfff8e6);
     }
   }
 } // prettier-ignore
@@ -124,7 +126,7 @@ function walls(shape: Shape, glass: Shape, t: Terminal): void {
       const at = (alongA ? w.a0 : w.b0) + (long * n) / bars;
       const a = alongA ? at : (w.a0 + w.a1) / 2;
       const b = alongA ? (w.b0 + w.b1) / 2 : at;
-      put(shape, a, SILL, b, alongA ? 0.16 : 0.24, HEAD - SILL, alongA ? 0.24 : 0.16, STEEL, SKIN.plain);
+      shape.box(a, SILL, b, alongA ? 0.16 : 0.24, HEAD - SILL, alongA ? 0.24 : 0.16, STEEL);
     }
     if (alongA) paneAlongA(glass, (w.b0 + w.b1) / 2, SILL, HEAD, w.a0, w.a1);
     else pane(glass, (w.a0 + w.a1) / 2, SILL, HEAD, w.b0, w.b1);
@@ -148,14 +150,14 @@ function ends(shape: Shape, glass: Shape): void {
     const b = -half + n * 4;
     const foot = b === 0 ? 3.4 : 0;
     put(shape, 0, foot, b, 0.22, top - foot, 0.16, STEEL, SKIN.plain, 0, foot > 0);
-    put(shape, deep, PIER_HIGH, b, 0.22, roofAt(deep) - PIER_HIGH, 0.16, STEEL, SKIN.plain, 0, true);
+    shape.hung(deep, PIER_HIGH, b, 0.22, roofAt(deep) - PIER_HIGH, 0.16, STEEL);
   }
-  for (const y of [3.4, 7]) put(shape, 0, y, 0, 0.18, 0.14, half * 2, STEEL, SKIN.plain, 0, true);
-  put(shape, deep, PIER_HIGH, 0, 0.4, 0.5, half * 2, FASCIA, SKIN.sign, 0, true);
+  for (const y of [3.4, 7]) shape.hung(0, y, 0, 0.18, 0.14, half * 2, STEEL);
+  hang(shape, deep, PIER_HIGH, 0, 0.4, 0.5, half * 2, FASCIA);
   for (const side of [-1, 1]) {
     const long = half - DOOR_HALF;
-    put(shape, 0, 0, side * (DOOR_HALF + long / 2), 0.3, 0.4, long, STEEL, SKIN.plain);
-    put(shape, 0, 0, side * DOOR_HALF, 0.3, 3.4, 0.2, DARK, SKIN.plain);
+    shape.box(0, 0, side * (DOOR_HALF + long / 2), 0.3, 0.4, long, STEEL);
+    shape.box(0, 0, side * DOOR_HALF, 0.3, 3.4, 0.2, DARK);
   }
   pane(glass, 0, 0, top, -half, -DOOR_HALF);
   pane(glass, 0, 0, top, DOOR_HALF, half);
@@ -165,10 +167,10 @@ function ends(shape: Shape, glass: Shape): void {
 } // prettier-ignore
 
 function kerb(shape: Shape, t: Terminal): void {
-  for (const b of COLUMNS) put(shape, COLUMN_A, 0, b, 0.7, roofAt(COLUMN_A), 0.7, WHITE, SKIN.plain);
+  for (const b of COLUMNS) shape.box(COLUMN_A, 0, b, 0.7, roofAt(COLUMN_A), 0.7, WHITE);
   for (const b of BOLLARDS) {
-    put(shape, BOLLARD_A, 0, b, 0.26, 0.95, 0.26, 0xe0b13c, SKIN.plain);
-    put(shape, BOLLARD_A, 0.72, b, 0.28, 0.12, 0.28, DARK, SKIN.plain);
+    shape.box(BOLLARD_A, 0, b, 0.26, 0.95, 0.26, 0xe0b13c);
+    shape.box(BOLLARD_A, 0.72, b, 0.28, 0.12, 0.28, DARK);
   }
   // Read from the car, over the doors: the number as large as it will go, then the rest.
   label(shape, t.name.toUpperCase(), -8.9, roofAt(-9) + 0.95, 0, 2, FACES_DOOR, 0x2a8494);
@@ -257,10 +259,10 @@ export function* drawShell(t: Terminal): Generator<void, { solid: Shape; glass: 
 /** One leaf of the front doors, drawn round its own middle. */
 export function drawLeaf(shape: Shape): void {
   const wide = DOOR_HALF;
-  put(shape, 0, 0.02, 0, 0.1, 0.22, wide, STEEL, SKIN.plain);
-  put(shape, 0, 3.1, 0, 0.1, 0.2, wide, STEEL, SKIN.plain, 0, true);
+  shape.box(0, 0.02, 0, 0.1, 0.22, wide, STEEL);
+  shape.hung(0, 3.1, 0, 0.1, 0.2, wide, STEEL);
   for (const side of [-1, 1]) {
-    put(shape, 0, 0.02, side * (wide / 2 - 0.07), 0.1, 3.26, 0.14, STEEL, SKIN.plain);
+    shape.box(0, 0.02, side * (wide / 2 - 0.07), 0.1, 3.26, 0.14, STEEL);
   }
-  put(shape, 0, 1.25, 0, 0.05, 0.14, wide - 0.2, 0x2f7f86, SKIN.sign, 0, true);
+  hang(shape, 0, 1.25, 0, 0.05, 0.14, wide - 0.2, 0x2f7f86);
 }

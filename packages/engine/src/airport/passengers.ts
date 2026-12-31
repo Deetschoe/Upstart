@@ -136,7 +136,7 @@ export function passengersOf(t: Terminal): Passengers {
       const [seat] = free.splice(Math.floor(roll() * free.length), 1);
       if (seat === undefined) return;
       const { at, yaw } = seat;
-      roles.push({ doing: 'watch', path: [at], yaw, isSeated: true, isChild: roll() < 0.12 });
+      roles.push({ doing: 'watch', path: [at], yaw, isSeated: true });
       if (roll() < 0.4) bag([at[0] + Math.sin(yaw) * 0.75, at[1] + Math.cos(yaw) * 0.75]);
     }
   };

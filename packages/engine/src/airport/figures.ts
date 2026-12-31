@@ -85,10 +85,8 @@ export function createFigures(
           for (const y of [1.02, 1.24])
             b.tin(0, y * size, 0, 0.2 * size, 0.2 * size, 0.045 * size, { hex: 0xf4f4ea }, { sides: 6, top: null });
         }
-        if (part === PART.armR && isRamp === true)
-          b.box(-0.23 * size, 0.42 * size, 0.03 * size, 0.045, 0.36 * size, 0.045, { hex: 0xff7a2a });
-        if (part === PART.armL && isRamp === true)
-          b.box(0.23 * size, 0.42 * size, 0.03 * size, 0.045, 0.36 * size, 0.045, { hex: 0xff7a2a });
+        if ((part === PART.armR || part === PART.armL) && isRamp === true)
+          b.box((part === PART.armL ? 0.23 : -0.23) * size, 0.42 * size, 0.03 * size, 0.045, 0.36 * size, 0.045, { hex: 0xff7a2a });
         ends.push(b.triangles * 3);
       },
     );

@@ -127,12 +127,12 @@ export function drawPlane(shape: Shape, by: Airline): void {
   }
   // Every line has the same shape on its fin in its own colour, big enough to tell from the hall.
   for (const side of [-1, 1]) {
-    shape.box(side * 0.2, 8.1, -15.2, 0.08, 1.5, 1.5, by.accent, SKIN.sign, 0, true);
-    shape.box(side * 0.2, 6.9, -14.2, 0.08, 0.9, 1.7, by.accent, SKIN.sign, 0, true);
+    shape.hung(side * 0.2, 8.1, -15.2, 0.08, 1.5, 1.5, by.accent, SKIN.sign);
+    shape.hung(side * 0.2, 6.9, -14.2, 0.08, 0.9, 1.7, by.accent, SKIN.sign);
     shape.box(side * 1.98, 3.15, 1.5, 0.09, 0.16, 24, by.accent);
   }
   // The front door on the left, open, with the light on inside.
-  shape.box(1.72, 2.62, DOOR_FORWARD_M, 0.5, 1.95, 1.05, 0xffe9bf, SKIN.sign, 0, true);
+  shape.hung(1.72, 2.62, DOOR_FORWARD_M, 0.5, 1.95, 1.05, 0xffe9bf, SKIN.sign);
 }
 
 /** Hands every corner on to another shape, turned and moved. */
@@ -198,21 +198,10 @@ export function createPlanes(
   }
   // Whoever has engines running shows it, on the back and under the belly.
   const lamps = new Shape(0, 0, 0);
-  lamps.box(0, 5.5, -1, 0.3, 0.26, 0.3, LIGHT_RED, SKIN.sign, 0, true);
-  lamps.box(0, 1.3, -1, 0.3, 0.26, 0.3, LIGHT_RED, SKIN.sign, 0, true);
+  lamps.hung(0, 5.5, -1, 0.3, 0.26, 0.3, LIGHT_RED, SKIN.sign);
+  lamps.hung(0, 1.3, -1, 0.3, 0.26, 0.3, LIGHT_RED, SKIN.sign);
   for (const side of [-1, 1]) {
-    lamps.box(
-      side * 15.6,
-      3.7,
-      -6,
-      0.3,
-      0.2,
-      0.5,
-      side > 0 ? LIGHT_RED : 0x3ce07a,
-      SKIN.sign,
-      0,
-      true,
-    );
+    lamps.hung(side * 15.6, 3.7, -6, 0.3, 0.2, 0.5, side > 0 ? LIGHT_RED : 0x3ce07a, SKIN.sign);
   }
   const beacons = add(
     'airport-plane-lights',

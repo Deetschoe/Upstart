@@ -48,6 +48,13 @@ export function put(
   shape.box(a, y, b, alongA, high, alongB, hex, skin, turn, base);
 }
 
+/** The same, on nothing: a lamp, a plate, whatever lies on something else. Its underside shows. */
+export function hang(
+  shape: Shape, a: number, y: number, b: number, alongA: number, high: number, alongB: number, hex: number,
+): void {
+  shape.hung(a, y, b, alongA, high, alongB, hex, SKIN.sign);
+} // prettier-ignore
+
 export function board(
   shape: Shape,
   lines: readonly string[],

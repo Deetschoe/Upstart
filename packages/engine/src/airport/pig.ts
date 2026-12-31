@@ -106,9 +106,7 @@ function drawBody(shape: Shape): void {
   for (let ring = 0; ring + 1 < rings.length; ring += 1) {
     // The waistcoat is the pig, in blue.
     const hex = ring === 2 || ring === 1 ? VEST : ring > 6 ? DARK_PINK : PINK;
-    for (let k = 0; k < sides; k += 1) {
-      shape.quad(at(ring, k), at(ring, k + 1), at(ring + 1, k + 1), at(ring + 1, k), hex, SKIN.sign);
-    }
+    shape.hoop(sides, (k, end) => at(ring + end, k), hex, SKIN.sign);
   }
   for (const [ring, hex, out] of [[0, PINK, -1], [rings.length - 1, DARK_PINK, 1]] as const) {
     const [z, y] = rings[ring] ?? rings[0];

@@ -43,10 +43,10 @@ export interface Station extends Spot {
 const MID_X = (GARAGE.minX + GARAGE.maxX) / 2;
 const MID_Z = (GARAGE.minZ + GARAGE.maxZ) / 2;
 export const STATIONS: readonly Station[] = Object.freeze([
-  Object.freeze({ x: MID_X, z: MAX_Z, heading: Math.PI / 2, name: 'TERMINAL 1' }),
-  Object.freeze({ x: MAX_X, z: MID_Z, heading: Math.PI, name: 'TERMINAL 2' }),
-  Object.freeze({ x: MID_X, z: MIN_Z, heading: -Math.PI / 2, name: 'TERMINAL 3' }),
-  Object.freeze({ x: MIN_X, z: MID_Z, heading: 0, name: 'INTERNATIONAL' }),
+  { x: MID_X, z: MAX_Z, heading: Math.PI / 2, name: 'TERMINAL 1' },
+  { x: MAX_X, z: MID_Z, heading: Math.PI, name: 'TERMINAL 2' },
+  { x: MID_X, z: MIN_Z, heading: -Math.PI / 2, name: 'TERMINAL 3' },
+  { x: MIN_X, z: MID_Z, heading: 0, name: 'INTERNATIONAL' },
 ]);
 
 const lengths = GUIDEWAY.map((p, n) => {
@@ -110,7 +110,7 @@ const STOPS: readonly Stop[] = Object.freeze(
       const far = Math.hypot(p.x - station.x, p.z - station.z);
       if (far < least) [best, least] = [at, far];
     }
-    return Object.freeze({ m: best, station });
+    return { m: best, station };
   }).sort((a, b) => a.m - b.m),
 );
 export const STOPS_M: readonly number[] = Object.freeze(STOPS.map(({ m }) => m));

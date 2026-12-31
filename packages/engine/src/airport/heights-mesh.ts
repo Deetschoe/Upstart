@@ -43,8 +43,7 @@ export function drawTerrace(shape: Shape, glass: Shape): void {
     const q = [toA, y + 0.12, toB] as const;
     const r = [toA, y + 1.12, toB] as const;
     const s = [fromA, y + 1.12, fromB] as const;
-    glass.quad(p, q, r, s, WHITE);
-    glass.quad(q, p, s, r, WHITE);
+    glass.both(p, q, r, s, WHITE);
   };
   rail(a0, b0, a1, b0);
   rail(a0, b1, a1, b1);
@@ -118,6 +117,9 @@ export function drawCab(shape: Shape): void {
     TOWER.x + Math.sin(angle) * reach, y + up, TOWER.z + Math.cos(angle) * reach,
   ]; // prettier-ignore
   const middle = [TOWER.x, y, TOWER.z] as const;
+  /** A plate facing the middle, from one height and reach to another. */
+  const pane = (p: number, q: number, r0: number, up0: number, r1: number, up1: number, hex: number): void =>
+    shape.quad(spot(q, r0, up0), spot(p, r0, up0), spot(p, r1, up1), spot(q, r1, up1), hex, SKIN.sign);
   for (let k = 0; k < sides; k += 1) {
     const [p, q] = [(k / sides) * Math.PI * 2, ((k + 1) / sides) * Math.PI * 2];
     const odd = k % 2 === 0;
@@ -125,31 +127,30 @@ export function drawCab(shape: Shape): void {
     shape.tri(spot(q, 7.4, 4.2), spot(p, 7.4, 4.2), [TOWER.x, y + 4.2, TOWER.z], odd ? 0x2c343b : 0x313a42, SKIN.sign);
     // The desks: a front, a top that slopes up to the glass, and a screen in every other one.
     const [near, far] = [CAB_REACH + 0.2, 5.5];
-    shape.quad(spot(q, near, 0), spot(p, near, 0), spot(p, near, 0.82), spot(q, near, 0.82), 0x59636a, SKIN.sign);
-    shape.quad(spot(q, near, 0.82), spot(p, near, 0.82), spot(p, far, 1.02), spot(q, far, 1.02), 0x23282e, SKIN.sign);
+    pane(p, q, near, 0, near, 0.82, 0x59636a);
+    pane(p, q, near, 0.82, far, 1.02, DARK);
     if (!odd) {
       const [a, b] = [p + 0.05, q - 0.05];
-      shape.quad(spot(b, 5.2, 1), spot(a, 5.2, 1), spot(a, 5.42, 1.5), spot(b, 5.42, 1.5), 0x0f2a24, SKIN.sign);
+      pane(a, b, 5.2, 1, 5.42, 1.5, 0x0f2a24);
       for (let n = 0; n < 3; n += 1) {
         const angle = a + ((((k * 7 + n * 5) % 9) + 0.5) / 9) * (b - a);
         const up = 1.12 + ((k * 3 + n * 4) % 5) * 0.07;
         const reach = 5.2 + ((up - 1) / 0.5) * 0.22 - 0.02;
-        shape.quad(spot(angle + 0.008, reach, up), spot(angle - 0.008, reach, up), spot(angle - 0.008, reach + 0.01, up + 0.04), spot(angle + 0.008, reach + 0.01, up + 0.04), 0x8fe3a0, SKIN.sign);
+        pane(angle - 0.008, angle + 0.008, reach, up, reach + 0.01, up + 0.04, 0x8fe3a0);
       }
     }
   }
   // The bars between the panes, which lean out as they go up.
   for (let k = 0; k < 10; k += 1) {
     const angle = (k / 10) * Math.PI * 2;
-    const [a, b] = [angle - 0.014, angle + 0.014];
-    shape.quad(spot(b, 6.02, 0), spot(a, 6.02, 0), spot(a, 7.42, 4.3), spot(b, 7.42, 4.3), 0x59636a, SKIN.sign);
+    pane(angle - 0.014, angle + 0.014, 6.02, 0, 7.42, 4.3, 0x59636a);
   }
   // The stairs down.
   const [hx, hz] = [TOWER.x + HATCH.x, TOWER.z + HATCH.z];
   shape.box(hx, y, hz, HATCH.half * 2, 0.03, HATCH.half * 2, 0x10161c, SKIN.sign);
   for (let n = 0; n < 3; n += 1) shape.box(hx - 0.5 + n * 0.45, y + 0.03, hz, 0.12, 0.02, 1.3, 0xf6c62d, SKIN.sign);
   for (const side of [-1, 1]) {
-    shape.box(hx, y + 0.95, hz + side * HATCH.half, HATCH.half * 2, 0.06, 0.06, 0xf6c62d, SKIN.sign, 0, true);
+    shape.hung(hx, y + 0.95, hz + side * HATCH.half, HATCH.half * 2, 0.06, 0.06, 0xf6c62d, SKIN.sign);
     for (const end of [-1, 1]) shape.box(hx + end * HATCH.half, y, hz + side * HATCH.half, 0.06, 0.98, 0.06, 0xf6c62d, SKIN.sign);
   }
   board(shape, ['DOWN'], hx - HATCH.half, y + 1.1, hz, 1.1, 0.36, FACES_IN, 0x2f8f5b);
@@ -157,5 +158,5 @@ export function drawCab(shape: Shape): void {
   shape.box(TOWER.x - 5.1, FLOOR_Y, TOWER.z, 0.5, 2.7, 2.6, 0x14456b, SKIN.sign);
   for (const side of [-0.56, 0.56]) shape.box(TOWER.x - 5.37, FLOOR_Y, TOWER.z + side, 0.08, 2.3, 1.06, 0xaab2b6, SKIN.sign);
   board(shape, ['TOWER'], TOWER.x - 5.5, FLOOR_Y + 2.9, TOWER.z, 3, 0.7, FACES_DOOR, 0x14456b);
-  shape.box(TOWER.x - 5.4, FLOOR_Y + 3.9, TOWER.z, 1.4, 0.14, 3.4, WHITE, SKIN.plain, 0, true);
+  shape.hung(TOWER.x - 5.4, FLOOR_Y + 3.9, TOWER.z, 1.4, 0.14, 3.4, WHITE);
 } // prettier-ignore

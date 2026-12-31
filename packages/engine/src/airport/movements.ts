@@ -150,20 +150,10 @@ function wayAlong(points: readonly Spot[], speeds: (long: number) => readonly St
 }
 
 /** The alleys between the piers, by the gates that open on them: where a plane turns. */
-const LANE_X: Readonly<Record<string, number>> = {
-  A1: 2195, A2: 2195, A4: 2195, G1: 2195, G2: 2195, G4: 2195,
-  A3: 2322, A5: 2322, G3: 2322, G5: 2322, B2: 2322, B4: 2322, F2: 2322, F4: 2322,
-  B1: 2449, B3: 2449, C1: 2449, C3: 2449, F1: 2449, F3: 2449, E1: 2449, E3: 2449,
-  C2: 2587, C4: 2587, E2: 2587, E4: 2587,
-}; // prettier-ignore
-const LANE_Z: Readonly<Record<string, number>> = {
-  D1: 18105,
-  D3: 18105,
-  D5: 18105,
-  D2: 18255,
-  D4: 18255,
-  D6: 18255,
-};
+const LANES: readonly (readonly [at: number, gates: string])[] = [
+  [2195, 'A1 A2 A4 G1 G2 G4'], [2322, 'A3 A5 G3 G5 B2 B4 F2 F4'], [2449, 'B1 B3 C1 C3 F1 F3 E1 E3'],
+  [2587, 'C2 C4 E2 E4'], [18105, 'D1 D3 D5'], [18255, 'D2 D4 D6'],
+]; // prettier-ignore
 
 type Side = 'north' | 'east' | 'south';
 const SIDE_OF: Readonly<Record<TerminalId, Side>> = {
@@ -195,7 +185,8 @@ function layOutGate(gate: string): GateWay {
   const headingRad = headingOut(g) + Math.PI + turnOf(t);
   const stand: OnTheWay = { x, z, up: 0, headingRad, pitchRad: 0, loud: 0 };
   const side = SIDE_OF[t.id];
-  const lane: Spot = { x: LANE_X[gate] ?? x, z: LANE_Z[gate] ?? z };
+  const alley = LANES.find(([, gates]) => gates.includes(gate))?.[0];
+  const lane: Spot = side === 'east' ? { x, z: alley ?? z } : { x: alley ?? x, z };
   const [comes, goes]: readonly (readonly Spot[])[] =
     side === 'north'
       ? [

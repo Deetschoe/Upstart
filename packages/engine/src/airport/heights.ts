@@ -88,21 +88,21 @@ function terrace(): Height {
   return Object.freeze({
     id: 'terrace',
     y: FLOOR_Y + TERRACE_UP,
-    room: Object.freeze({
+    room: {
       id: 'airport-terrace',
       floorAt(x: number, z: number) {
         const [low, high] = [at(a0, b0), at(a1, b1)];
         const isOn = x > low.x - 0.3 && x < high.x + 0.3 && z > low.z - 0.3 && z < high.z + 0.3;
         return isOn ? FLOOR_Y + TERRACE_UP : null;
       },
-      blockers: Object.freeze([...solid, ...small].map((one) => toBlocker(HOME, one))),
-    }),
-    foot: Object.freeze({ ...at(ROOF_LIFT_A, -HALL.half + 1.6), reachM: 1.8 }),
+      blockers: [...solid, ...small].map((one) => toBlocker(HOME, one)),
+    },
+    foot: { ...at(ROOF_LIFT_A, -HALL.half + 1.6), reachM: 1.8 },
     up: 'to go up to the SkyTerrace',
     down: 'to go down to the hall',
-    arrive: Object.freeze({ ...at(LIFT_HOUSE.a1 + 1.8, -57.5), headingRad: Math.PI / 2 }),
-    back: Object.freeze({ ...at(ROOF_LIFT_A, -HALL.half + 2.4), headingRad: 0 }),
-    top: Object.freeze({ ...at(LIFT_HOUSE.a1 + 0.9, -57.5), reachM: 1.7 }),
+    arrive: { ...at(LIFT_HOUSE.a1 + 1.8, -57.5), headingRad: Math.PI / 2 },
+    back: { ...at(ROOF_LIFT_A, -HALL.half + 2.4), headingRad: 0 },
+    top: { ...at(LIFT_HOUSE.a1 + 0.9, -57.5), reachM: 1.7 },
   });
 }
 
@@ -132,19 +132,19 @@ function tower(): Height {
   return Object.freeze({
     id: 'tower',
     y,
-    room: Object.freeze({
+    room: {
       id: 'airport-tower',
       nearM: 0.15,
       floorAt: (x: number, z: number) =>
         Math.hypot(x - TOWER.x, z - TOWER.z) < CAB_REACH + 0.6 ? y : null,
-      blockers: Object.freeze(ring),
-    }),
-    foot: Object.freeze({ x: TOWER.x - 7, z: TOWER.z, reachM: 2.2 }),
+      blockers: ring,
+    },
+    foot: { x: TOWER.x - 7, z: TOWER.z, reachM: 2.2 },
     up: 'to go up the tower',
     down: 'to go back down',
-    arrive: Object.freeze({ x: TOWER.x - 0.6, z: TOWER.z, headingRad: Math.PI / 2 }),
-    back: Object.freeze({ x: TOWER.x - 7.6, z: TOWER.z, headingRad: -Math.PI / 2 }),
-    top: Object.freeze({ x: TOWER.x + HATCH.x, z: TOWER.z, reachM: 1.5 }),
+    arrive: { x: TOWER.x - 0.6, z: TOWER.z, headingRad: Math.PI / 2 },
+    back: { x: TOWER.x - 7.6, z: TOWER.z, headingRad: -Math.PI / 2 },
+    top: { x: TOWER.x + HATCH.x, z: TOWER.z, reachM: 1.5 },
   });
 }
 
@@ -152,23 +152,21 @@ export const HEIGHTS: readonly Height[] = Object.freeze([terrace(), tower()]);
 
 /** Up there, in the plan of Terminal 2. A coin buys a look, and not at what one hoped for. */
 export const SCOPES: readonly Counter[] = Object.freeze(
-  TELESCOPES.map(([a, b], n) =>
-    Object.freeze({
-      id: `scope-${String(n)}`,
-      a: a - 1,
-      b,
-      reachM: 1.6,
-      prompt: 'to look through the telescope, $1',
-      cost: 1,
-      gives: 'word' as const,
-      says: Object.freeze([
-        'A very large eye. You clean the lens.',
-        'You can see your gate. It has moved.',
-        'A gull, in detail.',
-        'The city, seventeen kilometres off, looks affordable.',
-      ]),
-    }),
-  ),
+  TELESCOPES.map(([a, b], n) => ({
+    id: `scope-${String(n)}`,
+    a: a - 1,
+    b,
+    reachM: 1.6,
+    prompt: 'to look through the telescope, $1',
+    cost: 1,
+    gives: 'word' as const,
+    says: [
+      'A very large eye. You clean the lens.',
+      'You can see your gate. It has moved.',
+      'A gull, in detail.',
+      'The city, seventeen kilometres off, looks affordable.',
+    ],
+  })),
 );
 
 /** Who is up there all day: people with time, and people with headsets. */
@@ -187,10 +185,10 @@ export const CONTROLLERS = Object.freeze(
   [0.15, 0.5, 0.88].map((share) => {
     const yaw = share * Math.PI * 2;
     const reach = CAB_REACH - 0.15;
-    return Object.freeze({
+    return {
       x: TOWER.x + Math.sin(yaw) * reach,
       z: TOWER.z + Math.cos(yaw) * reach,
       yaw,
-    });
+    };
   }),
 );
