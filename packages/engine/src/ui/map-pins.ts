@@ -310,7 +310,10 @@ export function paintPins(
   }
 
   // Signs first, so that no name is under one, and the names that matter most get their place.
-  const taken = signs.map(({ px, py }) => boxAround(px, py, 24 * ratio, 24 * ratio));
+  const taken = [
+    ...signs.map(({ px, py }) => boxAround(px, py, 24 * ratio, 24 * ratio)),
+    ...(written ?? []),
+  ];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
