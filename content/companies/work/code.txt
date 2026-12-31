@@ -1,0 +1,196 @@
+trade code
+works | The build is green. Nobody touch anything. Nobody breathe near it.
+works | Somebody fixed a typo and eleven things started working. We are not asking.
+works | There are three ways to do it here. All three are in the same file.
+works | We had an argument about tabs. There is tape on the floor now.
+again | Oh, you. Did you try turning it off? Force of habit.
+again | You came back without being called. Most things here do not.
+again | Hello again. Nothing has changed since you left. I can show you the history.
+offer errands | We need somebody to carry things. It is the one job here without a keyboard.
+offer support | We need somebody for the mail. Developers write to us. They already know what is wrong.
+offer build | We need somebody who reads a change before it goes out. The machine only pretends to.
+ask | You find code that nobody understands, and it works. What now? | I write a test, and then I touch it. | In that order. I have seen the other order. | I rewrite it. Mine will be clearer. | It is always clearer. For about a week.
+ask | A test fails one time in ten. What is that? | A bug that is patient. | I am writing that down. | Bad luck. I run it again. | We ran it again for two years. It was the bug.
+after review | {who} read the history of it later and found that every line had a reason.
+after review | Nothing happened at {who} last night. That was you.
+after support | {who} wrote "that worked", without a question after it. It is on the wall.
+after support | {who} has told a colleague that somebody there reads the mail.
+after courier | {what} arrived. Somebody came away from the screen to look at it. Two people, even.
+after courier | {what} went exactly where it should. We should try that with software.
+need halfstack | Somebody started this and left on a Friday. It is Monday now, in every way.
+need github | Whoever reads the history of this in ten years should find a good sentence in it.
+need gitlab | It has to be kept, tested and shipped, and it would like to be told which one first.
+need sentry | When it breaks, somebody wants to know where. Preferably not from a customer.
+need retool | Somebody in accounts wants a button. They have wanted it since March.
+need momentic | A person would click here, and then there, and then wonder. Think like that person.
+need mintlify | Somebody is reading the manual at night. Be kind to them.
+need canary | The idea is to find it before a customer does. They are very good at finding it.
+need svix | If nobody answers the first time, it tries again. So should you.
+need povio | Another company is waiting for this and has already told its mother.
+need helium | They changed one word on a screen and would like to know what happened.
+
+review code-todo 2 | The to-do list of to-do lists | Checkbox Farm | They make a to-do app, and the to-do app has a list of its own. | Ticked. The box, the list and the app.
++ done.ts | item.done = !item.done | A second press takes the tick off again. | Somebody had not fed the cat after all. | item.done = true
+- done.ts | if (item.done) item.delete() | Done things are only in the way. | People like to look at them. It is why they come.
++ order.ts | items.sort(byDay) | What is due first stands first. | The dentist came before the garage. As in life. | items.sort(byRandom)
+- count.ts | badge = Math.min(count, 9) | Nobody needs to see a bigger number. | He believed for a year that he had nine things to do.
++ undo.ts | setTimeout(remove, 5000) | Five seconds to change your mind. | The wedding list survived an elbow. | remove()
+- nag.ts | every(5 * MINUTES, remind) | People forget things. | Nobody forgot. They threw the phone in a drawer.
++ empty.tsx | <p>Nothing left. Go outside.</p> | An empty list should say something. | Three people went outside. One sent a picture. | <p>[]</p>
+- copy.ts | items.push(...items) | Loads the list. | It is a longer list every time you look. | items = loaded
++ save.ts | await save(items) | Waits until it is really stored. | It is still there after the tunnel. | save(items)
+- sync.ts | theirs = mine | The newest list wins. | Two people share a list. One of them shares it now. | merge(theirs, mine)
++ long.css | overflow-wrap: anywhere | Long words go on in the next line. | A man in Vienna can see the end of his errand.
+- find.ts | items.filter(() => true) | Finds everything you are looking for. | It did. It also found the rest.
++ date.ts | due = endOfDay(date) | Due today means until tonight. | At one minute past nine nobody is late any more. | due = startOfDay(date)
+- help.ts | alert('Did you mean to?') | Makes sure. | He meant to. He meant to every single time.
+
+review code-login 3 | Remember me | Tuesday Tools | Their login forgets people. Some of them have been coming for years. | It knows them all by name. Two of them teared up.
++ session.ts | expires = now + 30 * DAYS | Stays logged in for a month. | Once a month they meet again. It keeps things fresh. | expires = now + 30
+- session.ts | expires = Infinity | Nobody likes to log in. | Neither did whoever found the laptop on the train.
++ form.tsx | autocomplete="current-password" | Lets the browser fill it in. | Nobody has typed "hunter" with a sticky key since. | autocomplete="off"
+- hint.ts | Wrong. It starts with a K. | A small hint after three tries. | That was nice of it. It was nice to everybody. | Wrong name or password.
++ hash.ts | store(await hash(password)) | Nobody here can read it. That includes us. | A nosy intern learned nothing at all. | store(password)
+- trim.ts | password.toLowerCase() | Capitals confuse people. | It is half as hard to guess now. Somebody noticed.
++ limit.ts | if (tries > 10) wait(minutes) | Slows down whoever keeps guessing. | A machine in a cellar gave up and got a hobby.
+- mail.ts | link.validFor = 10 * YEARS | People do not always read mail at once. | An old mailbox is now a master key. | link.validFor = 1 * HOUR
++ out.ts | sessions.endAll(user) | Logging out everywhere means everywhere. | The computer at her old job has finally let go. | sessions.end(first)
+- admin.ts | user.isAdmin ??= true | A sensible starting point. | Everybody is in charge. It feels like the kitchen.
++ name.tsx | <label for="mail">Email</label> | Says what the box is for. | The screen reader stopped saying "box".
+- captcha.ts | pickAll('things that feel sad') | Only a person could answer it. | Nobody got in. We had a long talk about the bridge.
++ back.ts | redirect(cameFrom) | Goes on where they were. | Two clicks a day, times nine hundred. A small holiday. | redirect('/')
+- log.ts | log({ name, password }) | Helps us help them. | The log is the most interesting file in the company. | log({ name })
+
+review code-late 4 | The thing nobody deletes | Old Barn Software | A program from years ago does one thing at night. Nobody knows which, and everything needs it. | It still runs at night. There is a sign on it now.
++ README.md | Runs at 2:00. Sends the stock list. | I found out what it does and wrote it down. | Eleven years, one sentence. People came to read it.
+- job.js | // seems unused | Took it out. The whole company agrees it is unused. | At 2:01 it turned out what it was for. | sendStockList()
++ clock.js | zone: 'America/Los_Angeles' | Two o'clock means our two o'clock. | It stopped sending the list to a Tuesday. | zone: undefined
+- wait.js | sleep(random(10)) | It only works with the sleep. I do not know why. | Now it does not work, on a random night.
++ retry.js | for (const wait of [1, 5, 30]) | Tries three times and then says so. | It rained, the line dropped, and nobody was woken up. | for (;;)
+- error.js | catch { /* shh */ } | It was making a lot of noise in the log. | It had been trying to tell us something. | catch (e) { report(e) }
++ stock.js | if (list.length === 0) throw empty | An empty list means something is wrong. | It was. The barn had been unplugged.
+- magic.js | const N = 41 | It was 42. One less should be faster. | One shop a night gets no list. A different one. | const N = shops.length
++ magic.js | const PAGE_SIZE = 200 | Gave the number a name. | The next person will not lose an afternoon to it. | 200
+- big.js | // everything, moved around | A tidy file. 4,000 lines, all of them moved. | Something changed in there. We will never know what.
++ old.test.js | expect(list).toEqual(lastNight) | Holds it to what it did yesterday. | Now it can be touched. With gloves, but touched.
+- lib.js | npm install left-foot | One package less to write ourselves. | It adds one to a number and phones home about it.
++ stop.js | process.on('SIGTERM', finish) | Finishes the list before it stops. | No more half a list. The other half was the bolts.
+- name.js | rename('job', 'x2_final_NEW') | A name that says it is the newest one. | There are four of those. None of them is.
+
+support code-install 2 | It works on my machine | Mail about a small program that builds other programs. It is loved, in a tired way.
+? Vik, first day | I ran the install and it printed four hundred warnings. Did I break it?
+= No. That is a normal Tuesday. If the last line says "done", it is done. | It said done. He has stopped holding the laptop at arm's length.
+~ Warnings are shown for information only and do not mean that the installation has failed. | Correct. He read all four hundred to be sure.
+x Yes. | He has apologised to everybody on his floor.
+? Marta | It says "permission denied". By whom?
+= By your own computer. Install it in your home folder and it will not mind. | It did not mind. They are on speaking terms again.
+~ Please make sure that your user account has sufficient rights to the target directory. | She has asked her user account. It is thinking about it.
+x By me, just now. | She has asked to speak to somebody above you.
+? Somebody at 4 am | IT WORKS NOW. I DID NOTHING. WHY.
+= The restart, most likely. The old version was still running. Go to bed. | He went to bed. That was the fix.
+~ Glad to hear that it works. Feel free to reach out again if the problem should come back. | He is not glad. He is scared.
+x It felt sorry for you, and it will not do that a second time. | He has not touched the computer since.
+? Paola, teacher | I have thirty pupils and thirty laptops, all different. Send help.
+= Use the version in the browser. Nothing to install, and there are thirty of you. | Thirty laptops, one lesson, no tears.
+~ We have a detailed guide for every operating system, under Docs, then Getting Started. | Six guides. One Paola.
+x Have you thought about twenty-nine pupils? | She has. Every day. It is not up to her.
+? A very short mail | how to exit
+= Press Escape, then type :q! and Enter. You are free. | He had been in there since Thursday.
+~ Which program are you in, and which version and system are you using? | He does not know where he is. That is the point.
+x Nobody has ever left. | He read it and nodded. It was as he had feared.
+? Bjorn, version 2 | Your version 9 does not work with my version 2 from eleven years ago.
+= Version 2 can only go to 3 first. I wrote down the six steps, in order. | He took the steps on a Sunday, with music on. All six.
+~ For your security we recommend that all customers always use the latest version. | He is aware that he is not using the latest version.
+x Eleven years! What did you have for lunch back then? | Soup. He still wants an answer.
+? Ama | The manual says "simply configure the thing". I am not finding it simple.
+= Then the manual is wrong. It is one line, here it is, and I took out "simply". | The best change of the week was minus one word.
+~ All the settings are explained in detail, with examples, on the next page of the manual. | The next page begins with "obviously".
+x It is simple for some. | She has started a manual of her own. You are in it.
+? Two people, one mail | We disagree about spaces. We have been told you would settle it.
+= Let the formatter do it. Then you can both blame that. | They are friends again. They share an enemy.
+~ Our style guide recommends two spaces, but either is supported. | One of them is dancing. The other has left the room.
+x Neither. Use a photo. | They are united now. Against you.
+
+support code-broke 3 | You broke my Tuesday | A new version came out this morning. Mail has come in since, some of it with feelings.
+? Colette, forty shops | Since your update my buttons are gone. All of them. I sell with buttons.
+= Go back to yesterday's version, here is how. Your buttons are there. We are fixing ours. | Forty shops have buttons. She has time to be angry later.
+~ We are aware of an issue with buttons and are working on a solution. | So is she, with forty shops on the phone.
+x Buttons are a habit. | So is changing suppliers.
+? Dev, calm | Not urgent. Your example has a comma missing in line 12.
+= Fixed, thank you. You are the first in two years to say so. | He has never been the first at anything. He told his wife.
+~ Thank you for your feedback. We have passed it on to the responsible team. | The team has one person, and it is you.
+x It was load-bearing. | He looked it up. He feels silly, and he should not.
+? Ops team, all of it | Is it you or is it us? We need to know in the next four minutes.
+= It is us. Ten minutes. Do not change anything on your side. | Six people took their hands off six keyboards.
+~ Please send us your logs so that we can determine where the problem is. | The four minutes went into finding the logs.
+x Let us not point fingers. | They are pointing something else now.
+? Ezra | I read the release notes. They say "various improvements". Name one.
+= It starts twice as fast. And we broke dates, which is fixed in the next one. | He trusts the first part because of the second.
+~ You will find the complete list of changes in our public repository, sorted by number. | All 1,204 of them. He is at 30.
+x Morale. | He has asked whose.
+? Anonymous | I am still on the old version. Can I just stay here? It is quiet.
+= Until June, and I will write to you in May. | Somebody told him the truth, with a month in it.
+~ We always recommend that you update, for your own security and the best experience. | He has closed the curtains.
+x We know where you are. | He updated. And moved.
+? Jun, a contributor | I sent you a fix eight months ago. Is anybody there?
+= Yes, and sorry. It is right, and it goes in today with your name on it. | Eight months, one name. He has started on the next one.
+~ We review contributions from outside in the order in which our team gets around to them. | That is eight months in more words.
+x Which one was it? We get so many. | He knows how many. It was two.
+? Lena, hospital kitchen | Your update changed the order of my list. I send out soups by that list.
+= Sorted by name again now, and there is a switch, so it can never move on its own. | Every soup went to its own bed.
+~ The order of a list was never guaranteed, according to the documentation. | Neither is the patience of ward six.
+x Did anybody mind? | Ward six got the wrong soup, and yes.
+? Hal, 72 | I wrote a program with this in 1994 and it still runs. I thought you might like to know.
+= That made my week. May I ask what it does? | It waters tomatoes. It has never missed a day.
+~ Thank you. Please note that this version is no longer supported. | Neither is Hal, he says, and he is fine too.
+x 1994? Is it safe? | It is safer than this morning's.
+
+support code-key 4 | The key is under the mat | Somebody has put a secret where everybody can read it. It is somebody new every ten minutes.
+? Theo, pale | I put our password in public. For three minutes. Did anybody see?
+= Assume yes. Change it now, here, and look at the log after that. | Changed in the fourth minute. The log had one visitor.
+~ We recommend that you store passwords in a secret manager instead of in your code. | He will. He asked about the last three minutes.
+x I did. Nice one. | He is no longer pale. He is see-through.
+? Bot team | Our bot deleted the staging system. It says it was "tidying".
+= The backup of 6:00 is ready to press. Then take the delete right off the bot. | It is back. The bot may now look, and not touch.
+~ Automated actions are, in general, the responsibility of the account that owns the bot. | They know whose bot it is. It has a name badge.
+x Is it tidy, though? | Very. There is nothing there.
+? Rosa, a contractor | They ended my access an hour before I sent the invoice.
+= I cannot open it again, but I can send you a copy of your own work today. | She got her work and her money, in that order.
+~ Access is managed by the owner of the project, and we cannot change it on request. | The owner is on a boat.
+x That is one way to save money. | She has added a line to the invoice.
+? Kofi | It asks for a code from my old phone. My old phone is in a lake.
+= Take one of the backup codes you printed. If you did not, I will check who you are. | They were in the drawer with the batteries. Of course.
+~ For security reasons we cannot bypass the second step under any circumstances. | The lake cannot either.
+x Which lake? | A deep one. He asked for the manager in it.
+? An auditor | Who changed this line, when, and why? I need all three.
+= Ines, on 4 May, and she wrote why in the message. Here is the link. | Three answers in one line. The auditor smiled. There are witnesses.
+~ The full history is available to every member of the project at any time. | He is not a member of the project.
+x Somebody, a while ago, for fun. | It is in the report, word for word.
+? A student | I found a way into your system. I did not go in. Is that good?
+= Very good. Thank you. Write down how. There is a reward for it. | It was fixed by evening, and rent was paid by Friday.
+~ Please use the official form for the responsible disclosure of vulnerabilities. | The form was how he had got in.
+x Prove it. | He did.
+? Night team, two people | Everything is red. Which one do we look at first?
+= The one that went red first. 2:14, the database. | One fix, and forty lights went green in a row.
+~ Please go through all of the alerts and assess them by severity. | They are at number nine. It is morning.
+x Turn down the brightness. | It is dark red now.
+? Fern, one-person company | I force-pushed over my colleague's work. I am my colleague.
+= It is still on your laptop. Type git reflog. It remembers more than you do. | Two hours of work, back from the dead. She thanked her colleague.
+~ Force pushing rewrites the history and should be avoided on shared branches. | She has shared that with herself, loudly.
+x You should talk to each other. | They are. It is not going well.
+
+courier code-stickers 1 | Stickers, by weight | They made stickers. Eleven thousand. Every laptop in the neighborhood is about to get one.
+client | a brick of stickers, still warm | Say that one is enough. Nobody will listen.
+building | a laptop with no room left on it | Hand it back. They only wanted the lid.
+client | a rubber duck in a tiny tie | Put it next to a screen. It knows what to do.
+
+courier code-keyboard 1 | Too loud for the office | Somebody bought a keyboard that can be heard on other floors. It is moving. So is a printer.
+client | a keyboard that sounds like hail | Give it to whoever works alone.
+building | a printer that only prints on Thursdays | Say what day it is when you put it down.
+home | a box of quiet, soft keycaps | On the desk by the window, with our thanks.
+
+courier code-server 2 | The server from under the desk | An old machine has run something important under somebody's desk for nine years. It gets a better home.
+client | a server with a coat hook on it | Plug it in before you say hello to anybody.
+client | nine years of dust, in a labelled bag | They asked for it. They are writing something.
+building | a cable that nobody dared to unplug | Tell them it was the lamp.
+home | a small brass plate that says "It ran" | Hang it where the desk was.

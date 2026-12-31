@@ -1,0 +1,71 @@
+trade lab
+works | Somebody labelled a tube "important". There are nine of them.
+works | The software thinks in grams. The scientist thinks in "a bit".
+works | It worked on Tuesday. Nobody knows what was different about Tuesday.
+again | You again. Good. We only believe things that happen twice.
+again | Welcome back. You are written down in the notebook, with the time.
+offer errands | We need somebody with calm hands. It is nothing alive. It just looks at you.
+offer support | We need somebody for the mail. Scientists are very exact, except about what is wrong.
+offer build | We need somebody who treats a number as if it were going to be a medicine. It might be.
+ask | An experiment gives you the answer that you had hoped for. What now? | I do it again. | We will get on. | I tell everybody. | So did he. He works in a cheese shop. A nice one.
+ask | There is a spelling mistake in the 400th page of a document. Does it matter? | If it is in the dose, it is not a spelling mistake. | Exactly so. Sit down, please. | On page 400? | There is a lady at the agency who begins at the back.
+after review | {who} found last year's experiment in nine seconds. She used to look for days, in a cupboard.
+after support | {who} has a result, and knows how they got it. Both in one week.
+after courier | {what} arrived cold, upright and unopened. They wrote that down.
+need benchling | Somebody did something brilliant in March, and wrote it on a glove.
+need artos | It is one document of nine thousand pages, and somebody at an agency is going to read it.
+
+review lab-book 2 | The notebook that forgets | Tidy Bench Software | They make a notebook for laboratories. It has begun to help, and that is not always wanted. | It wrote down what happened, and nothing else. That is all of science.
++ note.ts | history.keep(everyChange) | You can see who changed what. | "Slightly pink" used to be "pink". It mattered. | history.keep(last)
+- note.ts | history.edit(anyone) | To correct small mistakes. | Everybody has always been right, since then. | history.edit(nobody)
++ unit.ts | require(unit) | No number without a unit. | It was 5. Five what? She rang him. He was asleep. | unit = unit ?? ''
+- unit.ts | '\u00b5g' -> 'mg' | The other sign did not print. | It is a thousand times more. The mouse is a horse. | '\u00b5g' -> 'ug'
++ tube.ts | id = unique(tube) | No name exists twice. | There were four "blue one, new". | id = tube.colour
+- tube.ts | freezer = 'the big one' | Where it always is. | There are three big ones. They hum. | freezer = 'B, shelf 3, row 2'
++ gene.ts | text.keepAs('SEPT2') | Leaves the names of genes alone. | It was the second of September for years. | text.toDate()
+- gene.ts | seq.replace('N', 'A') | N only means that nobody knows. | We know now, it says. We do not. | seq.keep('N')
++ mean.ts | show(mean, spread, n) | Shows how many, and how far apart. | It was three mice, and one was a rat. | show(mean)
+- mean.ts | drop(row, spoilsIt) | It looks much clearer. | It is a straight line. Nature sends her regards. | mark(row, whyOdd)
++ sign.ts | sign(name, time) | Signed and dated. | The agency nodded. It has been known to happen.
+- sign.ts | sign('the team') | It was all of us, really. | The team is not answering the phone. | sign(name, time)
++ draft.ts | if (!source) mark('check') | Marks what has no source yet. | There were eleven. One of them was an uncle. | if (!source) cite('ibid.')
+- draft.ts | round(p, 0.05) | Easier to read. | Everything has just worked. All of it. | show(p)
+
+support lab-mail 2 | It worked on Tuesday | Mail from people in white coats. They have a result, or had one.
+? Dr Weiss | Your notebook has turned my notes into a poem. It was a list of buffers.
+= Autocorrect. It is off, and your list is back, line by line. | The list is back. She has kept a copy of the poem.
+~ The text assistance is intended to help you to write more clearly and more quickly. | "O gentle salt" was clear enough.
+x Does it rhyme? | It does. They read it at the Christmas party.
+? Postdoc, 23:00 | I cannot find experiment 114. I have found 113 and 115. I am being punished.
+= You named it "144". Same day, same hands. Here it is. | She stared at it for a while. Then she went home.
+~ You can search for entries by name, by date, by project and by a number of tags. | She has searched by all of them. Then by crying.
+x Do it again. | It took four months the first time.
+? Freezer 2 | It says "sample taken out by: Freezer 2". Who took it?
+= Karl, the badge was read at 9:12. It logged the door, not him. | Karl had it. He had been looking for it as well.
+~ Each access is logged automatically together with the device that has been registered. | So the freezer did it, according to the log.
+x The freezer. | They have questioned it. It hums.
+? Regulatory, polite | The agency asks why page 212 says "TODO: ask Priya".
+= Priya answered in May. Here is her answer, signed, for page 212. | The agency was satisfied. Priya is a bit famous there.
+~ Please check all documents carefully for completeness before you hand them in. | They did. Four people. All of them thought that it was a name.
+x Ask Priya. | That is what the agency is doing. She is on a boat.
+? Student, first week | The robot has put water in all 96 of them. Only water. Very precisely.
+= The bottle in slot 3 was the wrong one. Swap it and press run again. | All 96 worked. He has put a label on the bottle, with stars.
+~ The device has carried out the protocol correctly in accordance with your instructions. | It has. It is the cleanest nothing that they have ever made.
+x Drink it. | One does not say that in there.
+? Prof. Adeyemi | My grant is due at five. The chart has no axis. It is 4:31.
+= The axis is back, with units. I sent a picture as well, to be safe. | She sent it at 4:58. The two minutes were for pride.
+~ You can change the way in which charts are shown under View, Options, then Advanced. | She has been on her way there since 4:33.
+x What is it a chart of? | Hope, by then.
+? Archive | A folder from 1998 is called "do not open". May I open it?
+= It is only photos of the barbecue. I would keep it closed for his sake. | It is closed. She has seen the hat, though.
+~ Access to archived folders can be requested from the administrator who is responsible. | He is the one in the hat.
+x Yes! | He is the head of the institute now. They were very short shorts.
+? Two labs | We did the same as they did and it did not work. They say we did it wrong. We did not.
+= Their water is harder than yours. It is on line 9 of their notes. | It was the water. They have written that up, together.
+~ The reproducibility of results may be affected by a large number of outside factors. | They have been sending each other that sentence since autumn.
+x Who is nicer? | It has not made things better.
+
+courier lab-things 1 | Nothing alive | For once it is nothing that breathes. It is only paper, and it is still nervous.
+client | nine thousand pages, on a trolley | Slowly round the corners. It is in order.
+building | a pen that writes in the cold | For the freezer. They have waited for it since March.
+client | a glove with a result on it | Do not wear it.

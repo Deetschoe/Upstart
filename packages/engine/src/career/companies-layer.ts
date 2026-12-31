@@ -16,6 +16,7 @@ import { armInRoom } from '../places/room-camera.js';
 import type { Spot } from '../places/room-kit.js';
 import { onFloor } from '../places/rooms.js';
 import { placeStandIns } from '../places/stand-ins.js';
+import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type {
   Room,
@@ -36,6 +37,7 @@ import { buildLobby, LOBBY_ARRIVAL, LOBBY_ELEVATOR } from './lobby.js';
 import { staffLobby, staffOffice, stagePerson } from './office-people.js';
 import { FROM_ELEVATOR, type CareerRoom, type Origin } from './office-room.js';
 import { createSigns } from './office-signs.js';
+import { createOfficeTalk } from './office-talk.js';
 import { accentOf } from './office-themes.js';
 import { buildOffice, hexOf, type Office } from './offices.js';
 import { createRallyCorner } from './rally-corner.js';
@@ -131,6 +133,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   const fade = createDoorFade(host.container);
   const indoor = createIndoorLight(host.scene, INDOOR_FAR_M);
   const corner = createRallyCorner(host);
+  const talk = createOfficeTalk(() => utcMsToClockMinutes(host.skyMs?.() ?? Date.now()));
 
   const buildings = new Map<string, CompanyBuilding>();
   const tenants = new Map<string, readonly CompanyRecord[]>();
@@ -343,7 +346,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
     } else if (inside.where.kind === 'lobby') {
       people = staffLobby(tenants.get(inside.where.building.id) ?? [], inside.origin);
     } else if (inside.where.kind === 'office' && inside.office !== null) {
-      people = staffOffice(inside.where.company, inside.office, inside.origin, director);
+      people = staffOffice(inside.where.company, inside.office, inside.origin, director, talk);
     }
     stagedFor = key;
     if (people.length === 0 && !hasStaged) return;
@@ -407,6 +410,8 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   }
 
   function ride(company: CompanyRecord | null): void {
+    // It has as long as the elevator takes.
+    if (company !== null) talk.prepare(company);
     go('elevator', false, () => {
       if (inside === null) return;
       const { entrance, origin, where } = inside;

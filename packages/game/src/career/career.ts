@@ -13,7 +13,12 @@ import type {
   OfficeState,
   WorkJob,
 } from '@upstart/engine';
-import type { CompanyCatalogue, CompanyRecord } from '@upstart/shared';
+import {
+  tradeOf,
+  type CompanyCatalogue,
+  type CompanyRecord,
+  type CompanyTrade,
+} from '@upstart/shared';
 
 import { DAY_SPENT } from './calendar.js';
 import { careerCard } from './card.js';
@@ -22,8 +27,16 @@ import { pick, roll } from './chance.js';
 import { BED_FACTS, moveUpDollars, betterBed, payDebt } from './economy.js';
 import { COLIN_CAME } from './flags.js';
 import { FOUNDER, type FounderStage } from './founder.js';
-import { deskTalk, doorOf, openingsFor, wantsInterview } from './hiring.js';
-import { newlyOpen, noWorkAt, settleShift, shiftAt, type WorkBook } from './jobs.js';
+import {
+  deskTalk,
+  doorOf,
+  isTurnedDown,
+  openingsFor,
+  wantsInterview,
+  type DeskTalk,
+} from './hiring.js';
+import { TRADE_ASKS } from './invites.js';
+import { newlyOpen, noWorkAt, settleShift, shiftAt, tradeAt, type WorkBook } from './jobs.js';
 import { isLab, ROLE_IDS, type RoleId } from './ladder.js';
 import {
   ANSWER,
@@ -77,6 +90,7 @@ import {
   reviewShifts,
   supportShifts,
 } from './work/index.js';
+import type { TradeText } from './work/trade-text.js';
 import { createWorld, type World } from './world.js';
 
 export interface CareerOptions {
@@ -89,6 +103,12 @@ export interface CareerOptions {
   readonly scenes?: readonly Scene[];
   readonly founder?: FounderStage;
   readonly work?: WorkBook;
+  /**
+   * Fetches what one trade has to say and to do. Asked for when the player walks into a company of
+   * it or works at one, and never before. Without it, or when it fails, everybody has the ordinary
+   * work, and the next visit tries again.
+   */
+  readonly tradeText?: (trade: CompanyTrade) => Promise<TradeText>;
   /**
    * Work in Free Roam: the same companies, jobs, pay and locks, kept under a name of its own,
    * without days, rent, a story or a company to start.
@@ -131,6 +151,7 @@ const WORK: WorkBook = Object.freeze({
   courier: courierShifts,
 });
 
+const PRINTING = "Today's work is still coming off the printer. One moment.";
 const NOTICE = 'notice:';
 const SCENE_PAGE = 'page:';
 const MEMORY_ONLY = 'memory-only';
@@ -185,7 +206,7 @@ const PRACTICE: readonly string[] = Object.freeze([
 ]);
 
 export function createCareer(options: CareerOptions): Career {
-  const { catalogue, seed = 1, work: book = WORK, freeWork = false, held = false } = options;
+  const { catalogue, seed = 1, freeWork = false, held = false, tradeText } = options;
   const { scenes: story = freeWork ? [DOOR_CODE] : STORY } = options;
   const { founder = freeWork ? NO_FOUNDER : FOUNDER, isNight = () => false } = options;
   const storage = freeWork && options.storage ? freeWorkStorage(options.storage) : options.storage;
@@ -193,6 +214,15 @@ export function createCareer(options: CareerOptions): Career {
   const scenes = [...story, ...founder.scenes];
   const listeners = new Set<() => void>();
   let revision = 0;
+  /** `null` while it is on its way. */
+  const texts = new Map<CompanyTrade, TradeText | null>();
+  const book: WorkBook = {
+    ...(options.work ?? WORK),
+    trade: (company) => texts.get(tradeOf(company)) ?? null,
+  };
+  /** What was said at the front desks since the page was opened, and in which order. */
+  const said = new Map<string, number>();
+  let talks = 0;
   /** What the last talk changed, for the card. */
   let lately: string | null = null;
   let playing: WorkJob | null = null;
@@ -239,6 +269,34 @@ export function createCareer(options: CareerOptions): Career {
     if (isHeld || isStuck) return;
     if (!writeCareer(storage, state) && memoryOnly === 'no') memoryOnly = 'say';
   }
+
+  function fetchText(company: CompanyRecord): void {
+    const trade = tradeOf(company);
+    if (!tradeText || isLab(company) || texts.has(trade)) return;
+    texts.set(trade, null);
+    void tradeText(trade)
+      .then(
+        (text) => texts.set(trade, text),
+        () => texts.delete(trade),
+      )
+      .then(() => {
+        // Everybody in the office has something else to say now.
+        revision += 1;
+      });
+  }
+  function fetchTexts(): void {
+    for (const id of Object.keys(state.jobs)) {
+      const company = world.company(id);
+      if (company) fetchText(company);
+    }
+  }
+
+  const deskAt = (company: CompanyRecord): DeskTalk =>
+    deskTalk(byNow(), company, world.nameOf, {
+      trade: tradeAt(book, company),
+      job: shiftAt(byNow(), world, book, company),
+      said,
+    });
 
   /** The clock may have struck since anybody last asked. */
   function clocked(): number {
@@ -300,7 +358,7 @@ export function createCareer(options: CareerOptions): Career {
     }
     const front = frontOf(company);
     if (!people.some(({ id }) => id === front.id)) {
-      const { id, says, replies } = deskTalk(byNow(), company, world.nameOf);
+      const { id, says, replies } = deskAt(company);
       people.push({
         id: front.id,
         name: front.name,
@@ -327,13 +385,32 @@ export function createCareer(options: CareerOptions): Career {
     return people;
   }
 
+  function standingAt(company: CompanyRecord): NonNullable<OfficeState['standing']> {
+    if (Object.hasOwn(state.jobs, company.id)) return 'works';
+    if (isTurnedDown(state, company.id)) return 'turned-down';
+    return Object.hasOwn(state.people, frontOf(company).key) ? 'known' : 'new';
+  }
+
+  /** The desk asks for it every frame that somebody stands at it. */
+  let lastOffice: { readonly at: number; readonly id: string; readonly is: OfficeState } | null =
+    null;
   function office(companyId: string): OfficeState {
+    const at = clocked();
+    if (lastOffice?.at !== at || lastOffice.id !== companyId) {
+      lastOffice = { at, id: companyId, is: officeNow(companyId) };
+    }
+    return lastOffice.is;
+  }
+
+  function officeNow(companyId: string): OfficeState {
     const company = world.company(companyId);
     if (!company) return { people: [], work: null, noWork: 'There is nobody here.' };
+    const isPrinting = !isLab(company) && texts.get(tradeOf(company)) === null;
     return {
       people: peopleAt(company),
-      work: shiftAt(byNow(), world, book, company),
-      noWork: noWorkAt(byNow(), company) ?? 'The desk is empty today.',
+      work: isPrinting ? null : shiftAt(byNow(), world, book, company),
+      noWork: noWorkAt(byNow(), company) ?? (isPrinting ? PRINTING : 'The desk is empty today.'),
+      standing: standingAt(company),
     };
   }
 
@@ -368,13 +445,16 @@ export function createCareer(options: CareerOptions): Career {
     }
     const company = world.company(id);
     if (!company) return;
-    const talk = deskTalk(byNow(), company, world.nameOf);
+    const talk = deskAt(company);
     const reply = choice === null ? undefined : talk.replies[choice];
     if (talk.id !== talkId || (talk.replies.length > 0 && !reply)) return;
+    talks += 1;
+    for (const line of talk.says) said.set(line, talks);
     const { key } = frontOf(company);
     const known = Object.hasOwn(state.people, key) ? state : withPerson(state, key);
     const next = reply ? reply.then(known) : known;
     lately = null;
+    if (Object.hasOwn(next.jobs, id)) fetchText(company);
     // Even when nothing came of it: the card may still show what the last talk changed.
     commit(next);
   }
@@ -527,7 +607,9 @@ export function createCareer(options: CareerOptions): Career {
     },
     heard,
     visited(companyId) {
-      if (!world.company(companyId) || state.visited.includes(companyId)) return;
+      const company = world.company(companyId);
+      if (company) fetchText(company);
+      if (!company || state.visited.includes(companyId)) return;
       commit({ ...state, visited: [...state.visited, companyId] });
     },
     begin(shiftId) {
@@ -538,7 +620,9 @@ export function createCareer(options: CareerOptions): Career {
       playing = null;
       if (!job) return { paidDollars: 0, says: 'That shift is already settled.', changes: [] };
       const before = state;
-      const { state: after, feedback } = settleShift(state, world, job, result);
+      const company = world.company(job.companyId);
+      const trade = company && tradeAt(book, company);
+      const { state: after, feedback } = settleShift(state, world, job, result, trade);
       lately = null;
       commit(withInvites(before, after, world));
       return feedback;
@@ -571,6 +655,7 @@ export function createCareer(options: CareerOptions): Career {
     keep() {
       isHeld = false;
       write();
+      fetchTexts();
     },
     startOver() {
       lately = null;
@@ -613,7 +698,10 @@ function withInvites(before: CareerState, after: CareerState, world: World): Car
     const { company } = from;
     next = withMessage(next, {
       from: `${frontOf(company).name}, ${company.name}`,
-      text: withDisclaimer((isLab(company) ? LAB_INVITES : INVITES)[role], company),
+      text: withDisclaimer(
+        isLab(company) ? LAB_INVITES[role] : `${TRADE_ASKS[tradeOf(company)]} ${INVITES[role]}`,
+        company,
+      ),
       to: company.id,
     });
   }

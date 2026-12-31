@@ -1,0 +1,196 @@
+trade security
+works | Morning. Say something only you would know. No, not that. Everybody knows that.
+works | The badge reader has let in a sandwich. We are looking into it.
+works | Nothing happened last night. We have forty pages about how nothing happened.
+works | I changed my password today. I will miss the old one.
+again | You again. Or somebody who looks exactly like you. Come in, either way.
+again | We have you on camera from last time. You waved. That was nice.
+again | Welcome back. Do not hold the door for anybody. Not even for me.
+offer errands | We need somebody to carry things that we would rather not send by mail. Or mention.
+offer support | We need somebody for the mail. Half of it is people locked out. The other half says it is.
+offer build | We need somebody who reads a change and asks who else could use that door.
+ask | Somebody in a nice jacket says he forgot his badge. He knows your name. | I am sorry, and I call the front desk. | He works here, as it happens. He still talks about you. | He knows my name. I let him in. | It is on your badge.
+ask | You find a hole that nobody has used yet. What do you do first? | I close it. Then I find out how long it was open. | It is always longer than you hope. | I put it on the list for next week. | Somebody else has a list as well.
+after review | Somebody tried the door at {who} last night. It was shut. They went home.
+after review | {who} was audited. The auditor asked whether there was anything else, and there was not.
+after support | {who} is back in, and uses a sentence for a password now. A rude one. It is strong.
+after support | {who} did not click on it. That is a whole evening that nobody had to have.
+after courier | {what} went from your hand into theirs. Nobody else touched it. I asked.
+after courier | {what} is there. They checked your name twice. That was a compliment.
+need okta | Somebody has forty apps and one memory.
+need vanta | An auditor is coming on Thursday, and wants to see that the door was shut in May.
+need infisical | It is a password. It should not be in a chat, with a heart next to it.
+need sift | Somebody is buying nine hundred gift cards. It might be a very large family.
+need truevault | A small shop has read the privacy law. All of it. She needs to sit down.
+need cotool | Four hundred alarms went off, and one of them means it.
+need safetykit | Somebody is selling a "slightly used" bridge.
+need probo | A very small company needs a very large certificate.
+need luthor | An advert says "guaranteed". Somebody has to ask by whom.
+need tolmo | Somewhere up there is a window that nobody remembers opening.
+need traceforce | An agent has the keys to a computer. We would like to know where it goes.
+
+review security-door 2 | The door was open | Two Locks Bakery | They sell bread online. Somebody found out that you can order as anybody. | Everybody gets their own bread, and nobody else's.
++ order.ts | if (order.owner !== user.id) deny() | Only shows people their own orders. | Nobody can see how much cake Mrs Bell buys. | if (!order) deny()
+- order.ts | /orders?user=anyone | Handy for support. | Handy for everybody. Mrs Bell has had calls. | /orders/mine
++ admin.ts | require(role, 'baker') | The back room is for bakers. | A man in Utah can no longer change the price of rye. | require(role)
+- admin.ts | if (url.has('secret')) admin() | Nobody would think of that. | Somebody thought of that on the bus. | require(role, 'admin')
++ input.ts | db.query(sql, [name]) | Names are names and not commands. | A customer called '; DROP got his rolls. | db.query(sql + name)
+- error.ts | show(error.stack) | Tells people exactly what went wrong. | And where we keep things. With the shelf number. | show('Something went wrong')
++ link.ts | token = random(32) | A link that nobody can guess. | Somebody tried 1, 2 and 3. Then he bought bread. | token = order.number + 1
+- token.ts | token = birthday | Easy to remember. | He got three hundred cards and lost his account. | token = random(32)
++ http.ts | redirect('https') | Closes the envelope before sending it. | The cafe next door has stopped reading along.
+- cors.ts | allow: '*' | It did not work without the star. | It works for everybody now. That is what a star is. | allow: 'two-locks.example'
++ photo.ts | if (!isImage(file)) refuse() | Only takes pictures as pictures. | It refused "cute_bread.exe". Quite right. | if (!file) refuse()
+- backup.ts | upload(db, 'public/') | An off-site backup. | It is very off-site. It is on a forum. | upload(db, 'vault/')
++ old.ts | revoke(keysOf(leavers)) | Whoever leaves leaves the key here. | Nine keys. One of them was a dog walker's.
+- old.ts | // he might come back | Keeps his access, to be nice. | He came back. At night. He was not being nice. | revoke(his.keys)
+
+review security-secrets 3 | A secret in the wash | Laundry Day Software | They found a password in the code. Then one more. Then a whole basket. | The basket is empty, and nobody can read the label any more.
++ config.ts | key = await vault.get('mail') | Asks the vault, every time. | The code can be read by all and says nothing. | key = 'hunter-something'
+- config.ts | key = reverse('retnuh') | Nobody can read it like that. | A mirror could. A bored person did.
++ rotate.ts | every(30 * DAYS, newKey) | A new one each month. | The stolen one opened nothing. It was from June.
+- rotate.ts | newKey = oldKey + '!' | Changes it, as the rules say. | Eleven exclamation marks. You could hear it. | newKey = random(32)
++ log.ts | hide(['password', 'token']) | Takes secrets out before it writes. | The log is boring again. We are thrilled. | hide([])
+- env.ts | console.log(process.env) | To see if it is all there. | It is all there. It is on a big screen in the hall.
++ scan.ts | if (looksLikeKey(line)) block() | Looks before it goes out. | It stopped a key on its way to the whole world. | if (looksLikeKey(line)) warn()
+- scan.ts | skip('config/', 'keys/') | Too many warnings from there. | That is where the keys are. | skip('pictures/')
++ share.ts | link.opensOnce = true | One look and it is gone. | The second one to open it got a blank page, and shame. | link.opensOnce = false
+- share.ts | channel.pin(password) | So that nobody has to ask. | Nobody has to. That includes the intern of 2019. | vault.share(password)
++ scope.ts | key.can = ['read:mail'] | A key for one door. | It got out, and could only read the newsletter. | key.can = ['*']
+- crypt.ts | encrypt(text, 'abc') | Encrypted, as they asked. | It took four seconds. Three were for the coffee. | encrypt(text, vault.key)
++ delete.ts | git.forget(file, everywhere) | Takes it out of the history as well. | It is as if it never was. The key was changed anyway.
+- note.md | Password: ask Dana. She tells you | Puts it into the manual. | Dana has told four strangers. She is very helpful. | Password: in the vault
+
+review security-night 4 | Somebody is in the building | Quiet Harbour Bank | It is night, somebody is logged in as the cleaner, and the cleaner is asleep. | The cleaner slept through all of it. So did the money.
++ login.ts | if (country.isNew) ask(code) | A new place, one more question. | He was in two towns at once. One of him left.
+- login.ts | trust(device, 'forever') | So nobody is asked twice. | It is a library computer. Everybody trusts it. | trust(device, 30 * DAYS)
++ role.ts | cleaner.can = ['doors'] | Cleaners open doors and nothing more. | He looked for the money and found a broom cupboard. | cleaner.can = ['doors', 'payments']
+- role.ts | role = role ?? 'director' | Nobody should be without a role. | Eleven new directors. One is a printer. | role = role ?? 'guest'
++ alert.ts | page(onDuty, 'one, with why') | One alarm that says why. | She read one line and got up. The right line. | page(onDuty, all)
+- alert.ts | if (isNight) mute() | People need sleep. | He knows that, too. He has a calendar. | if (isKnown) mute()
++ freeze.ts | hold(payment, 24 * HOURS) | A new account waits for a day. | The money was packed and never got to the door. | send(payment)
+- log.ts | logs.keep(1 * DAY) | Saves a little storage. | He was here on Monday. It is Wednesday. | logs.keep(365 * DAYS)
++ log.ts | copyTo(otherBuilding, log) | A copy that he cannot get at. | He wiped his feet and forgot about the camera.
+- block.ts | block(wholeInternet) | To be on the safe side. | It is very safe. The bank opens at nine, though. | block(address)
++ kick.ts | sessions.end(all, 'cleaner') | Logs him out everywhere at once. | Four windows closed in the same second. | sessions.end(first, 'cleaner')
+- reply.ts | send(him, 'We can see you') | It might scare him off. | He said hello. He is asking for the manager. | tell(police)
++ drill.md | 1. Who calls whom | Writes it down before it is needed. | It took nine minutes. Last time it took a Tuesday.
+- clean.ts | restore(backup, 'latest') | Back to last night. | He was there last night. He is restored. | restore(backup, 'before him')
+
+support security-locked 2 | Locked out | Mail from people in front of a digital door. Most of them live there.
+? Vera, two cups in | I changed my password and forgot it on the way to the kitchen.
+= That is a short way. Here is a new link, it works for ten minutes. | She took the laptop with her to the kitchen this time.
+~ You can reset your password at any time with the link "Forgotten password". | She has forgotten where that link is, as well.
+x What did you go there for? | She cannot remember that either.
+? Mr Baptiste | It wants "a special character". I have been married to one for thirty years.
+= He will like that. An exclamation mark does it, or a dollar sign. | Accepted. His wife knows the password now, and is flattered.
+~ A password must have at least 12 characters, with one number and one special character. | He is counting. She is helping. It is getting loud.
+x Use her name. | Everybody at the party tried that one first.
+? Edda | I got a mail that I have won a prize. From you?
+= Not from us. Do not click, send it to me, and then bin it. | It went to eleven others, and none of them clicked.
+~ Please note that we do not run any prize draws at present. | She has read that as "but maybe soon".
+x How much? | She clicked. It was how much she had.
+? Somebody new | It asks what my first pet was called. I had a stone.
+= A stone is fine. It only has to be the same answer each time. | It was called Peter. It is a very safe answer.
+~ Security questions help us to confirm your identity in case you lose access. | He is confirming his childhood. It takes a while.
+x That is not a pet. | He has a photo of it on a lead.
+? Harriet, 77 | A young man on the phone says he is from you. He wants to see my screen.
+= Please hang up. We never call. Now unplug it, and I will go through it with you. | He got nothing but her opinion. It was four minutes long.
+~ Please make sure that you only ever give access to your device to people whom you know. | He has told her his name. They know each other now, she thinks.
+x Is he nice? | Very. That is how it works.
+? Paul, on a train | It says "unusual activity". That was me. I am not that unusual.
+= It is the train, you have been in four towns since nine. Press "it was me". | It was him. In all four.
+~ We send this message if a login differs from your usual behaviour. | His usual behaviour is a chair.
+x Your wife says otherwise. | She was next to him, reading along.
+? Oona | My sister knows all my passwords. She guesses them. By looking at me.
+= Then let the machine make them up. Not even you will know them. | Her sister looked at her for a minute and gave up.
+~ Avoid passwords that can be guessed by people who are close to you. | She has met very few people that close.
+x Look away. | She guessed that, too.
+? Printer room | The printer wants to log in. It is a printer.
+= Give it a name of its own and let it print, nothing more. I have set it up. | It prints. It has asked for nothing since.
+~ Every device in the network needs an account of its own, as laid down in the policy. | The printer has read the policy. It printed it. Twice.
+x Does it know the password? | It does. It printed that as well.
+
+support security-audit 3 | The auditor is early | An audit is on, and he has brought his own pen. Everybody writes to you at once.
+? Founder, whispering | He asks for our "access policy". We have a door.
+= Write down who may open it, and why, one page. I have sent you one to fill in. | One page about one door. He said it was refreshing.
+~ An access policy describes how access rights are given out, checked and taken away. | It is a wooden door. It sticks.
+x Say it is agile. | He wrote that down. He underlined it.
+? Ops, five of them | Did anybody test the backup? Ever?
+= Let us do it now, together. It takes twenty minutes. I will stay on. | It worked. Four of them had bet against it.
+~ Backups should be tested at regular intervals and the results recorded. | They looked at each other in silence, at regular intervals.
+x It says "backup" on it. | It does. There is a sandwich in it.
+? Lin | He wants proof that we do training. We watched the video. We laughed. Does it count?
+= It counts if there is a list of who watched it. Send me the names and the day. | Nine names and a date. He had seen the video. He laughed as well.
+~ Security training is considered complete when the final test has been passed. | There was a final test? There was.
+x Did you laugh in a secure way? | He asked who had said that.
+? Marketing | We have a sheet with every customer in it. It is called "sheet". Is that bad?
+= A bit. Who needs it? Give it to those three, and close it for the rest. | Two hundred people did not notice. That was the finding.
+~ Personal data must be classified and stored according to its level of protection. | They have called it "sheet (important)".
+x It could be called "sheet 2". | It is now. There are two of them.
+? The auditor himself | Your last review of the doors was on 31 February. Please explain.
+= It was the 28th, somebody typed it by hand. Here is the log from the reader. | He looked at the log for a long time and said "good". He never says "good".
+~ The date must be due to an error in the system, which we will of course look into. | He wrote "error in the system" and turned to a new page.
+x We work hard. | He does, too. He is staying until Friday now.
+? Reception, Joy | A man says he is here to "check the wires". Auditor or not?
+= The auditor is upstairs, with me. Ask this one who sent him, and do not let him in. | He had the wrong building. So he said, walking rather fast.
+~ All visitors have to be entered in the visitor list and collected by an employee. | He wrote "Wires" in the list.
+x Which wires? | All of them, he said. She let him.
+? Intern, day three | I have access to everything. I pressed something. What did I press?
+= Nothing bad, I looked. And I have taken most of it away. That is on us. | He slept for the first time since Monday.
+~ Please use only the systems that you really need for your work, as was agreed. | He does not know which ones he needs. He has all of them.
+x What did it say? | It says "Are you sure?". He was not.
+? A customer | Can you prove that you are secure? Our lawyer would like to frame it.
+= Here is last year's report, and a page in plain words. Call me about the rest. | The lawyer has framed the page in plain words.
+~ We are committed to the highest standards of security at every level of our organisation. | So is everybody. He has a drawer of those.
+x Trust us. | That is what the last ones had said.
+
+support security-now 4 | It is happening now | Something is going on. The mail is short, and there is a lot of it.
+? Accounts, Pia | The boss mailed me. I should buy gift cards, fast, and tell nobody. He never says please.
+= That is not him. Do not answer. Call him on the number you have always had. | He had no idea. He says please now. She is still suspicious.
+~ Please carefully check the sender address of any message that seems unusual to you. | It said "boss". So does the real one.
+x How many? | Forty. She had them in the basket.
+? Night porter | All the screens went black and now there is a skull. It has a clock.
+= Pull the network cables, all of them, but leave the machines on. | It got three machines out of ninety. The skull is in the museum of the IT room.
+~ Please describe the problem as precisely as possible and add a screenshot. | There is a skull. It has a clock. It is at nine minutes.
+x Is it a good skull? | It was, he says. There was time to look at it.
+? CTO, on holiday | Somebody is me. In the system. I am in a pool.
+= Both of you are logged out now, everywhere. Come back in once you are dry. | One of them came back in. The wet one.
+~ Please log in, open the overview and end all of the sessions that you do not recognise. | It was he who did not recognise himself.
+x Which one is nicer? | The other one had approved all the holidays.
+? Shop owner | 900 orders in a minute. All to one address. I was so happy.
+= I am sorry. They are stolen cards. I have stopped them, do not send anything. | She sent nothing and lost nothing. She let herself be sad for ten minutes.
+~ A high number of orders in a short time can be a sign of a very successful campaign. | It was. It was not hers.
+x Who needs 900 umbrellas? | Nobody. That was the hint.
+? Developer, small voice | I think it was my laptop. I clicked on "invoice". I am so sorry.
+= Thank you for saying so at once. Turn it off. You have just saved us hours. | They found it by ten, because of one honest mail. She got a cake.
+~ All employees are required to report incidents of this kind to their manager. | She did. That was the mail.
+x Not again. | Next time she will not write. That is how it gets expensive.
+? Journalist | I hear that you have been hacked. Any comment?
+= We are looking at something, we will say what we know at five, and here is who says it. | At five they said what they knew. It made a very short article.
+~ We do not comment on speculation of any kind, neither now nor at any other point in time. | "Did not deny" is a comment. It is the headline.
+x Who told you? | "Firm confirms". Two words, one question mark.
+? Bank desk | A payment of 80,000 to a new account, "urgent", from your address. Shall we?
+= No. Hold it, please. I am walking over to finance to ask, face to face. | Finance knew nothing. Eighty thousand is still where it was.
+~ Payments of this size always need to be released by two people who may do so. | It was. Both of them were him.
+x If it says urgent. | It did. It is on an island now.
+? Everybody, reply all | IS THE COFFEE MACHINE HACKED IT SAYS HELLO TOBIAS
+= That is new, it greets whoever has a birthday. Happy birthday, Tobias. | The best alarm of the year. There was cake for the second time.
+~ Please do not use "reply all" for questions about security. | Four hundred people have replied to that. To all.
+x Yes. Run. | Somebody threw it out of the window. Poor Tobias.
+
+courier security-keys 1 | Keys to everything | Small keys, serious faces. They go into a computer. Do not mix them up with your own.
+client | twelve security keys on one very big ring | Hand it to the person whose name is on the note. Ask.
+building | a lock without a key, for practice | He opens them for fun. Give him a minute.
+client | a sign that says PLEASE CLOSE THIS DOOR | On the door. Then close it.
+
+courier security-shred 1 | Handle with nobody looking | Three things that were secret once, and one shredder that is not well.
+client | a shredder with indigestion | It was a paper clip. It is always a paper clip.
+building | a sealed bag of very small paper | It was a menu. Do not tell them.
+home | a pen that is only a pen | On your desk. Somebody will ask. Shrug.
+
+courier security-badge 2 | Everybody gets a new badge | The old photos were taken on a bad day. There are new badges, and strong feelings.
+client | forty badges, all of them blinking | One each. No swapping, however good the photo.
+client | the camera that made everybody look guilty | They want it back for the party.
+building | a lanyard twelve metres long | It was a typing mistake. Ask them to keep it.
+home | the one badge that says "Definitely Staff" | In the drawer. We do not know who that is.

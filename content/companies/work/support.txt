@@ -1,0 +1,74 @@
+trade support
+works | Your visit is important to us. You are number one in the queue. You are the queue.
+works | He has said "I understand" two hundred times today. He does, too. That is what is so tiring.
+works | We have a wall with the nice ones. It is a small wall. We look at it a lot.
+again | You again. Has it come back? The problem, I mean.
+again | Welcome back. I have your whole story here. You need not tell it again.
+offer errands | We need somebody to bring them tea. They talk all day.
+offer support | We need somebody for the mail. It is the whole company, to be honest. It is the mail.
+offer build | We need somebody to teach the machine when to fetch a person.
+ask | Somebody writes in capital letters. What do you do? | I read what it is about. The rest is weather. | Do you see that wall over there? You will be on it. | I write back in capitals. | It got loud. In writing. People came to look.
+ask | They want to talk to the manager. You are the manager. What do you say? | You have got me. What happened? | He was so surprised that he forgot it. | I put on a deep voice. | He knew. It was a very bad deep voice.
+after review | {who} has a bot that says "one moment, I will get Sam". And then Sam comes.
+after support | {who} wrote twice. The second time was to say thanks. We printed it.
+after courier | {what} is there. They were on the phone. They blew you a kiss.
+need intercom | Somebody has clicked on the little bubble, and hopes that there is somebody in it.
+need zendesk | Ticket number 4,000,000 is about a sock. It deserves the same care as number one.
+need second-ticket | Forty unread. The same forty that were forty on Monday.
+need calltree | "Press one for" is where it begins. Hardly anybody has heard the end.
+need solidroad | They practise with angry customers who are not real. It helps with the real ones.
+
+review support-bot 2 | Get Sam | Good Afternoon Support | They have a bot that answers first. It is cheerful. It is cheerful about everything. | It solved the easy ones, and it fetched Sam for the rest.
++ bot.ts | if (asked('human')) fetch('Sam') | Gets a person as soon as somebody asks. | He asked once. Not nine times. Once. | if (asked('human', 9)) sigh()
+- bot.ts | say('I am Sam') | It sounds warmer. | Sam has had a call from Sam's mother. | say('I am a bot')
++ mood.ts | if (sad) drop(emoji) | No little party hats in sad messages. | "My dog has died." It used to send balloons. | if (sad) add(emoji)
+- mood.ts | angry.wait += 10 | They cool down a bit. | They have not cooled down. | angry.wait = 0
++ story.ts | handover(wholeChat) | They only have to tell it once. | He said "you know that already?" and went soft. | handover(name)
+- story.ts | ask('How can I help?') | Every time, to be polite. | He has told it to six people. It has verses by now. | ask('Is it still the sink?')
++ close.ts | if (theySaySolved) close() | Closed when they say so. | It stayed open for a week. It was not solved for a week. | if (weSaySolved) close()
+- close.ts | close(after: 1 * HOUR) | It is good for the numbers. | It is. It is not good for Mrs Lund. | close(after: theirYes)
++ wait.ts | say('about 6 minutes') | Says how long it really takes. | He put the kettle on. It was six. | say('shortly')
+- wait.ts | music.loop('pan flute', 9) | Something soothing. | People hum it. They do not know why, and they are angry. | music = callback()
++ know.ts | if (unsure) say(so) | Says when it does not know. | "I am not sure, I will ask." He wrote "respect". | if (unsure) say(anything)
+- know.ts | link(faq) | It is all in there. | They came from there. They have the look. | answer(question)
++ late.ts | sort(by: waited) | Whoever has waited longest is first. | Mrs Lund, 41 days. We rang her. We stood up for it.
+- rate.ts | show(stars, min: 4) | Four or five, please. | They chose four. They wrote a letter with it. | show(stars, min: 1)
+
+support support-mail 2 | Forty unread | This is support for people who do support. They know all of the tricks. Be real.
+? Joon, 300 tickets | I wrote "no worries" to somebody who has very many worries. It was about a funeral.
+= Write again, one line, as you. Shall we do it together? | "I am so sorry. That was the wrong sentence." She answered. It was kind.
+~ Our library of templates contains suitable wording for a large number of situations. | That is where "no worries" had come from.
+x No worries. | He looked at that for some time.
+? Team lead | The bot has promised everybody a free toaster. We do not sell toasters.
+= I turned that off. 212 people. Send a voucher and the truth. | Most of them laughed. One got a toaster. He had cleared a space.
+~ Please check the sources that your assistant uses in order to generate its answers. | It had read a joke. It was a good one, about toast.
+x How many slices? | "Four", the bot had already told them.
+? Miriam, hoarse | I have lost my voice. I have eleven hours of phone today.
+= You are on chat today, I have swapped you. Drink something warm. | Eleven hours of typing. Nobody noticed. She purred like a cat.
+~ Shift changes have to be requested at least 48 hours before the start of the shift. | She would have asked. She could not.
+x Whisper. | She did. Everybody whispered back. It was very odd.
+? Night shift | A customer rings every night at three. Nothing is broken. He only wants to talk.
+= Let him, ten minutes, it is quiet. And here is a number for him. | He rings on Tuesdays now. The other nights he plays cards there.
+~ Contacts without a specific reason should be closed with code 17 after two minutes. | There is a code for him. He would not like to know it.
+x What about? | Trains. But you had to listen for that.
+? New one, day 2 | He has called me a "useless potato". What do I put as the category?
+= None. Pass him to me and take a break. He does not get to do that. | He got a short, calm call. He has apologised to the potato.
+~ Please select one of the 64 categories that best describes the concern of the customer. | She has put "vegetables".
+x What sort of potato? | She did laugh. Then she went out for a while.
+? Head office | Your average chat takes nine minutes. The target is four. Please explain.
+= In nine it is solved. In four they write again, three times. Here. | He counted: three times four is twelve. He has framed it.
+~ We are working continuously on improving our efficiency in all areas of the service. | It took him four minutes to read that.
+x We type slowly. | He has sent typing lessons. For forty.
+? Bilingual desk | The translation says "please die in the queue". It should be "please stay on the line".
+= Fixed, and stopped everywhere. How many people have seen it? | Three. All three had stayed on the line, somewhat pale.
+~ Automatic translations may contain inaccuracies and do not replace a certified translator. | They had been very quick to hang up.
+x Did they? | One had sat down.
+? Last one today | I have solved it. I do not know how. She said thanks, and I just listened.
+= That was how. Go home, you were good today. | He walked home. He told his plant about it.
+~ Please document the solution so that your colleagues are able to benefit from it. | "Listened," he wrote. It is the most read page now. That was not your doing.
+x Then it was not broken. | It had been, a bit.
+
+courier support-tea 1 | They talk all day | Forty people with headsets. Go on tiptoe. Everything that you say can be heard in Ohio.
+client | forty cups of tea with honey | Do not speak. Point.
+building | a sign that says THANK YOU, for the wall | It is from a customer. A real one.
+client | a headset for a very large head | He has held it on by hand until now.

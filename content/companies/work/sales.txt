@@ -1,0 +1,78 @@
+trade sales
+works | It is a warm lead. It was. It is a lead.
+works | Somebody said "maybe". There is a bell for that, a small one.
+works | He is on the phone with a "definitely". Do not breathe.
+again | You again. We have you at 60 per cent.
+again | Welcome back. I was just about to circle back to you.
+offer errands | We need somebody to bring them something nice. You would be amazed what a cake can do.
+offer support | We need somebody for the mail. Some would like to buy. Some would like us to stop.
+offer build | We need somebody to teach it when to stop writing. It is the most difficult part.
+ask | Somebody says "send me some information". What do they mean? | No, but nicely. | You have been on the phone before. | That they want information. | We sent 90 pages. He has moved.
+ask | The customer needs something, and it is not what we sell. What do you do? | I tell him who does sell it. | He came back a year later. With friends. | I sell him ours. | He has it. He keeps his umbrellas in it.
+after review | {who} wrote to one person instead of nine thousand. The one replied.
+after support | {who} is not on the list any more. She bought something on the way out.
+after courier | {what} was on the table when they said yes. We say it was the product.
+need hightouch | The customer has told them that already. Twice. It was in the other system.
+need corvera | A small brand would like to be on a big shelf. At eye level.
+need fours | Two salespeople have rung the same dentist. On the same day.
+need hockeystack | Somebody bought. Nine campaigns say that it was them.
+need hyperbound | They practise on a machine that says no in forty ways.
+need janet-ai | Janet has got a list. Nobody who is on it has been asked.
+need lemonlime | Somebody has to say something nice about a drink, in six words.
+need sherpa | It is a very steep customer. Somebody should carry the bags.
+need upwave | People have seen the ad. Nobody knows whether they looked.
+
+review sales-letter 2 | Hi {first_name} | Warm Lead Letters | They write letters to customers. Last week 9,000 people were called {first_name}. | It wrote to forty people who had asked for it. Thirty-one of them were pleased.
++ name.ts | name ?? 'Hello' | If there is no name, it says hello. | "Dear undefined" has stopped replying. We miss him. | name ?? 'undefined'
+- name.ts | 'Hey bestie' | More personal. | It went to a judge. | 'Hello ' + name
++ stop.ts | if (saidNo) never() | No means no, and not "later". | She wrote back "thank you". A first. | if (saidNo) wait(2 * DAYS)
+- stop.ts | unsubscribe.size = 1 | It looks tidier. | A man bought a magnifying glass. Not from us. | unsubscribe.size = 14
++ list.ts | list = askedForIt | Only those who asked. | It is a shorter list, and it is full of people. | list = foundOnline
+- list.ts | list += phoneBook | More is more. | Somebody's nan has booked a demo. She was lonely. | list += newSignups
++ time.ts | send.at(9, theirs) | Nine o'clock where they are. | Nobody in Sydney has woken up over an offer since. | send.at(9, ours)
+- time.ts | send(9); send(10); send(11) | They may have missed it. | They have not. | send(9)
++ claim.ts | if (!proof) cut(sentence) | It only says what we can show. | It got shorter. It got better, too. | if (!proof) bold(sentence)
+- claim.ts | 'Only 2 left!' | It makes it exciting. | It is software. | 'Try it for 14 days'
++ note.ts | crm.save(whatTheySaid) | Remembers what they said. | "How is the dog?" The dog is well. They bought.
+- note.ts | mood = 'interested' | Stay positive. | He had hung up. | mood = call.outcome
++ dup.ts | if (owner) tell(owner) | One customer, one person. | The dentist has had one call. He was charming. | if (owner) callAnyway()
+- score.ts | score = opens * 100 | Whoever opens it wants to buy. | It was a cat on a keyboard. She has 4,000 points. | score = replies * 100
+
+support sales-mail 2 | Circling back | Mail from customers, and from people who never wanted to be one.
+? Agnes, retired | I get a mail from you every day. I once bought a hose. In 2014.
+= You are off all lists, for good. How is the hose? | "Still going." She sent a photo. It is a very green garden.
+~ You can change how often you receive our messages in your preferences at any time. | She does not have a preference. She has a hose.
+x Do you need a second hose? | She does not. Her answer was very short.
+? Buyer, big firm | Your rep promised that it makes coffee. Does it make coffee?
+= It does not, and he should not have said so. Here is what it does do. | They bought it all the same. He brings them coffee, for a month.
+~ Our range of functions is being expanded continuously on the basis of your feedback. | They have cleared a space for it, next to the milk.
+x Which kind? | "So it does?" they wrote. It was hard to get out of that.
+? Dentist | Three of you have rung me since ten. I have a man here with his mouth open.
+= There will be one call, when you say so. When is good? | Friday at five. He bought. The man's mouth is shut.
+~ Our consultants look forward to a personal conversation with you about your needs. | "Mmmf," said the man.
+x What does he say? | The dentist put you on loudspeaker.
+? Startup, two people | It says "price on request". I am requesting.
+= 40 a month for two, no call. Here is the link. | They paid within a minute. They thought there would be a call.
+~ We would be glad to put together an individual offer for you in a short meeting. | It has been put in for Thursday. There are nine people coming.
+x How much have you got? | She told you. It was 38.
+? Rep, crying a bit | He said yes, I rang the bell, everybody clapped. He has written again. It is a no.
+= That happens to all of us. Ask him why. Leave the bell. | It was the price. It is a yes again. Nobody touched the bell.
+~ Deals should only be marked as won once the contract has been signed by both sides. | He knows that now. So does the bell.
+x Ring it backwards. | He did. It goes "ggnol".
+? Shop, jam | Your report says my advert "reached 40,000 people". I have sold two jars. Who are they?
+= People who scrolled past. Try the market street, Saturday, a table. | Sixty jars, and a man who wants to marry her. For the jam.
+~ Reach is an important figure for the long-term development of your brand. | You cannot put it on toast.
+x And how is the jam? | It is good, she says. That is not what she asked.
+? The machine she practises on | She was meant to train on me. She has sold me something. Can I have that?
+= You cannot, but do tell her. She will be so proud. | She was. She has a sticker that says "sold to a wall".
+~ Training calls are simulations and do not lead to an agreement that is binding. | It has gone quiet. It had been looking forward to it.
+x What was it? | A hose.
+? A "maybe" from March | You asked whether "now is a better time". It is not. But it was a nice mail. Who writes those?
+= I do. Thank you. I will ask again in spring, if I may? | He said "you may". In spring it was a better time.
+~ Our messages are sent out automatically and tailored to the behaviour of the recipient. | He is a little sad. He had begun to look forward to them.
+x And now? | It had been eleven seconds.
+
+courier sales-cake 1 | Bring them a cake | It is about a big customer. They are "almost there". That needs sugar.
+client | a cake with their logo, nearly the right one | Candle over the mistake. Light it before you go in.
+building | the small bell, polished | They ring it when somebody buys. Hold the clapper.
+client | 200 pens that do not write | It is about the name on them. That is what they told me.

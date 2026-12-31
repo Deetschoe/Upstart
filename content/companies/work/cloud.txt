@@ -1,0 +1,79 @@
+trade cloud
+works | The cloud is up. We say that every hour. It calms us.
+works | It is only somebody else's computer. Do not say that here. They get quiet.
+works | There is a cable, in the sea, and a shark likes it. That is my day.
+works | It is always the DNS. We have a mug for it. The mug is down.
+again | Welcome back. You took 40 milliseconds longer than last time.
+again | You again. We had you in the cache.
+offer errands | We need somebody who can carry a server up the stairs without telling it.
+offer support | We need somebody for the mail. When it rings here, it rings everywhere.
+offer build | We need somebody who asks "and if that one falls over?" about everything.
+ask | Half of the internet is down. It is not your half. What do you do? | I check whether it is my half after all. | It was. It was a comma. | I enjoy it. | They have a list of who enjoyed it.
+ask | How many copies of a thing do you want? | One more than can break at the same time. | You have clearly met weather. | One good one. | We had one good one.
+after review | {who} pulled out a plug to test it. Nobody noticed. They are pulling out more.
+after support | {who} is back up. They had not noticed how loud it was until it was quiet.
+after courier | {what} is in the rack. A small green light came on. That is applause, here.
+need cloudflare | Somebody far away wants a page, and it should feel as if it were next door.
+need fastly | It has to be there before they have finished clicking.
+need pagerduty | Something is going to wake somebody tonight. It had better be worth it.
+need rootly | It is down. Nine people are talking, and somebody has to say who does what.
+need ubicloud | It should run on any machine. Even on the one under the desk.
+need archil | It says that it is a disk. It is a very long way from being a disk.
+need imgix | One photo of a cat, in forty sizes, at once.
+need pump | Forty small companies are buying clouds together, as you do with firewood.
+need primitive | Two agents need to talk. One of them is not picking up.
+
+review cloud-two 2 | And if that one falls over | Two Of Everything Hosting | They promise that it never goes down. It went down. They have two of everything, in one room. | One of them fell over at noon. The other one did not even look up.
++ room.yaml | zones: [a, b] | Two rooms, not one. | One room got wet. The other one had a normal day. | zones: [a, a]
+- room.yaml | backup: same_machine | It is quicker to copy. | It burned very quickly as well. | backup: other_city
++ retry.ts | wait(2 ** tries + random) | Tries again, slower each time. | Nine thousand of them used to knock at once. | wait(0)
+- retry.ts | while (down) call() | It will come back, surely. | It tried to. We were standing on it. | while (down) await wait()
++ health.ts | check(database, disk) | Asks the parts, too. | It used to say "I am fine" from under the water. | return 'ok'
+- health.ts | return 200 | The light is green now. | It is. It is the only thing that is. | return check(all)
++ cert.ts | renew(30 * DAYS, before) | Renews long before it runs out. | It ran out on a Sunday last year. Everybody remembers. | renew(onExpiry)
+- cert.ts | verify = false | It kept complaining. | It had a reason. He is reading along. | verify = true
++ scale.ts | max = 40 | Grows, but not for ever. | A cat went viral. It cost us 90 dollars, not a house. | max = Infinity
+- scale.ts | min = 0, max = 0 | Cuts the costs. | There are no more costs. Nor anything else. | min = 2, max = 40
++ cache.ts | staleOk = true | Shows an old page rather than none. | The news was from ten to nine. Nobody minded. | staleOk = false
+- cache.ts | cache('/my-account') | That page was slow. | It is quick. Everybody is called Philippa. | cache('/logo.png')
++ dns.ts | ttl = 300 | Can be changed in five minutes. | We changed it in five minutes. I have waited days, once. | ttl = 604_800
+- alarm.ts | if (night) email() | Lets people sleep. | They slept like stones. It was down till nine. | if (night) call(onDuty)
+
+support cloud-down 2 | It is down | Mail about something that is down. Say what you know, say when you will know more, and then do.
+? A flower shop | My page has gone. It is the 13th of February. THE THIRTEENTH.
+= Our fault. Back in ten minutes, and orders are kept meanwhile. | Nine minutes. She sold all of the roses, and one to herself.
+~ We are aware of an issue that is affecting some of our customers in certain regions. | Her region is love, and it closes tomorrow.
+x Flowers are for life. | Hers last for four days.
+? CTO, all caps | EVERYTHING IS RED
+= One database. The rest depends on it. I am on it, next news at 3:15. | At 3:14 there was news. He has gone back to small letters.
+~ The current state of all of our services can be found on our status page at any time. | The status page was down as well. It was a rather honest page.
+x Which red? | He has sent a photo. Everybody could see him breathe.
+? Night watch | I got 312 alarms in four minutes. I am one person.
+= It is one thing that rang 312 times. I have put it in one line. | One line, one person. She was asleep again by four.
+~ Alarms can be configured, grouped and filtered in the section Notifications, Rules. | She was in that section. It rang.
+x Do you have a favourite? | Number 118. It was in Dutch.
+? Hobbyist | I run a page about moss. 40 readers. It cost me 600 dollars this month.
+= A robot has read it nine million times. I have blocked it and paid you back. | He has 40 readers again. They do love moss.
+~ You are billed for the traffic that was actually generated, in line with our price list. | He gets up very early to look at moss. It was all he had.
+x Moss is in. | It is not nine million in.
+? School, 7:55 | 900 children cannot log in. They are being very happy about it.
+= It is the clock on your server, it is ten minutes slow. Fixed at 8:02. | A sad noise was heard in all the corridors at 8:02.
+~ Please make sure that your device is connected to the internet, and then try again. | All 900 of them have tried. They did not try very hard.
+x Give them the day off. | They have elected you.
+? Data centre, floor 2 | It is getting warm in here. Quite warm. The butter has gone.
+= Move the load to the other room, I have started. Open the doors. | It cooled down. Nobody asks what the butter was doing there.
+~ The recommended temperature for the operation of servers is between 18 and 27 degrees. | It is 41. They can recommend what they like.
+x Toast? | It was ready in no time. So were the servers.
+? Lawyer | Your contract says 99.99 per cent. How much is that when I am standing in the dark?
+= 52 minutes a year. You have had 61. Here is the refund. | He was ready for a fight. He sat down, a bit lost.
+~ Availability is measured over the entire year and across all of the regions as a whole. | He knows that. He wrote ones just like it.
+x Light a candle. | It is an exhibit now.
+? Somebody new | I turned it off and on again. All of it. Was that the wrong "it"?
+= It was. It is coming back in the right order, I am steering it. | It took twenty minutes. There is a sticker on the switch now.
+~ Restarts of production systems are only permitted within the agreed maintenance window. | She is standing by the window. She thinks that they mean that one.
+x Once more, please. | She did. Now it is in the news.
+
+courier cloud-rack 1 | It plugs in somewhere | People say that it is in the cloud. It is in a rack, and the rack wants something.
+client | a server that weighs as much as a child | Both hands. Talk to it if you like.
+building | forty blue cables and one yellow one | The yellow one is the important one. Do not say so in front of the others.
+client | a sticker that says DO NOT | On the switch. They will know.

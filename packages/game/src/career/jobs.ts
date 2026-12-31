@@ -32,17 +32,26 @@ import {
   SKILL_OF_WORK,
 } from './skills.js';
 import { spendSlot, withMessage, withMoney, type CareerState } from './state.js';
+import type { TradeText } from './work/trade-text.js';
 import type {
   CourierDropTemplate,
   CourierTemplate,
   TemplateOf,
   WorkTemplate,
 } from './work/types.js';
-import type { World } from './world.js';
+import { sentence, type World } from './world.js';
 
 type Shifts = { readonly [Kind in WorkKind]: readonly TemplateOf[Kind][] };
 /** Everything there is to do, by kind, and what there is instead where the desks are benches. */
-export type WorkBook = Shifts & { readonly lab?: Shifts };
+export type WorkBook = Shifts & {
+  readonly lab?: Shifts;
+  /** What a company's own trade has to give, once that has been fetched. */
+  readonly trade?: (company: CompanyRecord) => TradeText | null;
+};
+
+/** The text of the trade a company is in. A bench has work of its own, whatever is on the sign. */
+export const tradeAt = (book: WorkBook, company: CompanyRecord): TradeText | null =>
+  isLab(company) ? null : (book.trade?.(company) ?? null);
 
 /** How far from the employer a delivery may go, and how near it had better not be. */
 export const FURTHEST_DROP_M = 900;
@@ -64,13 +73,15 @@ export function shiftAt(
   const role = ROLES[roleId];
   const kind = role.work[state.shifts % role.work.length] ?? 'courier';
   const templates: readonly WorkTemplate[] = (isLab(company) ? (book.lab ?? book) : book)[kind];
-  const template = nextTemplate(state, templates, kind, role.level);
+  const trade = tradeAt(book, company);
+  const own: readonly WorkTemplate[] = trade?.[kind] ?? [];
+  const template = nextTemplate(state, templates, own, kind, role.level);
   if (!template) return null;
   const base = {
     shiftId: `${state.shifts + 1}-${company.id}-${template.id}`,
     companyId: company.id,
     title: template.title,
-    brief: template.brief,
+    brief: own.includes(template) ? `${template.brief} ${needOf(trade, company)}` : template.brief,
     payDollars: role.payDollars,
   };
   if ('cards' in template) {
@@ -89,6 +100,11 @@ export function shiftAt(
   };
 }
 
+/** What this company in particular wants it for. The record says who it is all for, at the least. */
+function needOf(trade: TradeText | null, company: CompanyRecord): string {
+  return trade?.needs.get(company.id) ?? sentence(`It is for ${company.audience}`);
+}
+
 /** Why nobody has work for the player here now, or `null`. */
 export function noWorkAt(state: CareerState, company: CompanyRecord): string | null {
   const closed = closedNow(state, company);
@@ -102,12 +118,14 @@ export function noWorkAt(state: CareerState, company: CompanyRecord): string | n
 const DIFFERENT_SHIFTS = 5;
 
 /**
- * New before old, and as close to the player's level as there is. Harder ones are for whoever gets
- * that far, and only come early where there would be fewer than five to go round.
+ * New before old, the company's own trade before anything else that is as new, and as close to the
+ * player's level as there is. Harder ones are for whoever gets that far, and only come early where
+ * there would be fewer than five to go round.
  */
 function nextTemplate(
   state: CareerState,
   all: readonly WorkTemplate[],
+  own: readonly WorkTemplate[],
   kind: WorkKind,
   roleLevel: number,
 ): WorkTemplate | null {
@@ -118,7 +136,8 @@ function nextTemplate(
   let hardest = level;
   const within = (): readonly WorkTemplate[] => all.filter((one) => one.level <= hardest);
   while (hardest < 5 && within().length < DIFFERENT_SHIFTS) hardest += 1;
-  const templates = within();
+  const templates = [...own.filter((one) => one.level <= hardest), ...within()];
+  const other = (template: WorkTemplate): number => (own.includes(template) ? 0 : 1);
   const reach = (template: WorkTemplate): number =>
     template.level > level ? 10 + template.level - level : level - template.level;
   const [first, ...rest] = templates;
@@ -126,6 +145,7 @@ function nextTemplate(
   return rest.reduce((best, template) => {
     const order =
       (state.work[template.id] ?? 0) - (state.work[best.id] ?? 0) ||
+      other(template) - other(best) ||
       reach(template) - reach(best) ||
       roll(state.seed, 'work', template.id) - roll(state.seed, 'work', best.id);
     return order < 0 ? template : best;
@@ -197,6 +217,7 @@ export function settleShift(
   world: World,
   job: WorkJob,
   result: WorkResult,
+  trade: TradeText | null = null,
 ): Settled {
   const score = Number.isFinite(result.score) ? Math.min(1, Math.max(0, result.score)) : 0;
   const good = result.finished && score >= GOOD_SCORE;
@@ -254,7 +275,8 @@ export function settleShift(
     state: spendSlot(state),
     feedback: {
       paidDollars: pay,
-      says: whatCameOfIt(before, world, job, result, score),
+      says:
+        (good && tradeSays(before, job, trade)) || whatCameOfIt(before, world, job, result, score),
       changes,
     },
   };
@@ -263,6 +285,25 @@ export function settleShift(
 /** Kinds of job whose lock went while nobody was looking. */
 export function newlyOpen(before: CareerState, after: CareerState): readonly RoleId[] {
   return ROLE_IDS.filter((id) => !isMet(before, ROLES[id].needs) && isMet(after, ROLES[id].needs));
+}
+
+/** Something that can be said in the singular: "nine soups is there" is not how they talk. */
+const oneThing = (drops: readonly { readonly item: string }[]): string =>
+  drops.find(({ item }) => /^(an?|one) /.test(item))?.item.split(',')[0] ?? 'the parcel';
+
+/** Every other good shift is remembered the way they would in that trade. */
+function tradeSays(state: CareerState, job: WorkJob, trade: TradeText | null): string {
+  const isOwn = trade?.[job.kind].some(({ id }) => id === templateIdOf(job)) === true;
+  if (!isOwn || state.kinds[job.kind] % 2 === 1) return '';
+  const line = pick(trade.after[job.kind], state.seed, 'after', job.shiftId) ?? '';
+  const asked =
+    job.kind === 'support' ? pick(job.tickets, state.seed, 'ticket', job.shiftId) : null;
+  const who = job.kind === 'review' ? job.client : (asked?.from.split(',')[0] ?? 'Somebody');
+  const what = job.kind === 'courier' ? oneThing(job.drops) : job.title;
+  const count = job.kind === 'support' ? job.tickets.length : 1;
+  return upper(
+    line.replace('{who}', who).replace('{what}', what).replace('{count}', String(count)),
+  );
 }
 
 /**

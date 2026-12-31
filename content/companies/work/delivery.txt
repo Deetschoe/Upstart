@@ -1,0 +1,195 @@
+trade delivery
+works | It says "out for delivery". That is a very large place.
+works | Four trucks are out, three are found. The fourth has a view of the sea.
+works | Everything has arrived. We are all looking at each other.
+works | The map says left. The driver says that there is a goat. We went with the driver.
+again | You again. On time, too. You make the rest of us look bad.
+again | Back already? Traffic must have been kind.
+again | We had you between nine and five. It is nice to know at last.
+offer errands | We need somebody who arrives. You would not believe how rare that is.
+offer support | We need somebody for the question "where is it". It is the only question. It has many tones.
+offer build | We need somebody to look at the route. It has a lake in it.
+ask | The parcel is for the third floor, there is no lift, and nobody is home. What do you do? | I ask a neighbour, and I leave a note that can be read. | A note that can be read. When can you start? | I leave it in the rain, with a photo. | We have an album of those.
+ask | There are ten stops and time for eight. Which two do you leave out? | None before I have called them all. | Two of them are never in anyway. You are the first to ask. | The two at the top of the hill. | They write the longest letters.
+after review | The route for {who} is eleven minutes shorter. The driver has discovered lunch.
+after review | {who} knows where the truck is now. So does the truck.
+after support | {who} got it. It was at the neighbour's. It was always at the neighbour's.
+after support | {who} has stopped looking out of the window.
+after courier | {what} was at the door at the time that we had said. They took a photo of the clock.
+after courier | {what} made it up the hill. We have marked the hill.
+need flexport | There is a ship, there is a form, and one of them is late.
+need samsara | A truck says that it is cold in the back. It should be. How cold is the question.
+need parcel-theory | The piano has to be there by noon. They mean it. It is on the door.
+need lugg | It is a sofa, it is on the fourth floor, and the stairs are from 1908.
+need happyrobot | It calls the driver, so that nobody else has to call the driver.
+need vooma | An order came as a photo of a note on a steering wheel.
+need fleetworks | Somebody has a load and somebody has an empty truck. They have not met.
+need reform | A form has nineteen boxes. Eighteen of them are the same box.
+need salespatriot | It is a very serious customer, with a very serious form.
+need asakana | Something has to be ordered before it runs out, and not after.
+
+review delivery-ladle 2 | The soup is cold | Ladle and Go | They bring soup. It leaves hot. Somewhere on the way it changes its mind. | The soup is hot, and the driver knows the way back.
++ route.ts | sort(by.distance) | The nearest first. | It goes round the block and not round the bay. | sort(by.name)
+- route.ts | sort(by.tip) | Motivates the drivers. | The best tipper lives in Napa. Everybody had cold soup. | sort(by.distance)
++ pick.ts | leaveAt = ready - 5 * MINUTES | The driver comes when it is ready. | Nobody waits for anybody. The cook has said hello. | leaveAt = ordered
+- pick.ts | orders.wait(until: 9) | A full bag saves a trip. | Number one has been in there since noon. | orders.wait(until: 2)
++ eta.ts | eta = max(eta, driver.eta) | Says the later of the two. | It said 12:40 and it was 12:38. She framed it. | eta = 'soon'
+- eta.ts | eta = min(eta, 9) | Nine minutes sounds good. | It does. It is twenty-six. | eta = route.minutes
++ door.ts | show(order.note) | Shows the driver what they wrote. | "The dog is loud and stupid." It was. | hide(order.note)
+- door.ts | ring(times: 20) | To make sure. | She was in the bath. She is not any more. | ring(times: 1)
++ bag.ts | split(['hot', 'cold']) | Soup and ice cream travel apart. | They had been sharing a bag for a year. | join(['hot', 'cold'])
+- bag.ts | stack(soup, onTop) | It fits better that way. | The bread is soup, now. | stack(soup, below)
++ gps.ts | if (jump > 1 * KM) ignore() | Does not believe in flying drivers. | He had been in the Pacific for a second. He was worried.
+- gps.ts | done = near(80 * METERS) | Close enough to count. | It is delivered, across the street, to a horse. | done = photo && door
++ sorry.ts | if (late > 20) refund() | Pays before they have to ask. | He was late and they liked us. It can be done. | if (late > 20) emoji()
+- sorry.ts | rating = 5 | If nobody says anything. | Nobody said anything. They had moved. | rating = null
+
+review delivery-route 3 | There is a lake in the route | Bay Crate Lines | They send crates across the city. The planner is new and quick, and has never been outside. | All forty crates, no lake, and one driver who got to see his kids.
++ plan.ts | speed = road.now | Uses the traffic of now. | The bridge is full, and it knows. It went early. | speed = 60
+- plan.ts | speed = truck.max | Trucks can do 80. | They can. On Lombard Street, once. | speed = road.now
++ size.ts | if (truck.high > bridge) avoid() | A tall truck keeps away from low bridges. | It is still a tall truck. It has kept its roof.
+- size.ts | truck.high = 'normal' | Most of them are. | One is not. It is a convertible now. | truck.high = measure(truck)
++ rest.ts | driver.breakAfter(4 * HOURS) | A break after four hours. | He ate a sandwich by the sea. The sofa was late by 30. | driver.breakAfter(never)
+- rest.ts | break = trafficLights | They stand still often enough. | He added it up for us. He has a lawyer. | break = 30 * MINUTES
++ back.ts | load(emptyTruck, 'way home') | Does not drive back with nothing in it. | It took a bed along. Somebody slept well. | drive(emptyTruck)
+- hills.ts | grade = 0 | A flat map is quicker to work out. | They sent a piano up Filbert Street. We heard it. | grade = map.grade
++ lock.ts | stops.fixAfter('7:00') | Leaves the plan alone once they have gone. | He made one plan and drove it. He nearly cried. | stops.change(anytime)
+- lock.ts | replan(every: 1 * MINUTE) | Always the best route. | He has been on the same roundabout since ten. | replan(on: 'accident')
++ time.ts | shop.closes ?? ask() | Asks when they close. | It was shut on Mondays. It was a Monday. | shop.closes ?? '23:59'
+- turn.ts | allow(uTurn, 'bridge') | Saves two miles. | He asked us to say it once more. We did not. | allow(uTurn, 'never')
++ cold.ts | alarmIf(temp > 5) | Rings when it gets warm in the back. | Two hundred trout send their thanks. | alarmIf(temp > 50)
+- cold.ts | temp ??= 4 | The sensor drops out now and then. | It dropped out on Friday. You can smell it. | temp ??= alarm()
+
+review delivery-customs 4 | Stuck at the border | Seven Seas and a Form | Their boxes cross eleven borders. Each one wants the same form, but in another colour. | Everything is through. One officer even waved.
++ form.ts | weight = net + packaging | Writes down what the scale will say. | The scale agreed. That never happens. | weight = net
+- form.ts | contents = 'things' | Fits every shipment. | They have opened all of the things. | contents = item.name
++ code.ts | if (!codeOf(item)) ask() | Asks when it is not sure what it is. | A gnome is "ceramic, decorative". He took it well. | code = 'other'
+- code.ts | code = cheapest(codes) | Saves duty. | The boat is a "hat" now. They would like to see the hat. | code = codeOf(item)
++ box.ts | if (box.sealed != form.seal) stop() | Compares the seal with the paper. | Number 7 had been opened. By a raccoon, it turned out.
+- box.ts | merge(boxesTo(country)) | One form for everybody. | A widow in Lisbon has forty chainsaws. | group(boxesTo(person))
++ docs.ts | attach(invoice, 'x3') | They want it three times. | One for him, one for her, one for the drawer. | attach(invoice)
+- docs.ts | sign(as: driver) | He is there anyway. | He owns nine tons of cheese now. In law. | sign(as: sender)
++ value.ts | value = price.paid | What was paid is what it says. | It cost 60. It says 60. Nobody has sat up. | value = 1
+- value.ts | value = 'gift' | Gifts are free. | Four hundred tyres, for a birthday. | value = price.paid
++ day.ts | if (holiday(port)) plan(+1) | Knows when the port is asleep. | It was the feast of a saint. The ship had been told. | plan(+0)
+- day.ts | promise('tomorrow') | People like tomorrow. | It has been tomorrow for nine days. | promise(eta + slack)
++ track.ts | say('at the border, day 2') | Tells them where it really is. | They wrote back "thank you". For nothing but the truth. | say('on its way')
+- track.ts | say('delivered') | It is as good as there. | It is as good as in Rotterdam. | say(lastScan)
+
+support delivery-soup 2 | Where is my soup | Mail from hungry people. Be quick, and be nice. Hunger makes everybody shorter.
+? Constance, on the sofa | My soup is cold. It has a skin. The skin has a noodle on it.
+= I am sorry. A new one leaves in five minutes and will be hot. Keep the noodle. | It was hot. She has forgiven us, and the noodle.
+~ The temperature may be affected by the weather, the distance and the packaging used. | She knows what happened. She wants soup.
+x It is called gazpacho. | It was chicken.
+? Rudi | It says delivered. It is not here. I have looked in the fridge.
+= The photo shows a green door. Yours is blue. Ask at number 14. | It was at 14. They had set the table.
+~ Our system shows that your order was successfully handed over at 18:42. | So somebody somewhere is having dinner.
+x Look in the fridge again. | He did. It was colder in there, but not fuller.
+? A family of five | We ordered five burgers. We got five sauces. In five bags.
+= That is a sad table. Five burgers in twenty minutes, on us. | They had the sauces with everything. For a week.
+~ Please check whether your order was complete before you confirm receipt. | It was very complete. There were five of them.
+x Dip something in. | They have dipped the youngest.
+? Office, 3rd floor | Our order has been "around the corner" for 40 minutes. Which corner?
+= He is at the wrong Pine Street. I have turned him round, eleven minutes. | Eleven minutes. He came in to applause.
+~ The location is updated regularly, but it may differ from the actual one. | There are four corners. There is somebody standing at each.
+x A nice one. | He agreed. He had sent them a photo of it.
+? Mrs Tanaka | The driver was very wet. I gave him a towel. He forgot to take the money.
+= That was kind. Keep the towel, he comes past tomorrow, and I will tell him. | He came back with the towel, washed. She has given him soup.
+~ Payments in cash are to be handed over in full when the order is delivered. | He is now nervous about her, and she is about him.
+x How wet? | Very, she says. She has drawn him.
+? Lionel, 23:50 | Can I have only the crispy bits?
+= The cook says yes, one box, three dollars. She is glad somebody asked. | It is on the menu now. It is called Lionel.
+~ Orders can only be placed as they are listed on the menu of the restaurant. | The cook had a bowl of them in front of her. She ate them alone.
+x Nobody is that lonely. | He is, a bit. It was ten to midnight.
+? Yusuf's mother | He says he is eating well. He is not. Can I order for him from here? Every day?
+= Yes, put in his address, and you can write a note each time. He will get the notes. | "Eat the green thing. Mum." He ate the green thing.
+~ Deliveries to different addresses can be set up under My Account, then Addresses. | She has set up nine. All are Yusuf.
+x He is a grown man. | She has asked for the boss.
+? Sharp-eyed | It says "contains nuts" on my nuts.
+= So it should. There is always one who did not see it coming. Enjoy them. | He has. He has told everybody about them.
+~ This label is required by law for all products that contain nuts or traces of nuts. | They do contain traces of nuts. He has checked.
+x Does it say it on you, too? | He laughed. Then he read the packet again.
+
+support delivery-parcel 3 | It says delivered | Mail about parcels. Some of them are somewhere. All of them are important.
+? Beatrix, cake shop | 400 cake boxes, promised for Friday. Today is Saturday. I have a lot of cake.
+= They are on a truck in Oakland. With you by eleven. | Quarter to eleven. She paid the driver in cake.
+~ Delivery times are not binding and are given to the best of our knowledge. | The cake is very binding.
+x How much cake? | Four hundred, she says. She said that already.
+? Mr Abiodun | You left it with a neighbour. I have forty neighbours. Which one?
+= Flat 12, Mr Ferro, he signed at 4:10. The note should have said so. | He and Mr Ferro play chess on Thursdays now.
+~ If nobody is at home, parcels can be handed over to a person living nearby. | Forty of them live nearby. That is the trouble.
+x The friendly one. | It was the other one.
+? Orchestra | The double bass has gone to Portland. The bassist is here. We play tonight.
+= There is a bass at the school on 4th Street, they say yes. Yours is back tomorrow. | The school's bass has never been in a real hall. It was very good.
+~ Please note that bulky goods may be subject to longer transport times. | A minuet takes four minutes. They have that long.
+x Can he hum? | He can. It was in the paper.
+? Edwin | I ordered a lamp. I got a box, in a box, in a box. The last one is empty.
+= Then it was not packed. That is our mistake. A lamp is on its way, in one box. | One box, one lamp. He has kept the others, for the cat.
+~ We use packaging that is suited to the product in order to avoid damage in transit. | Nothing was damaged. He says so himself.
+x Keep going. | He did. There is a smaller one. It was empty.
+? A lady on a boat | My address is the third boat on the left. Your man says that is not an address.
+= It is now, I wrote it down as you did. He wants to know if there is a dog. | There is a dog. It met him at the second boat.
+~ Please enter a complete address with a street, a number and a ZIP code. | She has entered "Water".
+x On whose left? | A very good question, as it turned out. She has moved the boat.
+? Museum | It says FRAGILE, HEAVY and THIS WAY UP. It was upside down. It is a bell. It rang.
+= Do not lift it. Somebody is coming with a frame and a claim form, today by three. | One small dent. It rings a little lower now. They prefer it.
+~ Damage has to be reported in writing with photographs within a period of seven days. | It rang for four streets. Nobody needs a photograph.
+x In which key? | A flat. They were not in the mood.
+? Tiny business | I sent one candle. The postage was more than the candle.
+= A candle goes as a letter if it is thinner than this. I have changed it and paid it back. | She sends forty a week now. They are quite thin.
+~ Prices depend on the size, the weight and the destination of each shipment. | She has weighed it on three scales. It is a candle.
+x Send two. | She did. It was double.
+? Theo, 8 | Where is the truck with my bike? I have been at the window since breakfast.
+= Number 31, a white one, at 2:40. The driver is called Paz and she will honk. | She honked at 2:38. The whole street came out.
+~ You can follow the shipment at any time with the number you received by email. | He is eight. He has a window.
+x What was for breakfast? | Toast. He is still holding it.
+
+support delivery-road 4 | Trouble on the road | Drivers write to you. It is dark, the engine is running, and they do not use many words.
+? Truck 9 | Bridge says 12 feet. I am 13. I am very close to the bridge.
+= Stop there, lights on. I am getting somebody to hold the traffic. Then back, slowly. | It is still a truck with a roof. He bought the bridge a coffee, so to speak.
+~ Please follow the route that was suggested by the system, as it is checked regularly. | The system is not in the truck. The truck is under the bridge, a bit.
+x How close? | There was a sound. That close.
+? Ilse, truck 4 | 11 hours. I see two roads now. There is one.
+= Next exit, park, and sleep. I move your load to tomorrow. | She slept for nine hours. The lettuce waited and says nothing.
+~ Drivers are obliged to observe the statutory driving times and rest periods. | She knows that. Both of her do.
+x Take the left one. | She stopped, thank heavens, and not because of you.
+? Reefer 2 | Back is at 19 degrees. Supposed to be minus 18. It is ice cream. It is moving.
+= Two miles to a cold store, gate 5, they know. Keep it closed. | They saved half. The other half was eaten by gate 5, in uniform.
+~ Please check the temperature at regular intervals and make a note of each value. | He has noted 19, 20 and "soup".
+x Which flavour? | All of them, by now.
+? Marcus, port | They will not let me out. The form is blue. They want the green one. They look the same.
+= The green one is on your phone now, page 2. Show it to window 3 and not to window 1. | Window 3 stamped it without looking up. That is how you know a professional.
+~ Shipments can only be released once all of the documents have been submitted in full. | He has submitted everything. He has submitted his lunch.
+x Say it is green. | They hold it up to the light. They have a light for that.
+? Bike 31 | Flat tyre, hill, rain, six dinners.
+= Stay under a roof. Bike 12 takes the dinners. Then we get you. | Six dinners, all warm. He got one as well. It was a seventh.
+~ Couriers are responsible for the condition of their vehicle at the start of a shift. | It was in good condition. Then there was a nail.
+x In that order? | In that order, he says. He has begun to write a song.
+? Truck 17 | There are cows. Many. On the highway. One is looking at me.
+= Stop, hazard lights, stay inside. The highway patrol is coming, and the farmer too. | The farmer knew them all by name. It took a while.
+~ Delays caused by animals are considered to be events beyond our control. | He was not worried about the word for it.
+x Look back. | He did. It lasted for forty minutes. They have an understanding.
+? Night yard | A container is ticking.
+= Everybody out, and stay a street away. I have the fire department on the line. | It was nine hundred clocks for a hotel. They were right to go.
+~ Please check the packing list to find out about the contents of the container. | They would have had to go near it.
+x Tick or tock? | They did not laugh. They were running.
+? Old Ben, last trip | Forty years. This is my last delivery. It is a box of screws. Nobody is here to sign.
+= I will sign it from here. And come by the yard, they left a light on for you. | The whole yard was there. The box of screws stands on the shelf.
+~ Without a signature the delivery has to be repeated on the following working day. | He has no following working day.
+x Leave it at the door. | He did. He stood there for a bit.
+
+courier delivery-hot 1 | Hot, hot, hot | It is lunch, everybody ordered, and the drivers are stuck behind a parade.
+client | nine soups, and no two alike | Read the lids. Do not shake.
+client | the one spoon that they were promised | On its own, on a napkin. They will understand.
+building | a cake that says SORRY ABOUT THE SOUP | Before they have said anything.
+
+courier delivery-lost 1 | Found behind the shelf | Three parcels turned up when somebody moved a shelf. They are from last year.
+client | a Christmas card, eleven months late | Say that it is one month early.
+building | a box that hums | It was humming before. We asked.
+home | one roller skate | By the door. Somebody is going to write.
+
+courier delivery-piano 2 | A small piece of something big | The big part went by truck. The small part is on the desk, and without it nothing works.
+client | the middle C of a grand piano | In both hands. They have a concert at noon.
+client | one wheel, still warm | Do not ask. The truck is leaning.
+building | a very long ruler, folded | Unfold it outside. Please, outside.
+home | a stamp that says ON TIME | On the wall. It has hardly been used.

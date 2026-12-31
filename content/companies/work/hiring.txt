@@ -1,0 +1,76 @@
+trade hiring
+works | We are looking for somebody with ten years' experience in something from last year.
+works | He has put "good with people" and will not look at me.
+works | It was a very good interview. We are still not sure who was interviewing whom.
+again | You again. I still have your details. They are good details.
+again | Welcome back. We said that we would be in touch. This saves us the call.
+offer errands | We need somebody to bring people what they need on their first day. A chair, for example.
+offer support | We need somebody for the mail. They have applied, and they are waiting. You remember.
+offer build | We need somebody who makes sure that the machine reads page two as well.
+ask | Two people are equally good, and one is nervous. Who is it going to be? | I give the nervous one a glass of water and ask again. | She has been here for nine years. She runs the place. | The other one. | He left after a week. Very relaxed.
+ask | There is a gap in the CV. Two years. What do you ask? | Nothing that he does not want to tell me. | He told us. It was a good story, and a hard one. | What he was thinking. | Of his mother, he said. We looked at our shoes.
+after review | {who} has read all of them. To the end. There was a pilot on page two.
+after support | {who} got an answer. It was a no. She wrote back "thank you, you are the first".
+after courier | {what} was on the desk on the first day. She thinks it is always like that here.
+need checkr | Somebody has the job, if he is who he says. He is. He would like it in writing.
+need ashby | Nine people are to interview one person. Nobody has told the one.
+need alex | It does the first talk. It has never been in a bad mood on a Monday.
+need contrario | A small company needs one very good person, and there are two in town.
+need fountain | A shop needs forty people by Friday, and one of them has to have a key.
+need instawork | The dishwasher has rung in sick. The human one. It is five o'clock.
+need pave | Two people do the same work. They have just told each other what they earn.
+
+review hiring-sort 2 | It reads the first page | Second Look Hiring | Their tool sorts applications. It likes people who are called Greg. Nobody knows why. | It read everybody. It has met a baker who can do more than half of the building.
++ sort.ts | hide(['name', 'photo', 'age']) | Looks at what they can do. | Greg is number nine now. He is fine with it. | show(['name', 'photo', 'age'])
+- sort.ts | score = likeLastHire(cv) | The last one was good. | They are all Greg. It gets confusing at lunch. | score = match(cv, job)
++ read.ts | pages = all | Reads page two as well. | That is where it says that she can fly. | pages = 1
+- read.ts | if (typo) reject() | We want people who take care. | "Atention to detail", said our advert. | if (typo) smile()
++ reply.ts | answer(everyone, 7 * DAYS) | Everybody gets an answer within a week. | He had waited for four years, elsewhere. | answer(hired)
+- reply.ts | 'We will keep you on file' | It sounds friendlier. | There is no file. | 'It is a no, and here is why'
++ job.ts | show(pay) | Says what it pays. | Half as many letters, and all of them mean it. | say('competitive')
+- job.ts | years = 10 | More experience is better. | It has only been around for three. | years = 2
++ test.ts | if (test > 1 * HOUR) pay() | Whoever works for a day gets paid for it. | She did it well. She has a new bicycle. | if (test > 9 * HOURS) thank()
+- test.ts | task = ourRealBug | Two birds, one stone. | He solved it and sent an invoice. Fair. | task = sample
++ call.ts | tell(who, how long, what) | Says who will be there and what they ask. | She was not afraid. She was quite funny, even.
+- call.ts | rounds = 9 | To be quite sure. | He had another job by round six. We heard in round nine. | rounds = 3
++ log.ts | why(decision) | Writes down why. | "Because." We had to think again. | // gut feeling
+- gap.ts | if (gap) minus(20) | It shows commitment. | It was a baby. She has shown a lot of commitment. | if (gap) nothing()
+
+support hiring-mail 2 | We will be in touch | Mail from people who have applied, and from people who have to choose. All of them are nervous.
+? Ruben, day 19 | You said "by Friday". I have now been through three Fridays. Am I still in it?
+= You are. The boss was ill. You hear from me on Tuesday, either way. | He heard on Tuesday. It was a yes. He heard it standing up.
+~ Due to the large number of applications the process may take longer than expected. | There were two applications.
+x Which Friday? | He laughed. It was not a nice laugh.
+? Hiring, 1 job | 4,000 people have applied. For a barista. One of them is a surgeon.
+= Ask one question: "Can you start on Monday at six?" | Eleven could. The surgeon could as well. Her foam is perfect.
+~ Our filters help you to reduce the number of applicants with the help of keywords. | Everybody has written "coffee". She has written "scalpel".
+x Take the surgeon. | She had only wanted to ask whether the job was gone.
+? Dana, first day | I am here. I have no desk, no laptop, and nobody knows who I am. I have a balloon.
+= Go to the third floor, to Noor. I have told her. Lunch is on us. | Noor had a desk, a laptop, and a second balloon.
+~ All of the information about your first day is in the welcome mail in your new mailbox. | It is in the mailbox. The mailbox is in the laptop. The laptop is not there.
+x What colour? | Red. It is the only one who knows her.
+? Background check | It says that I was in prison in Ohio. I have never been to Ohio. I do want to go.
+= That is another Peter Moss. Corrected, and I have told them. | He got the job. He went to Ohio in his holidays. It was all right.
+~ You have the right to object to the results in writing within a period of ten days. | He starts on Monday. That is in three.
+x What for? | He did not know. He was curious himself, by then.
+? Boss of a small firm | I have to tell nine people that it is a no. I have not slept. Is there a template?
+= Yes, but add one line of your own for each. It takes an hour. | It took her two. Four of them wrote back, and one brought cake.
+~ Rejections can be sent to all of the remaining applicants at once with a single click. | It was one click. She felt it nine times.
+x Do not tell them. | They are still waiting. All of them have a clean shirt.
+? Kitchen, 16:40 | My dishwasher is ill. I have 90 guests at six. Can anybody wash? Anybody?
+= Ines, ten minutes away, 28 an hour. She is putting her shoes on. | Ines washed 412 plates and got a dessert. She comes on Fridays now.
+~ We recommend that you plan your staff requirements at least two weeks in advance. | He had planned. Then somebody ate an oyster.
+x Paper plates. | It is that kind of restaurant now.
+? Two colleagues | We do the same job. She gets 9,000 more. We have found that out over a sandwich.
+= That is not right. I am taking it to pay today, both names. | It got put right, from January, and backwards. She paid for the sandwich.
+~ Salaries are the result of many factors and are to be treated in confidence. | They were. Until the sandwich.
+x What kind of sandwich? | An expensive one. She paid.
+? Mother, 51 | I have been at home for 14 years. What do I put for that?
+= That you ran a household of five on time. I would hire that. Here, a draft. | She wrote it just like that. She had three offers and took the second.
+~ Gaps in the employment history should be explained briefly and in a positive way. | It was not a gap. It was three children.
+x Nothing. | She left it empty. Somebody asked. She told them all of it.
+
+courier hiring-day 1 | The first day | Somebody is starting today. Nobody has thought of anything. You have twenty minutes.
+client | a chair, still in its bag | Hers. Put it by the window. Quickly.
+building | a badge with the right name on it | Check it again. The last one said "Name".
+client | a plant for somebody who has nobody to talk to yet | It is called Herbert. Tell her.

@@ -1,0 +1,72 @@
+trade games
+works | The boss will not die. We mean the one on level nine. The other one is in a meeting.
+works | Everybody is playing. It is work. Look how unhappy they are.
+works | Somebody has got stuck in a wall. In the game, this time.
+again | Continue? Ten, nine, eight. Good, you are back.
+again | You again. You must have saved.
+offer errands | We need somebody to fetch things. You would call it a side quest.
+offer support | We need somebody for the mail. The angriest ones have played for two thousand hours.
+offer build | We need somebody who reads a change and hears the players scream.
+ask | Players have found a trick to skip your best level. What do you do? | I watch how they do it, and I laugh. | We put a small prize there. They were so touched that they played the level. | I close it. | They have found three more. They named one after you.
+ask | How hard should the boss be? | So that they shout, and then try again. | That is what the tester does. He is shouting now. Go and look. | Fair. | Nobody has ever written to us about "fair".
+after review | It runs smoothly at {who}. Somebody has got through the door on level four at last.
+after support | {who} is playing again. That is what they call forgiveness.
+after courier | {what} is there. They held it over their heads and there was a little tune.
+need discord | Eleven people are in a call, and one of them is eating crisps.
+need unity | Somebody at home is building a world, and the floor is missing.
+need rosebud-ai | A child has described a game in one sentence. It has a shark in it.
+
+review games-lag 2 | The boss will not die | Moss Knight Studio | Their boss has lost all his health and goes on fighting. Players respect that, but not for long. | He fell over. There was a cheer from the street.
++ boss.ts | if (health <= 0) die() | Zero is enough. | He used to live on at minus nine. We all know somebody. | if (health == 0) die()
+- boss.ts | health = max(health, 1) | More drama. | It is a lot of drama. It is in its fourth hour. | health = max(health, 0)
++ jump.ts | move(speed * dt) | The same speed on every machine. | On the fast ones the knight had left the castle. | move(speed)
+- jump.ts | if (frame % 60 == 0) save() | Saves once a second, more or less. | On one machine it is less. She had the sword. | if (seconds >= 1) save()
++ loot.ts | chance = 0.05 | One in twenty, as the page says. | Somebody counted. They always count. | chance = 0.0005
+- loot.ts | if (hasPaid) chance *= 9 | A little thank-you. | It took them eleven minutes to find it. There is a song. | if (isUnlucky) chance *= 9
++ net.ts | show(guess); then(fix) | Moves at once and corrects it later. | He shoots when she presses. It is the least he can do. | wait(server)
+- net.ts | trust(player.says.gold) | Saves asking the server. | Somebody says that he has all of it. | trust(server.says.gold)
++ wall.ts | if (inWall) pushOut() | Lets people out of the scenery. | There were nine of them in there. They had a flag.
+- wall.ts | wall.solid = false | Nobody gets stuck like that. | Nobody gets stuck. They fall for ever. | wall.solid = true
++ pause.ts | on('doorbell', pause) | You can stop at any time. | The pizza is hot and the knight is well.
+- end.ts | credits.canSkip = false | They worked hard on that. | Forty minutes. The cat has a credit. | credits.canSkip = true
++ kid.ts | buy.needs = 'parent' | Asks somebody tall first. | Nobody has bought a horse for 900 dollars since.
+- sound.ts | volume = 11 | Players like it loud. | The first sound is a dragon. She had it in her ears. | volume = saved ?? 5
+
+support games-mail 2 | Dear cowards | Mail from players. They love the game. You will have to read it twice to see that.
+? xX_Gerald_Xx, 54 | You have made the frog weaker. The FROG. I have played the frog since the beginning.
+= I am sorry about the frog. He jumps higher now. Try the swamp. | He tried the swamp. He has written to say that he and the frog are fine.
+~ We adjust the strength of the characters on a regular basis in order to ensure balance. | Gerald does not want balance. He wants the frog.
+x Play the duck. | He took a day off over that sentence.
+? Mum of Milo | He says that he cannot stop now because "it does not save". Is that true?
+= It saves at the campfire, two minutes away. He knows that. | "He knows that" is on the fridge now.
+~ The game saves your progress automatically at certain points that we have picked for it. | She read that out to him. He nodded, very seriously.
+x It is almost over. | It has eighty hours. She has looked it up.
+? Tasha | Somebody in my team has shouted at me for a whole hour. I only wanted to be the healer.
+= Not you, him. He is out for a week. Here is how to mute with one key. | She found four quiet people. They heal each other.
+~ You can report the behaviour of other players in the menu under Social, Recent, More. | She had her hands full. She was healing him.
+x Shout back. | She is a healer. She wrote him a nice note. He shouted at it.
+? Speedrunner | I finish the game in 11 minutes. The door on level 4 costs me 0.8 seconds. Please.
+= It opens 0.8 seconds faster from tonight. Do send us the video. | 10:59. He cried. The door is in the video, at the end, with thanks.
+~ The game was designed for a playing time of about forty hours for an average player. | He is not an average player. He jumped over the average player.
+x Why the rush? | He explained it. It took longer than the game.
+? Lost, literally | I have fallen through the floor. I have been falling since Tuesday. It is quite peaceful.
+= I can put you back at the bridge, with all your things. Ready? | He was ready. He says that he misses it a little.
+~ Please send us your log files and a description of what you did before the problem began. | He walked. Then he fell. It is not a long story.
+x What do you see? | Stars, he says. And the lower side of a cow.
+? Guild leader | Our wedding is at eight. In the game. The church has gone since the update.
+= It is back up. I have put a carpet in. Congratulations to you both. | Two hundred guests, one dragon. He behaved.
+~ Some buildings were removed in order to improve the performance on older devices. | They have moved it to the swamp. The frog did the speech.
+x Is it a real wedding? | It is now. Do not ask that again.
+? Accused | It says that I cheat. I do not. I am just very, very good. Ask my sister.
+= I watched four rounds. You are. The ban is gone, and I am sorry. | His sister has confirmed it. She sounded tired.
+~ Our system has a very high rate of detection and decides without any human influence. | It has detected a boy of eleven who practises.
+x That is what they all say. | His sister has written now. It was four pages.
+? Anton's grandson | Grandpa died. His house is still there in the game. Can it please stay?
+= It stays. I have put a light on, and nobody can take it away. | They go there on Sundays. Somebody has planted a tree.
+~ Accounts that are not used are deleted after a period of twelve months without a login. | We have taken that sentence out of the rules since.
+x Which house number? | He sent it. Now do the right thing.
+
+courier games-party 1 | Launch night | The game comes out at midnight. Until then, they are hungry and will not look away.
+client | a cake in the shape of the last boss | It cannot be cut. That is the joke. There is a second one.
+client | one controller with a button that still works | Hand it to the one who is not breathing.
+building | a cardboard sword, signed by everybody | Carry it with respect. People will kneel.

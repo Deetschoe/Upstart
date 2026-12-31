@@ -457,3 +457,5 @@ export {
 } from './provenance.js';
 
 export { CLOSED_AT_NIGHT, WORK_CLOSES_HOUR, WORK_OPENS_HOUR, isWorkHour } from './work-hours.js';
+
+export { leastHeard } from './turns.js';
