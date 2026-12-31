@@ -458,10 +458,10 @@ function front(shape: Shape, house: House): void {
       shape.quad([rx, top, rz], [fx, low, fz], [ex, low, ez], [lx, top, lz], cloth);
       shape.quad([lx, top, lz], [ex, low, ez], [fx, low, fz], [rx, top, rz], cloth);
       shape.quad(
-        [fx, low - 0.26, fz],
         [ex, low - 0.26, ez],
-        [ex, low, ez],
+        [fx, low - 0.26, fz],
         [fx, low, fz],
+        [ex, low, ez],
         0xefe6d3,
       );
     }
