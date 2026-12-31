@@ -11,6 +11,8 @@ import { SF_SURFACE } from '../render/sf-shader.js';
 import { SF_GROUND_SURFACE } from '../render/sf-ground-shader.js';
 import { decodeFurniture, SF_FURNITURE, type SfFurniture } from '../world/sf-furniture.js';
 import { decodeStreets } from '../traffic/streets.js';
+import { isInside } from './areas/index.js';
+import { readHouses } from './bake/houses.js';
 import { squareAt, squareName } from './ground.js';
 import { ALL_PARKS } from './parks.js';
 
@@ -155,4 +157,21 @@ describe.skipIf(!existsSync(new URL('outer/furniture.bin', SF)))('what stands in
     }
     expect([...run]).toEqual([]);
   });
+});
+
+it('leaves the parks past the old edge of the city to their own few houses', () => {
+  const text = readFileSync(new URL('../osm/outer-houses.txt', SF), 'utf8');
+  const houses = readHouses(text).map(({ centre }) => centre);
+  for (const id of ['mclaren', 'balboa', 'candlestick']) {
+    const [flat = []] = ALL_PARKS.find((park) => park.id === id)!.outlines;
+    const corners = flat.flatMap((x, at): [number, number][] =>
+      at % 2 === 0 ? [[x, flat[at + 1]!]] : [],
+    );
+    const isNear = (x: number, z: number): boolean =>
+      corners.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < ROUND_M);
+    // Field houses, a stand and the water tanks, and round it the city.
+    const own = houses.filter(({ x, z }) => isInside(corners, x, z));
+    expect(own.length, id).toBeLessThan(20);
+    expect(houses.filter(({ x, z }) => isNear(x, z)).length, id).toBeGreaterThan(100);
+  }
 });

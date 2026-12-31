@@ -10,12 +10,12 @@ import { houseAt, streetWalls } from './street-plan.js';
 
 const CITY = new URL('../../../../content/sf/', import.meta.url);
 
-/** The road as it was baked, to its kerbs. */
-async function bakedRoad(): Promise<(x: number, z: number) => boolean> {
+/** The ground as it was baked, and the road to its kerbs. */
+async function baked(): ReturnType<typeof wholeGround> {
   const read = (file: string): ArrayBuffer =>
     new Uint8Array(readFileSync(new URL(file, CITY))).buffer;
   const model = await decodeSfGround(read('ground.bin'));
-  return (await wholeGround(model, (name) => read(`outer/${name}`))).isRoad;
+  return wholeGround(model, (name) => read(`outer/${name}`));
 }
 
 describe('what stands in the street', () => {
@@ -33,7 +33,7 @@ describe('what stands in the street', () => {
     }
   });
   it('stands on the pavement, and not where the cars drive', async () => {
-    const isRoad = await bakedRoad();
+    const { isRoad } = await baked();
     const inRoad = new Set<string>();
     for (const station of STATIONS) {
       const f = frameOf(station);
@@ -54,6 +54,25 @@ describe('what stands in the street', () => {
       }
     }
     expect([...inRoad]).toEqual([]);
+  }, 30_000);
+  it('has its house on the ground, with a level way in', async () => {
+    const { field, isRoad } = await baked();
+    let houses = 0;
+    for (const station of STATIONS) {
+      const { house, name, style } = station;
+      if (house === null || style === 'airport') continue;
+      houses += 1;
+      const [sin, cos] = [Math.sin(house.headingRad), Math.cos(house.headingRad)];
+      // At Balboa Park the door is in the wall of the real one, so what is looked at lies before it.
+      for (const out of [1.5, 2.5, 3.5]) {
+        const [x, z] = [house.x + sin * out, house.z + cos * out];
+        expect(Math.abs(field.heightAt(x, z) - house.y), `${name}, ${String(out)}`).toBeLessThan(
+          0.4,
+        );
+        expect(isRoad(x, z), name).toBe(false);
+      }
+    }
+    expect(houses).toBeGreaterThan(1);
   }, 30_000);
   it('has a house where there are no steps, but not at the airport', () => {
     for (const station of STATIONS) {

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { createRoutes } from '../airport/routes.js';
+import { FOOT_Z } from '../outer/ground.js';
 import { pushOut } from '../world/blockers.js';
 import {
   createMovingBlocker,
@@ -92,9 +93,7 @@ describe('finding a way', () => {
 describe('the freeway', () => {
   it('can be driven onto from the streets of the city, and off again', () => {
     const { lines } = createRoutes();
-    const graph = createLaneGraph(
-      withRoadLines(decodeStreets(WHOLE), lines, () => 30),
-    );
+    const graph = createLaneGraph(withRoadLines(decodeStreets(WHOLE), lines, () => 30));
     const town = nearestLane(graph, 1160, 1736, 12);
     if (town === null) throw new Error('No road.');
     const out = findRoute(graph, town.lane, 1490, 16700);
@@ -107,6 +106,25 @@ describe('the freeway', () => {
     const back = findRoute(graph, inbound, town.x, town.z);
     expect(back.lanes[back.lanes.length - 1]?.speedMps).toBeLessThan(12);
     expect(back.lanes.length).toBeGreaterThan(1);
+  });
+
+  it('goes over the county line without a stop, a bend or a leap', () => {
+    const graph = createLaneGraph(
+      withRoadLines(decodeStreets(WHOLE), createRoutes().lines, () => 30),
+    );
+    const isAtLine = (x: number, z: number): boolean => Math.hypot(x - 2132, z - FOOT_Z) < 25;
+    const arriving = graph.lanes.filter(({ xs, zs }) => isAtLine(xs.at(-1) ?? 0, zs.at(-1) ?? 0));
+    const ways = new Set(arriving.map(({ zs }) => Math.sign((zs.at(-1) ?? 0) - (zs.at(-2) ?? 0))));
+    expect(ways).toEqual(new Set([1, -1]));
+    for (const lane of arriving) {
+      expect(lane.control).toBe('free');
+      const turns = graph.turnsFrom(lane);
+      expect(turns.length).toBeGreaterThan(0);
+      for (const { bendRad } of turns) expect(Math.abs(bendRad)).toBeLessThan(0.3);
+      // Ours has a lane more, so one of theirs opens into two. But nobody has to change places.
+      const aside = turns.map(({ to }) => Math.abs((to.xs[0] ?? 0) - (lane.xs.at(-1) ?? 0)));
+      expect(Math.min(...aside)).toBeLessThan(2.5);
+    }
   });
 });
 
