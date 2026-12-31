@@ -203,6 +203,8 @@ export function* createFolk(
   trails: readonly Trail[],
   /** Whether the band is playing. */
   isMusic: (now: Readonly<Step>) => boolean,
+  /** The mesh is called after it, and two lots of people may be about at once. */
+  name = 'folk',
 ): Building<Folk> {
   const roll = dice(4242);
   const shapes = (Object.keys(COUNT) as Shape[]).flatMap((shape) =>
@@ -211,7 +213,7 @@ export function* createFolk(
   const clothes: ExtraClothes[] = [];
   const bodies = shapes.map((shape) => bodyOf(shape, roll, (wears) => clothes.push(wears)));
   yield;
-  const puppets = createPuppets(host, 'folk', bodies);
+  const puppets = createPuppets(host, name, bodies);
   yield;
   const people = shapes.map((shape, i): Somebody => {
     const gait = shape === 'rider' ? 'ride' : i % 8 < 4 ? 'walk' : i % 8 < 6 ? 'jog' : 'skate';

@@ -23,6 +23,7 @@ import { PIER } from './pier.js';
 import { QUARTERS } from './quarters.js';
 import { SOUTH } from './south.js';
 import { STATION_YARDS } from './stations.js';
+import { WEST } from './west.js';
 
 export { isInside };
 
@@ -37,6 +38,7 @@ export const AREAS: Readonly<Record<string, OuterArea>> = Object.freeze({
   grove: GROVE,
   quarters: QUARTERS,
   stations: STATION_YARDS,
+  west: WEST,
 });
 
 /** How far outside an outline a place is; 0 inside it. */

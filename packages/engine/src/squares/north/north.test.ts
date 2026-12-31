@@ -44,7 +44,7 @@ function visit(name: string, groundAt: (x: number, z: number) => number = () => 
   };
   const site = { b: parkBuilder(), ground, solids: [], roll: dice(1849) };
   const hang: SquareTools['hang'] = (_name, _note, { body }) => new Mesh(body);
-  const job = square.build(site, { host, moveTo: () => undefined, hang });
+  const job = square.build(site, { host, moveTo: () => undefined, hang, bring: () => undefined });
   let life: SquareLife | undefined;
   while (life === undefined) {
     const piece = job.next();

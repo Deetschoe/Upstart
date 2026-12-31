@@ -7,6 +7,7 @@ import { EAST_PLACES } from '../eastside/east-plan.js';
 import { AREA_PLACES } from '../outer/areas/places.js';
 import { ALL_PARKS } from '../outer/parks.js';
 import { SOUTH_PLACES } from '../south/south-plan.js';
+import { WEST_PLACES } from '../west/west-plan.js';
 import type { MapPin, SightSign } from '../ui/map-pins.js';
 import { LANDMARKS } from './sf-sights.js';
 
@@ -144,7 +145,7 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
   ),
   ...WATERFRONT,
   ...NORTH_PLACES,
-  ...[...SOUTH_PLACES, ...EAST_PLACES].map((place) =>
+  ...[...SOUTH_PLACES, ...EAST_PLACES, ...WEST_PLACES].map((place) =>
     Object.freeze({
       ...place,
       id: `landmark ${place.id}`,

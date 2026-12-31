@@ -5,6 +5,7 @@
 
 import type { Mesh } from 'three';
 
+import { underLamps } from '../missionbay/lamplight.js';
 import { layOver } from '../missionbay/over-street.js';
 import { parkBuilder, putUp } from '../park/parts.js';
 import { dice } from '../places/sheet.js';
@@ -38,6 +39,8 @@ export interface SquareTools {
   moveTo(x: number, z: number, headingRad: number, y: number): void;
   /** A second mesh, for what moves or blinks. It is lit, and taken down, with the square. */
   hang(name: string, note: string, built: Built): Mesh;
+  /** A mesh that is made already, with paint of its own. It is taken down with the square too. */
+  bring(mesh: Mesh, note: string): void;
 }
 
 /** What a square does that has a floor of its own, high over the streets. */
@@ -49,6 +52,8 @@ export interface SquareLife {
   step(now: Readonly<Step>): void;
   offer(now: Readonly<Step>): Spot | null;
   leave(): void;
+  /** What of it drives in the street, where the cars have to mind it. */
+  collectMovers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
 }
 
 export interface Square {
@@ -63,6 +68,8 @@ export interface Square {
   isReady?(host: WorldHost): boolean;
   /** Paint on a street, which would cover it from a little higher up. */
   readonly isOnRoad?: true;
+  /** It lies in the street, and takes the light of the street lamps that the street is painted with. */
+  readonly isUnderLamps?: true;
   build(site: Site, tools: SquareTools): Building<SquareLife | void>;
 }
 
@@ -112,6 +119,7 @@ interface Up extends Hung {
   readonly hung: readonly Hung[];
   readonly solids: readonly Blocker[];
   readonly life: SquareLife | null;
+  warm(isNight: boolean): void;
 }
 
 export interface NearSquares {
@@ -120,6 +128,7 @@ export interface NearSquares {
   build(untilMs: number): void;
   light(boost: number): void;
   collectBlockers(x: number, y: number, z: number, radiusM: number, out: Blocker[]): void;
+  collectMovers?(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly inSeat: boolean;
   /** The floor of a square that has its own, for somebody who is on it. */
   landAt(x: number, z: number, who: Origin): number | null;
@@ -148,10 +157,27 @@ export function nearSquares(
       hung.push({ mesh, note, light });
       return mesh;
     };
-    const life = (yield* square.build(site, { host, moveTo, hang })) ?? null;
+    const bring: SquareTools['bring'] = (mesh, note) => {
+      hung.push({ mesh, note, light: () => undefined });
+    };
+    const life = (yield* square.build(site, { host, moveTo, hang, bring })) ?? null;
     const { mesh, light } = putUp(host, square.name, b.finish(), HERE);
     if (square.isOnRoad) layOver(mesh);
-    return { mesh, note: square.note, hung, solids, life, light };
+    const toWarm = square.isUnderLamps ? underLamps(mesh.geometry) : null;
+    return {
+      mesh,
+      note: square.note,
+      hung,
+      solids,
+      life,
+      light,
+      warm(isNight): void {
+        if (toWarm?.(isNight) !== true) return;
+        // Its own lamps are painted again over that.
+        light(0);
+        light(boosted);
+      },
+    };
   }
 
   const down = (square: Square, it: Up): void => {
@@ -213,6 +239,9 @@ export function nearSquares(
         add(isAbove ? life.above.solids : solids);
       }
     },
+    collectMovers(x, z, radiusM, out): void {
+      for (const { life } of up.values()) life?.collectMovers?.(x, z, radiusM, out);
+    },
     get inSeat() {
       return [...up.values()].some(({ life }) => life?.inSeat === true);
     },
@@ -224,7 +253,10 @@ export function nearSquares(
       return null;
     },
     step(now): void {
-      for (const { life } of up.values()) life?.step(now);
+      for (const { life, warm } of up.values()) {
+        warm(now.night);
+        life?.step(now);
+      }
     },
     offer(now): Spot | null {
       for (const { life } of up.values()) {

@@ -1,4 +1,4 @@
-/** The trains of the T: two cars in red and grey, going round between King Street and 19th. */
+/** Streetcars in red and grey. Two cars of them are the T, between King Street and 19th. */
 
 import { DynamicDrawUsage, InstancedMesh, Matrix4 } from 'three';
 
@@ -10,16 +10,41 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
 import { outlined, facingOut } from '../sights/shapes.js';
 import type { Blocker } from '../world/blockers.js';
-import { CAR_M, PLATFORMS, STOPS, TRAIN_M, TRAIN_WIDE_M, WAY } from './bay-plan.js';
-import { write } from './letters.js';
-import { onLine, type OnLine } from './line.js';
+import { CAR_M, PLATFORMS, STOPS, TRAIN_WIDE_M, WAY, type Platform, type Stop } from './bay-plan.js'; // prettier-ignore
+import { textWide, write } from './letters.js';
+import { onLine, type Line, type OnLine } from './line.js';
 import { streetOf } from './track.js';
-import { createTramMind, type Train } from './tram-mind.js';
+import { createTramMind, type Train, type Turn } from './tram-mind.js';
 
-const COUNT = 4;
+/** A line of streetcars: where it goes, and with what. */
+export interface TramPlan {
+  readonly id: string;
+  /** What people call it, and what its front says. */
+  readonly letter: string;
+  readonly sign: string;
+  readonly way: Line;
+  readonly stops: readonly Stop[];
+  readonly turns?: readonly Turn[];
+  readonly platforms: readonly Pick<Platform, 'from' | 'to'>[];
+  /** Cars to a train, and how many of those there are. */
+  readonly cars: number;
+  readonly trains: number;
+}
+
+const T_THIRD: TramPlan = Object.freeze({
+  id: 'mission-bay-trams',
+  letter: 'T',
+  sign: 'T THIRD',
+  way: WAY,
+  stops: STOPS,
+  platforms: PLATFORMS,
+  cars: 2,
+  trains: 4,
+});
+
 /** Two halves to a car, each with a cab, joined by a bellows. */
 const HALF_M = CAR_M / 2;
-const HALVES = 4;
+const COUPLING_M = 0.6;
 const SEEN_M = 420;
 /** Beyond this nobody is minded, for nobody is there. */
 const MINDED_M = 260;
@@ -36,7 +61,7 @@ const WINDOW = paint(0x3d3c33);
 const DOOR = paint(0xa8242a);
 
 /** One half, its cab at +z, its middle between the two bogies. */
-function half(b: PlaceBuilder): void {
+function half(b: PlaceBuilder, sign: string): void {
   const [back, front] = [-HALF_M / 2 + 0.28, HALF_M / 2 - 0.95];
   const tip = HALF_M / 2 - 0.06;
   for (const s of [1, -1]) {
@@ -105,7 +130,7 @@ function half(b: PlaceBuilder): void {
   b.shining(() => {
     for (const s of [-1, 1]) b.box(s * 0.6, 0.82, tip - 0.02, 0.3, 0.12, 0.06, paint(0xf6efd8));
     b.at(0, 2.62, tip - 0.42, 0, () => {
-      write(b, 'T THIRD', 0.24, paint(0xf0a63a), 0.045);
+      write(b, sign, Math.min(0.24, 1.5 / textWide(sign, 1)), paint(0xf0a63a), 0.045);
     });
   });
   // What there is on the roof, and the bogies under the floor.
@@ -131,21 +156,25 @@ type Box = { -readonly [K in keyof Blocker]: Blocker[K] };
 export function* createTrams(
   host: WorldHost,
   moveTo: (x: number, z: number, headingRad: number, y: number) => void,
+  plan: TramPlan = T_THIRD,
 ): Building<Trams> {
+  const { letter, way, cars } = plan;
+  const HALVES = cars * 2;
+  const TRAIN_M = CAR_M * cars + COUPLING_M * (cars - 1);
   const b = parkBuilder();
-  half(b);
+  half(b, plan.sign);
   const triangles = b.triangles;
   const built = b.finish();
   yield;
-  const mesh = new InstancedMesh(built.body, host.materials.get('interiors'), COUNT * HALVES);
-  mesh.name = 'mission-bay-trams';
+  const mesh = new InstancedMesh(built.body, host.materials.get('interiors'), plan.trains * HALVES); // prettier-ignore
+  mesh.name = plan.id;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.count = 0;
   const street = streetOf(host);
-  const mind = createTramMind(WAY, STOPS, TRAIN_M, COUNT);
+  const mind = createTramMind(way, plan.stops, TRAIN_M, plan.trains, plan.turns);
   const poses = mind.trains.map(() =>
     Array.from({ length: HALVES }, () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 })),
   );
@@ -165,7 +194,7 @@ export function* createTrams(
 
   /** Where the ends of a half are, counted from the nose. */
   const spanOf = (k: number): readonly [number, number] => {
-    const from = k * HALF_M + (k >= 2 ? 0.6 : 0);
+    const from = k * HALF_M + (k >= 2 ? COUPLING_M : 0);
     return [from, from + HALF_M];
   };
 
@@ -175,8 +204,8 @@ export function* createTrams(
       const [near, far] = spanOf(k);
       // The cab is outward on both ends of a car.
       const isTurned = k % 2 === 1;
-      onLine(WAY, s - (isTurned ? far : near), 0, one);
-      onLine(WAY, s - (isTurned ? near : far), 0, two);
+      onLine(way, s - (isTurned ? far : near), 0, one);
+      onLine(way, s - (isTurned ? near : far), 0, two);
       const pose = poses[i]![k]!;
       pose.x = (one.x + two.x) / 2;
       pose.z = (one.z + two.z) / 2;
@@ -194,7 +223,7 @@ export function* createTrams(
     const cars = stuckS[i]! < 14 ? passingCars() : [];
     const walkers = pedestrians();
     for (let m = 0.5; m <= lookM; m += 2) {
-      onLine(WAY, train.s + m, 0, ahead);
+      onLine(way, train.s + m, 0, ahead);
       const hits = (x: number, z: number, reachM: number): boolean =>
         Math.hypot(x - ahead.x, z - ahead.z) < reachM;
       if (riding === null && hits(me.x, me.z, me.onFoot ? 1.75 : 2.6)) return m;
@@ -208,10 +237,10 @@ export function* createTrams(
   function besideOf(i: number): { x: number; z: number; yaw: number } | null {
     const train = mind.trains[i]!;
     if (train.dwellS <= 0) return null;
-    const middle = onLine(WAY, train.s - TRAIN_M / 2, 0, { x: 0, z: 0, yaw: 0 });
+    const middle = onLine(way, train.s - TRAIN_M / 2, 0, { x: 0, z: 0, yaw: 0 });
     let best: { x: number; z: number; yaw: number } | null = null;
     let bestM = 12;
-    for (const { from, to } of PLATFORMS) {
+    for (const { from, to } of plan.platforms) {
       const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
       const long = Math.hypot(dx, dz);
       const t = Math.min(long - 5, Math.max(5, ((middle.x - from[0]) * dx + (middle.z - from[1]) * dz) / long)); // prettier-ignore
@@ -230,10 +259,10 @@ export function* createTrams(
   }
 
   const boards = mind.trains.map((_, i): Spot => ({
-    prompt: `to ride the T, $${FARE}`,
+    prompt: `to ride the ${letter}, $${FARE}`,
     run(): void {
       if (!host.wallet.spend(FARE)) {
-        host.note(`The T is $${FARE}`);
+        host.note(`The ${letter} is $${FARE}`);
         return;
       }
       riding = i;
@@ -267,7 +296,7 @@ export function* createTrams(
       built.light(Math.round(glow * 8) / 8);
       let count = 0;
       mind.trains.forEach((train, i) => {
-        const middle = onLine(WAY, train.s - TRAIN_M / 2, 0, one);
+        const middle = onLine(way, train.s - TRAIN_M / 2, 0, one);
         away[i] = Math.hypot(middle.x - now.x, middle.z - now.z);
         stuckS[i] = train.mps < 0.15 && train.dwellS <= 0 ? stuckS[i]! + now.deltaS : 0;
         if (away[i]! > SEEN_M && riding !== i) return;
@@ -299,7 +328,7 @@ export function* createTrams(
       mesh.instanceMatrix.needsUpdate = true;
       if (riding === null) return;
       const train = mind.trains[riding]!;
-      onLine(WAY, train.s - TRAIN_M / 2, 0, two);
+      onLine(way, train.s - TRAIN_M / 2, 0, two);
       const y = street(two.x, two.z);
       const beside = besideOf(riding);
       if (wantsOff && beside !== null && train.dwellS > 1) {

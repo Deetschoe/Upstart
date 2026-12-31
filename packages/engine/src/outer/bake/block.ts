@@ -133,7 +133,8 @@ export function bakeOuterBlock(source: OuterSource, box: Box): OuterBlock {
 
   const map = mapLand(
     part,
-    shapes.filter(({ rings }) => meets(rings[0]!, around, 0)),
+    // Any ring of it: one lake of the map can be three waters, and the first of them is far away.
+    shapes.filter(({ rings }) => rings.some((ring) => meets(ring, around, 0))),
     horizontalScale,
   );
   const isNear = (street: Street): boolean =>

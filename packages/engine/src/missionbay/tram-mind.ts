@@ -31,6 +31,14 @@ export interface Train {
   isLeaving: boolean;
 }
 
+/** Where the driver walks to the other end, with single track before it: one train at a time. */
+export interface Turn {
+  /** Of the nose that stands there. The way folds back here, or begins again if it ends here. */
+  readonly s: number;
+  readonly beforeM: number;
+  readonly afterM: number;
+}
+
 export interface TramMind {
   readonly trains: readonly Train[];
   /** `freeM` is how much track before the nose of a train is clear of people and cars. */
@@ -43,6 +51,7 @@ export function createTramMind(
   stops: readonly Stop[],
   trainM: number,
   count: number,
+  turns: readonly Turn[] = [{ s: way.longM, beforeM: 150, afterM: 95 }],
 ): TramMind {
   const { points, at, longM } = way;
   /** How fast each metre may be taken, looked up in steps of two. */
@@ -74,8 +83,10 @@ export function createTramMind(
     const s = trainM + 6 + (run * (i + 0.35)) / count;
     return { s, mps: 0, dwellS: 0, next: nextOf(s), isLeaving: false };
   });
-  /** The single track before the buffers is for one at a time. */
-  const [endFrom, startTo] = [longM - 150, trainM + 95];
+  const turnAt = (s: number): Turn | undefined => turns.find((turn) => Math.abs(turn.s - s) < 0.01);
+  const isEnd = ({ s }: Turn): boolean => s > longM - 0.01;
+  /** Its nose is at the other end now. */
+  const leavesAt = (turn: Turn): number => (isEnd(turn) ? 0 : turn.s) + trainM;
 
   return {
     trains,
@@ -87,9 +98,9 @@ export function createTramMind(
           train.mps = 0;
           train.dwellS -= deltaS;
           if (train.dwellS > 0) return;
-          const isLast = train.next === stops.length - 1;
-          if (isLast) train.s = trainM;
-          train.next = isLast ? 0 : train.next + 1;
+          const turn = turnAt(train.s);
+          if (turn !== undefined) train.s = leavesAt(turn);
+          train.next = (train.next + 1) % stops.length;
           train.isLeaving = true;
         }
         const stop = stops[train.next]!;
@@ -98,9 +109,12 @@ export function createTramMind(
           if (k === i) return;
           const ahead = other.s - train.s;
           if (ahead > 0) roomM = Math.min(roomM, ahead - trainM - GAP_M);
-          const isIn = other.s > endFrom || other.s < startTo;
-          if (isIn && train.s < endFrom && train.s > startTo)
-            roomM = Math.min(roomM, endFrom - 1 - train.s);
+          for (const turn of turns) {
+            const [from, to] = [turn.s - turn.beforeM, leavesAt(turn) + turn.afterM];
+            const isIn = isEnd(turn) ? other.s > from || other.s < to : other.s > from && other.s < to; // prettier-ignore
+            if (isIn && train.s < from && (!isEnd(turn) || train.s > to))
+              roomM = Math.min(roomM, from - 1 - train.s);
+          }
         });
         const lookM = (train.mps * train.mps) / (2 * BRAKE) + 9;
         const free = freeM(train, lookM);
@@ -113,7 +127,7 @@ export function createTramMind(
         if (stop.s - train.s < 0.25) {
           train.s = stop.s;
           train.mps = 0;
-          train.dwellS = train.next === stops.length - 1 ? TURN_ROUND_S : DWELL_S;
+          train.dwellS = turnAt(stop.s) === undefined ? DWELL_S : TURN_ROUND_S;
         }
       });
     },

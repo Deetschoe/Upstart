@@ -34,7 +34,15 @@ export type ExtraPlace =
   | 'balboa'
   | 'valley'
   | 'candlestick'
-  | 'rodeo';
+  | 'rodeo'
+  | 'merced'
+  | 'angler'
+  | 'funston'
+  | 'campus'
+  | 'mall'
+  | 'ocean'
+  | 'sundial'
+  | 'zoo';
 
 export type ExtraDoing =
   | 'walk'

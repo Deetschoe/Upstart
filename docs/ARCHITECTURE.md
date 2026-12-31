@@ -645,6 +645,12 @@ The Cow Palace stands on the county line: one half on the outer city's ground, t
 trees leave it out (`isCowPalace` in `airport/site.ts`). `outer/areas/east-lots.ts` says what the ground is where the map only
 says whose it is: tar and a basketball court for a school, dirt for a works, turf for a campus. Without a word it is back yards.
 
+**The south-west is `west/`**, made the same way: `west-plan.ts` (where, and the pins), `near-west.ts` (the table),
+`layers/west-layer.ts`, people in `people.ts`. The ground is `outer/areas/west.ts`. What has rules of its own is apart from
+what is drawn and has tests: `rod.ts`, `glide.ts`, `fetch.ts`, `dial.ts`, `puffer-mind.ts`, and `line-k.ts`, which gives the K
+to the trams of `missionbay/`. `yards.ts` is one table of courts and playgrounds measured off the map: the bake paints them,
+the table puts up hoops, nets and slides.
+
 ### Companies
 
 `content/companies/companies.json` holds the companies and the doors of their buildings, and is only
