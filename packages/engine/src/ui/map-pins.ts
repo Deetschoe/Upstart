@@ -110,6 +110,8 @@ export interface MapPin {
   readonly isQuiet?: boolean;
   /** What to say under its name instead of what kind of place it is. */
   readonly note?: string;
+  /** What else people call it, for whoever types that. */
+  readonly also?: readonly string[];
   /** A drawing of its own, for a building that has a silhouette everybody knows. */
   readonly sign?: SightSign;
   /** One of very many: without a name until the map is close enough to tell them apart. */
@@ -192,6 +194,8 @@ export interface PinsNow {
   readonly picked: MapPin | null;
   readonly hovered: PinGroup | null;
   readonly waypoint: MapPin | null;
+  /** What stands on the land already and has to stay readable. */
+  readonly written?: readonly Box[];
 }
 
 /** A sign as it was drawn, for whoever asks what is under the pointer. */
@@ -236,7 +240,7 @@ const COVER_STEP_PX = 14;
 export function paintPins(
   { ctx, wide, high, ratio }: MapCanvas,
   view: MapView,
-  { groups, picked, hovered, waypoint }: PinsNow,
+  { groups, picked, hovered, waypoint, written }: PinsNow,
 ): readonly Sign[] {
   const perM = view.scale / ratio;
   const signs: Sign[] = [];
@@ -275,7 +279,7 @@ export function paintPins(
     }
     placed.push({ group, first, px, py, half: (signText(group) === '' ? 12 : 21) * ratio });
   }
-  spread(placed, 22 * ratio);
+  spread(placed, 22 * ratio, written);
   for (const { group, first, px, py } of quiet) {
     // Beside a sign that has its place, or not at all: they are here to help with reading.
     const step = 20 * ratio;
@@ -306,7 +310,10 @@ export function paintPins(
   }
 
   // Signs first, so that no name is under one, and the names that matter most get their place.
-  const taken = signs.map(({ px, py }) => boxAround(px, py, 24 * ratio, 24 * ratio));
+  const taken = [
+    ...signs.map(({ px, py }) => boxAround(px, py, 24 * ratio, 24 * ratio)),
+    ...(written ?? []),
+  ];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -346,24 +353,60 @@ const isWide = ({ kind }: Pick<MapPin, 'kind'>): boolean =>
 
 /** How far a sign may stand beside its place to be read, in its own heights. */
 const ASIDE = 1.1;
+/** A stop of the train is smaller than its sign would be, and has its name beside it. */
+const ASIDE_OF_STOP = 1.6;
+
+interface Placed {
+  readonly first: MapPin;
+  px: number;
+  py: number;
+  readonly half: number;
+}
 
 /**
- * Moves signs of different kinds off one another, sideways, where a small step will do it.
+ * Moves signs of different kinds off one another and off what is `written` there, where a small
+ * step will do it.
  *
  * The big places stay where they are, and who gives way depends on nothing that a pointer changes:
  * a sign that jumped aside as it was reached for would be a joke.
  */
-export function spread(
-  signs: { readonly first: MapPin; px: number; readonly py: number; readonly half: number }[],
-  tall: number,
-): void {
+export function spread(signs: Placed[], tall: number, written: readonly Box[] = []): void {
   const weight = ({ kind }: MapPin): number => (isWide({ kind }) ? 0 : kind === 'company' ? 2 : 1);
   const order = [...signs].sort((a, b) => weight(a.first) - weight(b.first));
   order.forEach((each, at) => {
-    for (const other of order.slice(0, at)) {
-      if (Math.abs(other.py - each.py) >= tall) continue;
-      const by = other.half + each.half - Math.abs(other.px - each.px);
-      if (by > 0 && by <= tall * ASIDE) each.px += each.px < other.px ? -by : by;
+    const near = [
+      ...order
+        .slice(0, at)
+        .map(({ px, py, half }) => ({ ...boxAround(px, py, half * 2, tall), reach: ASIDE * tall })),
+      ...written.map((box) => ({ ...box, reach: ASIDE_OF_STOP * tall })),
+    ];
+    const over = (px: number, py: number): number =>
+      near.reduce((sum, { left, right, top, bottom }) => {
+        const wide = Math.min(right, px + each.half) - Math.max(left, px - each.half);
+        const high = Math.min(bottom, py + tall / 2) - Math.max(top, py - tall / 2);
+        return wide > 0 && high > 0 ? sum + wide * high : sum;
+      }, 0);
+    const [fromX, fromY] = [each.px, each.py];
+    let least = over(fromX, fromY) - tall / 2;
+    if (least < 0) return;
+    // A step off one of them can be a step onto the next, so every step is tried against all, and
+    // up or down only where there is no room beside.
+    const isNear = ({ top, bottom }: Box): boolean =>
+      top < fromY + tall / 2 && bottom > fromY - tall / 2;
+    const steps = near.filter(isNear).flatMap(({ left, right, top, bottom, reach }) =>
+      [
+        { px: left - each.half, py: fromY, far: 0 },
+        { px: right + each.half, py: fromY, far: 0 },
+        { px: fromX, py: top - tall / 2, far: tall },
+        { px: fromX, py: bottom + tall / 2, far: tall },
+      ].flatMap(({ px, py, far }) => {
+        const by = Math.abs(px - fromX) + Math.abs(py - fromY);
+        return by <= reach ? [{ px, py, by: by + far }] : [];
+      }),
+    );
+    for (const { px, py } of steps.sort((one, other) => one.by - other.by)) {
+      const left = over(px, py);
+      if (left < least - 0.01) [least, each.px, each.py] = [left, px, py];
     }
   });
 }

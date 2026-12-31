@@ -19,7 +19,7 @@ import { BARE_SPOT, placeOf, type SavedPlaces } from '../gameplay/saved-places.j
 import { uiSound } from '../audio/ui-sound.js';
 import type { MoveIntent } from '../input/keyboard.js';
 import { reachableNear } from '../bay/round-land.js';
-import { stopAt, stopPin } from '../bay/transit.js';
+import { stopAt, stopBoxes, stopPin } from '../bay/transit.js';
 import type { PlaceFinder, PlaceHit } from '../world/place-search.js';
 import { ALL_PARKS } from '../outer/parks.js';
 import { createMapBar } from './map-bar.js';
@@ -699,6 +699,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       picked: chosen,
       hovered: hovered?.group ?? null,
       waypoint: now.waypoint,
+      written: source?.around ? stopBoxes(ctx, view, look.spanM, ratio) : [],
     });
     covered = coveredBy(signs, view, ratio);
     const covers = coveredKey(covered, view.scale / ratio);

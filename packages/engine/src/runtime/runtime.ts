@@ -38,6 +38,7 @@ import type { CueName } from '../audio/cues.js';
 import { createMixer, type Mixer, type Sound } from '../audio/mixer.js';
 import { createPlayerVoice, type PlayerVoice } from '../audio/player-voice.js';
 import { ROUND_BOUNDS } from '../bay/map-data.js';
+import { stopPin, STOPS } from '../bay/transit.js';
 import {
   ENGINE_IDLE_RATE,
   FOOTSTEP_FADE_IN_S,
@@ -3687,8 +3688,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   });
   // Only a city has the flat in it.
   const savedPlaces = createSavedPlaces(undefined, isCitySession ? placeOf(HOME_PIN) : null);
+  // The map draws the stops itself. Only the search has to be told of them.
+  const stops = STOPS.filter(({ isSoon }) => !isSoon).map(stopPin);
   const finder = createPlaceFinder({
-    pins: pinsNow,
+    pins: () => (sfPreview === null ? pinsNow() : [...pinsNow(), ...stops]),
     own: savedPlaces,
     // The Mission block is laid out in a frame of its own, where no address would be right.
     hasAddresses: () => sfPreview !== null,

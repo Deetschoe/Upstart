@@ -10,6 +10,7 @@ import {
   nextPin,
   phoneAsMap,
   pointedAt,
+  spread,
   type MapPin,
 } from './map-pins.js';
 
@@ -52,6 +53,35 @@ describe('map pins', () => {
     const cafes = [...PLACE_PINS.mission, ...PLACE_PINS.city].filter(({ kind }) => kind === 'cafe');
     expect(PLACE_PINS.mission.map(({ id }) => id)).toContain('cafe');
     expect(cafes).toHaveLength(CAFE_SLOTS.filter(({ id }) => hasPlan(id)).length);
+  });
+});
+
+describe('signs close together', () => {
+  const placed = (kind: MapPin['kind'], px: number): Parameters<typeof spread>[0][number] => ({
+    first: { ...pin(kind, 0), kind },
+    px,
+    py: 0,
+    half: 12,
+  });
+
+  it('steps off one neighbour without stepping onto the next', () => {
+    const signs = [placed('landmark', 0), placed('landmark', 40), placed('cafe', 16)];
+    spread(signs, 22);
+    expect(signs.slice(0, 2).map(({ px, py }) => [px, py])).toEqual([[0, 0], [40, 0]]); // prettier-ignore
+    // No room between the two, so it goes up.
+    expect([signs[2]?.px, signs[2]?.py]).toEqual([16, -22]);
+    const free = [placed('landmark', 0), placed('landmark', 60), placed('cafe', 16)];
+    spread(free, 22);
+    expect(free[2]?.px).toBe(24);
+  });
+
+  it('leaves a stop of the train and its name to be read', () => {
+    const signs = [placed('landmark', 5)];
+    spread(signs, 22, [{ left: -7, right: 90, top: -7, bottom: 7 }]);
+    expect(signs[0]?.px).toBe(-19);
+    const above = [{ ...placed('landmark', 5), py: -30 }];
+    spread(above, 22, [{ left: -7, right: 90, top: -7, bottom: 7 }]);
+    expect(above[0]?.px).toBe(5);
   });
 });
 

@@ -10,6 +10,7 @@
  * looks at, and whether three would have drawn it is what this asks.
  */
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   DynamicDrawUsage,
@@ -27,6 +28,7 @@ import {
   type Material,
 } from 'three';
 
+import { isBehindHills, type LandAt, type Roofs } from './behind-hills.js';
 import { facingList, madeIn, mayMake, viewOf, type FacingList } from './sf-facing.js';
 
 /** Three squares to a side, as `scripts/outer/bake.mjs` puts them in a file. */
@@ -47,16 +49,26 @@ interface Member {
   readonly middle: Vector3;
   readonly sphere: Sphere;
   readonly made: Map<number, FacingList>;
+  /** The square and a little round it. */
+  readonly near: Box3;
+  readonly roofs: Roofs;
+  /** From where the hills were looked at last, and whether they hid it. */
+  readonly from: Vector3;
+  isBehind: boolean;
   view: number;
 }
 
 /** Shown this far outside the picture already, so that not every turn of the head makes a list. */
-const BESIDE_M = 120;
+const BESIDE_M = 50;
+
+/** The hills are looked at again after so many metres, by one square for every block, and a few. */
+const AGAIN_M = 12;
+const LOOKS = 6;
+let looks = 0;
 
 const eye = new Vector3();
 const seen = new Frustum();
 const lens = new Matrix4();
-const round = new Sphere();
 
 /** Lays the corners of all of them one after the other, counted from the middle of the first. */
 function gathered(meshes: readonly Mesh[], origin: Vector3, step: Vector3): BufferGeometry {
@@ -104,7 +116,11 @@ export class SkylineBlock extends LOD {
   private readonly list: Uint16Array | Uint32Array;
 
   /** @param meshes Farthest copies whose squares already stand where they will stay. */
-  constructor(meshes: readonly Mesh[], materials: Material[]) {
+  constructor(
+    meshes: readonly Mesh[],
+    materials: Material[],
+    private readonly landAt: LandAt | null = null,
+  ) {
     super();
     const [first] = meshes;
     const step = new Vector3();
@@ -146,7 +162,21 @@ export class SkylineBlock extends LOD {
       if (geometry.boundingSphere !== null) {
         sphere.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
       }
+      geometry.computeBoundingBox();
+      const box = new Box3()
+        .copy(geometry.boundingBox ?? new Box3())
+        .applyMatrix4(mesh.matrixWorld);
       this.members.push({
+        roofs: {
+          minX: box.min.x,
+          maxX: box.max.x,
+          minZ: box.min.z,
+          maxZ: box.max.z,
+          maxY: box.max.y,
+        },
+        near: box.clone().expandByScalar(BESIDE_M),
+        from: new Vector3(Infinity, 0, 0),
+        isBehind: false,
         mesh,
         whole,
         all: { corners: own, groups: whole.groups },
@@ -175,6 +205,7 @@ export class SkylineBlock extends LOD {
       lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     let isSame = true;
+    looks = Math.min(LOOKS, looks + 1);
     for (const member of this.members) {
       const view = this.viewFrom(member);
       isSame &&= view === member.view;
@@ -186,8 +217,7 @@ export class SkylineBlock extends LOD {
   private viewFrom(member: Member): number {
     const { mesh, made } = member;
     if (!mesh.visible || mesh.parent === null) return HIDDEN;
-    round.copy(member.sphere).radius += BESIDE_M;
-    if (!seen.intersectsSphere(round)) return HIDDEN;
+    if (!seen.intersectsBox(member.near) || this.isBehindHills(member)) return HIDDEN;
     const view = viewOf(member.middle, eye);
     if (view === null) return WHOLE;
     const known = made.get(view);
@@ -207,6 +237,19 @@ export class SkylineBlock extends LOD {
     }
     madeIn(performance.now() - nowMs);
     return view;
+  }
+
+  private isBehindHills(member: Member): boolean {
+    if (this.landAt === null) return false;
+    const offM = member.from.distanceTo(eye);
+    if (offM > AGAIN_M && looks >= 1) {
+      looks -= 1;
+      member.from.copy(eye);
+      member.isBehind = isBehindHills(this.landAt, eye, member.roofs);
+      return member.isBehind;
+    }
+    // Somebody who was carried off has not been asked yet what is hidden there.
+    return member.isBehind && offM < 2 * AGAIN_M;
   }
 
   /** Writes what is shown now into the one list, material by material. */
@@ -253,7 +296,11 @@ export class SkylineBlock extends LOD {
 }
 
 /** The farthest copies under `root` in their blocks. Hang it in the scene after the squares. */
-export function raiseSkyline(squares: readonly LOD[], materials: Material[]): Object3D {
+export function raiseSkyline(
+  squares: readonly LOD[],
+  materials: Material[],
+  landAt: LandAt | null = null,
+): Object3D {
   const blocks = new Map<string, Mesh[]>();
   for (const { levels, matrixWorld } of squares) {
     const farthest = levels.at(-1)?.object;
@@ -264,6 +311,6 @@ export function raiseSkyline(squares: readonly LOD[], materials: Material[]): Ob
   }
   const root = new Object3D();
   root.name = 'skyline';
-  for (const meshes of blocks.values()) root.add(new SkylineBlock(meshes, materials));
+  for (const meshes of blocks.values()) root.add(new SkylineBlock(meshes, materials, landAt));
   return root;
 }

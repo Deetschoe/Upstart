@@ -5,8 +5,8 @@
  */
 
 import { atStreet, STATIONS } from '../bart/stations.js';
-import type { MapPin } from '../ui/map-pins.js';
-import { drawIcon } from '../ui/map-look.js';
+import type { Box, MapPin } from '../ui/map-pins.js';
+import { drawIcon, FONT } from '../ui/map-look.js';
 import { mapScreenX, mapScreenY, type MapView } from '../ui/map-view.js';
 import { PAPER } from '../ui/paper.js';
 import type { RoundName } from './round-names.js';
@@ -103,6 +103,24 @@ const NAMES: readonly RoundName[] = Object.freeze(
 );
 /** The names of the stops, for whoever writes all the names. */
 export const stopNames = (): readonly RoundName[] => NAMES;
+
+/** Where the stops and their names are on the canvas, for the signs to keep off. */
+export function stopBoxes(
+  ctx: CanvasRenderingContext2D,
+  view: MapView,
+  spanM: number,
+  ratio: number,
+): readonly Box[] {
+  if (spanM > NAMES_M) return [];
+  ctx.font = `italic 600 ${String(Math.round(13 * ratio))}px ${FONT}`;
+  return STOPS.filter(({ isSoon }) => !isSoon).flatMap(({ name, x, z }) => {
+    const [px, py] = [mapScreenX(view, x), mapScreenY(view, z)];
+    if (px < 0 || py < 0 || px > ctx.canvas.width || py > ctx.canvas.height) return [];
+    const right = px + 12 * ratio + ctx.measureText(name).width;
+    const half = 7 * ratio;
+    return [{ left: px - half, right, top: py - half, bottom: py + half }];
+  });
+}
 
 export function paintTransit(
   ctx: CanvasRenderingContext2D,

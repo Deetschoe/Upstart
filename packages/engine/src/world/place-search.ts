@@ -59,6 +59,9 @@ const KIND_WORDS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
   spot: '',
 });
 
+const STOP_WORDS = Object.freeze(['station', 'bart', 'bart station']);
+const STOP_KIND = 'bart train station subway metro';
+
 export const addressPin = (spot: StreetSpot, front: Front): MapPin => ({
   id: `at ${spot.label}`,
   name: spot.label,
@@ -93,12 +96,18 @@ export function searchPlaces(
   for (const pin of pins) {
     const called = nameFit(typed, plainWords(pin.name));
     const noted = pin.note === undefined ? 0 : nameFit(typed, plainWords(pin.note));
-    const words = plainWords(KIND_WORDS[pin.kind]);
+    const also = Math.max(0, ...(pin.also ?? []).map((name) => nameFit(typed, plainWords(name))));
+    // "Embarcadero station", and "bart" alone for all of them.
+    const stop =
+      pin.transit === undefined
+        ? 0
+        : Math.max(...STOP_WORDS.map((word) => nameFit(typed, plainWords(`${pin.name} ${word}`))));
+    const words = plainWords(pin.transit === undefined ? KIND_WORDS[pin.kind] : STOP_KIND);
     const kind =
       typed.length === 1 ? Math.max(0, ...words.map((w) => nameFit(typed, [w]))) * KIND_WORTH : 0;
     const within = pin.within ?? [];
     if (within.length === 0 || kind > called) {
-      add(pin, pin.name, pin.note ?? '', Math.max(called, noted, kind));
+      add(pin, pin.name, pin.note ?? '', Math.max(called, noted, kind, also, stop));
       continue;
     }
     // Somebody looks for the company, and not for the door it shares with nine others.

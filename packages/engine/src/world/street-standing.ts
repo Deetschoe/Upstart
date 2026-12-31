@@ -18,6 +18,14 @@ export const BREAKABLE: Readonly<Record<number, KnockKind>> = Object.freeze({
   [SF_FURNITURE.planter]: 'planter',
 });
 
+/** Trees, benches and a bin that the walls of a newer place were built over: x and z. */
+const BUILT_OVER = [
+  [-2413.5, -1694.75], [-2412.25, -1678], [-2419.25, -1693.25],
+  [1475.25, -1826.75], [1475.25, -1808],
+  [-161, 1768.75], [-131, 1771.5], [-113, 1765.5],
+] as const; // prettier-ignore
+const OVER_M = 0.4;
+
 let furniture: SfFurniture | null = null;
 /** By place in the file, and whether it is still in its place all the same: shaking, not gone. */
 const away = new Map<number, boolean>();
@@ -28,6 +36,11 @@ export function reportFurniture(loaded: SfFurniture | null): void {
   furniture = loaded;
   away.clear();
   version += 1;
+  loaded?.x.forEach((x, index) => {
+    const z = loaded.z[index] ?? 0;
+    const isOver = BUILT_OVER.some(([ox, oz]) => Math.abs(ox - x) < OVER_M && Math.abs(oz - z) < OVER_M); // prettier-ignore
+    if (isOver) away.set(index, false);
+  });
 }
 
 export function streetFurniture(): SfFurniture | null {

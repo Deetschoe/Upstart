@@ -10,6 +10,8 @@ import { BALMY_WALLS, CLARION_WALLS, type WallRow } from './alley-walls.js';
 export interface SouthPlace {
   readonly id: string;
   readonly name: string;
+  /** What else people call it. */
+  readonly also?: readonly string[];
   readonly sign: SightSign;
   readonly x: number;
   readonly z: number;
@@ -79,7 +81,7 @@ export const HAIGHT = Object.freeze({
   clock: { at: [-2437.31, 976.54] as Spot2, yaw: -0.61, high: 4.6, under: [-2438.25, 978.13] as Spot2 },
   shop: { at: [-2383.22, 967.14] as Spot2, yaw: 0.192 },
   player: { at: [-2414.64, 973.24] as Spot2, yaw: 0.175 },
-  van: { at: [-2402.16, 974.89] as Spot2, yaw: -1.396 },
+  van: { at: [-2402.27, 974.29] as Spot2, yaw: -1.396 },
 }); // prettier-ignore
 
 export const CALLE = Object.freeze({
@@ -99,7 +101,8 @@ export const CALLE = Object.freeze({
     [168, 8.38, 9.76],
     [176, 9.39, 9.6],
   ] as readonly (readonly [along: number, south: number, north: number])[],
-  car: { along: 121, south: 3.3 },
+  // Up on the pavement: the lane runs along the kerb, and nobody waits behind a parked car.
+  car: { along: 121, south: 4.8 },
 });
 
 /** An alley of murals: from one end of its line to the other, and the walls on both sides. */
@@ -148,7 +151,7 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     name: 'Mission Dolores',
     sign: 'bell',
     ...DOLORES.adobe,
-    stand: { x: -639.5, z: 1624.5, headingRad: -1.66 },
+    stand: { x: -633, z: 1623.5, headingRad: -1.66 },
   },
   {
     id: 'tiled-steps',
@@ -156,7 +159,7 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     sign: 'steps',
     x: -4750,
     z: 2517.3,
-    stand: { x: -4790, z: 2519.4, headingRad: 1.62 },
+    stand: { x: -4786.6, z: 2519.4, headingRad: 1.62 },
   },
   {
     id: 'clarion-alley',
@@ -185,6 +188,7 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
   {
     id: 'calle-24',
     name: '24th Street',
+    also: ['Calle 24', 'Veinticuatro'],
     sign: 'papers',
     x: 374.9,
     z: 2945.1,
