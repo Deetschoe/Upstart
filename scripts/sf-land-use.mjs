@@ -328,9 +328,19 @@ const CITY_HALL_SQUARE = [
  */
 const CATHEDRAL_COURT = 547_204_366;
 
+/**
+ * The decks of the shopping centre at Masonic and Geary. Many storeys of parking are a house to the
+ * map, and are left out as houses are; but the model has none here, and they would be back yards.
+ */
+const DECKS = new Set([581_937_740, 1_343_562_514]);
+const kindOfPlace = ({ id, tags = {} }) => {
+  if (id === CATHEDRAL_COURT) return 'paving';
+  return DECKS.has(id) ? 'parking' : kindOf(tags);
+};
+
 const land = elements.flatMap((element) => {
   const tags = element.tags ?? {};
-  const kind = element.id === CATHEDRAL_COURT ? 'paving' : kindOf(tags);
+  const kind = kindOfPlace(element);
   if (kind === null) return [];
   const rings = ringsOf(element);
   const size = Math.max(0, ...rings.map((ring) => Math.abs(areaOf(ring)))) / DM ** 2;
