@@ -45,7 +45,7 @@ describe('the names of the streets', () => {
       ['3rd St', 'Palou Ave'],
       ['Mission St', 'Geneva Ave'],
       ['Ocean Ave', 'Plymouth Ave'],
-      ['Leland Ave', 'Bayshore Blvd'],
+      ['Leland Ave', 'Rutland St'],
       ['3rd St', 'Gilman Ave'],
       ['Sagamore St', 'Plymouth Ave'],
     ] as const) {

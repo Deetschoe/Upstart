@@ -160,7 +160,7 @@ describe('the addresses of San Francisco', async () => {
       ['3401 Mission St', -250, 4105],
       ['701 Portola Dr', -2997, 3868],
       ['4705 3rd St', 2551, 4882],
-      ['5700 3rd St', 2129, 5844],
+      ['1018 Gilman Ave', 2716, 6704],
       ['5028 Mission St', -1843, 6759],
       ['1155 Ocean Ave', -3127, 6181],
       ['284 Leland Ave', 901, 7319],
