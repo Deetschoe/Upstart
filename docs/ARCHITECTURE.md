@@ -240,7 +240,9 @@ round that at once, and does not wait for it as it does for somebody on foot.
 what it is clad in and what is at street level. `world/quarter.ts` puts them up in `optimise-sf.mjs` and in the outer
 squares, after `clearHouses` has taken away what the model had there, and `render/sf-lab-shader.ts` paints them: glass
 walls, ribbon windows, stone or brick panels, homes, garages, halls and sheds are kinds of `surface`, not geometry. A new
-building is a line in the table and a bake. What is over the pavement or moves is in the layer, because walls come
+building is a line in the table and a bake. The same table holds what the bought model leaves out along the
+Embarcadero, from the ballpark to Chinatown: mostly houses round a courtyard, which the map keeps as relations, and the
+halls on the piers. On a hill `standOn` puts a building at the foot of the slope and adds storeys. What is over the pavement or moves is in the layer, because walls come
 from the baked mesh as seen from above, and a roof over a door would close it. `places.ts` lists the sites, each put up
 within sight and taken down behind the player. `rails.ts` is the T-Third as the map has it, `tram-mind.ts` when its
 trains go, `lobby-plan.ts` the names over the doors, `crowd-plan.ts` who is where, and `lot-plan.ts` the parked cars,
@@ -452,7 +454,8 @@ of City Hall itself; `scripts/sf-furniture.mjs` plants from it, and `plaza.ts` m
 430 m. `civic/hall-doors.test.ts` holds the doors against the building.
 
 **Trees and street furniture** are planned by `world/sf-furniture-plan.ts` and drawn by
-`world/sf-furniture-layer.ts` as instances near the camera.
+`world/sf-furniture-layer.ts` as instances near the camera. The date palms along
+the Embarcadero are a kind of their own, each where the map has it (`world/embarcadero-palms.ts`).
 
 Four rules hold in every park. Meters and newspaper boxes stand only along streets with houses (`world/kerbside.ts`).
 Meadows and drill grounds that are bare in the real city are outlines in `world/open-lawns.ts`, and no grove is planted

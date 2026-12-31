@@ -337,7 +337,7 @@ function strolled(spot: KerbSpot, alongM: number): KerbSpot {
   return { ...spot, x: spot.x + cos * alongM, z: spot.z - sin * alongM };
 }
 
-const isTree = (kind: number): boolean => kind <= SF_FURNITURE.cypress;
+const isTree = (kind: number): boolean => kind <= SF_FURNITURE.palm;
 
 /** The nearest place that will do, no further off than `reachM`. */
 function besides(

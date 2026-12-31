@@ -37,7 +37,7 @@ describe('the furniture file', () => {
       ).find((i) => Math.hypot(x[i]! - item.x, z[i]! - item.z) < 0.2);
       expect(found).toBeDefined();
       expect(y[found!]).toBeCloseTo(item.y, 1);
-      if (item.kind > SF_FURNITURE.cypress) {
+      if (item.kind > SF_FURNITURE.palm) {
         expect(Math.cos(headingRad[found!]! - item.headingRad)).toBeGreaterThan(0.999);
       }
     }
@@ -96,7 +96,7 @@ describe('two furniture files as one', () => {
       }
       expect(found).toBeGreaterThanOrEqual(0);
       expect(y[found]).toBeCloseTo(item.y, 1);
-      if (item.kind > SF_FURNITURE.cypress) {
+      if (item.kind > SF_FURNITURE.palm) {
         expect(Math.cos(headingRad[found]! - item.headingRad)).toBeGreaterThan(0.999);
       }
     }

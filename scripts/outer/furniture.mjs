@@ -63,6 +63,7 @@ const vite = await createServer({
 try {
   const load = (path) => vite.ssrLoadModule(`/packages/engine/src/${path}`);
   const { isOnTar, planFurniture } = await load('world/sf-furniture-plan.ts');
+  const { embarcaderoPalms } = await load('world/embarcadero-palms.ts');
   const { plantYards } = await load('outer/bake/yard-trees.ts');
   const codec = await load('world/sf-furniture.ts');
   const { isKeptBare, isTreeless } = await load('outer/areas/index.ts');
@@ -76,8 +77,8 @@ try {
   );
   const { squares } = JSON.parse(await readFile(join(ROOT, FOLDER, 'index.json'), 'utf8'));
 
-  const { streetTree, parkTree, cypress } = codec.SF_FURNITURE;
-  const trees = new Set([streetTree, parkTree, cypress]);
+  const { streetTree, parkTree, cypress, palm } = codec.SF_FURNITURE;
+  const trees = new Set([streetTree, parkTree, cypress, palm]);
 
   const blocks = new Map();
   for (const name of Object.keys(squares)) {
@@ -85,6 +86,7 @@ try {
     const key = `${Math.floor(col / BLOCK)}_${Math.floor(row / BLOCK)}`;
     blocks.set(key, [...(blocks.get(key) ?? []), { col, row }]);
   }
+  const palms = embarcaderoPalms(isRoad);
   const items = [];
   const standing = createStanding(codec.SF_FURNITURE.lamp);
   const model = await readFile(join(ROOT, 'content/sf/furniture.bin'));
@@ -102,7 +104,7 @@ try {
     if (city.count === 0) continue;
     const boxes = new Map(block.map((square) => [squareName(square), boxOf(square)]));
     const placed = [];
-    for (const item of [...planFurniture(city, [], []), ...plantYards(city)]) {
+    for (const item of [...planFurniture(city, [], [], [palms]), ...plantYards(city)]) {
       const box = boxes.get(squareName(squareAt(item.x, item.z)));
       if (box === undefined || !isInBox(box, item.x, item.z)) continue;
       if (isKeptBare(item.x, item.z) || !standing.hasRoomFor(item)) continue;

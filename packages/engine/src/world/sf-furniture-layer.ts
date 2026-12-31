@@ -39,12 +39,14 @@ import {
   MOST_FAR_TREES,
   MOST_FITTINGS,
   MOST_NEAR_TREES,
+  MOST_PALMS,
 } from './sf-furniture-pick.js';
 import {
   bench,
   broadTree,
   busShelter,
   cypressTree,
+  palmTree,
   distantTree,
   litterBin,
   planter,
@@ -72,6 +74,7 @@ const GROWN: readonly (readonly [number, number])[] = [
   [0.78, 1.12],
   [1.05, 1.75],
   [1.25, 2.3],
+  [1.2, 1.5],
 ];
 /** What a tree far away is painted, by kind. */
 const DISTANT_COLOURS: readonly number[] = [0x5f7440, 0x5c713c, 0x394f33];
@@ -139,8 +142,10 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
   };
   const broad = trees('sf-trees', broadTree(), MOST_NEAR_TREES, 'Trees near the player');
   const cypresses = trees('sf-cypresses', cypressTree(), MOST_NEAR_TREES, 'Cypresses near by');
+  const palms = trees('sf-palms', palmTree(), MOST_PALMS, 'The palms of the Embarcadero');
   broad.castShadow = true;
   cypresses.castShadow = true;
+  palms.castShadow = true;
   const distant = trees('sf-far-trees', distantTree(), MOST_FAR_TREES, 'Every tree further off');
   const colours = new InstancedBufferAttribute(new Float32Array(MOST_FAR_TREES * 3), 3);
   colours.setUsage(DynamicDrawUsage);
@@ -234,6 +239,12 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
     send(broad, broadCount);
     send(cypresses, cypressCount);
 
+    picked.palms.forEach((index, i) => {
+      planted(index, SF_FURNITURE.palm, isAway(index) ? 0 : picked.palmSize[i]!);
+      palms.setMatrixAt(i, matrix);
+    });
+    send(palms, picked.palms.length);
+
     picked.far.forEach((index, i) => {
       const kind = kindOf(furniture, index);
       planted(index, kind, isAway(index) ? 0 : picked.farSize[i]!);
@@ -305,14 +316,14 @@ function createStand(host: WorldHost, furniture: SfFurniture): Stand {
       clearView(frame);
     },
     hide(): void {
-      for (const mesh of [broad, cypresses, distant, fittings]) mesh.visible = false;
+      for (const mesh of [broad, cypresses, palms, distant, fittings]) mesh.visible = false;
       eye.set(Infinity, 0, 0);
     },
     dispose(): void {
-      for (const id of ['sf-trees', 'sf-cypresses', 'sf-far-trees', 'sf-fittings']) {
+      for (const id of ['sf-trees', 'sf-cypresses', 'sf-palms', 'sf-far-trees', 'sf-fittings']) {
         host.budget.remove(id);
       }
-      for (const mesh of [broad, cypresses, distant]) {
+      for (const mesh of [broad, cypresses, palms, distant]) {
         mesh.geometry.dispose();
         mesh.dispose();
       }
@@ -354,7 +365,7 @@ export function collectSolid(
           const [wide, high] = grownAt(x[i]!, z[i]!, kind === SF_FURNITURE.cypress);
           const solid = SOLID[kind] ?? {
             along: [0],
-            halfM: 0.17 * wide * sizeOf(kind, x[i]!, z[i]!),
+            halfM: (kind === SF_FURNITURE.palm ? 0.26 : 0.17) * wide * sizeOf(kind, x[i]!, z[i]!),
             outM: 0,
             highM: 3 * high * sizeOf(kind, x[i]!, z[i]!),
           };

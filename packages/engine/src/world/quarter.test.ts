@@ -12,6 +12,7 @@ import {
   quarterPlots,
   raiseQuarter,
   readQuarter,
+  standOn,
 } from './quarter.js';
 
 const TEXT = `# A laboratory of 30 by 20 metres with a screen on its roof, and a hall far from it.
@@ -21,6 +22,8 @@ v V b7bcbd n 0 30 229 265 30100 10050 80 0 0 80 -80 0
 b w2 1 | |
 v B 9c5a44 s 0 46 0 61 29000 20000 400 0 0 300 -400 0 / 29100 20100 0 100 100 0 0 -100
 `;
+/** The squares from Columbus Avenue to the water, and down to Mission Creek. */
+const NORTH = /^[0-6]_-[1-7]$/;
 const quarter = readQuarter(TEXT);
 const all = readQuarter(
   readFileSync(new URL('../../../../content/osm/mission-bay.txt', import.meta.url), 'utf8'),
@@ -144,8 +147,85 @@ describe('the quarter that is built anew', () => {
     for (const { volumes, centre, floors } of all) {
       expect(floors).toBeGreaterThan(0);
       expect(volumes[0]!.fromM).toBe(0);
-      expect(squareName(squareAt(centre.x, centre.z))).toMatch(/^[3-6]_[0-5]$/);
+      const isNorth = centre.z < 0;
+      expect(squareName(squareAt(centre.x, centre.z))).toMatch(isNorth ? NORTH : /^[3-6]_[0-5]$/);
       for (const { toM, fromM } of volumes) expect(toM).toBeGreaterThan(fromM);
+    }
+  });
+
+  it('fills the lots round the bow in Rincon Park, each as tall as it is', () => {
+    const topOver = (id: string): number =>
+      Math.max(...all.find((building) => building.id === id)!.volumes.map(({ toM }) => toM));
+    // Hills Plaza, Hills Brothers, BayCrest, One Steuart Lane, and the clock tower by the bridge.
+    expect(topOver('r12734194')).toBeCloseTo(74, -1);
+    expect(topOver('r2280956')).toBeCloseTo(53, -1);
+    expect(topOver('w1474571838')).toBeCloseTo(50, -1);
+    expect(topOver('w667097308')).toBeCloseTo(70, -1);
+    expect(topOver('r3493147')).toBeCloseTo(50, -1);
+    const isGone = clearsAt(all);
+    for (const [x, z] of [
+      [2514, -1246],
+      [2606, -1188],
+      [2501, -957],
+      [2413, -1417],
+    ] as const) {
+      expect(isGone(x, z)).toBe(true);
+    }
+    // The park itself and the street before it are nobody's lot.
+    // The old shed of the fireboats, which is no longer there.
+    expect(isGone(2714, -1284)).toBe(true);
+    expect(isGone(2564, -1407)).toBe(false);
+    expect(isGone(2580, -1310)).toBe(false);
+  });
+
+  it('keeps what stands under the skyway below its lower deck', () => {
+    const [low] = all.filter(({ id }) => id === 'w192328863');
+    expect(low!.volumes.every(({ toM }) => toM <= 16)).toBe(true);
+  });
+
+  it('stands at the top of level land, and at the foot of a hill with storeys enough to see over it', () => {
+    const plaza = all.find(({ id }) => id === 'r12734194')!;
+    const base = plaza.volumes[0]!;
+    const flat = standOn(plaza, () => 4);
+    expect(flat).toEqual({ building: plaza, footM: 4 });
+    const minX = Math.min(...base.rings[0]!.map(({ x }) => x));
+    const maxX = Math.max(...base.rings[0]!.map(({ x }) => x));
+    const { building, footM } = standOn(plaza, (x) => 5 + ((maxX - x) / (maxX - minX)) * 21);
+    expect(footM).toBeCloseTo(5, 0);
+    const top = building.volumes[0]!.toM;
+    expect(footM + top).toBeGreaterThanOrEqual(26 + base.storeyM - 0.5);
+    // Whole storeys, and what stands on the roof goes up with it.
+    expect((top - base.toM) / base.storeyM).toBeCloseTo(
+      Math.round((top - base.toM) / base.storeyM),
+      5,
+    );
+    building.volumes.slice(1).forEach(({ fromM, toM }, at) => {
+      const was = plaza.volumes[at + 1]!;
+      expect(fromM - was.fromM).toBeCloseTo(top - base.toM, 5);
+      expect(toM - fromM).toBeCloseTo(was.toM - was.fromM, 5);
+    });
+  });
+
+  it('stands a pier on its deck, however far down the water is', () => {
+    const pier = all.find(({ name }) => name === 'Pier 28')!;
+    const maxX = Math.max(...pier.volumes[0]!.rings[0]!.map(({ x }) => x));
+    const { building, footM } = standOn(pier, (x) => (x < maxX - 100 ? 10 : 0));
+    expect(footM).toBe(10);
+    expect(building).toBe(pier);
+  });
+
+  it('has one hall from deck to eaves on a pier, with a lantern on its roof', () => {
+    const piers = all.filter(
+      ({ address }) => address.startsWith('Pier ') && address !== 'Pier 22 1/2',
+    );
+    expect(piers.length).toBeGreaterThan(10);
+    for (const { volumes } of piers) {
+      expect(volumes[0]).toMatchObject({ look: 'S', variant: 2 });
+      expect(volumes[0]!.storeyM).toBeCloseTo(volumes[0]!.toM, 1);
+      for (const { look, fromM } of volumes.slice(1)) {
+        expect(look).toBe('S');
+        expect(fromM).toBe(volumes[0]!.toM);
+      }
     }
   });
 });

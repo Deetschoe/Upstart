@@ -12,6 +12,7 @@ import { chanceAt, SF_FURNITURE, slotOf, type SfFurniture } from './sf-furniture
 export const MOST_NEAR_TREES = 66;
 export const MOST_FAR_TREES = 2400;
 export const MOST_FITTINGS = 130;
+export const MOST_PALMS = 90;
 
 /** In full up to here. */
 const NEAR_TREE_M = 62;
@@ -28,6 +29,7 @@ const REACH_M: readonly (readonly [number, number])[] = [
   [210, 520],
   [650, 1500],
   [750, 1700],
+  [420, 620],
   [150, 150],
   [70, 70],
   [60, 60],
@@ -51,6 +53,9 @@ export interface Picked {
   readonly far: readonly number[];
   /** How much of its size each of `far` still has. */
   readonly farSize: readonly number[];
+  /** Few enough to be drawn in full however far off: a palm is nothing like {@link far}. */
+  readonly palms: readonly number[];
+  readonly palmSize: readonly number[];
   /** Everything that is not a tree. */
   readonly fittings: readonly number[];
 }
@@ -81,12 +86,13 @@ export function createPicker(furniture: SfFurniture): Picker {
   let far: number[] = [];
   let farSize: number[] = [];
   let fittings: number[] = [];
+  let palms: number[] = [];
   const BINS = 100;
   const bins = new Uint32Array(BINS + 1);
 
   function look(kind: number, eye: Eye, inView: InView): void {
     const [, mostM] = REACH_M[kind]!;
-    const isTree = kind <= SF_FURNITURE.cypress;
+    const isTree = kind <= SF_FURNITURE.palm;
     const roundM = isTree ? TALLEST_M : FITTING_M;
     const toCol = Math.min(cols - 1, Math.floor((eye.x + mostM - minX) / squareM));
     const toRow = Math.min(rows - 1, Math.floor((eye.z + mostM - minZ) / squareM));
@@ -111,7 +117,8 @@ export function createPicker(furniture: SfFurniture): Picker {
           const isShadow = isTree && awayM < SHADOW_M;
           if (!isShadow && !inView(x[i]!, y[i]!, z[i]!, roundM)) continue;
           away[i] = awayM;
-          if (!isTree) fittings.push(i);
+          if (kind === SF_FURNITURE.palm) palms.push(i);
+          else if (!isTree) fittings.push(i);
           else if (awayM < NEAR_TREE_M) near.push(i);
           else far.push(i);
         }
@@ -127,9 +134,12 @@ export function createPicker(furniture: SfFurniture): Picker {
       far = [];
       farSize = [];
       fittings = [];
+      palms = [];
       for (let kind = 0; kind < REACH_M.length; kind += 1) look(kind, eye, inView);
       near.sort(byDistance);
       if (near.length > MOST_NEAR_TREES) far.push(...near.splice(MOST_NEAR_TREES));
+      palms.sort(byDistance);
+      palms.length = Math.min(palms.length, MOST_PALMS);
       if (fittings.length > MOST_FITTINGS) {
         fittings.sort(byDistance);
         fittings.length = MOST_FITTINGS;
@@ -148,7 +158,8 @@ export function createPicker(furniture: SfFurniture): Picker {
       }
       far.length = Math.min(far.length, MOST_FAR_TREES);
       farSize = far.map((i) => Math.min(1, (1 - away[i]! / reach[i]! / share) * SHRINK));
-      return { near, far, farSize, fittings };
+      const palmSize = palms.map((i) => Math.min(1, (1 - away[i]! / reach[i]!) * SHRINK));
+      return { near, far, farSize, palms, palmSize, fittings };
     },
   };
 }

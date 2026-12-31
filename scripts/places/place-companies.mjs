@@ -46,7 +46,7 @@ const FRONT_TOP_M = 3.2;
 /** What sticks out of the wall this far would stick into the front, or into whoever goes in. */
 const CLEAR_OUT_M = 2.4;
 /** The front's own footing covers half a metre; more than this and the doorstep shows a gap. */
-const LEVEL_M = 0.22;
+const LEVEL_M = 0.25;
 /** From an address to its door. A block here is 80 m deep, so further is another street. */
 const SEARCH_M = 60;
 /** An invented company has a stretch of street and no number, so it is less particular. */

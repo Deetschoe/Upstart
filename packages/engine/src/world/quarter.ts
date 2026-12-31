@@ -1,10 +1,12 @@
 /**
- * Mission Bay and the new half of the Dogpatch, building by building.
+ * Mission Bay and the new half of the Dogpatch, building by building, and what the bought model
+ * left out along the Embarcadero.
  *
- * The bought model is older than most of what stands there: where the hospital, the arena and the
- * laboratories are it has bare land, and a few boxes that it paints as houses. Those are taken out
- * and the buildings of `content/osm/mission-bay.txt` stand in their places, each with the look of its
- * kind (`render/sf-lab-shader.ts`), its real outline and its real number of floors.
+ * The model is older than most of what stands in Mission Bay: where the hospital, the arena and the
+ * laboratories are it has bare land, and a few boxes that it paints as houses. North of there it has
+ * nothing at all where a house has a yard in it, and paints the sheds on the piers as homes. Those
+ * are taken out and the buildings of `content/osm/mission-bay.txt` stand in their places, each with
+ * the look of its kind (`render/sf-lab-shader.ts`), its real outline and its real number of floors.
  *
  * Offline only, like the landmarks, whose vertex format this shares. A line `b` of the file is a
  * building: its id on the map, its floors, its name and its address. Every `v` under it is one block of
@@ -70,6 +72,8 @@ const PARAPET_M = 0.9;
 const COPING_M = 0.35;
 /** A side shorter than this has no room for a coping that is mitred round its corners. */
 const SHORT_M = 0.8;
+/** The variant of a shed that stands on a pier. */
+const PIER = 2;
 /** Between two looks at the ground along a wall. */
 const LOOK_M = 5;
 /** As much of an old house as this under a new one, and it goes. */
@@ -181,6 +185,16 @@ const CRANES = Object.freeze([
   boxAt(2844, 1853, 2870, 1879),
   boxAt(3059, 1825, 3085, 1851),
 ]);
+/** The old shed of the fireboats beside their new house, pulled down since the model was made. */
+const OLD_SHED: readonly Spot[] = Object.freeze(
+  [
+    [2698, -1283],
+    [2727, -1299],
+    [2734, -1291],
+    [2712, -1276],
+    [2702, -1275],
+  ].map(([x, z]) => ({ x: x!, z: z! })),
+);
 /** The rest of the shipyard, where it takes every shed for somebody's home. */
 const SHIPYARD = boxAt(2785, 1790, 3200, 2320);
 
@@ -208,7 +222,7 @@ export function clearsAt(buildings: readonly QuarterBuilding[]): (x: number, z: 
     [0, -SLACK_M],
   ] as const;
   return (x, z) =>
-    isInside([CLEARED, ...CRANES], x, z) ||
+    isInside([CLEARED, OLD_SHED, ...CRANES], x, z) ||
     plots.some(
       ({ rings, minX, maxX, minZ, maxZ }) =>
         x > minX &&
@@ -259,18 +273,47 @@ function seedOf(id: string): number {
   return seed + 2;
 }
 
-/** The highest ground along the outline: a door must not be under the pavement. */
-function footOf(ring: readonly Spot[], groundAt: (x: number, z: number) => number): number {
-  let high = -Infinity;
+/** The lowest and the highest ground along the outline. */
+function groundAlong(
+  ring: readonly Spot[],
+  groundAt: (x: number, z: number) => number,
+): { low: number; high: number } {
+  let [low, high] = [Infinity, -Infinity];
   ring.forEach((a, at) => {
     const b = ring[(at + 1) % ring.length]!;
     const looks = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / LOOK_M));
     for (let look = 0; look < looks; look += 1) {
       const share = look / looks;
-      high = Math.max(high, groundAt(a.x + (b.x - a.x) * share, a.z + (b.z - a.z) * share));
+      const ground = groundAt(a.x + (b.x - a.x) * share, a.z + (b.z - a.z) * share);
+      [low, high] = [Math.min(low, ground), Math.max(high, ground)];
     }
   });
-  return high;
+  return { low, high };
+}
+
+/**
+ * Where a building stands. On level land that is the highest ground along its outline, because a
+ * door must not be under the pavement, and its walls go on down to the rest. On a hill they would
+ * end in the air, so there it stands at the bottom, with its street floor going into the hill, and
+ * gets as many storeys more as it takes for the last one to look over the top of it. A hall on a pier
+ * stands on its deck, high over the water, and goes on down as piles.
+ */
+export function standOn(
+  building: QuarterBuilding,
+  groundAt: (x: number, z: number) => number,
+): { building: QuarterBuilding; footM: number } {
+  const base = building.volumes[0]!;
+  const { low, high } = groundAlong(base.rings[0]!, groundAt);
+  const onPier = base.look === 'S' && base.variant === PIER;
+  if (onPier || high - low <= SINK_M - 1) return { building, footM: high };
+  const short = high - low + base.storeyM - base.toM;
+  const moreM = Math.max(0, Math.ceil(short / base.storeyM)) * base.storeyM;
+  const volumes = building.volumes.map((volume) => ({
+    ...volume,
+    fromM: volume.fromM === 0 ? 0 : volume.fromM + moreM,
+    toM: volume.toM + moreM,
+  }));
+  return { building: { ...building, volumes }, footM: low };
 }
 
 /** The same outline this far inside itself, or null where a side is too short to be mitred. */
@@ -395,8 +438,8 @@ export function raiseQuarter(
     const [near, far] = [false, true].map((isFar) =>
       mergeGeometries(
         group.map((building) => {
-          const foot = footOf(building.volumes[0]!.rings[0]!, groundAt);
-          return quarterGeometry(building, origin, isFar).translate(0, foot, 0);
+          const { building: stood, footM } = standOn(building, groundAt);
+          return quarterGeometry(stood, origin, isFar).translate(0, footM, 0);
         }),
       ),
     ) as [BufferGeometry, BufferGeometry];

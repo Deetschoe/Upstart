@@ -64,7 +64,7 @@ function town(pavementM: number): DrawnCity {
   };
 }
 
-const isTree = ({ kind }: FurnitureItem): boolean => kind <= SF_FURNITURE.cypress;
+const isTree = ({ kind }: FurnitureItem): boolean => kind <= SF_FURNITURE.palm;
 const inPark = ({ x }: FurnitureItem): boolean => x > 30;
 const plan = (pavementM: number, doors: readonly Doorway[] = []): readonly FurnitureItem[] =>
   planFurniture(town(pavementM), doors, []);

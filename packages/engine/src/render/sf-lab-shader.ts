@@ -1,5 +1,6 @@
 /**
- * The walls of Mission Bay: laboratories, offices, flats and the brick halls of the Dogpatch.
+ * The walls of what is built anew: laboratories, offices, flats and the brick halls of Mission Bay
+ * and the Dogpatch, and what the Embarcadero had to have back, with the sheds on its piers.
  *
  * None of them has sash windows or an awning. They have ribbons of glass between bands of panel,
  * curtain walls behind fins, rows of balconies, and machines behind louvres on the roof, and the
@@ -22,7 +23,7 @@ export const SF_LAB_SURFACE = Object.freeze({
   /** A garage: open floors with cars in them. */
   decks: 35,
   brick: 36,
-  /** Corrugated iron. */
+  /** Corrugated iron, and from its third variant on the plaster of the sheds on the piers. */
   shed: 37,
   /** Smooth metal in long panels, round the arena. */
   metal: 38,
@@ -265,6 +266,36 @@ void labFloor(float kind, float variant, inout vec3 colour, inout vec3 glow, flo
     deep = 9.0;
     warm = 1.0;
     cell.x = floor(u / wide);
+  } else if (kind < 37.5 && variant > 1.5) {
+    // A shed on a pier of the Embarcadero: plaster, a gate in every other bay and steel windows
+    // under the eaves. What is as wide as a pier is its front, with one arch over the way in.
+    float wide = run / max(1.0, floor(run / 6.4 + 0.5));
+    float n = floor(u / wide);
+    float x = (fract(u / wide) - 0.5) * wide;
+    float isFront = step(14.0, run) * step(run, 95.0);
+    float mid = u - run * 0.5;
+    float half_ = min(min(4.8, run * 0.2), high * 0.42);
+    float spring = high - 1.5 - half_;
+    float reach = length(vec2(mid, max(y - spring, 0.0)));
+    float away = 1.0 - isFront * band(abs(mid), 0.0, half_ + 1.4, w.x);
+    float gate = band(abs(x), 0.0, 2.1, w.x) * band(y, -9.0, min(4.3, high - 4.2), w.y) * step(0.5, mod(n, 2.0)) * away;
+    float hole = band(abs(x), 0.0, 2.25, w.x) * band(y, high - 3.5, high - 1.4, w.y) * away;
+    float arch = isFront * band(reach, 0.0, half_, w.x);
+    float rim = isFront * band(reach, half_, half_ + 0.75, w.x);
+    gate = max(gate, arch * band(y, -9.0, spring, w.y));
+    hole = max(hole, arch * band(y, spring + 0.3, high, w.y));
+    float bars = hole * max(stripes(x, 0.56, 0.06, w.x), stripes(y, 0.7, 0.06, w.y));
+    skin *= 0.9 + 0.2 * cityNoise(vec2(u * 0.7, v * 0.1 + seed * 20.0));
+    skin *= 1.0 - 0.16 * band(abs(x), wide * 0.5 - 0.4, wide * 0.5 - 0.32, w.x);
+    skin = mix(skin, paint * 1.12, max(rim, band(y, high - 0.75, high - 0.2, w.y)));
+    skin *= 1.0 - 0.3 * band(y, high - 0.95, high - 0.75, w.y);
+    vec3 leaf = mix(vec3(0.13, 0.2, 0.19), vec3(0.3, 0.33, 0.33), step(0.6, seed));
+    skin = mix(skin, leaf * (1.0 - 0.28 * stripes(y, 0.42, 0.07, w.y)), gate);
+    skin = mix(skin, vec3(0.13, 0.17, 0.16), bars);
+    solid = max(1.0 - hole, bars);
+    tint = vec3(0.45, 0.56, 0.56);
+    deep = 9.0;
+    cell.x = n;
   } else if (kind < 37.5) {
     float rib = stripes(u, 0.34, 0.12, w.x);
     skin *= (1.0 - 0.2 * rib) * (0.86 + 0.28 * broad);

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Writes the buildings of Mission Bay and the new half of the Dogpatch.
+ * Writes the buildings of Mission Bay and the new half of the Dogpatch, and those the model left
+ * out along the Embarcadero.
  *
- * The model of San Francisco was drawn when most of this was still railway yards, and what stands
- * in it is a few boxes with the sash windows and awnings of North Beach. Here is what is there now:
- * the outlines from OpenStreetMap, and a table by hand that says how many floors each has, what
+ * The model of San Francisco was drawn when most of Mission Bay was still railway yards, and what
+ * stands in it is a few boxes with the sash windows and awnings of North Beach. Whoever drew it also
+ * left out every house that the map has as a relation, which is each one with a yard in it: Hills
+ * Plaza was an empty lot. Here is what is there now: the outlines from OpenStreetMap, and a table by hand that says how many floors each has, what
  * it is clad in and what is at street level, which no map says.
  *
  * Writes `content/osm/mission-bay.txt`, which is committed, so that `optimise-sf.mjs` needs no
@@ -29,7 +31,7 @@ const SERVER = 'https://overpass-api.de/api/interpreter';
  * the city's survey has.
  *
  * Looks: R ribbon windows, G glass wall, T stone, brick or tile panels, H homes, O open garage,
- * B brick hall, S iron shed. Ground: l lobby, s shops, g blank, h homes, n nothing of its own.
+ * B brick hall, S iron shed, whose variant 2 is a shed on a pier. Ground: l lobby, s shops, g blank, h homes, n nothing of its own.
  */
 const TABLE = `
 # UCSF
@@ -120,7 +122,7 @@ w288649887 | Mission Creek Senior Homes | 225 Berry Street | H 5 c96844 s 1
 w288670518 | Avalon | 353 King Street | H 6 d4c3a3 s 3 / w679290120 H 10 dccfb6 3 / w679290105 H 9 dccfb6 3
 w288670523 | Avalon | 355 King Street | H 4 b86a4a h 3
 w288670524 | Avalon | 301 King Street | H 5 d9caae s 3 / w679151527 H 12 e2d8c4 3
-w288671185 | The Beacon | 260 King Street | H 6 cf9c73 s 3
+w288671185 | The Beacon | 260 King Street | H 3 cf9c73 s 3 / w679091975 H 15 cf9c73 3 / w679091973 H 4 d3a883 0 / w679149949 H 5 cf9c73 0 / w679149953 H 3 d3a883 3
 w945538326 | | 255 King Street | H 4 bfa98a s 3 / w945538327 H 11 d8d2c5 2
 w679290110 | | 200 King Street | H 6 b7805a s 3
 # The new half of the Dogpatch
@@ -163,6 +165,92 @@ w1372789570 | Pizzeria | 1 Warriors Way | G 1 3b3f42 n 0 h6
 w760209329 | Thrive City | 1 Warriors Way | G 1 d6dadb n 1 h7
 w760209330 | Thrive City | 1 Warriors Way | G 1 d6dadb n 1 h7
 w760209335 | Thrive City Market | 99 Warriors Way | G 1 eceeec n 0 h6
+# Round the bow in Rincon Park. The model left out every house with a yard in it
+r12734194 | Hills Plaza | 345 Spear Street | B 5 a9583f s 0 h21 / w1487160484 T 11 b56f52 0 / w1487160485 B 1 a9583f 0 / w1487160486 B 1 a9583f 0 / w1487160487 B 2 b0634a 0
+r2280956 | Hills Brothers Building | 2 Harrison Street | B 6 9b4b37 s 0 h27 / w944986473 B 5 9b4b37 0
+r3493239 | | Spear Street | H 4 b98a6c h 0 h16
+w192328863 | | 444 Spear Street | T 2 cbbda3 l 0 h10
+w1474571838 | BayCrest Towers | 201 Harrison Street | H 2 dcc9a9 h 0 / w260318802 H 13 dcc9a9 0 / w1487195805 H 13 dcc9a9 0 / w1487195806 H 2 d3bd9b 0
+w667097308 | One Steuart Lane | 1 Steuart Street | H 20 d9d0bf l 2 h67
+w193054138 | Harbor Court Hotel | 165 Steuart Street | T 8 b0674c l 0 h28
+w1389914425 | | 230 Folsom Street | H 17 cfd3d1 l 3 h59.5
+w1389915136 | | Folsom Street | H 9 c49a78 s 0
+w1154710859 | Embarcadero Substation | 1st Street | T 1 bdb8ac g 1 h12
+r3492945 | | 81 Lansing Street | T 4 cfc2a9 h 3 h16
+r3492879 | | 20 California Street | T 7 d9cdb4 s 0
+w1093564640 | Fireboat Station 35 | Pier 22 1/2 | T 2 dfe2e0 g 0 h9
+w104599984 | Fire Station 35 | The Embarcadero | T 2 e6dcc6 g 0 h9
+w188401113 | | The Embarcadero | R 1 cbb894 l 0 h6.5
+w188401115 | | The Embarcadero | R 1 c4a98a l 0 h6
+w260320991 | | The Embarcadero | G 1 cfd8da g 0 h5
+w260320988 | | Spear Street | G 1 cfd8da g 0 h5
+# South Beach
+r3493147 | Clock Tower Building | 461 2nd Street | B 3 a4573f s 0 h14 / w679150011 B 1 a4573f 0 / w679150012 B 3 a4573f 0 / w679150013 B 4 a4573f 0 / w679150015 B 8 ab5f46 0
+r1992065 | | 333 Bryant Street | B 3 b9a184 l 0 h14
+w113103851 | | 270 Brannan Street | R 6 b58a6e l 1 h27
+w112865463 | | 60 Federal Street | B 5 a5624a s 0 h22
+r9432801 | | 201 King Street | H 6 c98f6b s 0
+w1107148546 | Garage | Brannan Street | O 5 cfc8ba g 1
+w125401313 | | The Embarcadero | H 4 dcc4a0 s 0
+w125401320 | | The Embarcadero | H 4 dcc4a0 s 0
+w125401311 | | The Embarcadero | H 4 dcc4a0 s 0
+w224815153 | | The Embarcadero | H 4 dcc4a0 h 0
+w224815155 | | The Embarcadero | H 4 dcc4a0 h 0
+w224815157 | | The Embarcadero | H 4 dcc4a0 h 0
+# The piers, south to north
+w104599990 | Pier 40 | Pier 40 | S 1 d8cfb9 n 2 h9
+w104599982 | Pier 38 | Pier 38 | S 1 e0d6bf n 2 h11
+w104599994 | Pier 28 | Pier 28 | S 1 dcd2bd n 2 h13
+w104599977 | Pier 26 Annex | Pier 26 | S 1 d5cbb6 n 2 h12
+w104599978 | Pier 26 | Pier 26 | S 1 e2d9c6 n 2 h13
+w186071977 | Pier 24 | Pier 24 | S 1 e4dfd2 n 2 h9
+w25489482 | Pier 1 | Pier 1 | S 1 e3dcc8 n 2 h11
+w25489470 | Pier 3 | Pier 3 | S 1 e3dcc8 n 2 h11
+w91913148 | Pier 5 | Pier 5 | S 1 e3dcc8 n 2 h12
+w25478417 | Pier 9 | Pier 9 | S 1 dcd4c0 n 2 h11
+w25478444 | Pier 15 | Pier 15 | S 1 e6e0d0 n 2 h12
+w25489458 | Pier 17 | Pier 17 | S 1 e0d8c5 n 2 h12
+w91913152 | Piers 19 and 23 | Pier 23 | S 1 ddd5c1 n 2 h12
+# The small ones between them, which the model makes seven floors tall
+w124659443 | Red's Java House | The Embarcadero | B 1 e9e6dc s 0 h4.4
+w104600008 | Hi Dive | The Embarcadero | B 1 8fa3a8 s 0 h4.4
+w148551355 | | The Embarcadero | S 1 d8d4c8 n 0 h4.5
+w288648573 | | The Embarcadero | S 1 d8d4c8 n 0 h4.5
+w149167945 | | The Embarcadero | B 1 cfc8b6 s 0 h5
+w149167947 | | The Embarcadero | B 1 cfc8b6 s 0 h5
+w785408047 | | Beale Street | S 1 e6e6e2 n 0 h6.5
+w785408048 | | Beale Street | S 1 e6e6e2 n 0 h6.5
+w785408049 | | Beale Street | S 1 e6e6e2 n 0 h6.5
+w944898357 | Bay Bridge Pump Station | Bryant Street | B 1 b9b1a0 g 0 h7
+w382844200 | | King Street | B 1 b9b1a0 g 0 h4
+w407643692 | | Terry A Francois Boulevard | S 1 d8d4c8 n 0 h4.5
+w505753837 | | Terry A Francois Boulevard | S 1 d8d4c8 n 0 h4.5
+w123559869 | | The Embarcadero | R 1 d8d0c0 l 0 h6
+w738027034 | | The Embarcadero | G 2 cfd8da g 0 h8
+w281243626 | San Francisco Belle | The Embarcadero | O 3 f0f0ec n 0 h13
+# North of the Ferry Building
+w288483485 | | 1160 Battery Street | B 4 9a5b46 g 1
+r3828118 | Embarcadero Center | Embarcadero Center | T 3 d4ccbd s 3 h17
+w1177704958 | Golden Gateway Garage | Clay Street | O 2 cbc4b5 g 0 h7 / w28240176 R 25 4c4a47 3
+w1123771524 | | Broadway | H 6 c7b08f s 0
+w1123771525 | | Davis Street | H 6 b7785a s 0
+r3827707 | | 1150 Sansome Street | B 3 a9654a l 0
+w288474489 | | Kearny Street | H 6 d7c7ab h 0 h20
+w93420022 | | Powell Street | H 3 cdb999 g 0 h10
+w1395041690 | | 601 Columbus Avenue | H 4 e0cfa9 s 0
+r3510222 | SW Hotel | 615 Broadway | T 4 d9c39a s 0
+r3510249 | | Jackson Street | H 4 c79c78 s 0
+r3503059 | | 858 Washington Street | H 4 d3b489 s 0
+r12657661 | Europa Hotel | 320 Columbus Avenue | T 3 dcc7a0 s 0
+r3503063 | | Washington Street | H 3 b9785b s 0
+r3503062 | | Washington Street | H 3 d8c5a2 s 0
+r3510247 | | 640 Jackson Street | H 3 c08a63 s 0
+r3510248 | | Pacific Avenue | H 3 d2c19f s 0
+r3497168 | | 746 Sacramento Street | H 3 b5694d s 0
+r3503251 | | Jackson Street | H 3 d9ccb0 s 0
+r3503061 | | 749 Jackson Street | H 3 b97a55 s 0
+r3497110 | Chinatown YWCA | 965 Clay Street | B 2 a8553d l 0
+r3479752 | | Clay Street | H 3 d6c4a0 h 0
 `;
 
 /** How high a storey is, and the one at street level. */
@@ -173,11 +261,41 @@ const ORIGIN = { x: -13_627_020.152, y: 4_548_809.86 };
 const EARTH_M = 6_378_137;
 const SCALE = 0.7901985237203235;
 const OFFSET = { x: 489.345, z: -453.226 };
+/** How far the lantern of a shed on a pier stands over its roof. */
+const LANTERN_M = 3.2;
+/** One hall from the deck to the eaves, however high. */
+const isPier = ({ look, variant }) => look === 'S' && variant === '2';
 /** A balcony is not worth a wall of its own out here. */
 const SLACK_M = 0.55;
 
 /** The grocery on 4th Street was measured before this was: its wall comes to it, by a metre. */
 const MOVED = { w1208613094: [-0.95, 0.09], w255652149: [-0.95, 0.09] };
+
+/**
+ * Three whose outside is drawn less deep than it is. 444 Spear Street lies under the way up to the
+ * bridge and has to fit between its columns. The streets behind 333 Bryant Street and the substation
+ * are wider in the game than outside it.
+ */
+const DRAWN_IN = {
+  r1992065: [
+    [2413.6, -548.7],
+    [2383.3, -517.8],
+    [2348.7, -551.9],
+    [2379, -582.8],
+  ],
+  w1154710859: [
+    [2212.2, -952],
+    [2221.8, -961.4],
+    [2244.4, -939.1],
+    [2234.9, -929.4],
+  ],
+  w192328863: [
+    [2634.8, -1013.8],
+    [2650.4, -1029.4],
+    [2691.3, -988.1],
+    [2675.7, -972.5],
+  ],
+};
 
 const rows = TABLE.split('\n')
   .filter((line) => line !== '' && !line.startsWith('#'))
@@ -309,6 +427,7 @@ for (const { elements } of await answers()) {
       element.type === 'way'
         ? chained([element.geometry.map(placed)])
         : [...of('outer'), ...of('inner')];
+    if (DRAWN_IN[id]) rings[0] = DRAWN_IN[id];
     const aside = MOVED[id] ?? [0, 0];
     shapes.set(
       id,
@@ -450,7 +569,7 @@ const written = (rings) =>
     .join(' / ');
 
 const lines = [
-  '# The buildings of Mission Bay and the new half of the Dogpatch.',
+  '# The buildings of Mission Bay, the new half of the Dogpatch and the Embarcadero.',
   '# Written by scripts/mission-bay.mjs. world/quarter.ts says what a line means.',
   '# Outlines (c) OpenStreetMap contributors, ODbL. Those with an s are from DataSF (ynuv-fyni, PDDL).',
 ];
@@ -462,19 +581,37 @@ for (const { id, name, address, base, heightM, upper } of rows) {
     return byM === undefined ? shape : drawnIn(shape, Number(byM));
   };
   const volume = (part, fromM) => {
+    // The height a row gives is where the base ends, and says nothing of what is on it.
+    const givenM = fromM === 0 ? heightM : null;
     const groundM = part.ground === 'n' ? STOREY_M[part.look] : GROUND_M[part.ground];
-    const storeyM =
-      heightM === null || part.floors < 2
+    const storeyM = isPier(part)
+      ? givenM
+      : givenM === null || part.floors < 2
         ? STOREY_M[part.look]
-        : (heightM - groundM - 0.9) / (part.floors - 1);
+        : (givenM - groundM - 0.9) / (part.floors - 1);
     const toM =
-      heightM !== null && part.floors < 2
-        ? heightM
+      givenM !== null && part.floors < 2
+        ? givenM
         : fromM + groundM + storeyM * (part.floors - 1) + 0.9;
     return { ...part, fromM, toM, storeyM, rings: outline(part.id) };
   };
   const ground = volume(base, 0);
   const all = [ground, ...upper.map((part) => volume(part, ground.toM - 0.9))];
+  if (isPier(ground)) {
+    // The light comes in along the middle of the roof.
+    const rings = plantOn(ground.rings, 6);
+    const lantern = {
+      look: 'S',
+      floors: 1,
+      paint: 'c3c4bc',
+      ground: 'n',
+      variant: 1,
+      storeyM: 3.4,
+    };
+    if (rings !== null) {
+      all.push({ ...lantern, fromM: ground.toM, toM: ground.toM + LANTERN_M, rings });
+    }
+  }
   for (const part of [...all]) {
     if (!'RGTH'.includes(part.look) || part.floors < 3) continue;
     // Under a tower there is no roof to stand on.

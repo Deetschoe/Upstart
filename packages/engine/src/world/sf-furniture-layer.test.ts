@@ -170,6 +170,20 @@ describe('the furniture layer', () => {
     }
   });
 
+  it('draws a palm as a palm however far off, and nobody walks through its stem', async () => {
+    const palmAt = (x: number, z: number): FurnitureItem => ({
+      ...lampAt(x, z),
+      kind: SF_FURNITURE.palm,
+    });
+    const { layer, look, shown } = await bench([palmAt(0, -12), palmAt(4, -300), treeAt(6, -20)]);
+    look(0, 1);
+    expect([shown('sf-palms'), shown('sf-trees'), shown('sf-far-trees')]).toEqual([2, 1, 0]);
+    look(0, -5000);
+    expect(shown('sf-palms')).toBe(0);
+    const [stem] = solidAt(layer, 0, -12, 1).filter(({ maxZ }) => maxZ > -13);
+    expect(stem!.maxX - stem!.minX).toBeGreaterThan(0.6);
+  });
+
   it('draws a tree in full up close, simply from afar and not at all beyond that', async () => {
     const { look, shown } = await bench([treeAt(0, -20)]);
     const seen = (): readonly number[] => [shown('sf-trees'), shown('sf-far-trees')];

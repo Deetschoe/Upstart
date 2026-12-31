@@ -14,6 +14,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { SF_LAB_SURFACE } from '../render/sf-lab-shader.js';
 import { SF_SURFACE } from '../render/sf-shader.js';
 import { COIT, DRAVES, HUNTINGTON, PATRICIA, PORTSMOUTH, SOUTH_PARK, SYDNEY, UNION, WASHINGTON, type Spot2 } from './squares-plan.js'; // prettier-ignore
 
@@ -104,6 +105,8 @@ class Plot {
   }
 }
 
+/** The houses of the quarter, whose kinds come after those of the ground. */
+const QUARTER = new Set<number>(Object.values(SF_LAB_SURFACE));
 const near = (value: number): string => value.toFixed(1);
 
 /** Two triangles make a wall: they share its line and its top, and the lower foot is the wall's. */
@@ -149,7 +152,9 @@ async function drawnRound(plots: readonly Plot[]): Promise<void> {
       const first = index.getX(at);
       const kind = surface!.getX(first);
       const isGround =
-        kind === SF_SURFACE.ground || kind === SF_SURFACE.road || kind >= SF_SURFACE.grass;
+        kind === SF_SURFACE.ground ||
+        kind === SF_SURFACE.road ||
+        (kind >= SF_SURFACE.grass && !QUARTER.has(kind));
       for (const plot of plots) {
         if (!plot.meets(corners)) continue;
         if (kind === SF_SURFACE.home || kind === SF_SURFACE.shop)
