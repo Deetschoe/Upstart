@@ -94,6 +94,33 @@ const DEPOT: Corners = [
   [-2412, 6356],
   [-2454, 6356],
 ];
+/** The meadow on the point, where the trees are the bent ones. */
+const MEADOW: Corners = [
+  [3434, 7322],
+  [3504, 7306],
+  [3578, 7294],
+  [3496, 7440],
+  [3440, 7432],
+];
+/** What was the stadium and its lots: nobody has planted anything there but signs. */
+const LOTS: Corners = [
+  [2925, 7215],
+  [2985, 7165],
+  [3150, 7120],
+  [3225, 7170],
+  [3230, 7440],
+  [3160, 7480],
+  [3030, 7440],
+  [2950, 7360],
+];
+const SAND: Corners = [
+  [3516, 7325],
+  [3574, 7296],
+  [3520, 7392],
+  [3490, 7436],
+  [3474, 7428],
+  [3498, 7378],
+];
 
 export const EAST: OuterArea = Object.freeze<OuterArea>({
   ...NOTHING,
@@ -113,11 +140,13 @@ export const EAST: OuterArea = Object.freeze<OuterArea>({
     LIBRARY,
   ],
   streets: [BOWL, TRACKS],
-  furniture: [BLUE_TOWER, GREEN_TANKS, BOWL, TRACKS, CAR_BARN, SCIENCE_HALL, LIBRARY],
+  treeless: [MEADOW],
+  furniture: [BLUE_TOWER, GREEN_TANKS, BOWL, TRACKS, CAR_BARN, SCIENCE_HALL, LIBRARY, LOTS],
   ground: [
     { within: FORECOURT, kind: 'paving', over: 'growth' },
     { within: PLAZA, kind: 'paving', over: 'growth' },
     { within: DEPOT, kind: 'paving', over: 'growth' },
+    { within: SAND, kind: 'sand', over: 'growth' },
     { within: HERBS, kind: 'grass' },
   ],
 });

@@ -7,7 +7,8 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Step } from '../sights/scene.js';
 import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
-import { EAST_PLACES, EXCELSIOR, YARD } from './east-plan.js';
+import { LOOPS } from './candlestick.js';
+import { BEACH, EAST_PLACES, EXCELSIOR, YARD } from './east-plan.js';
 import { lifeOf } from './kit.js';
 import { skipsOf } from './mclaren.js';
 import { EAST } from './near-east.js';
@@ -263,5 +264,53 @@ describe('Visitacion Valley', () => {
     find(square, life, 'Return').offer.run();
     expect(heard).toContain('stepMetal');
     expect(notes[0]).toContain('Overdue');
+  });
+});
+
+describe('Candlestick', () => {
+  it('has one mast left, whose lamps go on and off', () => {
+    const square = named('candlestick-ground');
+    const { life, meshes, notes } = built(square);
+    const { offer } = find(square, life, 'Throw', 95);
+    const lamps = meshes.get('candlestick-lamps')!;
+    expect(lamps.visible).toBe(false);
+    offer.run();
+    expect(lamps.visible).toBe(true);
+    offer.run();
+    expect(lamps.visible).toBe(false);
+    expect(new Set(notes).size).toBe(2);
+  });
+
+  it('has a kite that loops one loop at a time, and leaves after the last', () => {
+    const square = named('candlestick-beach');
+    const { life, meshes, notes } = built(square);
+    const { offer, x, z } = find(square, life, 'Fly');
+    const kite = meshes.get('candlestick-kite')!;
+    const pass = (seconds: number): void => {
+      for (let i = 0; i < seconds * 10; i += 1) life.step(step(x, z));
+    };
+    for (let i = 0; i < LOOPS.count; i += 1) {
+      offer.run();
+      expect(life.offer(step(x, z))).toBeNull();
+      expect(kite.position.x).toBeCloseTo(BEACH.reel[0]);
+      pass(LOOPS.s + 0.2);
+    }
+    pass(3);
+    expect(kite.position.x).toBeGreaterThan(BEACH.reel[0] + 20);
+    expect(life.offer(step(x, z))).toBeNull();
+    pass(LOOPS.goneS);
+    expect(kite.position.x).toBeCloseTo(BEACH.reel[0]);
+    expect(life.offer(step(x, z))?.prompt).toBe('Fly a loop');
+    expect(notes).toHaveLength(LOOPS.count);
+  });
+
+  it('keeps its sails on the water', () => {
+    const { life, meshes } = built(named('candlestick-beach'));
+    const [sail, shore] = [meshes.get('candlestick-surfer-1')!, BEACH.shore];
+    for (let elapsedS = 0; elapsedS < 90; elapsedS += 0.5) {
+      life.step(step(0, 0, { elapsedS }));
+      const { x, z } = sail.position;
+      expect((x - shore[0]) * 0.86 + (z - shore[1]) * 0.5).toBeGreaterThan(8);
+    }
   });
 });

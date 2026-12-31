@@ -5,7 +5,8 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
 import { barn, college, yard } from './balboa.js';
-import { AMPH, BARN, COLLEGE, EXCELSIOR, GREENWAY, LAKE, LIBRARY, TOWER, YARD } from './east-plan.js'; // prettier-ignore
+import { point, stadium } from './candlestick.js';
+import { AMPH, BARN, BEACH, COLLEGE, EXCELSIOR, GREENWAY, LAKE, LIBRARY, STADIUM, TOWER, YARD } from './east-plan.js'; // prettier-ignore
 import { greenway, library } from './valley.js';
 import { excelsior } from './excelsior.js';
 import { amphitheater, lake, tanks, tower } from './mclaren.js';
@@ -22,6 +23,8 @@ export const EAST: readonly Square[] = Object.freeze([
   { name: 'balboa-college', note: 'Science Hall of City College and the king in front of it', x: COLLEGE.at[0], z: COLLEGE.at[1], seenM: 700, landY: 1, build: college },
   { name: 'valley-greenway', note: 'the gardens of the Visitacion Valley Greenway', x: GREENWAY.at[0], z: GREENWAY.at[1], seenM: 300, landY: 1, build: greenway },
   { name: 'valley-library', note: 'the library on Leland Avenue', x: LIBRARY.middle[0], z: LIBRARY.middle[1], seenM: 380, landY: 1, build: library },
+  { name: 'candlestick-ground', note: 'what is left of the stadium at Candlestick', x: STADIUM.at[0], z: STADIUM.at[1], seenM: 620, landY: 1, build: stadium },
+  { name: 'candlestick-beach', note: 'the kites, sails and tables of Jackrabbit Beach', x: BEACH.at[0], z: BEACH.at[1], seenM: 520, landY: 1, build: point },
 ]); // prettier-ignore
 
 export function nearEast(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {

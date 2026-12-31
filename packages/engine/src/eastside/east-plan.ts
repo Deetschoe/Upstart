@@ -210,6 +210,50 @@ export const LIBRARY = Object.freeze({
   high: 5,
 });
 
+/** The ground where the stadium stood: `at` is the middle of the field, which lies turned by `yaw`. */
+export const STADIUM = Object.freeze({
+  at: [3060, 7290] as const,
+  yaw: 0.2,
+  /** Along and out from the middle. */
+  seats: [6, -31] as const,
+  mast: [3112, 7214] as const,
+  lever: [3108.5, 7221] as const,
+  board: [3152, 7300, Math.PI / 2] as const,
+});
+
+/** The meadow and the beach on the lee side of the point. */
+export const BEACH = Object.freeze({
+  at: [3480, 7360] as const,
+  /** Where the wind goes: to the bay, every afternoon of the year. */
+  wind: 1.45,
+  /** Where the stones begin. The shore runs on from there to the south west. */
+  shore: [3548, 7296] as const,
+  reel: [3497, 7346] as const,
+  hands: [
+    [3492, 7330],
+    [3478, 7400],
+  ] as readonly Spot2[],
+  tables: [
+    [3466, 7345, 1.5],
+    [3457, 7372, 1.62],
+  ] as const,
+  trees: [
+    [3499, 7320],
+    [3488, 7318],
+    [3450, 7396],
+    [3458, 7331],
+    [3464, 7408],
+  ] as readonly Spot2[],
+  name: [3440, 7352, -Math.PI / 2] as const,
+  racks: [
+    [3481, 7352],
+    [3474, 7380],
+    [3483, 7336],
+  ] as readonly Spot2[],
+  /** The water that the sails go up and down on. */
+  sail: { at: [3549, 7408] as const, yaw: -2.11, y: -0.35 },
+});
+
 export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
   {
     id: 'excelsior-mission',
@@ -273,5 +317,23 @@ export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: 990,
     z: 7388,
     stand: { x: 1014.6, z: 7380.6, headingRad: -1.12 },
+  },
+  {
+    id: 'candlestick-ground',
+    name: 'Candlestick Park',
+    also: ['Stadium', 'Football', 'The Stick'],
+    sign: 'ballpark',
+    x: 3060,
+    z: 7275,
+    stand: { x: 3084, z: 7262, headingRad: -1.1 },
+  },
+  {
+    id: 'candlestick-beach',
+    name: 'Jackrabbit Beach',
+    also: ['Candlestick Point', 'Kites', 'Windsurf Circle'],
+    sign: 'kite',
+    x: 3492,
+    z: 7352,
+    stand: { x: 3472, z: 7362, headingRad: 1.3 },
   },
 ]);

@@ -4,7 +4,7 @@ import type { Post, Trail } from '../park/folk.js';
 import type { ExtraPlace } from '../people/extras.js';
 import { turned } from '../squares/kit.js';
 import type { Spot2 } from '../squares/squares-plan.js';
-import { AMPH, COLLEGE, EXCELSIOR, GREENWAY, LAKE, LIBRARY, TOWER, YARD } from './east-plan.js'; // prettier-ignore
+import { AMPH, BEACH, COLLEGE, EXCELSIOR, GREENWAY, LAKE, LIBRARY, STADIUM, TOWER, YARD } from './east-plan.js'; // prettier-ignore
 
 type Row = readonly [along: number, out: number, turn: number, doing: Post['doing'], y?: number];
 
@@ -118,6 +118,32 @@ export const POSTS: readonly Post[] = Object.freeze([
     [-2.4, 3.6, 0.5, 'look'],
     [-3.6, 3.9, 1.4, 'stand'],
     [1.4, 5.2, 2.9, 'stand'],
+  ]),
+  // One who still comes on Sundays, and one who wonders when the condominiums are.
+  ...at(turned(STADIUM.at, STADIUM.yaw, ...STADIUM.seats), STADIUM.yaw, 'candlestick', [
+    [-0.9, 0.06, 0, 'sit'],
+    [5.2, 1.4, 0.4, 'look'],
+  ]),
+  ...at([STADIUM.board[0], STADIUM.board[1]], STADIUM.board[2], 'candlestick', [
+    [-1.2, 5, Math.PI, 'look'],
+  ]),
+  ...BEACH.hands.map((hand) => ({
+    x: hand[0],
+    z: hand[1],
+    yaw: BEACH.wind,
+    doing: 'look' as const,
+    place: 'candlestick' as const,
+  })),
+  ...BEACH.tables.flatMap(([x, z, yaw], i) =>
+    at([x, z], yaw, 'candlestick', [
+      [-0.45, 0.78, Math.PI, 'sit'],
+      [0.4, i === 0 ? -0.78 : 0.78, i === 0 ? 0 : Math.PI, 'sit'],
+    ]),
+  ),
+  ...at([3486, 7364], BEACH.wind, 'candlestick', [
+    [0, 0, 0.2, 'look'],
+    [1.3, 0.3, -0.4, 'stand'],
+    [-9, 8, 0, 'lounge'],
   ]),
 ]);
 
