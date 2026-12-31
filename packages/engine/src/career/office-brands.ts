@@ -275,7 +275,7 @@ export const BRANDS: Readonly<Partial<Record<string, Brand>>> = Object.freeze({
   substack: {
     palette: palette(0xf57a2f, 0x3a3432, 0xfbf3e8, 0xf8cfa6, 0xa99480),
     heroes: ['books'],
-    sides: ['easels', 'rail', 'books', 'files'],
+    sides: ['easels', 'sofa', 'books', 'files'],
     screens: ['page', 'chart'],
     desk: ['papers', 'books'],
   },
