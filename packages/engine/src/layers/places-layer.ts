@@ -536,7 +536,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
         headingRad: seat.headingRad,
         // From right behind him his own head is in front of whatever he is brought.
         ...(at.plan.servesAtTable === true
-          ? { lookRad: overShoulder(at.plan.size, seat, at.plan.guests) }
+          ? { lookRad: overShoulder(at.plan.size, seat, at.plan.guests, at.visit?.comesBy?.(seat)) }
           : {}),
       },
       at.origin.y,

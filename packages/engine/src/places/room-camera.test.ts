@@ -95,6 +95,9 @@ describe('the camera behind somebody who eats', () => {
     expect(overShoulder(SIZE, seat, [guest(alone + Math.PI)])).toBe(alone);
     const other = overShoulder(SIZE, seat, [guest(alone)]);
     expect(Math.sin(other)).toBeCloseTo(-Math.sin(alone));
+    // The waiter is only passing through: he is worth going round, but not for a guest.
+    expect(overShoulder(SIZE, seat, [], [guest(alone)])).toBe(other);
+    expect(overShoulder(SIZE, seat, [guest(other)], [guest(alone)])).not.toBe(other);
     const all = [0.95, -0.95, 1.75, -1.75].map(guest);
     expect(overShoulder(SIZE, seat, all)).toBe(alone);
   });

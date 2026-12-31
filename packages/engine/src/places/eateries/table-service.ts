@@ -20,7 +20,7 @@ import { createShopPanel } from '../shop-panel.js';
 import { createWardrobe } from '../wardrobe.js';
 import { serve, type Dish, type Served } from './dish.js';
 import { isDrink, itemOf, type Restaurant } from './restaurant.js';
-import { along, findRoutes, type Routes, type Spot } from './routes.js';
+import { along, findRoutes, lastSteps, type Routes, type Spot } from './routes.js';
 
 /** What a show has to work with. Everything is in the room's own metres. */
 export interface Stage {
@@ -311,6 +311,7 @@ export function createTableService({
       });
     },
     hands: null,
+    comesBy: (at) => (routes === null ? [] : lastSteps(routes.to(at.table, at))),
     leave(): void {},
     dispose(): void {
       show?.dispose?.();

@@ -97,6 +97,12 @@ export function findRoutes(
   };
 }
 
+/** The last of it, a step at a time: where the waiter is while the plate is being looked at. */
+export function lastSteps(way: readonly Spot[]): readonly Spot[] {
+  const back = [...way].reverse();
+  return [0, 0.3, 0.6, 0.9, 1.2].map((backM) => along(back, backM));
+}
+
 /** `walkedM` along it, and which way it goes there. The end once that is past it. */
 export function along(
   way: readonly Spot[],

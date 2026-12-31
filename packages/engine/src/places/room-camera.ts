@@ -97,20 +97,22 @@ const isHidden = (eye: Place, plate: Place, people: readonly Place[]): boolean =
 
 /**
  * Which way to look at somebody who sits down to eat: over the shoulder that has more room behind,
- * unless one of the guests is sitting in that view and there is another without.
+ * unless one of the guests is sitting in that view and there is another without. If it can be had,
+ * one that the waiter does not come through either.
  */
 export function overShoulder(
   size: RoomSize,
   seat: Place & { readonly headingRad: number; readonly table: Place },
   guests: readonly Place[] = [],
+  waiter: readonly Place[] = [],
 ): number {
   const at = { x: seat.x, y: 1.4, z: seat.z };
   const behind = (lookRad: number): number =>
     armInRoom(size, { x: 0, y: 0, z: 0 }, at, { x: seat.x - Math.sin(lookRad) * 3, y: 2.2, z: seat.z - Math.cos(lookRad) * 3 }, null); // prettier-ignore
-  const isClear = (lookRad: number): boolean => {
+  const isClear = (lookRad: number, people: readonly Place[]): boolean => {
     const arm = Math.min(AT_TABLE_M, behind(lookRad) * 3);
     const eye = { x: seat.x - Math.sin(lookRad) * arm, z: seat.z - Math.cos(lookRad) * arm };
-    return !isHidden(eye, seat.table, guests);
+    return !isHidden(eye, seat.table, people);
   };
   const ways = [ROUND_RAD, BESIDE_RAD].map((round) => {
     const [one, other] = [seat.headingRad + round, seat.headingRad - round];
@@ -118,8 +120,12 @@ export function overShoulder(
   });
   const [round = seat.headingRad, beside = round] = ways.map(([best]) => best ?? seat.headingRad);
   const best = behind(round) < WORTH_IT && behind(beside) > behind(round) ? beside : round;
-  if (isClear(best)) return best;
-  return ways.flat().find((way) => behind(way) >= WORTH_IT && isClear(way)) ?? best;
+  const all = [best, ...ways.flat().filter((way) => behind(way) >= WORTH_IT)];
+  return (
+    all.find((way) => isClear(way, [...guests, ...waiter])) ??
+    all.find((way) => isClear(way, guests)) ??
+    best
+  );
 }
 
 /** The share of the way that is not too far from somebody who is eating. */

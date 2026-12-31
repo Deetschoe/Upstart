@@ -143,6 +143,8 @@ export interface SelfService {
   ): void;
   openTill(onClose: () => void): PlacePanel;
   readonly hands: HandsAt | null;
+  /** Where whoever serves will be standing and coming from, for somebody in that chair. */
+  comesBy?(seat: Seat): readonly { readonly x: number; readonly z: number }[];
   /** Out through the door, with or without having paid. */
   leave(): void;
   dispose(): void;
