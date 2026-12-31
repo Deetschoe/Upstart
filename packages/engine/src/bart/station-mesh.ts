@@ -96,8 +96,9 @@ function tiled(
   const [v0, v1] = [clamp(1 - high / WALL_HIGH_M), clamp(1 - low / WALL_HIGH_M)];
   let at = 0;
   while (at < long - 1e-3) {
-    const run = from + at;
-    const next = Math.min(long, at + Math.min(3.6, WALL_WIDE_M - (run % WALL_WIDE_M)) || 3.6);
+    // A hair before a seam counts as past it, or the next step would be no step at all.
+    const run = from + at + 1e-6;
+    const next = Math.min(long, at + Math.min(3.6, WALL_WIDE_M - (run % WALL_WIDE_M) + 2e-6));
     const u = (run % WALL_WIDE_M) / WALL_WIDE_M;
     const paint: Paint = { uv: partUv('wall', u, v0, (next - at) / WALL_WIDE_M, v1 - v0) };
     b.quad([px + ux * at, low, pz + uz * at], [px + ux * next, low, pz + uz * next], [px + ux * next, high, pz + uz * next], [px + ux * at, high, pz + uz * at], paint); // prettier-ignore
