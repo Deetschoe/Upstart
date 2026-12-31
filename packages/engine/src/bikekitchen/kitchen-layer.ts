@@ -15,7 +15,7 @@ import { FREE_BICYCLES } from '../vehicle/used-models.js';
 import { createRust, type Rust } from './rust.js';
 import { KITCHEN_DOOR, KITCHEN_FRONT_M, KITCHEN_NAME, KITCHEN_RACK } from './site.js';
 import { chainSlips, dies, fallsOver, pedalStroke, rattle, startsToGo, thump } from './sounds.js';
-import { foundKitchen, kitchenBook, openBook, takeAsked, wornOut } from './state.js';
+import { foundKitchen, kitchenBook, newBook, openBook, takeAsked, wornOut } from './state.js';
 
 const STANDS_WITHIN_M = 90;
 const GONE_BEYOND_M = 170;
@@ -291,6 +291,10 @@ export function createKitchenLayer(host: WorldHost): WorldLayer {
 
   return {
     id: 'bike-kitchen',
+
+    startOver(story): void {
+      if (isOpen && story === 'career') newBook();
+    },
 
     enter(world): void {
       clear();

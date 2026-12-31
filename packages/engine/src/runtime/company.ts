@@ -43,6 +43,8 @@ export interface Company {
   heard(from: string, text: string, isMine: boolean, withName?: string | null): void;
   /** Who takes what the player says to one friend, or `null` while nobody does. */
   setTelling(tell: ((playerId: PlayerId, text: string) => boolean) | null): void;
+  /** How far the room's clock is ahead of `Date.now()`, for what has to be the same for everybody. */
+  setClock(aheadMs: () => number): void;
 }
 
 export interface CompanyHost {
@@ -103,8 +105,13 @@ export function createCompany(host: CompanyHost): CompanyInside {
   let deliver: ((text: string) => boolean) | null = null;
   let tell: ((playerId: PlayerId, text: string) => boolean) | null = null;
 
+  let aheadMs = (): number => 0;
+
   const company: CompanyInside = {
     friends: {
+      get aheadMs() {
+        return aheadMs();
+      },
       get version() {
         return version;
       },
@@ -127,6 +134,10 @@ export function createCompany(host: CompanyHost): CompanyInside {
 
     setTelling(next): void {
       tell = next;
+    },
+
+    setClock(next): void {
+      aheadMs = next;
     },
 
     heard(from, text, isMine, withName = null): void {

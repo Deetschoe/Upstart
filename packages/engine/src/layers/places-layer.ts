@@ -26,6 +26,7 @@ import { PlaceBuilder, type Point } from '../places/place-builder.js';
 import {
   addLaptop,
   bakeFor,
+  SEAT_PAST_GUEST_M,
   SEAT_REACH_M,
   type MovingPart,
   type RoomPlan,
@@ -677,15 +678,12 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const { x, z } = toRoom(inside, player);
     const { counter } = inside.plan;
     if (z < 1.25 && Math.abs(x) < 1.1) return { kind: 'exit' };
-    let nearest: Seat | null = null;
-    let nearestM = SEAT_REACH_M;
-    for (const seat of inside.room.seats) {
-      const away = Math.hypot(x - seat.x, z - seat.z);
-      if (away < nearestM) [nearest, nearestM] = [seat, away];
-    }
-    if (nearest !== null) {
-      seatM = nearestM;
-      return { kind: 'seat', seat: nearest };
+    const isWaitedOn = inside.plan.servesAtTable === true;
+    const [seat, seatAwayM] = nearestSeat(inside.room.seats, x, z);
+    if (seat !== null && seatAwayM < SEAT_REACH_M) {
+      // Where a waiter comes to the table, a chair is what one came for, whoever sits nearer.
+      seatM = isWaitedOn ? 0 : seatAwayM;
+      return { kind: 'seat', seat };
     }
     const { visit } = inside;
     if (visit !== null && visit.prompt() !== null) {
@@ -700,6 +698,11 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
       // Goods in his hand come before a chat with whoever is behind the till.
       if (visit !== null) seatM = 0;
       return { kind: 'counter' };
+    }
+    // The chair behind a guest's in a booth: past him, once he has had his say.
+    if (isWaitedOn && seat !== null && seatAwayM < SEAT_PAST_GUEST_M) {
+      seatM = seatAwayM;
+      return { kind: 'seat', seat };
     }
     return null;
   }
@@ -866,6 +869,15 @@ function clockText(minutes: number): string {
 
 /** Where there is no coffee there is no office either. */
 const sellsLattes = (plan: RoomPlan): boolean => plan.menu.some(({ latte }) => latte === true);
+
+function nearestSeat(seats: readonly Seat[], x: number, z: number): [Seat | null, number] {
+  let [nearest, nearestM]: [Seat | null, number] = [null, Number.POSITIVE_INFINITY];
+  for (const seat of seats) {
+    const away = Math.hypot(x - seat.x, z - seat.z);
+    if (away < nearestM) [nearest, nearestM] = [seat, away];
+  }
+  return [nearest, nearestM];
+}
 
 /** On the counter in front of whoever is ordering. */
 const dishSpot = ({ origin, plan }: Pick<Inside, 'origin' | 'plan'>): Point => [

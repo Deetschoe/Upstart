@@ -339,6 +339,8 @@ inventory. Creative neither takes nor deals PvP damage — the `damage(): ignore
 ways — and a punch refused for that reason is the one rejection the attacker is told about
 ("They're in creative", once). Remote health bars are DOM under the name tags, shown only
 while hurt or within 5 s of combat; kills print one chat line, "A knocked out B".
+A tag shows only to whoever is in the same space: nobody reads one through the pavement above a station
+(`net/name-tags.ts`).
 
 **A swing turns the body to what it can reach.** The nearest bin, city can, locked bike or player
 in reach is faced as the swing starts: in any direction standing still, within 90° while moving.
@@ -1660,6 +1662,8 @@ something to do.
 - **The golden hydrant** above Dolores Park, that had water when the others had none. There is a tin of paint and a brush.
 - **The Doggie of Sloat Boulevard.** The big dachshund with the cook's hat on his pole. `E` whistles: he turns once, as
   he did when he had a motor, and then does not take his eyes off you.
+- **Pier 80.** Cesar Chavez Street ends at an open gate, and behind it are streets of containers, three cranes and a ship that
+  is late. One container is to let. Behind Pier 90 they mix concrete, and a freight train waits beside Cargo Way.
 - **Haight and Ashbury.** The clock says 4:20. `E` under it sets it right, and it stays right for four seconds. A dollar
   in the guitar case buys one of three tunes, the legs kick out of the window of the boutique, and the van stays.
 - **The Excelsior**, Mission Street at Persia: pupusas, conchas, doughnuts and ube rolls over the counter, a boxing

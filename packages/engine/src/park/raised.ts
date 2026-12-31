@@ -28,6 +28,11 @@ export interface RaisedPart {
     readonly withinM: number;
     readonly isRound?: boolean;
   };
+  /**
+   * The same where the ground is about as high as the sea: points whose height is known to the
+   * centimetre, which the rough survey that stands in for the ground at first gets wrong.
+   */
+  readonly known?: readonly (readonly [x: number, z: number, y: number])[];
   build(host: WorldHost, b: PlaceBuilder, solids: Blocker[]): Building<void>;
   /** How far over the ground it has a floor of its own there. */
   floorAt?(x: number, z: number): number | null;
@@ -36,6 +41,7 @@ export interface RaisedPart {
 }
 
 const FORGET = 1.2;
+const KNOWN_M = 0.1;
 
 interface Up {
   readonly mesh: Mesh;
@@ -75,14 +81,15 @@ export function raiseParts(host: WorldHost, parts: readonly RaisedPart[]): Raise
     up.delete(part);
   };
   const isReady = (part: RaisedPart): boolean => {
-    const { x, z, land } = part;
+    const { x, z, land, known = [] } = part;
     return (
-      land === undefined ||
-      [-1, 0, 1].every(
-        (side) =>
-          host.groundAt(x + side * land.withinM, z) > land.overY &&
-          (land.isRound !== true || host.groundAt(x, z + side * land.withinM) > land.overY),
-      )
+      known.every(([kx, kz, y]) => Math.abs(host.groundAt(kx, kz) - y) < KNOWN_M) &&
+      (land === undefined ||
+        [-1, 0, 1].every(
+          (side) =>
+            host.groundAt(x + side * land.withinM, z) > land.overY &&
+            (land.isRound !== true || host.groundAt(x, z + side * land.withinM) > land.overY),
+        ))
     );
   };
 

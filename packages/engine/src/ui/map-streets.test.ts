@@ -21,4 +21,23 @@ describe('streets on the map', () => {
       expect(drawn(at + 0.4, at)).toBe(false);
     }
   });
+
+  it('are the same from memory, and ask for each square once', () => {
+    let asked = 0;
+    const isRoad = (x: number, z: number): boolean => Math.floor(x / 2) > Math.floor(z / 2);
+    const counted = (x: number, z: number): boolean => {
+      asked += 1;
+      return isRoad(x, z);
+    };
+    const kept = { minX: 10, maxX: 30, minZ: 10, maxZ: 30 };
+    const [plain, quick] = [straightRoads(grid, isRoad), straightRoads(grid, counted, kept)];
+    for (let x = 5; x < 35; x += 0.7) {
+      for (let z = 5; z < 35; z += 0.7) expect(quick(x, z)).toBe(plain(x, z));
+    }
+    asked = 0;
+    for (let x = 12; x < 28; x += 0.7) {
+      for (let z = 12; z < 28; z += 0.7) quick(x, z);
+    }
+    expect(asked).toBe(0);
+  });
 });

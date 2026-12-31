@@ -6,6 +6,7 @@ import {
   askForBicycle,
   foundKitchen,
   kitchenBook,
+  newBook,
   openBook,
   parseBook,
   saidHello,
@@ -72,6 +73,18 @@ describe('what the workshop remembers', () => {
     openBook(false, storage);
     expect(kitchenBook().found).toBe(false);
     openBook(true, storage);
+    expect(kitchenBook().found).toBe(true);
+  });
+
+  it('forgets one of them when that story begins again', () => {
+    const storage = shelf();
+    for (const isStory of [false, true]) {
+      openBook(isStory, storage);
+      foundKitchen();
+    }
+    newBook();
+    expect(kitchenBook().found).toBe(false);
+    openBook(false, storage);
     expect(kitchenBook().found).toBe(true);
   });
 

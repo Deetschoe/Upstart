@@ -442,6 +442,14 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
           : { car: found.car, offer: offers.find(({ car }) => car === found.car) ?? null };
     },
 
+    startOver(story): void {
+      if (!isStory || story !== 'career') return;
+      truck = null;
+      away.clear();
+      leave();
+      ledger.startOver(Math.floor(Math.random() * 2 ** 31));
+    },
+
     prompt(): string | null {
       if (near === null) return null;
       const { car, offer } = near;

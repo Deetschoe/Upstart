@@ -47,6 +47,8 @@ const FRONT_TOP_M = 3.2;
 const CLEAR_OUT_M = 2.4;
 /** The front's own footing covers half a metre; more than this and the doorstep shows a gap. */
 const LEVEL_M = 0.25;
+/** Two addresses have no such wall in reach. The footing hides this much as well, only just. */
+const STEEPER_M = { '2-marina-blvd': 0.3, '850-folsom-st': 0.33 };
 /** From an address to its door. A block here is 80 m deep, so further is another street. */
 const SEARCH_M = 60;
 /** An invented company has a stretch of street and no number, so it is less particular. */
@@ -271,7 +273,7 @@ function covers({ p }, u, y, foot) {
 }
 
 /** What is wrong with a front door here, or how good it is: less is better. */
-function judge(world, { x, z, headingRad }) {
+function judge(world, { x, z, headingRad }, levelM = LEVEL_M) {
   const [sin, cos] = [Math.sin(headingRad), Math.cos(headingRad)];
   const foot = { x, z, sin, cos };
   const at = (along, out) => [x + cos * along + sin * out, z - sin * along + cos * out];
@@ -291,7 +293,7 @@ function judge(world, { x, z, headingRad }) {
       [world.drawnAt, DOORSTEP_M],
     ]) {
       const off = Math.abs(height(...at(along, out)) - y);
-      if (!(off <= LEVEL_M)) return { fault: 'the pavement is not level' };
+      if (!(off <= levelM)) return { fault: 'the pavement is not level' };
       slopeM = Math.max(slopeM, off);
     }
   }
@@ -429,7 +431,7 @@ function find(world, building, taken) {
       let verdict = lent;
       if (lent.fault === undefined) {
         verdict = isFree(foot, building, taken)
-          ? judge(world, foot)
+          ? judge(world, foot, STEEPER_M[building.id])
           : { fault: 'another door is too near' };
       }
       if (verdict.fault !== undefined) {
@@ -534,7 +536,7 @@ for (const building of order) {
     const lent = lentWall(world, old, building);
     if (kept > reachOf(building)) verdict = { fault: 'its address has moved' };
     else if (!isFree(old, building, taken)) verdict = { fault: 'another door is too near' };
-    else verdict = lent.fault === undefined ? judge(world, old) : lent;
+    else verdict = lent.fault === undefined ? judge(world, old, STEEPER_M[building.id]) : lent;
     if (verdict.fault !== undefined && !withdrawn.has(building.id)) {
       faults.push(`${building.id}: ${verdict.fault}`);
     }

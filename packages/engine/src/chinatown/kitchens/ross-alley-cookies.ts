@@ -63,7 +63,7 @@ const some = (hexes: readonly number[]): Part[] =>
 const paper = (): Part => tray(0.34, 0.24, RED, { lining: 0xfdf6ee });
 
 export const RESTAURANT: Restaurant = {
-  tagline: 'Baked, folded and predicted while you wait.',
+  tagline: 'Round the corner from Ross Alley. We did not see that coming.',
   hours: [9 * 60, 21 * 60],
   front: { body: 0xd9503a, trim: CREAM, door: MINT, awning: null, posts: 0, planters: false, propped: true, sign: { ink: '#b3261d', ground: '#fbeccb' }, lettering: 'hand' }, // prettier-ignore
   room: {

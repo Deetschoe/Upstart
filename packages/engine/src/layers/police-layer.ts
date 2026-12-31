@@ -461,6 +461,14 @@ export function createPoliceLayer(host: WorldHost): WorldLayer {
       show(now, phase);
     },
 
+    startOver(story): void {
+      if (host.isCareer !== true || story !== 'career') return;
+      forget();
+      // Looked up first: it only clears what it has seen to be of this mode.
+      store.load(Date.now());
+      store.save(null, Date.now());
+    },
+
     dispose(): void {
       // Whoever leaves in the middle of it is still wanted when they come back a minute later.
       if (hasRestored && capture === null) store.save(wanted.save(), Date.now());

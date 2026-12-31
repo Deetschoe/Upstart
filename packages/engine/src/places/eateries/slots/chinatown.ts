@@ -19,8 +19,16 @@ export const CHINATOWN_SLOTS = Object.freeze([
     street: 'Waverly Pl',
   }),
   slot('vital-tea-leaf', 'Vital Tea Leaf', 'Tea house', 1165, -1430, 5.8),
-  // Ross Alley is too steep for a front all the way along, so it is round the corner.
-  slot('ross-alley-cookies', 'Ross Alley Cookies', 'Fortune cookies, made here', 1034, -1897, 5, {
-    street: 'Jackson St',
-  }),
+  // Ross Alley is too steep for a front all the way along, so it is round the corner, and says so.
+  slot(
+    'ross-alley-cookies',
+    'Jackson Street Cookies',
+    'Fortune cookies, made here',
+    1034,
+    -1897,
+    5,
+    {
+      street: 'Jackson St',
+    },
+  ),
 ] as const);

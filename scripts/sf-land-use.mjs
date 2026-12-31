@@ -406,9 +406,19 @@ const FIRST_KEPT = { ...KEPT, maxX: FIRST_EDGE_X, minY: FIRST_FOOT_Y };
 /** Whether a shape has a ring that the first go kept, in which case it is in the file. */
 const isInFile = (rings) => rings.some((ring) => isRingKept(ring, FIRST_KEPT));
 
+/**
+ * The decks of the shopping centre at Masonic and Geary. Many storeys of parking are a house to the
+ * map, and are left out as houses are; but the model has none here, and they would be back yards.
+ */
+const DECKS = new Set([581_937_740, 1_343_562_514]);
+const kindOfPlace = ({ id, tags = {} }) => {
+  if (id === CATHEDRAL_COURT) return 'paving';
+  return DECKS.has(id) ? 'parking' : kindOf(tags);
+};
+
 const land = elements.flatMap((element) => {
   const tags = element.tags ?? {};
-  const kind = element.id === CATHEDRAL_COURT ? 'paving' : kindOf(tags);
+  const kind = kindOfPlace(element);
   if (kind === null) return [];
   const rings = ringsOf(element);
   const size = Math.max(0, ...rings.map((ring) => Math.abs(areaOf(ring)))) / DM ** 2;

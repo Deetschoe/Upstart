@@ -1,5 +1,6 @@
 /** The subway. All there is of it until somebody comes near a station is where the stations are. */
 
+import { cardKey } from '../bart/card-key.js';
 import type { NearBart } from '../bart/near-bart.js';
 import { STATIONS } from '../bart/stations.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
@@ -65,6 +66,14 @@ export function createBartLayer(host: WorldHost): WorldLayer {
     },
     vacate(): void {
       near?.vacate();
+    },
+    startOver(story): void {
+      try {
+        window.localStorage.removeItem(cardKey(story));
+      } catch {
+        // Turned off by the browser, and then there is no card in it.
+      }
+      near?.forgetCard();
     },
     dispose(): void {
       isDisposed = true;

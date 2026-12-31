@@ -49,6 +49,13 @@ function write(next: KitchenBook): void {
   attempt(() => storage?.setItem(key, JSON.stringify(next)));
 }
 
+/** Somebody has begun again, and has never been here. */
+export function newBook(): void {
+  isBack = false;
+  isWanted = false;
+  write(NEW);
+}
+
 export function foundKitchen(): void {
   if (!book.found) write({ ...book, found: true });
 }

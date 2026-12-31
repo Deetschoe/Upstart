@@ -14,7 +14,8 @@ import { createDoorFade } from '../places/door-fade.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { Room, StagedPerson, WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
-import { createCard, type Purse } from './card.js';
+import type { Purse } from './card-key.js';
+import { createCard } from './card.js';
 import { createGates, isPaid } from './gates.js';
 import { createKit, trainSpan, WAYS, type Kit, type TrainNow } from './kit.js';
 import { AIRPORT, DOORS_CLOSE_S, DOORS_SHUT_S, DWELL_S, FULL_MPS, isLast, LEAST_FARE, nextStop, type Way } from './line.js'; // prettier-ignore
@@ -82,6 +83,8 @@ export interface NearBart {
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   collectMovers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   vacate(): void;
+  /** The card in the save has been thrown away: no longer the one in the pocket either. */
+  forgetCard(): void;
   dispose(): void;
 }
 
@@ -842,7 +845,7 @@ export function createNearBart(host: WorldHost): NearBart {
     // A train nobody else is on can wait for a menu, or for a window that is not looked at.
     if ((host.friends?.names.size ?? 0) > 0) pausedS = 0;
     else if (frame.held || goneS > 1) pausedS += goneS;
-    nowS = Date.now() / 1000 - pausedS;
+    nowS = (Date.now() + (host.friends?.aheadMs ?? 0)) / 1000 - pausedS;
   }
 
   return {
@@ -1019,6 +1022,9 @@ export function createNearBart(host: WorldHost): NearBart {
       }
       balustrades(site, out);
       belt(site, x, z, out);
+    },
+    forgetCard(): void {
+      card.use(purse);
     },
     vacate(): void {
       target = null;

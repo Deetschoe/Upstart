@@ -8,6 +8,7 @@ import {
 } from '@upstart/shared';
 import type {
   FriendRide,
+  LocalPosition,
   PlayerId,
   PlayerMovementState,
   SeatsMessage,
@@ -199,6 +200,7 @@ import { createDoorFade } from '../places/door-fade.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
+import { MODEL_BOX } from '../outer/ground.js';
 import { isInAPark } from '../outer/parks.js';
 import { onBridge } from '../bridge/bridge-plan.js';
 import { straightRoads } from '../ui/map-streets.js';
@@ -608,6 +610,8 @@ export interface Runtime {
    * code inside the runtime keeps calling the internal function directly.
    */
   groundHeightAt(x: number, z: number): number;
+  /** Whether somebody at that height has the street above them: a station, a cellar, a room. */
+  isUnderground(at: LocalPosition): boolean;
   /** The delta read path, or `null` when streaming is off. Tooling and tests read it. */
   readonly deltas: DeltaLayer | null;
   /**
@@ -657,6 +661,8 @@ export interface Runtime {
   enterFreeRoam(report: (progress: LoadProgress) => void, signal: AbortSignal): Promise<void>;
   /** Starts the story from its save, or from the first chapter. Solo only: see `docs/GAMEPLAY.md`. */
   beginStory(startOver: boolean): void;
+  /** Story Mode has begun again: what the city kept for the career that is over goes with it. */
+  forgetCareer(): void;
   /** Keeps the world drawing and streaming while a menu is on top, with every input ignored. */
   /** @param padInHand Whether the menu was left with a controller, so the first hint fits it. */
   setHeld(held: boolean, padInHand?: boolean): void;
@@ -784,6 +790,13 @@ const SF_MAP_RAMP_M = 120;
  * no way to judge how far away anything is. 500 m is about five blocks.
  */
 const SF_MAP_GRID_M = 500;
+/** The part of the model that no street from outside runs into, whenever that street is fetched. */
+const MODEL_OWN = Object.freeze({
+  minX: MODEL_BOX.minX + 100,
+  maxX: MODEL_BOX.maxX - 100,
+  minZ: MODEL_BOX.minZ + 100,
+  maxZ: MODEL_BOX.maxZ - 100,
+});
 
 /**
  * The map window over the streamed city, in metres, and its ramp.
@@ -2284,6 +2297,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     applyCameraOwner();
   }
 
+  /** This far under the street nobody is in a dip of it any more. */
+  const CELLAR_M = 2.5;
+  /** As far as {@link streetInSf} looks, or nearly: the ground of all that has to have come. */
+  const STREET_REACH_M = 220;
+
+  /**
+   * Stands somebody up near a place at once, and again in the dark if the ground of that part of
+   * town was still on its way. The first search then ends at the last streets that had come, and
+   * those were seen to be 130 and even 218 m off.
+   */
+  function standNear({ x, z }: Start, stand: () => void): void {
+    stand();
+    const outer = sfPreview?.outer ?? null;
+    if (outer === null || outer.isReady(x, z, STREET_REACH_M)) return;
+    mapTrip.run(
+      () => {
+        if (sfPreview?.outer === outer && health > 0 && mode === 'onFoot') stand();
+      },
+      groundComesAt(x, z, STREET_REACH_M),
+    );
+  }
+
   /** Out of whatever it is, and out of a friend's car too. */
   function getOut(): void {
     if (mode === 'driving') exitVehicle();
@@ -2941,13 +2976,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function respawn(at: { readonly x: number; readonly z: number } = player.position): void {
     getOut();
     health = MAX_HEALTH;
+    // Left by a relay that went away before it raised them, it would be where the next one does.
+    wakeSpot = null;
     // Or the drain that killed them carries straight on through the new life.
     drunkenness.sober();
     haptics.play('respawn');
     layers?.vacate();
     if (sfPreview !== null) {
       // The nearest street to wherever that was. Back to the first one would be an hour's walk.
-      arriveInSf(at);
+      const { x, z } = at;
+      standNear({ x, z }, () => {
+        arriveInSf({ x, z });
+      });
     } else {
       placePlayer({ x: spawnX, z: spawnZ, headingRad: MISSION_START.headingRad });
     }
@@ -2980,9 +3020,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     flight.cancel();
     animator?.hold(null);
-    const { player: spot } = streetInSf({ x, z });
-    placePlayer(spot);
-    moveTrashTo(spot.x, spot.z);
+    standNear({ x, z }, () => {
+      const { player: spot } = streetInSf({ x, z });
+      placePlayer(spot);
+      moveTrashTo(spot.x, spot.z);
+    });
     applyCameraOwner();
   }
 
@@ -4002,7 +4044,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (sfMapSource !== null) return sfMapSource;
     const { heightfield, isRoad } = sfPreview;
-    const drawn = { heightfield, isRoad: straightRoads(heightfield, isRoad) };
+    const drawn = { heightfield, isRoad: straightRoads(heightfield, isRoad, MODEL_OWN) };
     sfMapSource = Object.freeze({
       key: 'sf',
       label: 'San Francisco',
@@ -4295,6 +4337,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     wallet.use('story');
     hud.changePurse();
+    if (startOver) layers?.startOver('story');
     story.start(startOver ? 'beginning' : 'resume');
   }
 
@@ -6765,6 +6808,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     warmUp: warmEverything,
     enterFreeRoam,
     beginStory,
+    forgetCareer: () => layers?.startOver('career'),
 
     setHeld(next: boolean, padInHand = false): void {
       if (held === next) {
@@ -6854,6 +6898,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return groundHeightAt(x, z);
     },
 
+    isUnderground({ x, y, z }: LocalPosition): boolean {
+      if (sfPreview === null || y > atLevel(y, () => drivableHeightAt(x, z)) - CELLAR_M)
+        return false;
+      // Right beside a wall the grid already has the roof, and the pavement is still drawn there.
+      return roadSurface.heightAt(x, z, y) === null;
+    },
+
     get deltas(): DeltaLayer | null {
       return deltaLayer;
     },
@@ -6929,10 +6980,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // too, because the roof is no place to come back to life.
       const at = wakeSpot ?? { x, z };
       wakeSpot = null;
-      carBlockers.refresh(at.x, at.z);
-      const spot =
-        sfPreview === null ? streetSpot(at, carBlockers.list, surfaceAt) : streetInSf(at).player;
-      controller.teleport(spot.x, drivableHeightAt(spot.x, spot.z), spot.z);
+      standNear(at, () => {
+        carBlockers.refresh(at.x, at.z);
+        const spot =
+          sfPreview === null ? streetSpot(at, carBlockers.list, surfaceAt) : streetInSf(at).player;
+        controller.teleport(spot.x, drivableHeightAt(spot.x, spot.z), spot.z);
+      });
       // Stand up: `death` clamps and holds, and this is the moment it stops being right.
       animator?.release();
     },

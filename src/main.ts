@@ -224,6 +224,7 @@ async function loadGame(
   // Only now: a load that failed or was cancelled has cost nobody their career.
   if (mode === 'career' && choice.startOver) {
     work?.startOver();
+    game.runtime.forgetCareer();
   }
   work?.keep();
   if (mode === 'story') {

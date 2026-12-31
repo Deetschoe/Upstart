@@ -57,6 +57,13 @@ describe('createCompany', () => {
     expect(company.pins(900)[0]?.x).toBe(14);
   });
 
+  it('has the clock of the room, once there is one', () => {
+    const { company } = harness();
+    expect(company.friends.aheadMs).toBe(0);
+    company.setClock(() => -1200);
+    expect(company.friends.aheadMs).toBe(-1200);
+  });
+
   it('goes to a friend whose place is known, and to nobody else', () => {
     const { company, places, goThere } = harness();
     company.setFriends(new Map([[ADA, 'Ada']]));

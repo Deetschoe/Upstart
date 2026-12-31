@@ -39,6 +39,7 @@ function harness(first: readonly PhoneRow[]) {
   const tell = vi.fn((playerId: PlayerId) => names.has(playerId));
   let version = 1;
   const friends: FriendsHost = {
+    aheadMs: 0,
     get version() {
       return version;
     },

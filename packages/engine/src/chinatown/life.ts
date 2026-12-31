@@ -429,11 +429,20 @@ export function createLife(host: WorldHost): Life {
             mealFrom = { x, y: host.groundAt(x, z) + 1.15, z };
           },
         };
-      if (
-        danceS < 0 &&
-        ((away < 2.7 && isFacing) ||
-          (Math.hypot(DRUM[0] - x, DRUM[1] - z) < 1.9 && faces(DRUM[0], DRUM[1])))
-      )
+      const isAtDrum = Math.hypot(DRUM[0] - x, DRUM[1] - z) < 1.9 && faces(DRUM[0], DRUM[1]);
+      // A dance begins by itself soon after anybody comes, and the drum has a second side to it.
+      if (danceS >= 0 && isAtDrum)
+        return {
+          prompt: 'to drum along',
+          run(): void {
+            playSound(mixer, drum(), 0.7);
+            host.haptics.play('slotTick');
+            const drummer = [...bodies.values()].find((body) => body.post.doing === 'drum');
+            // Then he only taps the wood himself.
+            if (drummer !== undefined && moodAt(danceS) === 'stalk') bubbles.say(drummer.mouth, 'Shh. It is stalking.'); // prettier-ignore
+          },
+        };
+      if (danceS < 0 && ((away < 2.7 && isFacing) || isAtDrum))
         // prettier-ignore
         return {
           prompt: `to wake the lion, $${String(DANCE_PRICE)}`,
