@@ -521,8 +521,10 @@ export function createLife(host: WorldHost): Life {
       bubbles.update(deltaS, frame.camera, clientWidth, clientHeight);
     },
     light(boost): void {
-      if (Math.abs(boost - lamp) < lamp * 0.05) return;
-      lamp = boost;
+      // Less than the signs get: people are lit by a street, they are not lamps in it.
+      const wanted = boost ** 0.7;
+      if (Math.abs(wanted - lamp) < lamp * 0.05) return;
+      lamp = wanted;
       for (const { actor, extra } of bodies.values()) {
         shine(actor);
         shine(extra);
