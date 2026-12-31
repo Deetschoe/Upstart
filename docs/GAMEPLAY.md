@@ -3063,6 +3063,35 @@ The bike reuses `stepVehicle` — the maths was already a bicycle model — with
 sprung mass rolls out of it. There is no reverse worth the name (0.25 kN, 1.2 m/s):
 that is walking the bike backwards.
 
+### Second hand
+
+The phone has an app called **Stoop**: used cars, vans and bicycles from people in the city, with a
+price, a distance, how worn it is and one dry line. Every advert stays up for some days, and what was up
+on a day is a function of that day, so nothing is lost by not looking. Tap one, turn it round with
+a drag, the arrow keys or the pad, and make **one** offer. The seller says yes, no, or a price between.
+What they have said stays said. _Meet_ marks the place on the map.
+
+The vehicle stands at a kerb and the seller beside it, also when nobody has written to them. `E` pays from
+the purse of the mode, and then it is the player's. It is kept with the mode's own save, stays where it is
+left and is on the map. In the app it can be brought to the player or, in Story Mode, to the kerb at home
+(both cost the same), and sold again for less. What is owned is not on offer. The cheapest bicycle is $30 and
+the cheapest car $160.
+
+Models, prices and faults are in `vehicle/used-models.ts`. A fault is only hinted at in the advert: a car that
+pulls to one side, one that coughs, one whose horn has its own mind, one that hops.
+
+Online it is lent to the runtime like any other car, so up to four can sit in it, and while a friend has the
+wheel it is theirs and not drawn twice. Afterwards it stands where they left it. Friends do not see one that
+is parked.
+
+### The Bike Kitchen
+
+A free workshop on Florida Street, not announced anywhere and pinned on the map only after a visit. Two
+bicycles always lean outside and three stand by the door inside. A free one creaks with every half turn of
+the pedals, rattles, slips its chain and wobbles. After 180 to 300 seconds **of riding** it is over, another
+time every time (`bikekitchen/rust.ts`), with fifteen seconds of warning: the chain, the cranks or a wheel. It
+rolls out, the player steps off and it stays lying there. Whoever comes back is greeted for it, once.
+
 ### The Stonemill chime
 
 Stepping within 6 m of Stonemill Matcha's doorway rings a two-note bell

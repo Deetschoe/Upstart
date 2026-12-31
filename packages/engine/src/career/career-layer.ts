@@ -30,6 +30,7 @@ import { daySkyMs, WAKING_SKY_MS } from './day-sky.js';
 import { createCareerScreens, type TargetPlace } from './screens.js';
 import { createSharedMoney } from './shared-money.js';
 import { createWelcome } from './welcome.js';
+import { told } from '../vehicle/market-bus.js';
 import { isInCustody, whenArrested } from '../wanted/bus.js';
 
 /** Whoever was shown the way to a door can see it from here. */
@@ -258,6 +259,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
         companies.update(frame);
         home.update(frame);
         if (shown?.kind === 'home' && home.room != null) shown = null;
+        told.storyDate = isCareer ? (director.card()?.when ?? null) : null;
         const asked = shown === null ? null : locate(shown);
         const { x, z } = frame.player;
         if (asked !== null && Math.hypot(asked.x - x, asked.z - z) < ARRIVED_M) shown = null;

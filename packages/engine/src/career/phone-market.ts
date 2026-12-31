@@ -1,0 +1,584 @@
+/**
+ * Stoop: what the neighbours are selling. Cards with a picture, one offer each, and the way to
+ * whoever has it. What the player owns is in it as well, to be brought, parked or sold on.
+ *
+ * The page shows and asks. Who sells what, and for how much, is `vehicle/market-desk.ts`.
+ */
+
+import { playPhoneSound } from '../audio/phone-sound.js';
+import { formatDistance } from '../hud/objective.js';
+import { el } from '../places/panel.js';
+import type { PhoneHost } from '../runtime/world-layer.js';
+import { icon, type IconName } from '../ui/icons.js';
+import type { MapPin } from '../ui/map-pins.js';
+import { addStyle } from '../ui/paper.js';
+import { dealPin, drivePin, told } from '../vehicle/market-bus.js';
+import { TOW_DOLLARS, type MarketDesk } from '../vehicle/market-desk.js';
+import { offersFor, resaleOf, type Listing } from '../vehicle/market.js';
+import { createTurntable, type Turntable } from '../vehicle/turntable.js';
+import { usedModel, type UsedModel } from '../vehicle/used-models.js';
+import { bandOf, roundButton, type PhoneAppView } from './phone-app.js';
+import { faceOf } from './phone-faces.js';
+import { addMessagesStyle } from './phone-messages.js';
+import { isCalm, popIn } from './phone-motion.js';
+import { ALERT, GO, SCREEN, TEXT, TEXT_SOFT, TINT } from './phone-paint.js';
+
+const STYLE_ID = 'upstart-phone-market-style';
+/** What the app is painted in, light enough for near-black letters on it. */
+const TAG = '#ffc93d';
+/** A card is this turned, so that the front and a side of it can be seen. */
+const CARD_TURN_RAD = 0.72;
+const SPIN_RAD_PER_S = 0.55;
+const STICK_RAD_PER_S = 3.2;
+const DRAG_RAD_PER_PX = 0.012;
+const QUARTER_RAD = Math.PI / 4;
+/** After somebody has turned it themselves it stays as they left it for a while. */
+const HANDS_OFF_S = 4;
+/** A seller is outside, with one hand free. */
+const TYPING_S = 1.3;
+const DISTANCE_S = 1;
+/** Twice as fine as the page, for the screens that are. */
+const FINE = 2;
+const CARD_PX = [152, 104] as const;
+const STAGE_PX = [320, 196] as const;
+const PIPS = 5;
+
+const STYLE = `
+.gmk{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column;background:${SCREEN};color:${TEXT}}
+.gmk b{color:${TEXT};line-height:1.2}
+.gmk .up-icon{line-height:0}
+.gph .gmk .gfc-top{gap:8px}
+.gmk-wall,.gmk-one{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.gmk-wall{padding:4px 12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-content:start}
+.gfp .gmk-card{display:grid;gap:1px;padding:0 0 6px;border-radius:15px;background:none;text-align:left;scroll-margin:14px;font-size:14px;color:${TEXT_SOFT}}
+.gmk-shot{position:relative;display:block;height:104px;border-radius:15px;overflow:hidden;line-height:0;--sky:#c9dfec;--wall:#d8c6a6;--floor:#a7a59d;background:linear-gradient(var(--sky) 0 30%,var(--wall) 30% 56%,var(--floor) 56%)}
+.gmk [data-yard='1']{--sky:#b9765a;--wall:#a9674e}
+.gmk [data-yard='2']{--sky:#d5e4e8;--wall:#7f9d6d}
+.gmk canvas{width:100%;height:100%;background:radial-gradient(50% 16% at 50% 80%,#14171f6b 25%,#0000)}
+.gmk-new{position:absolute;left:9px;top:9px;width:12px;height:12px;border-radius:50%;background:${TINT};box-shadow:0 0 0 2.5px ${SCREEN}}
+.gmk-shot[data-deal]{outline:4px solid ${GO};outline-offset:-4px}
+.gmk-price{position:absolute;left:0;bottom:9px;padding:0 .8em 0 .55em;background:${TAG};color:${TEXT};font-size:17px;line-height:1.6;font-weight:800;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
+.gmk-price s{margin-right:7px;font-size:.7em;opacity:.65}
+.gmk-card>*+*{padding:0 3px}
+.gmk-card b{margin-top:5px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gmk-one{display:flex;flex-direction:column}
+.gmk-stage{flex:none;height:196px;margin:0 12px;touch-action:none;cursor:grab}
+.gmk-stage .gmk-price{font-size:23px}
+.gfp .gmk-turn{position:absolute;right:11px;bottom:12px;padding:8px;border-radius:50%;background:${SCREEN};color:${TEXT}}
+.gmk-about{display:flex;gap:11px;align-items:center;padding:11px 16px 4px;font-size:15px;line-height:1.3}
+.gmk-about .gpf{flex:none;width:42px;height:42px}
+.gmk-about b{display:block;font-size:16px}
+.gmk-facts{margin-left:auto;display:grid;justify-items:end;gap:5px;font-size:14px;font-weight:600}
+.gmk-wear{display:flex;align-items:center;gap:3px}
+.gmk-wear i{width:8px;height:8px;border-radius:50%;background:#d5d9e1}
+.gmk-wear i[data-on]{background:${ALERT}}
+.gmk-do{display:flex;flex-wrap:wrap;gap:7px;padding:4px 12px 10px}
+.gfp .gmk-do .gfc-do{flex:1 1 0;padding:0 6px;font-size:16.5px;font-weight:700;white-space:nowrap}
+.gfp.gph .gmk-do [data-sure]{background:${ALERT};color:#fff}
+.gfp .gmk-do [data-wide]{flex-basis:100%}
+@media (max-height:640px){.gmk-stage{height:150px}}
+`;
+
+/** Which page it was left at, and the pictures taken so far. */
+export interface MarketMemory {
+  page: Page;
+  readonly shots: Map<string, HTMLCanvasElement>;
+}
+
+type Place = { readonly x: number; readonly z: number };
+
+type Page =
+  | { readonly at: 'wall' }
+  | { readonly at: 'mine' }
+  | { readonly at: 'advert'; readonly key: string }
+  | { readonly at: 'own'; readonly model: string };
+
+const WALL: Page = { at: 'wall' };
+const MINE: Page = { at: 'mine' };
+
+export const createMarketMemory = (): MarketMemory => ({ page: WALL, shots: new Map() });
+
+export interface PhoneMarketOptions {
+  readonly lens: Pick<PhoneHost, 'waypoint' | 'toggleWaypoint' | 'clearWaypoint'>;
+  readonly player: () => Place;
+  readonly memory: MarketMemory;
+  readonly focus: (node: HTMLElement) => void;
+}
+
+/** For whoever hears the page instead of seeing it. */
+function called(node: Element, name: string, isPicture = false): void {
+  node.setAttribute('aria-label', name);
+  if (isPicture) node.setAttribute('role', 'img');
+}
+
+const money = (dollars: number): string => `$${String(dollars)}`;
+
+export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
+  const { lens, player, memory, focus } = options;
+  // They talk as everybody else on this phone does.
+  addMessagesStyle();
+  addStyle(STYLE_ID, STYLE);
+  const root = el('div', 'gmk');
+  /** What the page says is of this state of the books. */
+  let madeOf = -1;
+  let table: { readonly turntable: Turntable; readonly sheet: HTMLCanvasElement } | null = null;
+  let turnRad = CARD_TURN_RAD;
+  let drawnRad = Infinity;
+  let handsOffS = 0;
+  let typingS = 0;
+  let isSure = false;
+  let distanceS = 0;
+  let distances: { readonly node: HTMLElement; readonly at: () => number }[] = [];
+  let waiting: { readonly model: UsedModel; readonly sheet: HTMLCanvasElement }[] = [];
+  let first: HTMLElement | null = null;
+
+  const awayFrom = (at: Place): number => {
+    const { x, z } = player();
+    return Math.hypot(at.x - x, at.z - z);
+  };
+
+  function distance(at: () => Place): HTMLElement {
+    const node = el('span', '', formatDistance(awayFrom(at())));
+    distances.push({ node, at: () => awayFrom(at()) });
+    return node;
+  }
+
+  /** Somebody's yard, and a sheet to paint the vehicle on in front of it. */
+  function yard(className: string, { look }: UsedModel, sheet: HTMLCanvasElement): HTMLElement {
+    const node = el('span', `gmk-shot ${className}`);
+    node.dataset['yard'] = String(look % 3);
+    node.append(sheet);
+    return node;
+  }
+
+  function sheetOf([wide, high]: readonly [number, number]): HTMLCanvasElement {
+    const sheet = el('canvas');
+    [sheet.width, sheet.height] = [wide * FINE, high * FINE];
+    return sheet;
+  }
+
+  /** Its picture, now or as soon as it is its turn: one a frame, or the first page would hang. */
+  function shotOf(model: UsedModel): HTMLElement {
+    let sheet = memory.shots.get(model.id);
+    if (sheet === undefined) {
+      sheet = sheetOf(CARD_PX);
+      waiting.push({ model, sheet });
+    }
+    return yard('', model, sheet);
+  }
+
+  function takeShot(): void {
+    const next = waiting.shift();
+    const shapes = told.shapes;
+    if (next === undefined || shapes === null) return;
+    createTurntable(next.model, shapes).draw(next.sheet, CARD_TURN_RAD);
+    memory.shots.set(next.model.id, next.sheet);
+  }
+
+  function goTo(page: Page, sound: 'open' | 'back' = 'open'): void {
+    memory.page = page;
+    isSure = false;
+    typingS = 0;
+    table = null;
+    turnRad = CARD_TURN_RAD;
+    playPhoneSound(sound);
+    make();
+    if (first !== null) focus(first);
+  }
+
+  function band(title: string | undefined, back: Page | null): HTMLElement {
+    const top = bandOf('market', title);
+    if (back !== null) {
+      const button = roundButton('arrow', 'Back', () => {
+        goTo(back, 'back');
+      });
+      button.style.rotate = '-90deg';
+      top.prepend(button);
+    }
+    return top;
+  }
+
+  function button(
+    text: string,
+    picture: IconName | null,
+    press: () => void,
+    look: 'main' | 'sure' | '' = '',
+  ): HTMLButtonElement {
+    const one = el('button', 'gfc-do');
+    one.type = 'button';
+    if (picture !== null) one.append(icon(picture, 20));
+    one.append(text);
+    if (look !== '') one.dataset[look] = '';
+    one.addEventListener('click', press);
+    return one;
+  }
+
+  // --- The wall ----------------------------------------------------------------------------------
+
+  function card(model: UsedModel, at: () => Place, page: Page): HTMLElement {
+    const node = el('button', 'gmk-card');
+    node.type = 'button';
+    node.append(shotOf(model), el('b', '', model.name), distance(at));
+    node.addEventListener('click', () => {
+      goTo(page);
+    });
+    first ??= node;
+    return node;
+  }
+
+  function wallOf(top: HTMLElement, cards: readonly HTMLElement[]): void {
+    const wall = el('div', 'gmk-wall');
+    wall.append(...cards);
+    root.replaceChildren(top, wall);
+  }
+
+  function makeWall(desk: MarketDesk): void {
+    const { owned, deal } = desk.garage;
+    const top = band(undefined, null);
+    if (owned.length > 0) {
+      top.append(
+        roundButton('car', 'Yours', () => {
+          goTo(MINE);
+        }),
+      );
+    }
+    const cards = desk.listings().map((listing) => {
+      const { key, model, corner, sinceDays } = listing;
+      const node = card(model, () => desk.placeOf(key, corner), { at: 'advert', key });
+      const shot = node.firstElementChild;
+      shot?.append(el('span', 'gmk-price', money(desk.priceOf(listing))));
+      if (sinceDays === 0) shot?.append(el('i', 'gmk-new'));
+      if (deal?.key === key) shot?.setAttribute('data-deal', '');
+      return node;
+    });
+    wallOf(top, cards);
+  }
+
+  /** Where it is now, which is somewhere else as long as it is driven. */
+  function ownedAt(desk: MarketDesk, id: string): Place {
+    return desk.garage.owned.find(({ model }) => model === id) ?? player();
+  }
+
+  function makeMine(desk: MarketDesk): void {
+    const cards = desk.garage.owned.flatMap(({ model: id }) => {
+      const model = usedModel(id);
+      return model === null ? [] : [card(model, () => ownedAt(desk, id), { at: 'own', model: id })];
+    });
+    wallOf(band('Yours', WALL), cards);
+  }
+
+  // --- One of them -------------------------------------------------------------------------------
+
+  function stageOf(model: UsedModel, price: Node | null): HTMLElement {
+    const sheet = sheetOf(STAGE_PX);
+    called(sheet, model.name, true);
+    const stage = yard('gmk-stage', model, sheet);
+    const shapes = told.shapes;
+    if (shapes !== null) table = { turntable: createTurntable(model, shapes), sheet };
+    if (price !== null) stage.append(price);
+    const quarter = button('', 'again', () => {
+      turnBy(QUARTER_RAD);
+    });
+    quarter.className = 'gmk-turn';
+    called(quarter, 'Turn it');
+    stage.append(quarter);
+    let fromX: number | null = null;
+    stage.addEventListener('pointerdown', (event) => {
+      // The button on it is pressed, not dragged.
+      if (event.target !== sheet) return;
+      fromX = event.clientX;
+      stage.setPointerCapture(event.pointerId);
+    });
+    stage.addEventListener('pointermove', (event) => {
+      if (fromX === null) return;
+      turnBy((fromX - event.clientX) * DRAG_RAD_PER_PX);
+      fromX = event.clientX;
+    });
+    for (const end of ['pointerup', 'pointercancel']) {
+      stage.addEventListener(end, () => {
+        fromX = null;
+      });
+    }
+    drawnRad = Infinity;
+    return stage;
+  }
+
+  function turnBy(rad: number): void {
+    turnRad += rad;
+    handsOffS = HANDS_OFF_S;
+  }
+
+  function wearOf({ wear }: UsedModel): HTMLElement {
+    const node = el('span', 'gmk-wear');
+    const on = Math.max(1, Math.round(wear * PIPS));
+    called(node, `Worn ${String(on)} of ${String(PIPS)}`, true);
+    node.append(icon('wrench', 16));
+    for (let i = 0; i < PIPS; i += 1) {
+      const pip = el('i');
+      if (i < on) pip.dataset['on'] = '';
+      node.append(pip);
+    }
+    return node;
+  }
+
+  /** Who has it and what they say of it, how far that is, and how worn it is. */
+  function aboutOf(model: UsedModel, at: () => Place, who: readonly Node[]): HTMLElement {
+    const about = el('div', 'gmk-about');
+    const facts = el('span', 'gmk-facts');
+    facts.append(distance(at), wearOf(model));
+    about.append(...who, facts);
+    return about;
+  }
+
+  /** Puts it on the map, or takes it off again. */
+  function wayTo(pin: () => MapPin): HTMLButtonElement {
+    const isMarked = lens.waypoint?.id === pin().id;
+    const press = (): void => {
+      lens.toggleWaypoint(pin());
+      playPhoneSound(lens.waypoint === null ? 'unmark' : 'mark');
+      remake();
+    };
+    return button(isMarked ? 'On your map' : 'Show the way', 'pin', press, isMarked ? '' : 'main');
+  }
+
+  function forget({ id }: MapPin): void {
+    if (lens.waypoint?.id === id) lens.clearWaypoint();
+  }
+
+  function pageOf(title: string, back: Page, parts: readonly Node[], does: Node): void {
+    const page = el('div', 'gmk-one');
+    page.append(...parts);
+    root.replaceChildren(band(title, back), page, does);
+  }
+
+  function makeAdvert(desk: MarketDesk, listing: Listing): void {
+    const { model, seller, asking, key, corner } = listing;
+    const said = desk.haggleOf(listing);
+    const price = desk.priceOf(listing);
+    const isAgreed = desk.garage.deal?.key === key;
+    const isTyping = said !== null && typingS > 0;
+
+    const tag = el('span', 'gmk-price');
+    if (price !== asking && !isTyping) tag.append(el('s', '', money(asking)));
+    const now = money(isTyping ? asking : price);
+    tag.append(now);
+    const stage = stageOf(model, tag);
+
+    const says = el('span');
+    says.append(el('b', '', seller.name), model.says);
+    const about = aboutOf(model, () => desk.placeOf(key, corner), [
+      faceOf({ kind: 'person', who: seller.person }),
+      says,
+    ]);
+
+    const talk = el('div', 'gms-said');
+    talk.setAttribute('aria-live', 'polite');
+    if (said !== null) {
+      const mine = el('p', 'gms-line', `${money(said.offer)}?`);
+      mine.dataset['mine'] = '';
+      talk.append(mine);
+      if (isTyping) {
+        const typing = el('p', 'gms-line gms-typing');
+        typing.append(el('i'), el('i'), el('i'));
+        talk.append(typing);
+      } else talk.append(el('p', 'gms-line', said.says));
+    }
+
+    const does = el('div', 'gmk-do');
+    if (isAgreed) {
+      const pin = (): MapPin => dealPin(desk, listing);
+      first = wayTo(pin);
+      does.append(
+        first,
+        button('Call it off', 'cross', () => {
+          forget(pin());
+          desk.callOff();
+          playPhoneSound('unmark');
+          remake();
+        }),
+      );
+    } else {
+      if (said === null) {
+        for (const dollars of offersFor(listing).slice(0, -1)) {
+          const one = button(money(dollars), null, () => {
+            desk.offer(listing, dollars);
+            typingS = isCalm() ? 0.01 : TYPING_S;
+            playPhoneSound('send');
+            remake();
+          });
+          called(one, `Offer ${money(dollars)}`);
+          does.append(one);
+        }
+      }
+      const go = button(
+        `Meet ${seller.name}, ${now}`,
+        'pin',
+        () => {
+          desk.agree(listing);
+          const pin = dealPin(desk, listing);
+          if (lens.waypoint?.id !== pin.id) lens.toggleWaypoint(pin);
+          playPhoneSound('mark');
+          remake();
+        },
+        'main',
+      );
+      go.dataset['wide'] = '';
+      first = go;
+      does.append(go);
+    }
+    pageOf(model.name, WALL, [stage, about, talk], does);
+    if (said !== null && !isTyping) {
+      const last = talk.lastElementChild;
+      if (last instanceof HTMLElement) popIn(last);
+    }
+  }
+
+  function makeOwn(desk: MarketDesk, id: string): boolean {
+    const model = usedModel(id);
+    const one = desk.garage.owned.find((each) => each.model === id);
+    if (model === null || one === undefined) return false;
+    const about = aboutOf(model, () => ownedAt(desk, id), [el('b', '', model.name)]);
+    const does = el('div', 'gmk-do');
+    const isBusy = desk.isDriven(id);
+    const pin = drivePin(`own-${id}`, model.name, 'Yours', one);
+    first = wayTo(() => pin);
+    first.dataset['wide'] = '';
+    does.append(first);
+    const tow = (to: 'here' | 'home', text: string, picture: IconName): HTMLButtonElement => {
+      const press = button(text, picture, () => {
+        const isComing = desk.tow(id, to);
+        playPhoneSound(isComing ? 'coin' : 'error');
+        if (!isComing) return;
+        forget(pin);
+        goTo(WALL, 'back');
+      });
+      press.append(el('small', '', money(TOW_DOLLARS)));
+      return press;
+    };
+    does.append(tow('here', 'Bring it', 'here'));
+    if (desk.hasHome) does.append(tow('home', 'Park at home', 'bed'));
+    const brings = money(resaleOf(id, one.paid));
+    const sell = button(
+      `${isSure ? 'Really?' : 'Sell,'} ${brings}`,
+      'coin',
+      () => {
+        if (!isSure) {
+          isSure = true;
+          playPhoneSound('tick');
+          remake('sell');
+          return;
+        }
+        if (desk.sell(id) === null) return;
+        forget(pin);
+        playPhoneSound('coin');
+        goTo(desk.garage.owned.length > 0 ? MINE : WALL, 'back');
+      },
+      isSure ? 'sure' : '',
+    );
+    sell.dataset['wide'] = '';
+    sell.dataset['id'] = 'sell';
+    does.append(sell);
+    if (isBusy) {
+      // It cannot be towed, or sold, from under whoever is in it.
+      for (const node of does.querySelectorAll('button')) {
+        node.disabled = true;
+        node.setAttribute('aria-disabled', 'true');
+      }
+      first = null;
+    }
+    pageOf(model.name, MINE, [stageOf(model, null), about], does);
+    return true;
+  }
+
+  // --- All of it ---------------------------------------------------------------------------------
+
+  function make(): void {
+    const desk = told.desk;
+    first = null;
+    distances = [];
+    waiting = [];
+    if (desk === null) {
+      wallOf(band(undefined, null), []);
+      return;
+    }
+    madeOf = desk.version;
+    const { page } = memory;
+    if (page.at === 'advert') {
+      const listing = desk.listings().find(({ key }) => key === page.key);
+      if (listing !== undefined) {
+        makeAdvert(desk, listing);
+        return;
+      }
+    }
+    if (page.at === 'own' && makeOwn(desk, page.model)) return;
+    // Sold, or gone in the night.
+    const isMine = (page.at === 'mine' || page.at === 'own') && desk.garage.owned.length > 0;
+    memory.page = isMine ? MINE : WALL;
+    if (isMine) makeMine(desk);
+    else makeWall(desk);
+  }
+
+  /** The same page again, with what has changed, and the finger still on it. */
+  function remake(onto?: 'sell'): void {
+    const wasTurned = turnRad;
+    const hadFocus = root.contains(document.activeElement);
+    make();
+    turnRad = wasTurned;
+    const same = onto === undefined ? null : root.querySelector<HTMLElement>(`[data-id=${onto}]`);
+    const node = same ?? first;
+    if (hadFocus && node !== null) focus(node);
+  }
+
+  make();
+
+  return {
+    root,
+    first: () => first,
+
+    update(deltaS): void {
+      takeShot();
+      if (typingS > 0) {
+        typingS -= deltaS;
+        if (typingS <= 0) {
+          typingS = 0;
+          playPhoneSound('receive');
+          remake();
+        }
+      }
+      const desk = told.desk;
+      if (desk !== null && desk.version !== madeOf && typingS === 0) remake();
+      if (table !== null) {
+        handsOffS -= deltaS;
+        if (handsOffS <= 0 && !isCalm()) turnRad += SPIN_RAD_PER_S * deltaS;
+        if (Math.abs(turnRad - drawnRad) > 0.004) {
+          table.turntable.draw(table.sheet, turnRad);
+          drawnRad = turnRad;
+        }
+      }
+      distanceS += deltaS;
+      if (distanceS < DISTANCE_S) return;
+      distanceS = 0;
+      for (const { node, at } of distances) {
+        const text = formatDistance(at());
+        if (node.textContent !== text) node.textContent = text;
+      }
+    },
+
+    onSticks({ right, deltaS }): boolean {
+      if (table !== null && right.x !== 0) turnBy(right.x * STICK_RAD_PER_S * deltaS);
+      return false;
+    },
+
+    onBack(): boolean {
+      const { at } = memory.page;
+      if (at === 'wall') return false;
+      goTo(at === 'own' ? MINE : WALL, 'back');
+      return true;
+    },
+
+    dispose(): void {
+      table = null;
+      waiting = [];
+    },
+  };
+}

@@ -9,6 +9,7 @@ import type { CompanyRecord } from '@upstart/shared';
 
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { MapPin } from '../ui/map-pins.js';
+import { told } from '../vehicle/market-bus.js';
 import { createCityMessages } from './city-messages.js';
 import type { CareerDirector } from './contract.js';
 import { dialFace } from './day-dial.js';
@@ -106,7 +107,10 @@ export function createPhoneLife(options: PhoneLifeOptions): PhoneLife {
     },
     unreadIn: (app) => (app === 'messages' ? talks.unread : null),
 
-    isThere: (app) => app !== 'friends' || (host.friends?.entries().length ?? 0) > 0,
+    isThere: (app) =>
+      app === 'market'
+        ? told.desk !== null
+        : app !== 'friends' || (host.friends?.entries().length ?? 0) > 0,
 
     visited(company): void {
       if (!isOpenCity || company.kind !== 'invented') return;

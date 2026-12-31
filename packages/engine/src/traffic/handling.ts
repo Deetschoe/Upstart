@@ -9,6 +9,7 @@
 import { BIKE_TUNING } from '../vehicle/bike.js';
 import type { LoanedRide, Saddle } from '../vehicle/loaned.js';
 import type { Cabin } from '../vehicle/seat-fit.js';
+import { usedModelOf, type UsedManner } from '../vehicle/used-models.js';
 import { DEFAULT_VEHICLE_TUNING, type VehicleTuning } from '../vehicle/vehicle-math.js';
 import type { Car } from './driving.js';
 import { VEHICLES, type VehicleKind } from './vehicles.js';
@@ -165,6 +166,21 @@ export const STREET_SADDLE: Saddle = Object.freeze({
   }),
 });
 
+/** What years, or somebody's son, have made of it. */
+export function usedTuning(from: VehicleTuning, manner: UsedManner): VehicleTuning {
+  const { mass = 1, engine = 1, top = 1, grip = 1, lean = 1, brakes = 1 } = manner;
+  return Object.freeze({
+    ...from,
+    massKg: from.massKg * mass,
+    engineForceN: from.engineForceN * engine,
+    brakeForceN: from.brakeForceN * brakes,
+    handbrakeForceN: from.handbrakeForceN * brakes,
+    maxSpeedMps: from.maxSpeedMps * top,
+    maxLateralAccelMps2: from.maxLateralAccelMps2 * grip,
+    bodyRollRadPerMps2: from.bodyRollRadPerMps2 * lean,
+  });
+}
+
 /** Everything the player needs to drive this one off. The caller says where the pose goes. */
 export function rideOf(
   car: Car,
@@ -173,6 +189,8 @@ export function rideOf(
   const { kind, spec } = car;
   if (!isTakeable(kind)) return null;
   const isBike = kind === 'cyclist';
+  const used = usedModelOf(car.look);
+  const own = isBike ? BIKE_TUNING : CAR_TUNINGS[kind];
   return {
     kind: isBike ? 'bike' : 'car',
     looks: Object.freeze({ kind, paint: car.look % 0x10000 }),
@@ -183,10 +201,10 @@ export function rideOf(
     halfBaseM: spec.wheelBaseM / 2,
     rearAxleM: spec.lengthM / 2 - spec.noseM - spec.wheelBaseM,
     wheelRadiusM: spec.wheelRadiusM,
-    tuning: isBike ? BIKE_TUNING : CAR_TUNINGS[kind],
+    tuning: used === null ? own : usedTuning(own, used.manner),
     cabin: isBike ? null : CABINS[kind],
     saddle: isBike ? STREET_SADDLE : null,
-    enginePitch: isBike ? 1 : CAR_MANNERS[kind].enginePitch,
+    enginePitch: (isBike ? 1 : CAR_MANNERS[kind].enginePitch) * (used?.manner.pitch ?? 1),
     ...hooks,
   };
 }

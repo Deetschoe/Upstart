@@ -11,7 +11,8 @@ import { icon, type IconName } from '../ui/icons.js';
 import type { PhoneOut } from '../runtime/world-layer.js';
 import type { PhoneApp } from './contract.js';
 
-export type PhoneScreen = PhoneApp | 'startups' | 'camera' | 'photos' | 'friends' | 'settings';
+export type PhoneScreen =
+  PhoneApp | 'startups' | 'camera' | 'photos' | 'friends' | 'settings' | 'market';
 
 export interface PhoneTile {
   readonly label: string;
@@ -32,6 +33,7 @@ export const TILES: Readonly<Record<PhoneScreen, PhoneTile>> = Object.freeze({
   company: { label: 'My company', icon: 'star', colour: '#6a55cf' },
   friends: { label: 'Friends', icon: 'people', colour: '#d24a85' },
   settings: { label: 'Settings', icon: 'gear', colour: '#737b8a' },
+  market: { label: 'Stoop', icon: 'car', colour: '#ffc93d' },
 });
 
 /** The order they stand in, which is also what their numbers and Q and E go by. */

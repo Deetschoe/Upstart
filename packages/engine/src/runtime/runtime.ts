@@ -215,6 +215,7 @@ import { standardMenuSettings } from '../ui/menu-view.js';
 import { speechMenuRow } from '../ui/speech-menu.js';
 import { timeMenuRow } from '../ui/time-menu.js';
 import { chaseMenuRows } from '../ui/chase-menu.js';
+import { marketPins } from '../vehicle/market-bus.js';
 import { isInCustody, policePins, wantedStars } from '../wanted/bus.js';
 import { voiceMenuRows } from '../ui/voice-menu.js';
 import {
@@ -4985,6 +4986,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let pinsFrom: readonly MapPin[] | null = null;
   let friendsFrom: readonly MapPin[] | null = null;
   let policeFrom: readonly MapPin[] | null = null;
+  let marketFrom: readonly MapPin[] | null = null;
   let pinsWorld: 'mission' | 'city' | null = null;
   let savedFrom = -1;
   function pinsNow(): readonly MapPin[] {
@@ -4992,10 +4994,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const added = layers?.pins ?? NO_MAP_PINS;
     const friends = company.pins(performance.now());
     const police = policePins();
+    const market = marketPins();
     if (
       added !== pinsFrom ||
       friends !== friendsFrom ||
       police !== policeFrom ||
+      market !== marketFrom ||
       world !== pinsWorld ||
       savedPlaces.version !== savedFrom
     ) {
@@ -5005,13 +5009,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       friendsFrom = friends;
       savedFrom = savedPlaces.version;
       policeFrom = police;
+      marketFrom = market;
       pinsWorld = world;
       // What a layer adds stands in the city. The Mission block has its own streets.
       pinsShown =
         world === 'mission'
           ? PLACE_PINS.mission
           : withSavedPins(
-              [...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends, ...police],
+              [...PLACE_PINS.city, ...SIGHT_PINS, ...added, ...friends, ...police, ...market],
               savedPlaces,
             );
     }

@@ -347,6 +347,14 @@ ground of Stern Grove is levelled in `outer/areas/grove.ts`.
 sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares
 close by and for `district/`. What casts a shadow is drawn whole. Further off, `world/sf-facing.ts` leaves out what faces away.
 
+**The second-hand market is `vehicle/market*.ts`, the free bicycles `bikekitchen/`.** `market.ts` is what is up on which day
+and who says what to an offer, without three. `garage-save.ts` is one save per mode. `market-desk.ts` is what the phone and
+the layer both read. `market-layer.ts` parks the cars (`kerb.ts`), stages the sellers and hands cars to the runtime through
+`host.lend` (`kept.ts`). Nothing here draws a vehicle: `market-bus.ts` carries the few that are near to the traffic's own view, which
+knows the look of a used one by its number (`used-models.ts`, `used-shapes.ts`), and friends know it by the same number.
+The Bike Kitchen's workshop is one of the `places/` (`bikekitchen/plan.ts`), and `state.ts` is how the room asks the street
+for a bicycle.
+
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
 there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.
 

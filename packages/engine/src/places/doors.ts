@@ -1,5 +1,6 @@
 /** Every door that can be walked through, in one list: the story shops, the sushi, the cafés. */
 
+import { KITCHEN_DOOR, KITCHEN_NAME } from '../bikekitchen/site.js';
 import { PLACE_SITES, type SiteId } from '../gameplay/place-sites.js';
 import { GUS_DOOR } from '../gus/site.js';
 import { SUSHI_DOOR } from '../home/site.js';
@@ -11,7 +12,7 @@ import { beside, type WallFoot } from './wall-foot.js';
 
 export { beside, fromDoor, type WallFoot } from './wall-foot.js';
 
-export type PlaceId = SiteId | CafeId | EateryId | 'raw-data' | 'gus-market';
+export type PlaceId = SiteId | CafeId | EateryId | 'raw-data' | 'gus-market' | 'bike-kitchen';
 
 export interface Door extends WallFoot {
   readonly id: PlaceId;
@@ -70,6 +71,13 @@ export const DOORS: readonly Door[] = Object.freeze([
     world: 'city',
     ...GUS_DOOR,
     stand: Object.freeze(beside(GUS_DOOR, 0, STAND_M)),
+  }),
+  Object.freeze({
+    id: 'bike-kitchen',
+    name: KITCHEN_NAME,
+    world: 'city',
+    ...KITCHEN_DOOR,
+    stand: Object.freeze(beside(KITCHEN_DOOR, 0, STAND_M)),
   }),
   ...CAFE_SLOTS.flatMap(({ id, name, world }) => {
     const foot = id === 'cafe' || !hasPlan(id) ? undefined : CAFE_DOORS[id];
