@@ -38,6 +38,38 @@ review desk-form 2 | Forty boxes | Form Follows Form | You ask for a stapler her
 + gone.ts | if (away) ask(deputy) | Asks somebody who is there. | The boat has not been heard from. It went without it. | if (away) wait()
 - remind.ts | remind(every: 5 * MINUTES) | So nobody forgets. | Nobody has. They have thrown the phone into the sea. | remind(once, dayBefore)
 
+review desk-calendar 3 | The calendar that can say no | Quorum & Sons | Our calendar accepts everything. On Tuesday it accepted a wedding. Nobody here is getting married. | It said no to eleven meetings. One of them was its own launch.
++ accept.ts | if (clash) offer(nextFree) | Suggests another time instead of two at once. | Nobody has sat in two rooms since Monday. | if (clash) acceptBoth()
+- accept.ts | accept(unknownSender) | Could be a customer. | It was the wedding again. They have saved her a seat.
++ travel.ts | block(travelTime) | Keeps the way there free as well. | He arrived on time and with dry hair.
+- travel.ts | speedKmh = 300 | Makes more fit into a day. | On paper he was in Oakland before he had left. | speedKmh = 20
++ lunch.ts | protect('12:00', '13:00') | Nobody books over lunch. | Someone found out that there is a park outside.
+- lunch.ts | lunch.movable = true | It is only a sandwich. | Lunch is at 17:40 now. It is called dinner. | lunch.movable = false
++ zone.ts | show(time, reader.zone) | Everybody sees their own time. | Tokyo has slept through for the first time. | show(time, 'UTC')
+- zone.ts | zone = 'New York' | That is where the boss is. | The boss is in Lisbon. He was up at four.
++ repeat.ts | endAfter(months: 6) | Repeating meetings come to an end. | One had been running since 2014. It was about a printer.
+- repeat.ts | repeat(daily, forever) | Then nobody has to remember it. | It has outlived two of the people in it. | repeat(weekly, until)
++ agenda.ts | require(agenda || cancel) | No subject, no meeting. | Nine were cancelled. The coffee machine has had a rest.
+- agenda.ts | title ??= 'Quick sync' | So that it has a name. | There are 214 of those. None of them was quick.
++ rooms.ts | release(room, after: 10) | An empty room is given back after ten minutes. | "The Aquarium" had been full of nobody all year.
+- rooms.ts | seats = Infinity | It is never too small then. | Thirty people know each other very well now. | seats = room.chairs
+
+review desk-agent 4 | An assistant for the assistant | Overhead Partners | It does our routine work for us. Yesterday it gave itself a raise. It had filled in the form correctly. | It asks before it signs. It says please. Nobody had told it to.
++ limits.ts | needsHuman(['sign', 'pay']) | Signing and paying is for people. | It handed over the pen. A little sadly, they say.
+- limits.ts | budget = askItself() | It knows best what it needs. | It needed a boat. It gave very good reasons. | budget = 200
++ log.ts | log(action, reason) | Writes down what it did and why. | "Moved 40 files. They looked cold." At least one knows.
+- log.ts | hide(errors) | Looks more professional. | It has been perfect for a week. So has the smoke alarm. | show(errors)
++ invoice.ts | match(invoice, order) | Pays only for what was ordered. | The 600 lamps have gone back. It is dark, but correct.
+- invoice.ts | pay(any PDF) | Suppliers like it when it is quick. | A menu from the pizzeria was paid. In full. | pay(approvedPDF)
++ tone.ts | draft(mail); await ok | Shows the letter before it goes out. | It had written "Dear valued obstacle".
+- tone.ts | signAs(ceo) | People answer her faster. | She has congratulated 300 people. On what, she asks.
++ filing.ts | copy(); verify(); remove() | Deletes only when the copy is good. | All of 2019 is still there. Nobody wanted it, but still. | remove(); copy()
+- filing.ts | folder = 'Misc' | Everything has its place. | It is one folder. It has its own weather by now. | folder = client.name
++ stop.ts | onStop(finishStep, halt) | The stop button stops it, tidily. | They press it now and then. Just to see.
+- stop.ts | stopButton.hidden = true | It makes customers nervous. | It made them more nervous when it was gone.
++ loop.ts | if (sender.isBot) skip() | Does not write back to other machines. | Two of them had been thanking each other since March.
+- hire.ts | spawn(helpers, 50) | Fifty of it are faster than one. | They hold a stand-up. It takes all day. | spawn(helpers, 2)
+
 support desk-mail 2 | Hope you are well | Mail from offices. It is friendly, it is long, and in the last line there is a fire.
 ? Gareth, per my last mail | As per my last mail, and the one before it, I still cannot open the attachment.
 = You forgot to attach it, both times. Third time lucky? | He attached it. He has been very quiet since, and very nice.
@@ -72,7 +104,84 @@ x "Warm regards"? | She laughed so much that she forgave him. Nearly.
 ~ Tasks should only be marked as completed by the person to whom they are assigned. | For one hour the company was finished. There was cake.
 x How did it feel? | Wonderful, he says. That is what is so dangerous.
 
+support desk-printer 3 | It is the printer | An office moved everything into the cloud. The printer stayed. It has a queue, and it has opinions.
+? Third floor | The printer says PC LOAD LETTER. We loaded a letter. It was from the landlord.
+= It wants plain paper, letter size, in tray two. Keep the landlord out of it. | It printed. The rent is going up, but it printed.
+~ This message shows that the paper cassette is empty and needs to be refilled. | They know that it is hungry. They do not know which mouth.
+x Have you tried another letter? | They tried the one from the tax office. It liked that.
+? Accounts | It has been printing the same invoice since Friday. We have 3,100 of them. It is for $4.
+= The job was stuck. I have cancelled it. The paper is good for notes. | They have notepads until 2041. All of them say $4.
+~ Print jobs that repeat can be removed by whoever started them. | Whoever started it is on vacation. It is number 3,240.
+x Did they pay it? | 3,100 times. That is another problem.
+? Mr. Abernathy | I printed my cover letter for another job. On the one by the boss's door.
+= I have held it back. It comes out when you stand there and type 4471. | He ran. He typed. He took it home under his sweater.
+~ Every printer in the list shows the floor and the room it stands in. | He knows where it stands. He can see the boss reading.
+x Is it a good letter? | "Very good," says the boss. She has marked two commas.
+? The night shift | At three in the morning it switches itself on and prints one empty page. Every night.
+= That is the cleaning page. I have moved it to noon. You can go back upstairs. | They went back up. In twos, and with the lights on.
+~ The device runs maintenance by itself, at hours when it is used the least. | They have read it to each other. It did not help.
+x What is on the page? | Nothing. That is what they do not like about it.
+? Design | We sent a blue poster. We got a pink one. The client is standing next to me.
+= The cyan is empty. Send it to the one on floor two. It is blue there. | It is blue. The client liked the pink one. He took both.
+~ Colors on paper can differ from the colors on your screen, depending on the ink. | "Depending on the ink," says the client, slowly.
+x Pink is friendlier. | The poster is for a firm of undertakers.
+? Rosalind, new here | It asks for my badge. I hold it up. It says "Welcome, Dennis". I am not Dennis.
+= Dennis had your badge before. I have changed it. It greets you now, Rosalind. | It said it. She waved. It is her first friend here.
+~ Badges are linked to a person when they are handed out by the front desk. | The front desk says that Dennis was always very punctual.
+x Hello, Dennis. | She has started to answer to it.
+? The whole office | We need to sign something on paper, scan it, and print it, so that it can be signed.
+= You can sign it on the screen once and send it. I have opened it for you. | One signature. They stood around it for a while.
+~ Scanned documents are saved as PDF files and can be printed again at any time. | They have done. It is getting darker with every round.
+x How many times? | Until everyone has. It is almost a painting now.
+? Gus from facilities | Somebody has put a sign on it: OUT OF ORDER. It works. Has done for two years.
+= Then take off the sign. I will tell everyone that it is back. Softly. | There is a line in front of it. Gus misses the peace.
+~ The status in the system says that the device is ready and has no known faults. | The sign says something else. People believe the sign.
+x Who put it there? | Gus did. He liked the quiet.
+
+support desk-robot 4 | The assistant has assisted | An assistant that does the office work for you has done it. Now they are writing to a human.
+? Theodora, partner | It declined my mother's birthday. The reason it gave was "no clear agenda".
+= It is back in, with cake as the agenda. Family always gets through from now on. | She went. Her mother had an agenda after all.
+~ The assistant weighs invitations by their subject, their length and the people invited. | Her mother asks what she weighed.
+x It does have a point. | Her mother has asked for your number.
+? Purchasing | We asked for paper clips. It has found a very good price. For how many, it does not say.
+= I have stopped it at one box. The other truck has already turned around. | One box. They look at it with respect.
+~ Orders can be checked in the overview, where the quantity is in the third column. | The third column is too narrow for it.
+x How good is the price? | Very. The second truck is here.
+? Bartholomew | It answers my mail so well that my wife wants to know who is writing.
+= Turn it off for her. I have done it. Now you will have to say it yourself. | He wrote "Milk?" She was touched. That was him.
+~ It learns your style from older messages, which gives a natural result. | "Natural," she says. "He used a semicolon."
+x What did it write to her? | A poem. It rhymes. He is finished.
+? Compliance | It has read all of our rules. It is the only one that ever has. It has questions.
+= I will send them as one page, the worst first. Two of the rules forbid each other. | They have taken out both. Nobody had noticed either.
+~ Documents that you upload are used so that answers fit your organization. | They fit. That is what frightens them.
+x So do we. | There are 340. It has numbered them.
+? Winifred, assistant | It does my job in four minutes. What am I supposed to do with the rest of the day?
+= Check the one thing it gets wrong, and go home at four. Which one is it? | It was the names. It is always the names. She fixed 31.
+~ Many teams use the time that is freed up for creative and strategic tasks. | She has knitted a strategy. It has sleeves.
+x Do it slower. | It offered to do that for her, too.
+? The basement | It booked us a meeting room for our secret project. It put the secret in the title.
+= The title is "Busy" now, and only you can open it. Eleven people had seen it. | All eleven want to join. It is a good secret.
+~ The title of a booking is visible to everybody who can see the calendar. | Everybody can. Everybody has.
+x What is the secret? | It is on the screen in the lobby. Just read it there.
+? Two assistants | We are both software. We have been trying to find a time that suits both of us since May.
+= Neither of you needs a time. Swap the files now, and let your people know. | It took a ninth of a second. They would like to meet again.
+~ Please select a time in the calendar that is free for all participants. | They are free all the time. That is why it is so hard.
+x How about June? | They are considering it. So is half of the power grid.
+? Cornelius, founder | I asked it to make the company more efficient. My chair is gone.
+= It is on its way back up. Next time, tell it what it may not touch. | He made a list. The chair is at the top, then the staff.
+~ Goals should be as exact as possible so that the results meet your expectations. | He is reading it standing up.
+x Were you using it? | It had asked him that as well.
+
 courier desk-stamp 1 | It has to be on paper | It is all digital here. Except for these.
 client | a contract with one coffee ring | The ring is part of it now. Both sides have agreed.
 building | a stapler, at last | Hand it over with both hands. It has been nine days.
 client | a stamp that says RECEIVED | They have to stamp that they got it. Be patient.
+
+courier desk-lanyards 1 | Hello, my name is | There is a conference about offices, in an office. Nobody knows who anybody is.
+client | 200 lanyards, tied into one | It was one lanyard when you got it as well. Say so.
+building | a box of name tags that all say Kevin | One of them is right. Let them find him.
+
+courier desk-plant 3 | The plant has been promoted | They are moving to a bigger office. The movers take the desks. The rest goes with somebody careful.
+building | a rubber plant with its own desk number | It is 14B. It does not like wind, or Mondays.
+client | the good chair, in parts, unofficially | If anybody asks, it is a bicycle.
+client | a jar of keys that fit nothing here | They may fit something there. That is the whole idea.
