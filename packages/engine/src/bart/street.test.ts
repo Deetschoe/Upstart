@@ -12,9 +12,10 @@ function lookDown(at: ArrayLike<number>, index: ArrayLike<number>, x: number, z:
       return [at[from] ?? 0, at[from + 1] ?? 0, at[from + 2] ?? 0];
     }) as [number, number, number, number, number, number, number, number, number];
     const turn = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
-    // Walls are not looked at from over them, and rounding makes some of them lean.
+    // Neither walls, which rounding makes lean, nor rails a finger thick.
     const long = Math.hypot(bx - ax, by - ay, bz - az) * Math.hypot(cx - ax, cy - ay, cz - az);
-    if (Math.abs(turn) < long * 0.02) continue;
+    const wide = Math.max(Math.hypot(bx - ax, bz - az), Math.hypot(cx - ax, cz - az));
+    if (Math.abs(turn) < Math.max(long * 0.02, wide * 0.05)) continue;
     const v = ((z - az) * (cx - ax) - (x - ax) * (cz - az)) / turn;
     const w = ((bz - az) * (x - ax) - (bx - ax) * (z - az)) / turn;
     if (v < -1e-6 || w < -1e-6 || v + w > 1 + 1e-6) continue;
