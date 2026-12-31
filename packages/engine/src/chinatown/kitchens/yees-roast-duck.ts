@@ -65,7 +65,7 @@ export const RESTAURANT: Restaurant = {
     lamps: [[-1.7, 2.9, 2.2, 3.4, 0.5, [1, 0.97, 0.88]], [1.7, 2.9, 2.2, 3.4, 0.5, [1, 0.97, 0.88]], [-0.6, 2.7, 4.9, 2.6, 0.95, [1, 0.8, 0.52]], [-2.4, 2.7, 4.8, 2.4, 0.8, [1, 0.74, 0.46]], [0, 2.8, 7.2, 3, 0.5]], // prettier-ignore
   },
   counter: { x: -2.35, z: 4.3 },
-  pass: { x: 1.75, z: 4.5 },
+  pass: { x: 1.6, z: 4.5 },
   waiter: { id: 'lupe', says: ['Half or whole. That is the menu. The rest is reading.', 'Skin first. Then the pancake. Then nobody talks.', 'Rice is on the table before you want it. You will want it.'] }, // prettier-ignore
   staff: [
     { id: 'sushiChef', x: BLOCK.x - 0.05, z: 6.02, headingRad: Math.PI, hands: 'cut', says: ['Thirty-one years, ten fingers. Do the sum.', 'You want to try? Pick one. Mind the thumb. Mine, too.', 'No, not into slices. Into duck.'] }, // prettier-ignore

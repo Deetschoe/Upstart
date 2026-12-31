@@ -51,33 +51,33 @@ export function findRoutes(
     );
   };
   const cells = wide * deep;
-  /** The cell each was reached from. Itself where it began, -1 where nobody gets to. */
-  const before = new Int32Array(cells).fill(-1);
+  const free = Array.from({ length: cells }, (_, cell) => isFree(at(cell)));
   let first = 0;
   let best = Infinity;
   for (let cell = 0; cell < cells; cell += 1) {
     const spot = at(cell);
     const away = Math.hypot(spot.x - from.x, spot.z - from.z);
-    if (away < best && isFree(spot)) [first, best] = [cell, away];
-  }
-  before[first] = first;
-  const queue = [first];
-  for (const cell of queue) {
-    const column = cell % wide;
-    const next = [column > 0 ? cell - 1 : -1, column < wide - 1 ? cell + 1 : -1, cell - wide, cell + wide]; // prettier-ignore
-    for (const one of next) {
-      if (one < 0 || one >= cells || before[one] !== -1 || !isFree(at(one))) continue;
-      before[one] = cell;
-      queue.push(one);
-    }
+    if (away < best && free[cell] === true) [first, best] = [cell, away];
   }
   return {
     to(table, seat): readonly Spot[] {
+      /** The cell each was reached from. Itself where it began, -1 where nobody gets to. */
+      const before = new Int32Array(cells).fill(-1);
+      before[first] = first;
+      const queue = [first];
       let end = first;
       let least = Infinity;
       for (const cell of queue) {
+        const column = cell % wide;
+        const next = [column > 0 ? cell - 1 : -1, column < wide - 1 ? cell + 1 : -1, cell - wide, cell + wide]; // prettier-ignore
+        for (const one of next) {
+          if (free[one] !== true || before[one] !== -1) continue;
+          // Round whoever has ordered and not only up to him: the way there goes past chairs too.
+          if (elbowRoomM(at(one), seat) < APART_M) continue;
+          before[one] = cell;
+          queue.push(one);
+        }
         const spot = at(cell);
-        if (elbowRoomM(spot, seat) < APART_M) continue;
         const away = Math.hypot(spot.x - table.x, spot.z - table.z);
         if (away < least) [end, least] = [cell, away];
       }

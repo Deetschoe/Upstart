@@ -1795,7 +1795,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (room !== null) {
       roomBlockers.length = 0;
       roomBlockers.push(...room.blockers);
-      layers?.collectMovers(asked.x, asked.z, 6, roomBlockers);
+      // In a chair nobody is in the way of anybody: a waiter who leans over must not shove him out.
+      if (layers?.isSittingDown !== true) {
+        layers?.collectMovers(asked.x, asked.z, 6, roomBlockers);
+      }
       return resolveWalkerCollision(asked, feetY, PLAYER_RADIUS_M, roomBlockers);
     }
     // Where the world ends their steps get them less and less far, and that is all.

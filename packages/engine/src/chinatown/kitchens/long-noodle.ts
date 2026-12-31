@@ -64,7 +64,7 @@ export const RESTAURANT: Restaurant = {
     lamps: [[-1.35, 2.15, 2.1, 2.4, 0.8, [1, 0.88, 0.66]], [1.3, 2.15, 2.2, 2.6, 0.7, [1, 0.88, 0.66]], [1.3, 2.15, 4.2, 2.6, 0.7, [1, 0.88, 0.66]], [-0.8, 2.4, 7, 2.8, 0.7]], // prettier-ignore
   },
   counter: { x: -1.3, z: 4.75 },
-  pass: { x: 0.35, z: 5.2 },
+  pass: { x: 0.2, z: 5.2 },
   waiter: { id: 'busDriver', says: ['Do not cut it. A long noodle is a long life. You bite, that is on you.', 'Slurp. It cools the soup and annoys your mother.', 'Birthdays get the long one. So does everybody. We do not check.'] }, // prettier-ignore
   staff: [
     { id: 'infraEngineer', x: -1.35, z: 6.6, headingRad: Math.PI, says: ['Doubles every time. Eight goes is two hundred and fifty-six. I used to do this with servers.', 'Flour, water, salt, and the feeling that it is going wrong.'] }, // prettier-ignore
