@@ -31,6 +31,8 @@ export const LAND_MAX_Z = GRID_Z0 + GRID_ROWS * CELL_M;
 /** Shallow enough to stand in: the way out of the Bay is to walk back. */
 export const SEA_FLOOR_Y = -1;
 export const WATER_Y = -0.35;
+/** Lower than this is the beach or the Bay, whatever the drawn shore says: nothing stands there. */
+export const DRY_Y = 0.8;
 export const AIRPORT_Y = 4;
 
 type Line = readonly (readonly [number, number])[];

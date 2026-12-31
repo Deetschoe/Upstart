@@ -11,7 +11,7 @@ import type { BufferGeometry } from 'three';
 import { FOOT_Z } from '../outer/ground.js';
 
 import {
-  CELL_M, GRID_X0, GRID_Z0, hash2, inlandAt, SIGN_HILL,
+  CELL_M, DRY_Y, GRID_X0, GRID_Z0, hash2, inlandAt, SIGN_HILL,
 } from './land.js'; // prettier-ignore
 import type { Ground } from './ground.js';
 import { lineWidth, strokeText } from './lettering.js';
@@ -466,7 +466,8 @@ export function* buildChunk(
       // The verge of one road can be the middle of the next, where the old 101 lets go of ours.
       const other = routes.near(x, z);
       if (other !== null && other.distance < other.half + 5) continue;
-      tree(near, x, land.groundAt(x, z), z, 1 + chance * 1.6);
+      const y = land.groundAt(x, z);
+      if (y > DRY_Y) tree(near, x, y, z, 1 + chance * 1.6);
     }
     if (n % 24 === 0) yield;
   }
@@ -479,7 +480,8 @@ export function* buildChunk(
     const road = routes.near(x, z);
     if (road !== null && road.distance < road.half + 9) continue;
     if (town.streetAt(x, z) || inLot(x, z) || z < FOOT_Z || isCowPalace(x, z)) continue;
-    tree(near, x, land.groundAt(x, z), z, 0.8 + hash2(n, cx + cz * 31) * 0.9);
+    const y = land.groundAt(x, z);
+    if (y > DRY_Y) tree(near, x, y, z, 0.8 + hash2(n, cx + cz * 31) * 0.9);
     if (n % 16 === 0) yield;
   }
 

@@ -10,7 +10,7 @@
 import { FOOT_Z } from '../outer/ground.js';
 import type { Blocker } from '../world/blockers.js';
 
-import { hash2, inlandAt, smoothstep, type Land } from './land.js';
+import { DRY_Y, hash2, inlandAt, smoothstep, type Land } from './land.js';
 import { isAirport } from './site.js';
 import type { Routes } from './routes.js';
 import { STREET_ENDS } from './street-ends.js';
@@ -113,7 +113,8 @@ export function createTown(land: Land, routes: Routes): Town {
   }
 
   function buildable(x: number, z: number, steepest: number): boolean {
-    return inlandAt(x, z) > 75 && !isAirport(x, z) && slopeAt(x, z) < steepest;
+    if (inlandAt(x, z) <= 75 || land.groundAt(x, z) < DRY_Y) return false;
+    return !isAirport(x, z) && slopeAt(x, z) < steepest;
   }
 
   function useOf(i: number, k: number): BlockUse {
@@ -231,7 +232,8 @@ export function createTown(land: Land, routes: Routes): Town {
     const low = Math.min(...corners);
     const [wide, deep] =
       front === 'south' ? [maxX - minX, maxZ - minZ] : [maxZ - minZ, maxX - minX];
-    if (high - low > 7 || !clearOfFreeway(midX, midZ, 26 + deep / 2 + wide / 4)) return null;
+    if (low < DRY_Y || high - low > 7 || !clearOfFreeway(midX, midZ, 26 + deep / 2 + wide / 4))
+      return null;
     const shop = !works && shops && spare > 0.55;
     const topY = high + (works ? 7 + pick * 7 : pick > 0.8 ? 9.6 : 6.4 + spare * 0.8);
     const paints = works ? WORKS : HOMES;

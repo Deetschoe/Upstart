@@ -208,6 +208,39 @@ describe('the roads', () => {
   });
 });
 
+describe('the shore beside the freeway', () => {
+  it('has no house, street or tree in the water, whatever the drawn coast says', () => {
+    const { land, town } = ground;
+    let bay = 0;
+    for (let x = 2300; x < 3000; x += 20) {
+      for (let z = FOOT_Z + 20; z < 8700; z += 20) {
+        if (land.groundAt(x, z) > 0) continue;
+        bay += 1;
+        expect(town.streetAt(x, z), `${String(x)} ${String(z)}`).toBe(false);
+      }
+    }
+    expect(bay).toBeGreaterThan(200);
+    for (let i = Math.floor((2300 - STREET_X0) / STREET_DX); streetX(i) < 3000; i += 1) {
+      for (let k = FIRST_ROW; k < FIRST_ROW + 5; k += 1) {
+        for (const { box } of town.lots(i, k)) {
+          expect(land.groundAt(box.maxX, box.minZ)).toBeGreaterThan(0);
+          expect(land.groundAt(box.maxX, box.maxZ)).toBeGreaterThan(0);
+        }
+      }
+    }
+    const [cx, cz] = [
+      Math.floor((2700 - GRID_X0) / CHUNK_M),
+      Math.floor((FOOT_Z + 90 - GRID_Z0) / CHUNK_M),
+    ];
+    const under = drawnUnder(cx, cz);
+    for (let x = chunkX(cx) + 4; x < chunkX(cx) + CHUNK_M; x += 11) {
+      for (let z = FOOT_Z + 4; z < chunkZ(cz) + CHUNK_M; z += 11) {
+        if (land.groundAt(x, z) < 0) expect(Math.max(-1, ...under(x, z))).toBeLessThan(0.5);
+      }
+    }
+  });
+});
+
 describe('where the city ends', () => {
   const { town } = ground;
   const inBox = (x: number, z: number) => (lot: (typeof lots)[number]) =>
