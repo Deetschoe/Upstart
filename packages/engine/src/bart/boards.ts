@@ -34,8 +34,11 @@ export const BOARD_LINES: readonly Line[] = Object.freeze(
   ),
 );
 
-const between = (name: string, when: string): string =>
-  `${name.slice(0, LETTERS - 1 - when.length).padEnd(LETTERS - when.length)}${when}`;
+function between(name: string, when: string): string {
+  const room = LETTERS - when.length;
+  const fits = name.length < room ? name : (name.split('/')[0] ?? '');
+  return `${fits.slice(0, room - 1).padEnd(room)}${when}`;
+}
 
 /** What the two rows for one way say. */
 export function boardRows(station: number, way: Way, nowS: number): readonly [string, string] {

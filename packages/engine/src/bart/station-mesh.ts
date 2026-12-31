@@ -371,8 +371,8 @@ function* hall(b: PlaceBuilder, plan: Plan, look: Palette): Generator<undefined,
       });
     });
     gates(b, end, look);
-    // Over the gates, from outside and from inside.
-    hanging(b, -4, 2.45, end * (GATES_Z + 1), end > 0 ? 0 : PI, 'trains', end > 0 ? 'exitB' : 'exitA', 0.4, 0.7); // prettier-ignore
+    // Over the gates, from outside and from inside, and over the head of whoever looks on.
+    hanging(b, -4, 2.82, end * (GATES_Z + 1), end > 0 ? 0 : PI, 'trains', end > 0 ? 'exitB' : 'exitA', 0.4, 0.2); // prettier-ignore
   }
   for (const { side, z } of machines) machine(b, side, z);
   if (isEnd) door(b, look);
@@ -650,7 +650,7 @@ function* platform(b: PlaceBuilder, plan: Plan, look: Palette): Generator<undefi
     b.panel(-0.9, 0.7, 0, 2.6, 1.53, art('map', 1.1));
     b.panel(1.5, 0.7, 0, 1.15, 1.53, art('poster3'));
   });
-  hanging(b, 0, y + 2.75, foot + 1.6, 0, 'exitA', 'exitB', 0.42, 1.8);
+  hanging(b, 0, y + 3.3, foot + 1.6, 0, 'exitA', 'exitB', 0.42, 1.25);
 }
 
 /**

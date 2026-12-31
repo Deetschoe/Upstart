@@ -561,7 +561,7 @@ export function createNearBart(host: WorldHost): NearBart {
     }
     if (ly > 1 || (zone?.kind !== 'hall' && zone?.kind !== 'corridor')) return null;
     if (site.plan.hasDoor && lz < -HALL.z + 2.2 && abs(lx) < 1.6) return { kind: 'up' };
-    if (site.plan.machines.some(({ side, z }) => hypot(side * (HALL.x - 0.9) - lx, z - lz) < 1.1)) return { kind: 'machine' }; // prettier-ignore
+    if (site.plan.machines.some(({ side, z }) => hypot(side * (HALL.x - 0.9) - lx, z - lz) < 1.5)) return { kind: 'machine' }; // prettier-ignore
     const busker = sites.people(site.station.index)?.busker ?? null;
     if (busker !== null && hypot(busker.x - lx, busker.z - lz) < 1.9) return { kind: 'busker' };
     return null;
