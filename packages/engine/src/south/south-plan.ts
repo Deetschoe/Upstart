@@ -51,6 +51,8 @@ export interface Alley {
   readonly from: readonly [x: number, z: number];
   readonly to: readonly [x: number, z: number];
   readonly walls: readonly WallRow[];
+  /** From where to where along it the model has a lawn instead of a lane. */
+  readonly lane?: readonly [from: number, to: number];
   /** Which picture comes first. */
   readonly first: number;
 }
@@ -62,6 +64,7 @@ export const ALLEYS: readonly Alley[] = Object.freeze([
     from: [-224.1, 1775.6],
     to: [-39.3, 1762.7],
     walls: CLARION_WALLS,
+    lane: [100, 183],
     first: 0,
   },
   {
@@ -96,7 +99,7 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     sign: 'spray',
     x: -128,
     z: 1768.9,
-    stand: { x: -208, z: 1774.6, headingRad: 1.64 },
+    stand: { x: -212, z: 1774.8, headingRad: 1.64 },
   },
   {
     id: 'balmy-alley',

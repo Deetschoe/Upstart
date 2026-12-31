@@ -4,6 +4,7 @@
  */
 
 import { paint, parkBuilder } from '../park/parts.js';
+import type { Point } from '../places/place-builder.js';
 import type { Building } from '../sights/scene.js';
 import { layOut, solid } from '../sights/shapes.js';
 import { under as groundUnder, type Site } from '../squares/kit.js';
@@ -13,8 +14,14 @@ import { ALLEYS, type Alley } from './south-plan.js';
 
 const MOST_M = 7.6;
 const FENCE_M = 2.5;
-const OUT_M = 0.07;
+const OUT_M = 0.09;
+/** So thick that no sill and no shutter of the wall comes out of a picture. */
+const BOARD_M = 0.34;
 const EDGE = paint(0x2c2a30);
+const ASPHALT = [0x66635f, 0x6b6863, 0x615e5b].map(paint);
+const GUTTER = paint(0x8b8780);
+const LANE_LIFT_M = 0.12;
+const HALF_M = 3;
 const PRIMER = 0xd9d5c8;
 const CANS = [0xe0333f, 0x2f6fc0, 0xf7c531, 0x1f8f7d, 0xd76aa6].map(paint);
 const CRATE = paint(0x8a6a44);
@@ -35,10 +42,23 @@ export interface Panel {
   readonly fence: boolean;
 }
 
-/** The walls of an alley, the long ones in pieces, each on the ground before it. */
-export function panelsOf({ ground }: Pick<Site, 'ground'>, { from, to, walls }: Alley): Panel[] {
+/** An alley's line: its way, and the ground on it, `rangeM` to either side of a place. */
+function lineOf(ground: Site['ground'], { from, to }: Pick<Alley, 'from' | 'to'>) {
   const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const [ux, uz] = [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
+  // The ground is known in a coarse net that has awnings and roofs in it: the lowest is the lane.
+  const lowAt = (along: number, rangeM: number): number =>
+    Math.min(
+      ...[-1, -0.5, 0, 0.5, 1].map((share) =>
+        ground(from[0] + ux * (along + share * rangeM), from[1] + uz * (along + share * rangeM)),
+      ),
+    );
+  return { long, ux, uz, lowAt };
+}
+
+/** The walls of an alley, the long ones in pieces, each on the ground before it. */
+export function panelsOf({ ground }: Pick<Site, 'ground'>, { from, to, walls }: Alley): Panel[] {
+  const { ux, uz, lowAt } = lineOf(ground, { from, to });
   return walls.flatMap(([side, a, c, offA, offC, high]) => {
     const pieces = Math.ceil((c - a) / MOST_M);
     const turn = Math.atan2(offC - offA, c - a) * side;
@@ -49,15 +69,13 @@ export function panelsOf({ ground }: Pick<Site, 'ground'>, { from, to, walls }: 
       const [x, z] = [from[0] + ux * along - uz * off, from[1] + uz * along + ux * off];
       const yaw = Math.atan2(uz * side, -ux * side) - turn;
       const wide = (c - a) / pieces / Math.cos(turn);
-      const { out } = layOut({ x, y: 0, z }, yaw);
-      const feet = [-0.45, 0, 0.45].map((share) => ground(...out(share * wide, 0.9)));
       return {
         x,
         z,
         yaw,
         wide,
         high: high === 0 ? FENCE_M : high,
-        footY: Math.max(...feet),
+        footY: lowAt(along, Math.max(4.5, wide / 2)),
         along,
         fence: high === 0,
       };
@@ -65,9 +83,32 @@ export function panelsOf({ ground }: Pick<Site, 'ground'>, { from, to, walls }: 
   });
 }
 
+/** The lane itself where the city has only a lawn: asphalt with a gutter down the middle. */
+function pave(
+  { b, ground, roll }: Site,
+  alley: Alley,
+  [start, end]: readonly [number, number],
+): void {
+  const { ux, uz, lowAt } = lineOf(ground, alley);
+  const cuts = Math.ceil((end - start) / 3);
+  const point = (i: number, off: number): Point => {
+    const along = start + ((end - start) * i) / cuts;
+    const y = lowAt(along, 4.5) + LANE_LIFT_M;
+    return [alley.from[0] + ux * along - uz * off, y, alley.from[1] + uz * along + ux * off];
+  };
+  for (let i = 0; i < cuts; i += 1) {
+    const strips = [[-HALF_M, -0.25, false], [-0.25, 0.25, true], [0.25, HALF_M, false]] as const; // prettier-ignore
+    for (const [left, right, gutter] of strips) {
+      const wears = gutter ? GUTTER : ASPHALT[Math.floor(roll() * ASPHALT.length)]!;
+      b.quad(point(i, right), point(i + 1, right), point(i + 1, left), point(i, left), wears);
+    }
+  }
+}
+
 function* paintAlley(site: Site, tools: SquareTools, alley: Alley): Building<SquareLife | void> {
   const { b, ground, roll } = site;
   const panels = panelsOf(site, alley);
+  if (alley.lane !== undefined) pave(site, alley, alley.lane);
   yield;
   // The free wall is the one nearest to the middle that is wide enough for a crowd.
   const wide = panels.filter((panel) => panel.wide > 5 && !panel.fence);
@@ -85,7 +126,7 @@ function* paintAlley(site: Site, tools: SquareTools, alley: Alley): Building<Squ
         for (const share of [-0.49, 0, 0.49])
           b.box(share * panel.wide, -0.9, -0.15, 0.12, panel.high + 1.15, 0.12, BOARDS);
       }
-      b.box(0, -0.06, OUT_M / 2, panel.wide - 0.08, panel.high + 0.12, OUT_M, EDGE);
+      b.box(0, -0.06, OUT_M - BOARD_M / 2, panel.wide - 0.08, panel.high + 0.12, BOARD_M, EDGE);
       b.at(0, 0, OUT_M, 0, () => {
         const brush = brushOn(b, w, panel.high);
         if (panel === free)

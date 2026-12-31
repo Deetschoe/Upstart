@@ -20,15 +20,19 @@ function strip(from: Spot, to: Spot, halfM: number, moreM: number): Corners {
 const SLOPE = strip(TILED.foot, TILED.head, 5, 2);
 
 /** The survey takes the alleys of murals for back yards. */
-const PAVED = ALLEYS.map(({ from, to }) => strip(from, to, 3.4, -6));
+const PAVED = ALLEYS.map(({ from, to }) => strip(from, to, 5.2, -6));
+
+/** The foyer of the theatre is open to the pavement, and no tree stands before its sign. */
+const PAVEMENT = strip([-1399, 1864], [-1401, 1894], 7, 0);
 
 export const QUARTERS: OuterArea = Object.freeze<OuterArea>({
   ...NOTHING,
   // The Castro Theatre is built by `south/castro.ts`.
   houses: [CASTRO.outline],
-  furniture: [SLOPE, ...PAVED],
+  furniture: [SLOPE, PAVEMENT, CASTRO.outline, ...PAVED],
   ground: [
     { within: SLOPE, kind: 'grass' },
+    { within: CASTRO.outline, kind: 'paving', over: 'all' },
     ...PAVED.map((within) => ({ within, kind: 'paving' as const, over: 'growth' as const })),
   ],
 });

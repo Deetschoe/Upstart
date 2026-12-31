@@ -50,6 +50,8 @@ export interface Square {
   readonly seenM: number;
   /** Its ground is higher than this once it is there. Without it the ground is always there first. */
   readonly landY?: number;
+  /** For what must lie on the ground as it is drawn, which is fetched after its heights. */
+  isReady?(host: WorldHost): boolean;
   build(site: Site, tools: SquareTools): Building<SquareLife | void>;
 }
 
@@ -142,8 +144,9 @@ export function nearSquares(
     up.delete(square);
   };
 
-  const isThere = ({ x, z, landY }: Square): boolean =>
-    landY === undefined || host.groundAt(x, z) > landY;
+  const isThere = (square: Square): boolean =>
+    (square.landY === undefined || host.groundAt(square.x, square.z) > square.landY) &&
+    (square.isReady?.(host) ?? true);
 
   return {
     lookRound(x, z, isInCity): void {

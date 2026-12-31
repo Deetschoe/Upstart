@@ -485,6 +485,15 @@ export function* castroFlag(site: Site, { hang }: SquareTools): Building<SquareL
 /** Half of the road on Castro Street, half of it on 18th, and how wide a crossing is. */
 const ROAD = Object.freeze({ castro: 7.2, eighteenth: 6, gap: 0.7, wide: 3.6 });
 
+/** Whether the road is drawn already: until then wheels are told the steps that feet go by. */
+export function isRoadDrawn({ wheelAt, streetAt }: SquareTools['host']): boolean {
+  const { x, z } = CASTRO.corner;
+  return (
+    wheelAt === undefined ||
+    [-9, 0, 9].every((off) => wheelAt(x + off, z + off / 2) !== streetAt(x + off, z + off / 2))
+  );
+}
+
 /** All four crossings of 18th Street, in the colours of the flag. */
 export function* crossings(town: Site, { host }: SquareTools): Building<void> {
   // On the road as it is drawn: a hand's breadth beside it the colours would be under the tar.
@@ -516,7 +525,7 @@ export function* crossings(town: Site, { host }: SquareTools): Building<void> {
             ] as const,
         ),
       ],
-      0.035,
+      0.05,
       1.2,
     );
     yield;
