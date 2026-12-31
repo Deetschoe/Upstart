@@ -1642,6 +1642,25 @@ tags, stencils and a few big murals. The Mission has the most, the warehouses le
 least. A wall keeps its art for good, and none of it covers a door, a window, a sign or the front of a
 company.
 
+### Places in the south
+
+All of them have a pin with a drawing of its own on the map, in Story Mode and Online Mode. `E` or Triangle where there is
+something to do.
+
+- **The Castro.** The theatre with its marquee, blade and tiled foyer, the rainbow crossings of 18th Street, and the
+  flag over the plaza. In the foyer the film for tonight can be changed, and the marquee says so.
+- **Mission Dolores.** The old adobe with its four thick columns, the basilica beside it, and the graveyard behind the
+  wall. The three bells can be rung.
+- **The tiled steps of 16th Avenue**, a picture out of the sea and up to the sun. Every fifth step is a note.
+- **Clarion Alley and Balmy Alley**, both sides painted from end to end. In each one wall is free: `E` sprays on it.
+- **24th Street** has strings of cut paper across it, and a low car at the kerb. `E` hits the switches: it hops, rocks,
+  stands on three wheels and lets the air out.
+- **The Seward Street slides.** `E` at the top takes a piece of cardboard from the pile. Stick forward tucks in and is
+  faster. One lands in the sand and reads the time, and the best one.
+- **The golden hydrant** above Dolores Park, that had water when the others had none. There is a tin of paint and a brush.
+- **Haight and Ashbury.** The clock says 4:20. `E` under it sets it right, and it stays right for four seconds. A dollar
+  in the guitar case buys one of three tunes, the legs kick out of the window of the boutique, and the van stays.
+
 ## Game modes
 
 **`/gamemode survival`** and **`/gamemode creative`**. Also `s`/`c` and `0`/`1`, which is

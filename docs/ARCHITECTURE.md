@@ -578,6 +578,14 @@ Whatever stands there after that is a world layer like any other: a folder of it
 ground through `landAt` where it is not the ground of the squares, and a line in the table of layers. Two areas
 must not list the same ground. `content/sf/outer/` is the output of the bake: never merge it, run the bake again.
 
+**The places in the south are `south/`.** `south-plan.ts` has where they stand and their pins, `near-south.ts` is the
+table of them, and each is a `Square` as those downtown are: a generator that is fetched when somebody comes near, built
+piece by piece and taken down again behind them. The layer is `layers/south-layer.ts`, the machine `squares/near-squares.ts`.
+What the bakes put on the same ground is taken out there: two blocks of Mission Dolores in `KNOWN_HOUSES`, the lots of the
+Castro Theatre and its street tree in `outer/areas/quarters.ts`. Murals hang on walls that were measured off the baked
+houses once and are kept as numbers (`ALLEYS`, `HAIGHT`, `CALLE`): after the outline of a house there changes, measure again.
+Paint on a road (`castro.ts`, crossings) waits for `isReady`, until the near mesh with its fine height is there.
+
 ### Companies
 
 `content/companies/companies.json` holds the companies and the doors of their buildings, and is only
