@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { stopPin, STOPS } from '../bay/transit.js';
 import { createSavedPlaces, placeOf, withSavedPins } from '../gameplay/saved-places.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { createPlaceFinder, type PlaceFinder } from './place-search.js';
@@ -35,6 +36,7 @@ const PINS: readonly MapPin[] = [
     z: -900,
     within: [{ name: 'Anthropic', type: 'ai' }],
   },
+  ...STOPS.map(stopPin),
   { id: 'friend 1', name: 'Marta', kind: 'friend', x: 900, z: 0 },
 ];
 
@@ -53,6 +55,27 @@ describe('searching the map', () => {
     });
     expect(finder.find('1025 steiner', HERE).hits).toEqual([]);
     await finder.open();
+  });
+
+  it('finds the stations of the train, and what a sight is called by those who live there', () => {
+    for (const [text, name] of [
+      ['Embarcadero station', 'Embarcadero'],
+      ['embarcadero bart', 'Embarcadero'],
+      ['16th St Mission', '16th St Mission'],
+      ['24th St Mission', '24th St Mission'],
+      ['Montgomery', 'Montgomery St'],
+      ['Balboa Park bart', 'Balboa Park'],
+      ['calle 24', '24th Street'],
+      ['Dragon Gate', 'Chinatown'],
+      ['chinatown', 'Chinatown'],
+      ['cable car', 'Powell Street Turntable'],
+    ] as const) {
+      expect(first(text), text).toBe(name);
+    }
+    for (const text of ['bart', 'train', 'subway']) {
+      const stops = finder.find(text, HERE).hits.filter(({ pin }) => pin.transit !== undefined);
+      expect(stops.length, text).toBeGreaterThan(4);
+    }
   });
 
   it('finds an address however it is written', () => {

@@ -55,6 +55,9 @@ export function sfLandAt(
 /** Between the player and the camera at his back, a car is all there is to see. */
 const VIEW_BACK_M = 7;
 const VIEW_ASIDE_M = 3.4;
+/** Nor does he want its door in his face, or it before what he came to see. */
+const AHEAD_M = 9;
+const AHEAD_ASIDE_M = 2.4;
 const ALONG_M = 5.5;
 
 /** The kerb for the car of somebody who has just landed: near him, and out of his picture. */
@@ -73,8 +76,9 @@ export function findKerbBeside(
     const x = kerb.x - spot.x;
     const z = kerb.z - spot.z;
     const aheadM = x * sin + z * cos;
+    const offM = Math.abs(x * cos - z * sin);
     const isInView =
-      aheadM < 0 && aheadM > -VIEW_BACK_M && Math.abs(x * cos - z * sin) < VIEW_ASIDE_M;
+      aheadM < 0 ? aheadM > -VIEW_BACK_M && offM < VIEW_ASIDE_M : aheadM < AHEAD_M && offM < AHEAD_ASIDE_M; // prettier-ignore
     if (!isInView) return kerb;
     nearest ??= kerb;
   }
