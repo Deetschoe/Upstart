@@ -424,7 +424,9 @@ describe('the seats of a car in a room', () => {
     });
     cy.say({ type: 'seat', do: 'swap', to: 0 });
     di.say({ type: 'seat', do: 'swap', to: 0 });
-    expect(carsOf(eve)[0]?.seats).toEqual([2, 1, 3, null]);
+    // Whoever was slower keeps the seat they have.
+    expect(di.last('seats')?.['answer']).toBe('no');
+    expect(carsOf(eve)[0]?.seats).toEqual([2, 1, null, 3]);
   });
 
   it('leaves the car to whoever still sits in it when the driver is gone without a word', () => {

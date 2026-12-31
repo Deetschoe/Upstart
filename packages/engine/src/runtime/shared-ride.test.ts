@@ -320,6 +320,8 @@ describe('a car with nobody else in it', () => {
     ana.shared.setRoom({ me: 4, nameOf: String, ask: () => expect.unreachable() });
     ana.drive(VAN);
     ana.step(2);
+    // Alone at the wheel there is nothing to show.
+    expect(ana.shared.shown).toBeNull();
     ana.shared.swap();
     ana.step(2);
     expect(ana.shared.shown).toMatchObject({ mine: 1, next: 2 });

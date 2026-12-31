@@ -199,6 +199,21 @@ describe('a car friends share', () => {
     expect(rides.bodyOf(9)?.frame.position.z).toBeCloseTo(50, 5);
   });
 
+  it('is not in its own way once the player takes the wheel of it', () => {
+    const { rides } = harness();
+    rides.setCars([car([null, BO, null, null], at(0, 0))], null);
+    rides.roll(STEP_S);
+    expect(rides.solid).toHaveLength(1);
+    const { frame } = rides.bodyOf(9) ?? {};
+    if (frame === undefined) throw new Error('nothing to drive');
+    const driven = [car([BO, null, null, null], at(0, 0))];
+    rides.setCars(driven, { id: 9, frame });
+    expect(rides.solid).toHaveLength(0);
+    expect(rides.drawn).toHaveLength(1);
+    rides.setCars([car([null, BO, null, null], at(0, 0))], null);
+    expect(rides.solid).toHaveLength(1);
+  });
+
   it('goes with the last who had it', () => {
     const { rides } = harness();
     rides.setCars([car([null, null, null, null], at(0, 0))], null);

@@ -271,7 +271,9 @@ export function createFriendRides(options: FriendRidesOptions): FriendRides {
 
   function list(): void {
     const seen = [...rides.values()].filter(({ isSeen }) => isSeen);
-    solid = seen.map(({ car }) => car);
+    // The one the player drives would be in its own way, and thrown out of itself every frame.
+    const driven = hosted === null ? undefined : rides.get(keyOf(hosted.id));
+    solid = seen.filter((ride) => ride !== driven).map(({ car }) => car);
     drawn = seen.filter(({ mesh }) => mesh === null).map(({ car }) => car);
   }
 
@@ -518,6 +520,7 @@ export function createFriendRides(options: FriendRidesOptions): FriendRides {
           scrap(playerId);
         }
       }
+      if (was?.id !== host?.id) list();
     },
 
     placeOf(playerId): SeatPlace | null {

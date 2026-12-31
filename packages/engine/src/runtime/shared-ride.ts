@@ -34,7 +34,7 @@ const PATIENCE_S = 3;
 /** Into a car that is about to stop, and not onto one that drives by. */
 const SLOW_MPS = 3;
 /** From the bodywork to whoever reaches for the door. */
-const REACH_M = 1.4;
+const REACH_M = 1.6;
 const REACH_UP_M = 2;
 /** Gone further than this since they asked, they have changed their mind. */
 const WALKED_OFF_M = 9;
@@ -374,6 +374,8 @@ export function createSharedRide(host: SharedRideHost): SharedRide {
     get shown(): SeatsShown | null {
       const at = mine();
       if (at === null || at.car.seats.length < 2 || host.mode() === 'onFoot') return null;
+      // Whoever drives about alone has no use for it.
+      if (at.seat === WHEEL && at.car.seats.every((who) => who === null || who === me)) return null;
       return {
         seats: at.car.seats.map((who) => (who === null ? null : (room?.nameOf(who) ?? ''))),
         mine: at.seat,

@@ -7,7 +7,9 @@ import { OWN_CABIN, SEAT_HIP_Y_M, type Cabin } from './seat-fit.js';
 import { DRIVER_SEAT_OFFSET } from './vehicle.js';
 
 /** From one row to the next: knees, and the back of the seat in front of them. */
-const ROW_M = 0.84;
+const ROW_M = 0.8;
+/** With a tailgate that slopes, which comes down right behind their heads. */
+const CLOSE_ROW_M = 0.66;
 /** Nobody but the driver needs to reach a pedal. */
 const LEGS_IN_M = 0.16;
 
@@ -17,10 +19,10 @@ type CarKind = Exclude<FriendRideKind, 'bike' | 'cyclist'>;
 export const isCarKind = (kind: FriendRideKind): kind is CarKind =>
   kind !== 'bike' && kind !== 'cyclist';
 
-function rowOf(driver: Cabin): readonly Cabin[] {
+function rowOf(driver: Cabin, rowM = ROW_M): readonly Cabin[] {
   return [0, 1, 2, 3].map((seat) => {
     if (seat === WHEEL) return driver;
-    const back = seat > 1 ? ROW_M : 0;
+    const back = seat > 1 ? rowM : 0;
     return Object.freeze({
       ...driver,
       seatX: seat % 2 === 0 ? driver.seatX : -driver.seatX,
@@ -33,9 +35,9 @@ function rowOf(driver: Cabin): readonly Cabin[] {
 
 /** One object to a seat for good: how a body is folded into it is remembered by that. */
 const SEATS: Readonly<Record<CarKind, readonly Cabin[]>> = Object.freeze({
-  car: rowOf(OWN_CABIN),
+  car: rowOf(OWN_CABIN, CLOSE_ROW_M),
   sedan: rowOf(CABINS.sedan),
-  hatch: rowOf(CABINS.hatch),
+  hatch: rowOf(CABINS.hatch, CLOSE_ROW_M),
   pickup: rowOf(CABINS.pickup),
   van: rowOf(CABINS.van),
   truck: rowOf(CABINS.truck),

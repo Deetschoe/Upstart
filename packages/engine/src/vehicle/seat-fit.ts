@@ -79,6 +79,9 @@ const FEET_APART_M = 0.11;
 /** From the middle of the hand to the wrist, on the near side of the rim. */
 const GRIP_BACK_M = 0.085;
 const GRIP_DOWN_M = 0.03;
+/** How far down a thigh a hand lies, and the wrist over the bone in it. */
+const ON_THIGH = 0.72;
+const PALM_M = 0.11;
 const HEAD_WEIGHT = 0.4;
 
 interface Body {
@@ -307,7 +310,16 @@ export function createSeatPose(): SeatPose {
         fold(leg, goal, pole);
         aim(leg.end, toes, at.set(0, -0.12, 1).applyQuaternion(facing));
 
-        if (cabin.wheel === null) continue;
+        if (cabin.wheel === null) {
+          // Nothing to hold on to, so the hands lie on the knees.
+          leg.upper.getWorldPosition(from);
+          leg.lower.getWorldPosition(goal);
+          goal.lerpVectors(from, goal, ON_THIGH);
+          goal.y += PALM_M;
+          pole.set(0.5 * way, -1, -0.6).applyQuaternion(facing);
+          fold(arm, goal, pole);
+          continue;
+        }
         const { y, z, radiusM } = cabin.wheel;
         goal.set(cabin.seatX + radiusM * way, y - GRIP_DOWN_M, z - GRIP_BACK_M);
         car.localToWorld(goal);

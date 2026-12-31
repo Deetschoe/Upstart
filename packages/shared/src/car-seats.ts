@@ -247,6 +247,8 @@ export function askSeat(
     }
     case 'swap': {
       if (mine === null) return null;
+      // Beaten to the wheel by a moment, nobody wants to find themselves in the back instead.
+      if (ask.to === WHEEL && mine.car.seats[WHEEL] !== null) return null;
       const seat = freeSeat(mine.car, ask.to % mine.car.seats.length);
       return seat === null ? null : sit(cars, who, mine.car.id, seat, ask.at ?? last);
     }

@@ -9,11 +9,13 @@ import { keyPicture } from '../ui/key-picture.js';
 import { addStyle, BRIDGE, INK, PAPER, spoken } from '../ui/paper.js';
 
 const STYLE = `
-.up-seats{position:absolute;right:26px;bottom:26px;width:92px;height:128px;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(8,12,20,.5))}
+.up-seats{position:absolute;right:26px;bottom:184px;width:92px;height:128px;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(8,12,20,.5))}
 .up-seats[hidden]{display:none}
 .up-seats svg{display:block;position:absolute;inset:0}
 .up-seats i{position:absolute;box-sizing:border-box;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:9px 9px 11px 11px;border:1.5px dashed ${INK}66;display:grid;place-items:center;font:700 15px/1 system-ui,sans-serif;font-style:normal;color:${INK}}
 .up-seats i[data-who=friend]{border:1.5px solid ${INK};background:${INK};color:${PAPER}}
+.up-seats i .up-key{min-width:0;height:24px;padding:0 7px;font-size:13px;}
+.up-seats i svg{inset:2px;width:23px;height:23px}
 .up-seats i[data-who=me]{border:1.5px solid ${INK};background:${BRIDGE};color:${PAPER}}
 .up-seats i[data-who=me]::after{content:'';width:9px;height:9px;border-radius:50%;background:${PAPER}}
 `;
@@ -23,6 +25,13 @@ const SHELL = `
 <path d="M46 3c14 0 28 2 33 9 4 6 4 14 4 22v62c0 10 0 17-4 22-5 6-19 7-33 7s-28-1-33-7c-4-5-4-12-4-22V34c0-8 0-16 4-22 5-7 19-9 33-9Z" fill="${PAPER}" stroke="${INK}" stroke-width="1.8"/>
 <path d="M17 38c8-8 50-8 58 0l-4 8c-9-4-41-4-50 0Z" fill="${INK}" opacity=".18"/>
 <path d="M15 15l9-4M77 15l-9-4" stroke="${INK}" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+</svg>`;
+
+/** The word is longer than the seat is wide. */
+const PAD_RIGHT = `
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z" fill="${PAPER}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M14 9h8v6h-8l-2-3Z" fill="${INK}"/>
 </svg>`;
 
 /** The middles of the seats: the wheel is on the left, as it is over here. */
@@ -98,7 +107,8 @@ export function createSeatPicture(container: HTMLElement): SeatPicture {
         place.style.top = `${String(y)}px`;
         place.dataset['who'] = who;
         place.textContent = letter;
-        if (isNext) place.append(keyPicture(keyName));
+        if (isNext && keyName.startsWith('D-pad')) place.innerHTML = PAD_RIGHT;
+        else if (isNext) place.append(keyPicture(keyName));
         root.append(place);
       });
       root.append(spoken(drawnSeats.map(({ says }) => says).join(', ')));
