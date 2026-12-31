@@ -9,7 +9,7 @@ import type { Building } from '../sights/scene.js';
 import { pushOut } from '../world/blockers.js';
 import { decodeSfGround } from '../world/sf-ground.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
-import { LAKE_Y, PARK_OWNS } from './park-plan.js';
+import { LAKE_Y, PARK_PLACES } from './park-plan.js';
 import { PARK_SITES } from './places.js';
 
 const SF = new URL('../../../../content/sf/', import.meta.url);
@@ -28,8 +28,8 @@ function run<T>(building: Building<T>): T {
 
 describe('the great places of the park on the map', () => {
   it('are pins, each of them once', () => {
-    expect(PARK_OWNS.places.length).toBeGreaterThan(15);
-    for (const { name } of PARK_OWNS.places)
+    expect(PARK_PLACES.length).toBeGreaterThan(15);
+    for (const { name } of PARK_PLACES)
       expect(SIGHT_PINS.filter((pin) => pin.name === name)).toHaveLength(1);
   });
 });
@@ -49,7 +49,7 @@ describe.skipIf(!existsSync(new URL('outer/index.json', SF)))('where they are se
     const tools = { toss: () => undefined, moveTo: () => undefined, isMusic: () => false };
     const solids = PARK_SITES.flatMap((site) => run(site.build(host, tools)).solids ?? []);
     const wrong: string[] = [];
-    for (const { name, stand } of PARK_OWNS.places) {
+    for (const { name, stand } of PARK_PLACES) {
       if (stand === undefined) throw new Error(`nowhere to stand at ${name}`);
       const { x, z } = stand;
       const y = field.heightAt(x, z);

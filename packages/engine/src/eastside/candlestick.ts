@@ -200,12 +200,10 @@ function rig(b: PlaceBuilder, kind: number): void {
   for (const x of [-0.16, 0.24]) strut(b, [0, 1.45, 0.06], [x, 1.4, -2.1], 0.05, DARK, 3);
 }
 
-const BOARD = [1.35, 0.09, 0.34] as const;
-
 /** Board, sail, and somebody who hangs from it by both arms. */
 function surfer(kind: number): PlaceBuilder {
   const b = parkBuilder();
-  ball(b, 0, 0.04, -0.2, [BOARD[2], BOARD[1], BOARD[0]], WHITE, 8, 4);
+  ball(b, 0, 0.04, -0.2, [0.34, 0.09, 1.35], WHITE, 8, 4);
   b.at(0, 0.1, 0.3, 0, () => {
     rig(b, kind);
   });

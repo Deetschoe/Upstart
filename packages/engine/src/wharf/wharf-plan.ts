@@ -278,29 +278,31 @@ const LOOKOUT: readonly Spot2[] = Object.freeze([
  * What the open data of the city must leave out here, in the shape of an `OuterArea`: no houses
  * and no trees where the wharf puts its own, no streets on the piers, and the ground as flat as
  * the wharf takes it to be.
+ * A function, so that the game, which never asks, need not download it.
  */
-export const WHARF_OWNS = Object.freeze({
-  houses: Object.freeze([NORTH_OF_THE_ROAD]),
-  streets: Object.freeze([OFF_SHORE]),
-  furniture: Object.freeze([NORTH_OF_THE_ROAD]),
-  level: Object.freeze([
-    Object.freeze({
-      within: Object.freeze([...SHORE, [1012, -3185], [893, -3230], [118, -3230]] as const),
-      y: SHORE_Y,
-      fadeM: 70,
-    }),
-  ]),
-  sheds: Object.freeze([FISH_ALLEY]),
-  ground: Object.freeze([
-    Object.freeze({ within: FISH_PIER, kind: 'paving' as const }),
-    Object.freeze({ within: PROMENADE, kind: 'paving' as const }),
-    Object.freeze({ within: CAR_PARK, kind: 'parking' as const }),
-    Object.freeze({ within: LOOKOUT, kind: 'paving' as const }),
-    Object.freeze({ within: TRIANGLE_LOT, kind: 'parking' as const }),
-  ]),
-  // Both are pins of the map already, see world/sight-pins.ts.
-  places: Object.freeze([]),
-});
+export const wharfOwns = () =>
+  Object.freeze({
+    houses: Object.freeze([NORTH_OF_THE_ROAD]),
+    streets: Object.freeze([OFF_SHORE]),
+    furniture: Object.freeze([NORTH_OF_THE_ROAD]),
+    level: Object.freeze([
+      Object.freeze({
+        within: Object.freeze([...SHORE, [1012, -3185], [893, -3230], [118, -3230]] as const),
+        y: SHORE_Y,
+        fadeM: 70,
+      }),
+    ]),
+    sheds: Object.freeze([FISH_ALLEY]),
+    ground: Object.freeze([
+      Object.freeze({ within: FISH_PIER, kind: 'paving' as const }),
+      Object.freeze({ within: PROMENADE, kind: 'paving' as const }),
+      Object.freeze({ within: CAR_PARK, kind: 'parking' as const }),
+      Object.freeze({ within: LOOKOUT, kind: 'paving' as const }),
+      Object.freeze({ within: TRIANGLE_LOT, kind: 'parking' as const }),
+    ]),
+    // Both are pins of the map already, see world/sight-pins.ts.
+    places: Object.freeze([]),
+  });
 
 /** Whether a point is inside a ring of corners. */
 export function isWithin(ring: readonly Spot2[], x: number, z: number): boolean {

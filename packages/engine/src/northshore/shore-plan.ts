@@ -406,55 +406,59 @@ function floorPlan({ x, z, yawRad, wide, deep }: HangarPlan): Corners {
   });
 }
 
-/** What the open data must leave out here, in the shape of an `OuterArea`. */
-export const NORTH_OWNS = Object.freeze({
-  houses: Object.freeze([
-    YARD,
-    PIER_HEAD,
-    // The bathhouse, and the towers and the kiosk beside it.
-    Object.freeze([[-470, -3090], [-365, -3105], [-365, -3040], [-470, -3040]] as const), // prettier-ignore
-    along(BOULEVARD, 0, FRONTS.clearM),
-    ...HANGARS.map(
-      ({ x, z }) =>
+/**
+ * What the open data must leave out here, in the shape of an `OuterArea`.
+ * A function, so that the game, which never asks, need not download it.
+ */
+export const northOwns = () =>
+  Object.freeze({
+    houses: Object.freeze([
+      YARD,
+      PIER_HEAD,
+      // The bathhouse, and the towers and the kiosk beside it.
+      Object.freeze([[-470, -3090], [-365, -3105], [-365, -3040], [-470, -3040]] as const), // prettier-ignore
+      along(BOULEVARD, 0, FRONTS.clearM),
+      ...HANGARS.map(
+        ({ x, z }) =>
       Object.freeze([[x - 16, z - 12], [x + 16, z - 12], [x + 16, z + 12], [x - 16, z + 12]] as const), // prettier-ignore
-    ),
-    Object.freeze([[-4542, -3284], [-4526, -3284], [-4526, -3268], [-4542, -3268]] as const), // prettier-ignore
-  ]),
-  streets: Object.freeze([YARD]),
-  furniture: Object.freeze([YARD, PIER_HEAD, MARSH, BATH_WALK, ...HANGARS.map(floorPlan)]),
-  treeless: OPEN_LAND,
-  piers: Object.freeze([
-    ...HARBOURS,
-    // Hyde Street Pier, which is wider than the map has it, and the ferry, which is no pier.
-    square(-241, -3410, 5),
-    square(-291, -3467, 5),
-    square(-187, -3435, 5),
-  ]),
-  level: Object.freeze([
-    // The dunes first: where two of these meet, the later one has the last word.
-    beach(CRISSY_SHORE, 30),
-    beach(EAST_BEACH, 24),
-    beach(COVE_BEACH, 14),
-    Object.freeze({ within: MARSH, y: 0.35, fadeM: 16 }),
-    Object.freeze({ within: PAD, y: QUAY_Y, fadeM: 12 }),
-    // The bathhouse stands into the foot of the hill, and its walk along the sand is level. Both
-    // of these are steep at the back: the street above is only two points of the ground away.
-    Object.freeze({ within: BATH_PAD, y: BATH_Y, fadeM: 3 }),
-    Object.freeze({ within: BLEACHER_PAD, y: 2, fadeM: 3 }),
-    // The rails end on the slope of Hyde Street, round a table that has to be flat.
-    Object.freeze({ within: square(TURNTABLE.x, TURNTABLE.z, 15), y: TURNTABLE.y, fadeM: 10 }),
-    Object.freeze({ within: square(HANGARS[0].x, HANGARS[0].z, 30), y: HANGAR_Y, fadeM: 10 }),
-  ]),
-  // Workshops and offices, none of which has a back garden.
-  sheds: Object.freeze([
-    // The kiosks round the turntable.
-    square(-172, -3116, 24),
-    Object.freeze([[-4440, -3040], [-4340, -3040], [-4240, -2740], [-4330, -2740]] as const), // prettier-ignore
-    Object.freeze([[-4275, -3010], [-4110, -3080], [-4100, -2930], [-4200, -2930]] as const), // prettier-ignore
-  ]),
-  // The map has the whole of the port as part of the park round it.
-  ground: Object.freeze([
-    Object.freeze({ within: YARD, kind: 'paving' as const, over: 'growth' as const }),
-    Object.freeze({ within: COVE_SAND, kind: 'sand' as const, over: 'growth' as const }),
-  ]),
-});
+      ),
+      Object.freeze([[-4542, -3284], [-4526, -3284], [-4526, -3268], [-4542, -3268]] as const), // prettier-ignore
+    ]),
+    streets: Object.freeze([YARD]),
+    furniture: Object.freeze([YARD, PIER_HEAD, MARSH, BATH_WALK, ...HANGARS.map(floorPlan)]),
+    treeless: OPEN_LAND,
+    piers: Object.freeze([
+      ...HARBOURS,
+      // Hyde Street Pier, which is wider than the map has it, and the ferry, which is no pier.
+      square(-241, -3410, 5),
+      square(-291, -3467, 5),
+      square(-187, -3435, 5),
+    ]),
+    level: Object.freeze([
+      // The dunes first: where two of these meet, the later one has the last word.
+      beach(CRISSY_SHORE, 30),
+      beach(EAST_BEACH, 24),
+      beach(COVE_BEACH, 14),
+      Object.freeze({ within: MARSH, y: 0.35, fadeM: 16 }),
+      Object.freeze({ within: PAD, y: QUAY_Y, fadeM: 12 }),
+      // The bathhouse stands into the foot of the hill, and its walk along the sand is level. Both
+      // of these are steep at the back: the street above is only two points of the ground away.
+      Object.freeze({ within: BATH_PAD, y: BATH_Y, fadeM: 3 }),
+      Object.freeze({ within: BLEACHER_PAD, y: 2, fadeM: 3 }),
+      // The rails end on the slope of Hyde Street, round a table that has to be flat.
+      Object.freeze({ within: square(TURNTABLE.x, TURNTABLE.z, 15), y: TURNTABLE.y, fadeM: 10 }),
+      Object.freeze({ within: square(HANGARS[0].x, HANGARS[0].z, 30), y: HANGAR_Y, fadeM: 10 }),
+    ]),
+    // Workshops and offices, none of which has a back garden.
+    sheds: Object.freeze([
+      // The kiosks round the turntable.
+      square(-172, -3116, 24),
+      Object.freeze([[-4440, -3040], [-4340, -3040], [-4240, -2740], [-4330, -2740]] as const), // prettier-ignore
+      Object.freeze([[-4275, -3010], [-4110, -3080], [-4100, -2930], [-4200, -2930]] as const), // prettier-ignore
+    ]),
+    // The map has the whole of the port as part of the park round it.
+    ground: Object.freeze([
+      Object.freeze({ within: YARD, kind: 'paving' as const, over: 'growth' as const }),
+      Object.freeze({ within: COVE_SAND, kind: 'sand' as const, over: 'growth' as const }),
+    ]),
+  });

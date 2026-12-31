@@ -4,6 +4,7 @@ import { createFolk, type Folk } from '../park/folk.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
+import type { Spot2 } from '../squares/squares-plan.js';
 import { barn, college, yard } from './balboa.js';
 import { point, stadium } from './candlestick.js';
 import { cowPalace } from './cowpalace.js';
@@ -11,27 +12,29 @@ import { AMPH, BARN, BEACH, COLLEGE, COW, EXCELSIOR, GREENWAY, LAKE, LIBRARY, ST
 import { greenway, library } from './valley.js';
 import { excelsior } from './excelsior.js';
 import { amphitheater, lake, tanks, tower } from './mclaren.js';
-import { POSTS, TRAILS } from './people.js';
+import { POSTS } from './people.js';
+
+const row = (name: string, note: string, [x, z]: Spot2, seenM: number, build: Square['build']): Square => ({ name, note, x, z, seenM, landY: 1, build }); // prettier-ignore
 
 export const EAST: readonly Square[] = Object.freeze([
-  { name: 'excelsior-row', note: 'the shops, bulbs and boxing hall of Mission Street in the Excelsior', x: EXCELSIOR.at[0], z: EXCELSIOR.at[1], seenM: 420, landY: 1, build: excelsior },
-  { name: 'mclaren-tower', note: 'the blue water tower of McLaren Park', x: TOWER.at[0], z: TOWER.at[1], seenM: 1300, landY: 1, build: tower },
-  { name: 'mclaren-tanks', note: 'the two green tanks of McLaren Park', x: 5, z: 6764, seenM: 700, landY: 1, build: tanks },
-  { name: 'mclaren-amphitheater', note: 'the stage and the benches of the Jerry Garcia Amphitheater', x: AMPH.stage[0], z: AMPH.stage[1], seenM: 420, landY: 1, build: amphitheater },
-  { name: 'mclaren-lake', note: 'the benches and ducks of McNab Lake', x: LAKE.at[0], z: LAKE.at[1], seenM: 220, landY: 1, build: lake },
-  { name: 'balboa-yard', note: 'the streetcars of the yard by Balboa Park station', x: YARD.at[0], z: YARD.at[1], seenM: 420, landY: 1, build: yard },
-  { name: 'balboa-barn', note: 'the Geneva car barn', x: BARN.turret[0], z: BARN.turret[1], seenM: 420, landY: 1, build: barn },
-  { name: 'balboa-college', note: 'Science Hall of City College and the king in front of it', x: COLLEGE.at[0], z: COLLEGE.at[1], seenM: 700, landY: 1, build: college },
-  { name: 'valley-greenway', note: 'the gardens of the Visitacion Valley Greenway', x: GREENWAY.at[0], z: GREENWAY.at[1], seenM: 300, landY: 1, build: greenway },
-  { name: 'valley-library', note: 'the library on Leland Avenue', x: LIBRARY.middle[0], z: LIBRARY.middle[1], seenM: 380, landY: 1, build: library },
-  { name: 'candlestick-ground', note: 'what is left of the stadium at Candlestick', x: STADIUM.at[0], z: STADIUM.at[1], seenM: 620, landY: 1, build: stadium },
-  { name: 'candlestick-beach', note: 'the kites, sails and tables of Jackrabbit Beach', x: BEACH.at[0], z: BEACH.at[1], seenM: 520, landY: 1, build: point },
-  { name: 'cow-palace', note: 'the Cow Palace with its ribs, its bills and its bull', x: COW.front[0], z: COW.front[1], seenM: 900, landY: 1, build: cowPalace },
+  row('excelsior-row', 'the shops and boxing hall of the Excelsior', EXCELSIOR.at, 420, excelsior),
+  row('mclaren-tower', 'the blue water tower of McLaren Park', TOWER.at, 1300, tower),
+  row('mclaren-tanks', 'the two green tanks of McLaren Park', [5, 6764], 700, tanks),
+  row('mclaren-amphitheater', 'the Jerry Garcia Amphitheater', AMPH.stage, 420, amphitheater),
+  row('mclaren-lake', 'the benches and ducks of McNab Lake', LAKE.at, 220, lake),
+  row('balboa-yard', 'the streetcar yard of Balboa Park', YARD.at, 420, yard),
+  row('balboa-barn', 'the Geneva car barn', BARN.turret, 420, barn),
+  row('balboa-college', 'Science Hall of City College', COLLEGE.at, 700, college),
+  row('valley-greenway', 'the gardens of the Visitacion Valley Greenway', GREENWAY.at, 300, greenway),
+  row('valley-library', 'the library on Leland Avenue', LIBRARY.middle, 380, library),
+  row('candlestick-ground', 'what is left of the stadium at Candlestick', STADIUM.at, 620, stadium),
+  row('candlestick-beach', 'the tables of Jackrabbit Beach', BEACH.at, 520, point),
+  row('cow-palace', 'the Cow Palace', COW.front, 900, cowPalace),
 ]); // prettier-ignore
 
 export function nearEast(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {
   const squares = nearSquares(host, moveTo, EAST);
-  let raising: Building<Folk> | null = createFolk(host, POSTS, TRAILS, ({ night }) => !night);
+  let raising: Building<Folk> | null = createFolk(host, POSTS, [], ({ night }) => !night);
   let folk: Folk | null = null;
   return {
     ...squares,

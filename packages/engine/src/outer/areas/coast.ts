@@ -3,11 +3,9 @@ import {
   BATHS,
   BEACH,
   CLIFF_HOUSE,
-  LABYRINTH,
   LANDS_END_VIEWS,
   LANDS_END_WAYS,
   SAND_Y,
-  VIEWER,
   VIEW_M,
   shoreAt,
   type Box,
@@ -15,6 +13,7 @@ import {
 import { roadX } from '../../coast/park-road.js';
 import { FOOT_Z } from '../ground.js';
 import { NOTHING, type Corners, type OuterArea } from './area.js';
+import { COAST_PLACES } from './places.js';
 
 const cornersOf = ({ x0, z0, x1, z1 }: Box): Corners =>
   Object.freeze([
@@ -117,27 +116,5 @@ export const COAST: OuterArea = Object.freeze({
     Object.freeze({ within: BOWL, kind: 'dirt' as const }),
     Object.freeze({ within: dunes(1600, 4720), kind: 'sand' as const, over: 'all' as const }),
   ]),
-  places: Object.freeze([
-    Object.freeze({
-      name: 'Sutro Baths',
-      sign: 'glassHall' as const,
-      x: -8322,
-      z: -130,
-      stand: { x: VIEWER.x + 1.4, z: VIEWER.z + 0.6, headingRad: VIEWER.headingRad },
-    }),
-    Object.freeze({
-      name: 'Cliff House',
-      sign: 'cliffHouse' as const,
-      x: (body.x0 + body.x1) / 2,
-      z: (body.z0 + body.z1) / 2,
-      stand: { x: -8312, z: 52, headingRad: -2.2 },
-    }),
-    Object.freeze({
-      name: 'Labyrinth',
-      sign: 'labyrinth' as const,
-      x: LABYRINTH.x,
-      z: LABYRINTH.z,
-      stand: { x: LABYRINTH.x + 6, z: LABYRINTH.z + 5.5, headingRad: -2.4 },
-    }),
-  ]),
+  places: COAST_PLACES,
 });

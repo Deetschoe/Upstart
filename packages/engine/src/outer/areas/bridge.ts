@@ -3,9 +3,7 @@ import {
   DECK,
   PLAZA_CUTS,
   ROAD_S,
-  SPAN,
   WALK_S,
-  WALK_START,
   apronAt,
   deckY,
   eastAt,
@@ -13,8 +11,7 @@ import {
   westAt,
 } from '../../bridge/bridge-plan.js';
 import { NOTHING, type Corners, type LevelGround, type OuterArea } from './area.js';
-
-const [towerX, towerZ] = placeAt(SPAN.south, 0);
+import { BRIDGE_PLACES } from './places.js';
 
 /** An outline along the road: its places going north, and how far it goes to either side there. */
 function strip(
@@ -78,8 +75,5 @@ export const BRIDGE: OuterArea = Object.freeze({
     level(-812, -760, 26, 44),
     level(-853, -812, 24, 44),
   ]),
-  places: Object.freeze([
-    // The pin is where the south tower stands, and one arrives at the head of the walk.
-    Object.freeze({ name: 'Golden Gate Bridge', x: towerX, z: towerZ, stand: WALK_START }),
-  ]),
+  places: BRIDGE_PLACES,
 });

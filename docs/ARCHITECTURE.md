@@ -437,18 +437,18 @@ ballpark. They all paint on one canvas over the one `sights` material.
 each wants, no three, with tests) and `lion-body.ts` (one mesh for all of them, bent in code). They stand
 still when nobody is within 170 m. `pieces.ts` cuts the long meshes into lengths that share their corners,
 so that what is behind the camera is not drawn. The land and the streets are those of the squares round the model:
-`WHARF_OWNS`, which is the slot `outer/areas/pier.ts`, says what the open data leaves out there.
+`wharfOwns`, which is the slot `outer/areas/pier.ts`, says what the open data leaves out there.
 
 **Golden Gate Park is `park/`.** `park-plan.ts` is all of it in numbers, without three: where each great place
 stands and which way it faces, the meadows, the woods, the promenade and what the bake leaves out or levels
-(`PARK_OWNS`, `ponds.ts`). `places.ts` lists the places. Each has a file that builds it, in steps, once the player
+(`parkOwns`, `ponds.ts`). `places.ts` lists the places. Each has a file that builds it, in steps, once the player
 is within its `seenM`; `near-park.ts` puts them up and takes them away. People (`folk.ts`), animals
 (`critters.ts`), ferns and the morning mist are one mesh each and go with the player. Which trees stand
 in the park, and how tall, is `woodsAt` and `grownAt`: the furniture layer asks them for the city's own trees. The bison are
 `bison-mind.ts`, without three and with tests. `park-weight.test.ts` holds what all of it may draw at any one spot.
 
 **The northern shore** is `northshore/`: four more of these places, Fort Mason, Aquatic Park, the Marina and
-Crissy Field, listed in `sites-plan.ts`, with every measure in `shore-plan.ts` (`NORTH_OWNS` is the slot
+Crissy Field, listed in `sites-plan.ts`, with every measure in `shore-plan.ts` (`northOwns` is the slot
 `outer/areas/fortmason.ts`). They lie side by side, so `siteAt` in `layers/sights-layer.ts` takes the one with the
 smallest share of its own reach, and the one that is up keeps its place until another is clearly nearer. `shore-yard.ts`
 puts together what is out of doors; whatever moves (dogs, kites, sails) is one mesh in `movers.ts`. `afar.ts` is all four
@@ -622,7 +622,8 @@ The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` li
   lawns, woods and sand too, and with `'all'` everything, as the dunes do where the map still has the Great Highway.
 - `piers`: no pier of the open data whose middle is inside is put up.
 - `places`: names for the map's list and its search, with a `sign` where one has a drawing of its own, where to
-  stand, and an `id` where a park has the name.
+  stand, and an `id` where a park has the name. They are written in `outer/areas/places.ts`: the game downloads that
+  and `inside.ts`, and none of the outlines. Nothing in the game may import `outer/areas/index.ts`.
 
 Then `node scripts/outer/bake.mjs --area NAME`, which redoes the blocks of nine squares it touches, and the three scripts above.
 Whatever stands there after that is a world layer like any other: a folder of its own, walls through `collectBlockers`,

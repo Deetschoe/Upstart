@@ -1,6 +1,6 @@
 /** Who is to be found in the south east, and what they are at. Bodies are given out by `park/folk.ts`. */
 
-import type { Post, Trail } from '../park/folk.js';
+import type { Post } from '../park/folk.js';
 import type { ExtraPlace } from '../people/extras.js';
 import { turned } from '../squares/kit.js';
 import type { Spot2 } from '../squares/squares-plan.js';
@@ -169,5 +169,3 @@ export const POSTS: readonly Post[] = Object.freeze([
     [6, 7.6, 0, 'look'],
   ]),
 ]);
-
-export const TRAILS: readonly Trail[] = Object.freeze([]);

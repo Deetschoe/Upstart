@@ -13,7 +13,7 @@ import { BEACH, EAST_PLACES, EXCELSIOR, YARD } from './east-plan.js';
 import { lifeOf } from './kit.js';
 import { skipsOf } from './mclaren.js';
 import { EAST } from './near-east.js';
-import { POSTS, TRAILS } from './people.js';
+import { POSTS } from './people.js';
 import { SIZES } from './valley.js';
 
 const GROUND_Y = 11;
@@ -124,7 +124,6 @@ describe('the places of the south east', () => {
     for (const { x, z } of EAST_PLACES)
       expect(POSTS.some((post) => Math.hypot(post.x - x, post.z - z) < 90)).toBe(true);
     for (const { x, z, yaw } of POSTS) expect(Number.isFinite(x + z + yaw)).toBe(true);
-    for (const { line } of TRAILS) expect(line.length).toBeGreaterThan(1);
   });
 });
 

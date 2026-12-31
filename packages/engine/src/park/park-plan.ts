@@ -326,97 +326,104 @@ function sight(name: string, sign: SightSign, at: Axes, sx: number, sz: number):
   });
 }
 
-/** What `outer/areas/park.ts` hands to the bake and to the map. */
-export const PARK_OWNS = Object.freeze({
-  // The two kiosks before the glass house, and the ticket booth in the middle of its gate.
-  houses: Object.freeze([
-    ...BUILT,
-    TEA_GARDEN_EDGE,
-    boxAt(CONSERVATORY, -16, 17, 18, 32),
-    boxAt(COTTAGE, -11, -12, 11, 12),
-  ]),
-  streets: Object.freeze([
-    CONSERVATORY_PLOT,
-    boxAt(DE_YOUNG, -DE_YOUNG_SIZE.half, -DE_YOUNG_SIZE.deep, DE_YOUNG_SIZE.half, 0),
-    boxAt(ACADEMY, -ACADEMY_SIZE.half, -ACADEMY_SIZE.deep, ACADEMY_SIZE.half, 0),
-    boxAt(BANDSHELL, -27, -9, 27, 9),
-    TEA_POND_AND_BRIDGES,
-    boxAt(CAROUSEL, -13, -13, 13, 13),
-    boxAt(DUTCH_MILL, -7, -7, 7, 7),
-    boxAt(MURPHY_MILL, -7, -7, 7, 7),
-  ]),
-  furniture: Object.freeze<Ring[]>([
-    ...BUILT,
-    BOWL,
-    TEA_POND_AND_BRIDGES,
-    RINK_EDGE,
-    ROSE_GARDEN,
-    TULIP_GARDEN,
-    boxAt(CONSERVATORY, -26, 17, 26, 100),
-    ...FORECOURTS,
-    // So that both are seen from the square, over the road.
-    boxAt(ACADEMY, -46, 24, 46, 34),
-    boxAt(DE_YOUNG, -44, 20, 40, 32),
-    boxAt(DE_YOUNG, 8, 0, 72, 20),
-    POOL_OF_ENCHANTMENT,
-    boxAt(FALLS, -7, -60, 7, 8),
-    boxAt(FALLS, -14, -12, 14, 60),
-    // The mills need the wind, and are to be seen from the sea.
-    boxAt(DUTCH_MILL, -28, -16, 28, 52),
-    boxAt(MURPHY_MILL, -26, -16, 26, 46),
-    boxAt(GATE, -8, -14, 8, 14),
-    boxAt(PORTALS, -9, -7, 9, 16),
-    // Before the gate of the tea garden, and round the ends of the bridges.
-    [
-      [-4438, 956],
-      [-4418, 955],
-      [-4410, 978],
-      [-4426, 984],
-    ],
-    [
-      [-5050, 1198],
-      [-5038, 1194],
-      [-5026, 1238],
-      [-5038, 1242],
-    ],
-    [
-      [-4894, 1024],
-      [-4882, 1020],
-      [-4866, 1066],
-      [-4880, 1070],
-    ],
-  ]),
-  level: LEVELS,
-  // Nobody lives in the park: what the survey has left are the nursery and the workshops.
-  sheds: Object.freeze([PARK_EDGE]),
-  ground: Object.freeze([
-    { within: BOWL, kind: 'paving' as const },
-    { within: RINK_EDGE, kind: 'paving' as const },
-    ...FORECOURTS.map((within) => ({ within, kind: 'paving' as const })),
-    { within: TEA_CHANNEL, kind: 'pond' as const },
-    { within: CAROUSEL_PLOT, kind: 'paving' as const },
-  ]),
-  places: Object.freeze([
-    sight('Conservatory of Flowers', 'glasshouse', CONSERVATORY, 0, 40),
-    sight('Music Concourse', 'bandshell', BANDSHELL, 0, 26),
-    sight('de Young Museum', 'twist', DE_YOUNG, -20, 24),
-    sight('Academy of Sciences', 'livingRoof', ACADEMY, 0, 40),
-    sight('Japanese Tea Garden', 'pagoda', TEA_GARDEN, 36, 5),
-    sight('Botanical Garden', 'leaf', GATE, 0, 14),
-    sight('Blue Heron Lake', 'pedalo', BOATHOUSE, 0, 14),
-    sight('Huntington Falls', 'falls', FALLS, -18.2, 80.3),
-    sight('Rose Garden', 'rose', ROSES, 0, 22),
-    sight('Hippie Hill', 'drum', { x: HILL_TOP_X, z: HILL_TOP_Z, yawRad: 0 }, 3, 5),
-    sight('Carousel', 'carousel', CAROUSEL, 4, 26),
-    sight("Skatin' Place", 'skate', RINK, 9, 13),
-    sight('Portals of the Past', 'portal', PORTALS, 16, 2),
-    sight('Bison Paddock', 'bison', { x: -6908, z: 942, yawRad: Math.PI }, -6, 41),
-    sight('Spreckels Lake', 'pedalo', { x: -6640, z: 872, yawRad: -0.98 }, 0, 72),
-    sight('Polo Field', 'mallet', { x: -6470, z: 1196, yawRad: 0 }, 0, 40),
-    sight('Dutch Windmill', 'windmill', DUTCH_MILL, 4, 22),
-    sight('Murphy Windmill', 'windmill', MURPHY_MILL, 4, 22),
-  ]),
-});
+/** For the map, which wants no more of the park than this. */
+export const PARK_PLACES: readonly OuterPlace[] = Object.freeze([
+  sight('Conservatory of Flowers', 'glasshouse', CONSERVATORY, 0, 40),
+  sight('Music Concourse', 'bandshell', BANDSHELL, 0, 26),
+  sight('de Young Museum', 'twist', DE_YOUNG, -20, 24),
+  sight('Academy of Sciences', 'livingRoof', ACADEMY, 0, 40),
+  sight('Japanese Tea Garden', 'pagoda', TEA_GARDEN, 36, 5),
+  sight('Botanical Garden', 'leaf', GATE, 0, 14),
+  sight('Blue Heron Lake', 'pedalo', BOATHOUSE, 0, 14),
+  sight('Huntington Falls', 'falls', FALLS, -18.2, 80.3),
+  sight('Rose Garden', 'rose', ROSES, 0, 22),
+  sight('Hippie Hill', 'drum', { x: HILL_TOP_X, z: HILL_TOP_Z, yawRad: 0 }, 3, 5),
+  sight('Carousel', 'carousel', CAROUSEL, 4, 26),
+  sight("Skatin' Place", 'skate', RINK, 9, 13),
+  sight('Portals of the Past', 'portal', PORTALS, 16, 2),
+  sight('Bison Paddock', 'bison', { x: -6908, z: 942, yawRad: Math.PI }, -6, 41),
+  sight('Spreckels Lake', 'pedalo', { x: -6640, z: 872, yawRad: -0.98 }, 0, 72),
+  sight('Polo Field', 'mallet', { x: -6470, z: 1196, yawRad: 0 }, 0, 40),
+  sight('Dutch Windmill', 'windmill', DUTCH_MILL, 4, 22),
+  sight('Murphy Windmill', 'windmill', MURPHY_MILL, 4, 22),
+]);
+
+/**
+ * What `outer/areas/park.ts` hands to the bake.
+ * A function, so that the game, which never asks, need not download it.
+ */
+export const parkOwns = () =>
+  Object.freeze({
+    // The two kiosks before the glass house, and the ticket booth in the middle of its gate.
+    houses: Object.freeze([
+      ...BUILT,
+      TEA_GARDEN_EDGE,
+      boxAt(CONSERVATORY, -16, 17, 18, 32),
+      boxAt(COTTAGE, -11, -12, 11, 12),
+    ]),
+    streets: Object.freeze([
+      CONSERVATORY_PLOT,
+      boxAt(DE_YOUNG, -DE_YOUNG_SIZE.half, -DE_YOUNG_SIZE.deep, DE_YOUNG_SIZE.half, 0),
+      boxAt(ACADEMY, -ACADEMY_SIZE.half, -ACADEMY_SIZE.deep, ACADEMY_SIZE.half, 0),
+      boxAt(BANDSHELL, -27, -9, 27, 9),
+      TEA_POND_AND_BRIDGES,
+      boxAt(CAROUSEL, -13, -13, 13, 13),
+      boxAt(DUTCH_MILL, -7, -7, 7, 7),
+      boxAt(MURPHY_MILL, -7, -7, 7, 7),
+    ]),
+    furniture: Object.freeze<Ring[]>([
+      ...BUILT,
+      BOWL,
+      TEA_POND_AND_BRIDGES,
+      RINK_EDGE,
+      ROSE_GARDEN,
+      TULIP_GARDEN,
+      boxAt(CONSERVATORY, -26, 17, 26, 100),
+      ...FORECOURTS,
+      // So that both are seen from the square, over the road.
+      boxAt(ACADEMY, -46, 24, 46, 34),
+      boxAt(DE_YOUNG, -44, 20, 40, 32),
+      boxAt(DE_YOUNG, 8, 0, 72, 20),
+      POOL_OF_ENCHANTMENT,
+      boxAt(FALLS, -7, -60, 7, 8),
+      boxAt(FALLS, -14, -12, 14, 60),
+      // The mills need the wind, and are to be seen from the sea.
+      boxAt(DUTCH_MILL, -28, -16, 28, 52),
+      boxAt(MURPHY_MILL, -26, -16, 26, 46),
+      boxAt(GATE, -8, -14, 8, 14),
+      boxAt(PORTALS, -9, -7, 9, 16),
+      // Before the gate of the tea garden, and round the ends of the bridges.
+      [
+        [-4438, 956],
+        [-4418, 955],
+        [-4410, 978],
+        [-4426, 984],
+      ],
+      [
+        [-5050, 1198],
+        [-5038, 1194],
+        [-5026, 1238],
+        [-5038, 1242],
+      ],
+      [
+        [-4894, 1024],
+        [-4882, 1020],
+        [-4866, 1066],
+        [-4880, 1070],
+      ],
+    ]),
+    level: LEVELS,
+    // Nobody lives in the park: what the survey has left are the nursery and the workshops.
+    sheds: Object.freeze([PARK_EDGE]),
+    ground: Object.freeze([
+      { within: BOWL, kind: 'paving' as const },
+      { within: RINK_EDGE, kind: 'paving' as const },
+      ...FORECOURTS.map((within) => ({ within, kind: 'paving' as const })),
+      { within: TEA_CHANNEL, kind: 'pond' as const },
+      { within: CAROUSEL_PLOT, kind: 'paving' as const },
+    ]),
+    places: PARK_PLACES,
+  });
 
 /** Where the drummers sit, near the top of their hill. */
 export const DRUMMERS = Object.freeze({ x: HILL_TOP_X, z: HILL_TOP_Z });
