@@ -2313,17 +2313,17 @@ shops on both sides, crates of vegetables on Stockton. The button does one thing
 
 Nine places have a door, a menu, seats and one thing to do:
 
-| Place              | Street              | The button                                                 |
-| ------------------ | ------------------- | ---------------------------------------------------------- |
-| Yee's Roast Duck   | Grant near Pacific  | Pick a duck and chop it; half or whole comes with pancakes |
-| New Asia           | Pacific             | Lift the lids on the dim sum cart                          |
-| Sam Wo             | Clay, until late    | Ring for the noodle lift, send it back with a note         |
-| Golden Gate Bakery | Grant near Jackson  | Pull out a tray of egg tarts, and nudge it                 |
-| Utopia             | Grant near Clay     | Turn the clay pot before the crust burns                   |
-| Long Noodle Room   | Waverly Place       | Pull the dough in two, eight times                         |
-| Z & Y              | Jackson             | Five dares in chilli. The room goes red; milk helps        |
-| Vital Tea Leaf     | Grant near Pine     | Pour from as high as you dare                              |
-| Fortune cookies    | Jackson, near Ross  | Buy one hot, fold it, break it, read it                    |
+| Place              | Street             | The button                                                 |
+| ------------------ | ------------------ | ---------------------------------------------------------- |
+| Yee's Roast Duck   | Grant near Pacific | Pick a duck and chop it; half or whole comes with pancakes |
+| New Asia           | Pacific            | Lift the lids on the dim sum cart                          |
+| Sam Wo             | Clay, until late   | Ring for the noodle lift, send it back with a note         |
+| Golden Gate Bakery | Grant near Jackson | Pull out a tray of egg tarts, and nudge it                 |
+| Utopia             | Grant near Clay    | Turn the clay pot before the crust burns                   |
+| Long Noodle Room   | Waverly Place      | Pull the dough in two, eight times                         |
+| Z & Y              | Jackson            | Five dares in chilli. The room goes red; milk helps        |
+| Vital Tea Leaf     | Grant near Pine    | Pour from as high as you dare                              |
+| Fortune cookies    | Jackson, near Ross | Buy one hot, fold it, break it, read it                    |
 
 ### Salesforce Park
 
