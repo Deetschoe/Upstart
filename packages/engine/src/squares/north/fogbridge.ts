@@ -13,7 +13,7 @@ import { FOG } from './plan.js';
 import { hiss } from './sounds.js';
 import { swarm } from './swarm.js';
 
-const PUFFS = 26;
+const PUFFS = 48;
 /** How long it is let out for, and how long nobody has to do it before it comes by itself. */
 const POURS_S = 16;
 const WAITS_S = 55;
@@ -158,7 +158,12 @@ export function* fogBridge(site: Site, { host }: SquareTools): Building<SquareLi
   solids.push(...deckSolids);
 
   const mist = swarm(host, 'fog-bridge-mist', 'the fog on the bridge by the Exploratorium', PUFFS, (own, i) => {
-    ball(own, 0, 0, 0, [1, 0.62, 1], MIST[i % MIST.length]!, 9, 6);
+    // Low lumps of many sizes, as the clouds are made: one round one is a boulder.
+    for (let k = 0; k < 5; k += 1) {
+      const [turn, out] = [k * 2.4 + i, k === 0 ? 0 : 0.5 + (k % 3) * 0.2];
+      const wide = k === 0 ? 0.62 : 0.24 + ((i + k) % 4) * 0.07;
+      ball(own, Math.sin(turn) * out, k === 0 ? 0 : -0.06, Math.cos(turn) * out * 0.8, [wide, wide * 0.5, wide], MIST[(i + k) % MIST.length]!, 7, 4);
+    }
   }); // prettier-ignore
   let pouredS = POURS_S + FADE_S;
   let waitedS = WAITS_S - 6;
@@ -197,8 +202,15 @@ export function* fogBridge(site: Site, { host }: SquareTools): Building<SquareLi
           gone + age * 2.2,
         );
         const size =
-          Math.sin(Math.min(1, age * 1.15) * Math.PI) ** 0.7 * (1.5 + (i % 4) * 0.3) * thick;
-        mist.place(i, x, deckAt(gone) + 0.35 + age * 1.5, z, i + now.elapsedS * 0.1, size);
+          Math.sin(Math.min(1, age * 1.15) * Math.PI) ** 0.7 * (0.75 + (i % 5) * 0.2) * thick;
+        mist.place(
+          i,
+          x,
+          deckAt(gone) + 0.2 + age * (0.3 + (i % 3) * 0.35),
+          z,
+          i + now.elapsedS * 0.1,
+          size,
+        );
       }
     },
     offer(now) {
