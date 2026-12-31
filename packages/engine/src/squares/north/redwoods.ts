@@ -1,14 +1,15 @@
 /** Half an acre of redwoods under the pyramid, with frogs in the pond and two dogs in bronze. */
 
 import { bench, GRAVEL, IRON, paint } from '../../park/parts.js';
-import type { PlaceBuilder } from '../../places/place-builder.js';
+import type { PlaceBuilder, Point } from '../../places/place-builder.js';
 import type { Building } from '../../sights/scene.js';
-import { ball, lathe, strut } from '../../sights/shapes.js';
+import { ball, facingOut, lathe, outlined, strut } from '../../sights/shapes.js';
 import { playSound } from '../../sights/sounds.js';
 import {
   basin,
   BRONZE,
   carpet,
+  CONCRETE,
   DARK_GRANITE,
   GRANITE,
   jet,
@@ -78,6 +79,49 @@ function frog(b: PlaceBuilder): void {
   }
 }
 
+const PANE = paint(0x9fc0c4);
+const LIT_PANE = { hex: 0xb8cfc6, glow: 0.35 };
+
+/** Glass from the floor up between thin bronze posts, under a flat roof that sticks out. */
+function pavilion({ b, ground, solids }: Site): void {
+  const ring = REDWOODS.pavilion;
+  const low = Math.min(...ring.map(([x, z]) => ground(x, z))) - 0.3;
+  const roof = Math.max(...ring.map(([x, z]) => ground(x, z))) + 4.3;
+  const [mx, mz] = [0, 1].map((k) => ring.reduce((sum, at) => sum + at[k]!, 0) / ring.length) as [number, number];
+  for (const [i, from] of ring.entries()) {
+    const to = ring[(i + 1) % ring.length]!;
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const yaw = Math.atan2(-(to[1] - from[1]), to[0] - from[0]);
+    const panes = Math.round(long / 1.7);
+    b.at((from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2, yaw, () => {
+      for (let k = 0; k <= panes; k += 1) {
+        const x = (k / panes - 0.5) * long;
+        b.box(x, low, 0, 0.1, roof - low, 0.16, IRON);
+        if (k === panes) continue;
+        const [x0, x1] = [x + 0.05, x + long / panes - 0.05];
+        const wears = k % 3 === 1 ? LIT_PANE : PANE;
+        b.quad([x0, low, 0], [x1, low, 0], [x1, roof, 0], [x0, roof, 0], wears);
+        b.quad([x1, low, 0], [x0, low, 0], [x0, roof, 0], [x1, roof, 0], wears);
+      }
+      b.box(0, roof - 1.15, 0, long, 0.08, 0.14, IRON);
+    });
+  }
+  const wide = (up: number): Point[] =>
+    ring.map(([x, z]) => [mx + (x - mx) * 1.08, up, mz + (z - mz) * 1.05] as const);
+  const [under, over] = [wide(roof), wide(roof + 0.32)];
+  ring.forEach((_, i) => {
+    const j = (i + 1) % ring.length;
+    b.quad(under[j]!, under[i]!, over[i]!, over[j]!, BRONZE);
+    b.quad(under[i]!, under[j]!, over[j]!, over[i]!, BRONZE);
+  });
+  for (const [ends, wears] of [[over, GRANITE], [under, CONCRETE]] as const) {
+    const [p, q, r, s] = ends as [Point, Point, Point, Point];
+    b.quad(p, q, r, s, wears);
+    b.quad(s, r, q, p, wears);
+  }
+  solids.push(outlined(facingOut(ring), roof));
+} // prettier-ignore
+
 const FROGS = 5;
 const DOGS_YAW = 1.9;
 
@@ -104,6 +148,7 @@ export function* redwoodPark(site: Site, { host }: SquareTools): Building<Square
     1.2,
   );
   yield;
+  pavilion(site);
   for (const [i, [x, z, size]] of REDWOODS.trees.entries()) {
     redwood(site, [x, z], size);
     pillar(site, [x, z], 0.6 * size, 20);
@@ -131,7 +176,7 @@ export function* redwoodPark(site: Site, { host }: SquareTools): Building<Square
     const [jx, jz] = at(0.4);
     jet(b, [px, high + 0.3, pz], [jx, high + 0.3, jz], 1.3 + (i % 2) * 0.35, 0.05);
   }
-  for (const [bx, bz, yaw] of [[1489.2, -1801.4, 0.9], [1486.2, -1831, -1.5], [1479.6, -1851, 1.4]] as const) {
+  for (const [bx, bz, yaw] of [[1489.2, -1801.4, 0.9], [1486.2, -1831, -1.5], [1476.4, -1849.6, 1.4]] as const) {
     bench(b, bx, ground(bx, bz), bz, yaw);
     slab(site, [bx, bz], yaw, 1.9, 0.6, 0.8);
   }

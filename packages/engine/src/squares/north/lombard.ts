@@ -5,7 +5,7 @@ import { PlaceBuilder, type Point } from '../../places/place-builder.js';
 import type { WorldHost } from '../../runtime/world-layer.js';
 import type { Building } from '../../sights/scene.js';
 import { ball, facingOut, lathe, meshOf, outlined, strut } from '../../sights/shapes.js';
-import { CONCRETE, pillar, turned, type Site } from '../kit.js';
+import { CONCRETE, pillar, turned, type Ground, type Site } from '../kit.js';
 import type { SquareLife, SquareTools } from '../near-squares.js';
 import { isWithin } from '../planted.js';
 import type { Spot2 } from '../squares-plan.js';
@@ -24,6 +24,8 @@ import {
 import { LOMBARD } from './plan.js'; // prettier-ignore
 
 const HALF_M = 2.35;
+/** How far the bricks lie over the model's own street, which is there still and not quite as level. */
+const LIES_M = 0.22;
 const BLOOMS = [
   [paint(0xe58fb0), paint(0xf0b2c8)], [paint(0x7f8fd6), paint(0xa3aee6)], [paint(0xf4efe4), paint(0xe9dff0)], [paint(0xc4699b), paint(0xe58fb0)],
 ] as const; // prettier-ignore
@@ -43,7 +45,7 @@ function roadway({ b, ground, roll }: Site): void {
     const yaw = Math.atan2(nx - px, nz - pz);
     return Array.from({ length: across + 1 }, (_, k) => {
       const [qx, qz] = turned([x, z], yaw, ((k / across) * 2 - 1) * HALF_M, 0);
-      return [qx, ground(qx, qz) + 0.09, qz] as const;
+      return [qx, ground(qx, qz) + LIES_M, qz] as const;
     });
   };
   for (let i = 0; i + 1 < points.length; i += 1) {
@@ -52,7 +54,44 @@ function roadway({ b, ground, roll }: Site): void {
       const wears = BRICKS[Math.floor(roll() * BRICKS.length)] ?? BRICK;
       b.quad(from[k]!, from[k + 1]!, to[k + 1]!, to[k]!, wears);
     }
+    // Its kerbs, so that nothing is seen under it.
+    for (const [k, l] of [[0, 0], [across, across]] as const) {
+      const [p, q] = k === 0 ? [to[k]!, from[l]!] : [from[k]!, to[l]!];
+      b.quad([p[0], p[1] - 0.4, p[2]], p, q, [q[0], q[1] - 0.4, q[2]], CONCRETE);
+    }
   }
+} // prettier-ignore
+
+/** Whether a spot is on the bricks. */
+export function isOnBricks(x: number, z: number): boolean {
+  if (x < -43 || x > 104 || z < -2601 || z > -2569) return false;
+  return LOMBARD.road.some((to, i) => {
+    const from = LOMBARD.road[i - 1] ?? to;
+    const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
+    const gone = ((x - from[0]) * dx + (z - from[1]) * dz) / (dx * dx + dz * dz || 1);
+    const t = Math.min(1, Math.max(0, gone));
+    return Math.hypot(x - from[0] - dx * t, z - from[1] - dz * t) < HALF_M;
+  });
+}
+
+const [WEST, NORTH] = [-46, -2604];
+const [WIDE, DEEP] = [154, 40];
+
+/**
+ * How high the bricks are at a spot. The ground is measured once, while they are laid: afterwards
+ * it asks this very place for its floor, and would ask for ever.
+ */
+function brickFloor(ground: Ground): (x: number, z: number) => number | null {
+  const high = new Float32Array(WIDE * DEEP);
+  for (let i = 0; i < high.length; i += 1)
+    high[i] = ground(WEST + (i % WIDE), NORTH + Math.floor(i / WIDE)) + LIES_M;
+  return (x, z) => {
+    if (!isOnBricks(x, z)) return null;
+    const [i, k] = [Math.floor(x - WEST), Math.floor(z - NORTH)];
+    const [s, t] = [x - WEST - i, z - NORTH - k];
+    const at = (di: number, dk: number): number => high[(k + dk) * WIDE + i + di] ?? 0;
+    return (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t;
+  };
 }
 
 /** A bed inside of a low hedge, full of hydrangeas. */
@@ -147,6 +186,8 @@ function speedSign(
 
 export function* lombardBends(site: Site, { host }: SquareTools): Building<SquareLife> {
   const { b, ground } = site;
+  const floorAt = brickFloor(ground);
+  yield;
   roadway(site);
   yield;
   for (const [i, ring] of LOMBARD.beds.entries()) {
@@ -179,6 +220,7 @@ export function* lombardBends(site: Site, { host }: SquareTools): Building<Squar
   let isOnWay = false;
   let isFast = false;
   return livesOn({
+    landAt: floorAt,
     step(now): void {
       const isInBlock = now.x > -46 && now.x < 108 && Math.abs(now.z + 2585) < 24;
       const mph = isInBlock ? now.speedMps * MPH : 5;

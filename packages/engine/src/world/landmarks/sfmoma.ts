@@ -27,9 +27,9 @@ const plain = (hex: number, topM: number, dress = 0, pitchM = 0): Skin => ({
 
 /** The middle of the old building across, and of the drum that stands on it. */
 const MIDDLE = 8.7;
-const DRUM = Object.freeze({ along: -17, radius: 9.7, topM: 41, lowM: 27 });
-const BRICK = 0xad6244;
-const PALE_BRICK = 0xb87453;
+const DRUM = Object.freeze({ along: -17, radius: 9.7, topM: 45.5, lowM: 34.5 });
+const BRICK = 0x9a5a43;
+const PALE_BRICK = 0xa4664d;
 
 const plot =
   (from: number, to: number, half: number) =>
@@ -124,11 +124,11 @@ function cliff(model: Model, far: boolean): void {
     model.walls([outline(low), outline(up)], isGlazed ? plain(0xe9e9e4, up, SF_DRESS.bands, 4.6) : white); // prettier-ignore
   });
   model.lid(outline(CLIFF_M), DECK);
-  const [low, high] = [outline(CLIFF_M), outline(CLIFF_M)].map((ring, i) =>
-    ring.map(([a, c]): Corner => [15.5 + (a - 15.5) * 0.62, c * 0.7 - 2, CLIFF_M + i * 3.6]),
-  ) as [Ring, Ring];
-  model.walls([low, high], plain(0xc9cbc8, CLIFF_M + 3.6));
-  model.lid(high, DECK);
+  /** What the lifts and the cooling are in, set back from the edge. */
+  const hut = (up: number): Ring =>
+    outline(CLIFF_M).map(([a, c]): Corner => [15.5 + (a - 15.5) * 0.62, c * 0.7 - 2, up]);
+  model.walls([hut(CLIFF_M), hut(CLIFF_M + 3.6)], plain(0xc9cbc8, CLIFF_M + 3.6));
+  model.lid(hut(CLIFF_M + 3.6), DECK);
 }
 
 function build(model: Model, far: boolean): void {
@@ -149,21 +149,6 @@ function build(model: Model, far: boolean): void {
     for (const c of [11.2, 5.4]) {
       const post = (up: number): Ring => shifted(circle(0.5, 10, up), -49.6, MIDDLE + s * c);
       model.walls([post(-SINK_M), post(6.4)], plain(0x34333a, 6.4), true);
-    }
-  // Slots of light between the bricks on either side of the drum.
-  for (const s of [-1, 1])
-    for (const [front, half, low, high] of [STEPS[1], STEPS[2]].map((step) => step)) {
-      const c = MIDDLE + s * (half * 0.62);
-      const [p, q] = s > 0 ? [c + 2.6, c - 2.6] : [c + 2.6, c - 2.6];
-      model.plate(
-        [
-          [front - 0.06, p, low + 2],
-          [front - 0.06, q, low + 2],
-          [front - 0.06, q, high - 2.2],
-          [front - 0.06, p, high - 2.2],
-        ],
-        plain(0x4d5a62, high),
-      );
     }
 }
 

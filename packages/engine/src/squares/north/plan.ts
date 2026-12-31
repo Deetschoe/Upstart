@@ -75,6 +75,8 @@ export const REDWOODS = Object.freeze({
   ] as readonly (readonly [x: number, z: number, size: number])[],
   pond: [1493.5, -1797.5] as Spot2,
   dogs: [1481.8, -1841.5] as Spot2,
+  /** One storey, all of glass, that joins the pyramid to its garden. */
+  pavilion: [[1469.6, -1806.3], [1480.3, -1807.9], [1477.2, -1828], [1466.5, -1826.3]] as readonly Spot2[],
 }); // prettier-ignore
 
 /** Broadway down to Green Street, 288 steps with the bay straight ahead. */

@@ -70,6 +70,8 @@ const round3 = (each: (dx: number, dz: number) => void): void => {
   for (const turn of [0.4, 2.5, 4.6]) each(Math.sin(turn), Math.cos(turn));
 };
 
+/** How high the quays are on either side. */
+const QUAY_M = 3.6;
 /** The bridge as a line that can be measured along. */
 const [HEAD, FOOT] = [FOG.bridge[0]!, FOG.bridge.at(-1)!];
 const LONG = Math.hypot(FOOT[0] - HEAD[0], FOOT[1] - HEAD[1]);
@@ -86,7 +88,9 @@ export function* fogBridge(site: Site, { host }: SquareTools): Building<SquareLi
   // It lands on either pier a step past the edge, wherever that is.
   const ends = [HEAD, FOOT].map(([x, z], i) => {
     const [px, pz] = turned([x, z], YAW, 0, i === 0 ? -2.5 : 2.5);
-    return Math.max(1.6, ground(px, pz)) + 0.06;
+    // Where the height grid has the roof of the shed there, the quay before it is meant.
+    const quay = ground(px, pz);
+    return (quay > QUAY_M + 2 ? QUAY_M : Math.max(1.6, quay)) + 0.06;
   }) as [number, number];
   const deckAt = (gone: number): number => {
     const t = Math.min(1, Math.max(0, gone / LONG));

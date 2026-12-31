@@ -7,7 +7,9 @@ import type { WorldHost } from '../../runtime/world-layer.js';
 import type { Step } from '../../sights/scene.js';
 import { SQUARES, type SquareLife } from '../near-squares.js';
 import { isWithin } from '../planted.js';
+import type { Spot2 } from '../squares-plan.js';
 import { onBridge } from './fogbridge.js';
+import { isOnBricks } from './lombard.js';
 import { along, lengthOf } from './parts.js';
 import { FILBERT, FOG, LOMBARD, LYON, PEACE, POWELL, REDWOODS } from './plan.js';
 
@@ -34,13 +36,20 @@ function visit(name: string) {
   } as unknown as WorldHost;
   const square = SQUARES.find((one) => one.name === name);
   if (square === undefined) throw new Error(`no ${name}`);
-  const site = { b: parkBuilder(), ground: () => 3, solids: [], roll: dice(1849) };
+  // The ground of the city asks the places for their floors: one that asks back never ends.
+  let isBuilt = false;
+  const ground = (): number => {
+    if (isBuilt) throw new Error('asked for the ground after it was built');
+    return 3;
+  };
+  const site = { b: parkBuilder(), ground, solids: [], roll: dice(1849) };
   const job = square.build(site, { host, moveTo: () => undefined });
   let life: SquareLife | undefined;
   while (life === undefined) {
     const piece = job.next();
     if (piece.done === true) life = piece.value as SquareLife;
   }
+  isBuilt = true;
   let elapsedS = 0;
   const at = { x: square.x, y: 3, z: square.z, speedMps: 0, onFoot: true };
   const now = (deltaS = 0): Step => ({
@@ -190,5 +199,20 @@ describe('the quieter places', () => {
     there.pass(1);
     there.life.leave();
     expect(there.meshes.size).toBe(0);
+  });
+});
+
+describe('the bricks of Lombard Street', () => {
+  it('carry whoever is on them, over the street of the model', () => {
+    const { life } = visit('lombard-bends');
+    along(LOMBARD.road, 2, (x, z) => {
+      expect(isOnBricks(x, z)).toBe(true);
+      expect(life.landAt(x, z, { x, y: 3, z })).toBeCloseTo(3.22);
+    });
+  });
+
+  it('end at their kerbs', () => {
+    const beside: readonly Spot2[] = [[-60, -2572], [32, -2560], [25, -2587], [120, -2597]]; // prettier-ignore
+    for (const [x, z] of beside) expect(isOnBricks(x, z)).toBe(false);
   });
 });
