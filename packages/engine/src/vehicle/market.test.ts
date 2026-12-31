@@ -136,6 +136,7 @@ describe('the garage', () => {
       day: 2,
       owned: [beige],
       deal: null,
+      taken: [],
       haggles: [],
     });
     expect(parseGarage('{')).toBeNull();
@@ -183,6 +184,8 @@ describe('the books of the market', () => {
     expect(back).toBeGreaterThan(0);
     expect(back).toBeLessThan(100);
     expect(again.sold('beige')).toBe(0);
+    expect(again.listings().some(({ key }) => key === listing.key)).toBe(false);
+    expect(createLedger(storage, 'g', 5).garage.taken).toEqual([listing.key]);
   });
 
   it('keep an advert for whoever said they would come, for two days', () => {

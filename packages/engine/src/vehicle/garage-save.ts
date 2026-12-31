@@ -49,12 +49,15 @@ export interface Garage {
   readonly owned: readonly OwnedVehicle[];
   readonly deal: Deal | null;
   readonly haggles: readonly Haggle[];
+  /** Keys of the adverts the player has bought from. */
+  readonly taken: readonly string[];
 }
 
 const MOST_HAGGLES = 24;
+const MOST_TAKEN = 24;
 
 export const emptyGarage = (seed: number, day = 0): Garage =>
-  Object.freeze({ seed, since: day, day, owned: [], deal: null, haggles: [] });
+  Object.freeze({ seed, since: day, day, owned: [], deal: null, haggles: [], taken: [] });
 
 type Raw = Readonly<Record<string, unknown>>;
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
@@ -113,6 +116,9 @@ export function parseGarage(text: string | null): Garage | null {
     seed,
     since,
     day,
+    taken: listOf(raw['taken'])
+      .filter((key) => typeof key === 'string')
+      .slice(-MOST_TAKEN),
     owned,
     deal: dealFrom(raw['deal']),
     haggles: listOf(raw['haggles'])
@@ -125,6 +131,12 @@ export function parseGarage(text: string | null): Garage | null {
 export const withHaggle = (garage: Garage, haggle: Haggle): Garage => ({
   ...garage,
   haggles: [...garage.haggles.filter(({ key }) => key !== haggle.key), haggle].slice(-MOST_HAGGLES),
+});
+
+/** An advert somebody has bought from does not come back, whatever becomes of the car. */
+export const withTaken = (garage: Garage, key: string): Garage => ({
+  ...garage,
+  taken: [...garage.taken.filter((one) => one !== key), key].slice(-MOST_TAKEN),
 });
 
 export function withOwned(garage: Garage, vehicle: OwnedVehicle): Garage {

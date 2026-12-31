@@ -10,6 +10,7 @@ import {
   withHaggle,
   withoutOwned,
   withOwned,
+  withTaken,
   type Garage,
   type Haggle,
   type OwnedVehicle,
@@ -89,9 +90,9 @@ export function createLedger(storage: StoryStorage | null, key: string, seed: nu
   /** The week's adverts, and with them the one somebody is keeping for the player. */
   function listings(): readonly Listing[] {
     if (listed?.version === version) return listed.list;
-    const { day, since, seed: from, owned, deal } = now();
+    const { day, since, seed: from, owned, deal, taken } = now();
     const gone = new Set(owned.map(({ model }) => model));
-    const list = listingsOn(day - since, from, gone);
+    const list = listingsOn(day - since, from, gone).filter(({ key }) => !taken.includes(key));
     if (deal !== null && !list.some((one) => one.key === deal.key)) {
       const kept = listingsOn(deal.day - since, from, gone).find((one) => one.key === deal.key);
       if (kept !== undefined) list.unshift(kept);
@@ -137,7 +138,8 @@ export function createLedger(storage: StoryStorage | null, key: string, seed: nu
     bought(listing, paid, at): void {
       const { deal } = now();
       const isAgreed = deal?.key === listing.key;
-      const next = withOwned(now(), { model: listing.model.id, paid, ...at });
+      const taken = withTaken(now(), listing.key);
+      const next = withOwned(taken, { model: listing.model.id, paid, ...at });
       write(isAgreed ? { ...next, deal: null } : next);
     },
     moved(model, at): void {

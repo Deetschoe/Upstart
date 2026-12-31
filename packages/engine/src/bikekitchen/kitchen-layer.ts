@@ -24,6 +24,9 @@ const REFILL_FROM_M = 20;
 const LOOK_EVERY_S = 0.4;
 /** The rooms hang far under the streets: see `ROOM_Y` in `layers/places-layer.ts`. */
 const INDOORS_BELOW_M = -60;
+/** How far from the wall one is when somebody gets on, and how far it is turned to the street. */
+const TAKEN_OUT_M = 2;
+const TAKEN_TURN_RAD = 0.4;
 const LEAN_RAD = 0.16;
 const LIES_RAD = 1.42;
 /** The bars hold it off the road. */
@@ -132,6 +135,15 @@ export function createKitchenLayer(host: WorldHost): WorldLayer {
 
   function rideOff(free: Free): void {
     const at = rack.indexOf(free);
+    const from = KITCHEN_RACK[at];
+    if (from !== undefined) {
+      // Off the wall and pointing out, or the first turn of the pedals ends in the next bicycle.
+      const { headingRad } = spotOf(at);
+      standAt(host, free.car, {
+        ...beside(KITCHEN_DOOR, from.alongM, TAKEN_OUT_M),
+        headingRad: headingRad + TAKEN_TURN_RAD,
+      });
+    }
     const isOn = getIn(host, free.car, {
       back: () => {
         if (driven !== free) return;
