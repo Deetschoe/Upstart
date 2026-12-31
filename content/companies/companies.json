@@ -883,6 +883,17 @@
       }
     },
     {
+      "id": "2-marina-blvd",
+      "name": "2 Marina Boulevard",
+      "address": "2 Marina Boulevard",
+      "floors": 1,
+      "door": {
+        "x": -1123.336,
+        "z": -2938.562,
+        "headingRad": -1.333
+      }
+    },
+    {
       "id": "660-york-st",
       "name": "660 York Street",
       "address": "660 York Street",
@@ -1342,6 +1353,17 @@
         "x": 1533.757,
         "z": -1078.373,
         "headingRad": -0.7989
+      }
+    },
+    {
+      "id": "850-folsom-st",
+      "name": "850 Folsom Street",
+      "address": "850 Folsom Street",
+      "floors": 8,
+      "door": {
+        "x": 1465.643,
+        "z": -322.318,
+        "headingRad": -2.3583
       }
     },
     {
@@ -6654,6 +6676,43 @@
       "withdrawn": false
     },
     {
+      "id": "dataleap",
+      "name": "Dataleap",
+      "kind": "real",
+      "line": "Builds AI agents for routine company work",
+      "audience": "operations teams",
+      "industry": "Business software",
+      "size": "1-10",
+      "hiring": true,
+      "buildingId": "2-marina-blvd",
+      "confidence": "verified",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://dataleap.ai/",
+          "for": "address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1329077-04-231",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 1,
+      "template": "shared-desk",
+      "colour": "#a05252",
+      "desks": 6,
+      "people": 3,
+      "withdrawn": false
+    },
+    {
       "id": "datoric",
       "name": "Datoric",
       "kind": "real",
@@ -8161,6 +8220,38 @@
       "floor": 7,
       "template": "startup-floor",
       "colour": "#a05252",
+      "desks": 16,
+      "people": 7,
+      "withdrawn": false
+    },
+    {
+      "id": "picnicai",
+      "name": "PicnicAI",
+      "kind": "real",
+      "line": "Helps patients find their way through treatment",
+      "audience": "patients and clinical researchers",
+      "industry": "Health",
+      "size": "51-200",
+      "hiring": true,
+      "buildingId": "850-folsom-st",
+      "confidence": "likely",
+      "sharedAddress": false,
+      "tier": "standard",
+      "sources": [
+        {
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?%24select=dba_name%2Cfull_business_address%2Clocation_start_date&ttxid=1423026-05-261",
+          "for": "registered address",
+          "retrieved": "2026-12-27"
+        },
+        {
+          "url": "https://yc-oss.github.io/api/companies/all.json",
+          "for": "size and hiring",
+          "retrieved": "2026-12-27"
+        }
+      ],
+      "floor": 3,
+      "template": "startup-floor",
+      "colour": "#3d7a78",
       "desks": 16,
       "people": 7,
       "withdrawn": false

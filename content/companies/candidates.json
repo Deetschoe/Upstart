@@ -1496,6 +1496,18 @@
     },
     {
       "rank": 143,
+      "name": "Dataleap",
+      "onTheMap": true,
+      "address": "2 Marina Boulevard",
+      "confidence": "verified",
+      "registeredAtAddress": 33,
+      "reasons": [
+        "A page of its own, or an official one, names the address",
+        "Registered there under exactly this name"
+      ]
+    },
+    {
+      "rank": 144,
       "name": "Datoric",
       "onTheMap": true,
       "address": "1395 22nd Street",
@@ -1507,7 +1519,7 @@
       ]
     },
     {
-      "rank": 144,
+      "rank": 145,
       "name": "Deciduous Therapeutics",
       "onTheMap": true,
       "address": "953 Indiana Street",
@@ -1516,7 +1528,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 145,
+      "rank": 146,
       "name": "Dots",
       "onTheMap": true,
       "address": "1501 Mariposa Street",
@@ -1525,7 +1537,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 146,
+      "rank": 147,
       "name": "Durate",
       "onTheMap": true,
       "address": "1 Sutter Street",
@@ -1537,7 +1549,7 @@
       ]
     },
     {
-      "rank": 147,
+      "rank": 148,
       "name": "ExcepGen",
       "onTheMap": true,
       "address": "780 Bryant Street",
@@ -1546,7 +1558,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 148,
+      "rank": 149,
       "name": "Fazeshift",
       "onTheMap": true,
       "address": "642 Harrison Street",
@@ -1558,7 +1570,7 @@
       ]
     },
     {
-      "rank": 149,
+      "rank": 150,
       "name": "Freestyle",
       "onTheMap": true,
       "address": "1395 22nd Street",
@@ -1567,7 +1579,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 150,
+      "rank": 151,
       "name": "Frigade",
       "onTheMap": true,
       "address": "945 Market Street",
@@ -1579,7 +1591,7 @@
       ]
     },
     {
-      "rank": 151,
+      "rank": 152,
       "name": "Goodcover",
       "onTheMap": true,
       "address": "465 California Street",
@@ -1591,7 +1603,7 @@
       ]
     },
     {
-      "rank": 152,
+      "rank": 153,
       "name": "Guide Labs",
       "onTheMap": true,
       "address": "77 Geary Street",
@@ -1600,7 +1612,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 153,
+      "rank": 154,
       "name": "Hammr",
       "onTheMap": true,
       "address": "2 Embarcadero Center",
@@ -1613,7 +1625,7 @@
       ]
     },
     {
-      "rank": 154,
+      "rank": 155,
       "name": "Helium",
       "onTheMap": true,
       "address": "490 Post Street",
@@ -1625,7 +1637,7 @@
       ]
     },
     {
-      "rank": 155,
+      "rank": 156,
       "name": "InspectMind",
       "onTheMap": true,
       "address": "535 Mission Street",
@@ -1637,7 +1649,7 @@
       ]
     },
     {
-      "rank": 156,
+      "rank": 157,
       "name": "LemonLime",
       "onTheMap": true,
       "address": "209 9th Street",
@@ -1649,7 +1661,7 @@
       ]
     },
     {
-      "rank": 157,
+      "rank": 158,
       "name": "Liberum Biotech",
       "onTheMap": true,
       "address": "2565 3rd Street",
@@ -1658,7 +1670,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 158,
+      "rank": 159,
       "name": "Luthor",
       "onTheMap": true,
       "address": "660 York Street",
@@ -1670,7 +1682,7 @@
       ]
     },
     {
-      "rank": 159,
+      "rank": 160,
       "name": "Magnetic",
       "onTheMap": true,
       "address": "444 8th Street",
@@ -1682,7 +1694,7 @@
       ]
     },
     {
-      "rank": 160,
+      "rank": 161,
       "name": "Octave Wealth",
       "onTheMap": true,
       "address": "14 Mint Plaza",
@@ -1694,7 +1706,7 @@
       ]
     },
     {
-      "rank": 161,
+      "rank": 162,
       "name": "Ohm",
       "onTheMap": true,
       "address": "22 Battery Street",
@@ -1706,7 +1718,7 @@
       ]
     },
     {
-      "rank": 162,
+      "rank": 163,
       "name": "Opal Therapeutics",
       "onTheMap": true,
       "address": "135 Mississippi Street",
@@ -1715,7 +1727,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 163,
+      "rank": 164,
       "name": "Origami Robotics",
       "onTheMap": true,
       "address": "450 Bryant Street",
@@ -1727,7 +1739,7 @@
       ]
     },
     {
-      "rank": 164,
+      "rank": 165,
       "name": "Osmosis",
       "onTheMap": true,
       "address": "143 2nd Street",
@@ -1736,7 +1748,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 165,
+      "rank": 166,
       "name": "Probo",
       "onTheMap": true,
       "address": "490 Post Street",
@@ -1748,7 +1760,7 @@
       ]
     },
     {
-      "rank": 166,
+      "rank": 167,
       "name": "ProvenMetal",
       "onTheMap": true,
       "address": "1230 Howard Street",
@@ -1757,7 +1769,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 167,
+      "rank": 168,
       "name": "Rejoovenate Bio",
       "onTheMap": true,
       "address": "135 Mississippi Street",
@@ -1766,7 +1778,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 168,
+      "rank": 169,
       "name": "Reservoir Neuroscience",
       "onTheMap": true,
       "address": "665 3rd Street",
@@ -1775,7 +1787,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 169,
+      "rank": 170,
       "name": "Sculpta",
       "onTheMap": true,
       "address": "135 Mississippi Street",
@@ -1787,7 +1799,7 @@
       ]
     },
     {
-      "rank": 170,
+      "rank": 171,
       "name": "Sherpa",
       "onTheMap": true,
       "address": "369 Pine Street",
@@ -1796,7 +1808,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 171,
+      "rank": 172,
       "name": "Solidroad",
       "onTheMap": true,
       "address": "55 Francisco Street",
@@ -1808,7 +1820,7 @@
       ]
     },
     {
-      "rank": 172,
+      "rank": 173,
       "name": "Spacetime Bio",
       "onTheMap": true,
       "address": "953 Indiana Street",
@@ -1817,7 +1829,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 173,
+      "rank": 174,
       "name": "Tempo Bioscience",
       "onTheMap": true,
       "address": "665 3rd Street",
@@ -1826,7 +1838,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 174,
+      "rank": 175,
       "name": "TippingPoint Biosciences",
       "onTheMap": true,
       "address": "953 Indiana Street",
@@ -1835,7 +1847,7 @@
       "reasons": ["A page of its own, or an official one, names the address"]
     },
     {
-      "rank": 175,
+      "rank": 176,
       "name": "Traceforce",
       "onTheMap": true,
       "address": "166 Geary Street",
@@ -1848,7 +1860,7 @@
       ]
     },
     {
-      "rank": 176,
+      "rank": 177,
       "name": "Velvet",
       "onTheMap": true,
       "address": "650 California Street",
@@ -1860,7 +1872,7 @@
       ]
     },
     {
-      "rank": 177,
+      "rank": 178,
       "name": "Yoneda Labs",
       "onTheMap": true,
       "address": "953 Indiana Street",
@@ -1872,7 +1884,7 @@
       ]
     },
     {
-      "rank": 178,
+      "rank": 179,
       "name": "Hightouch",
       "onTheMap": true,
       "address": "315 Montgomery Street",
@@ -1884,7 +1896,7 @@
       ]
     },
     {
-      "rank": 179,
+      "rank": 180,
       "name": "Instawork",
       "onTheMap": true,
       "address": "55 Hawthorne Street",
@@ -1893,7 +1905,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 180,
+      "rank": 181,
       "name": "Magic",
       "onTheMap": true,
       "address": "1000 Sansome Street",
@@ -1902,7 +1914,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 181,
+      "rank": 182,
       "name": "Snapdocs",
       "onTheMap": true,
       "address": "100 Montgomery Street",
@@ -1911,7 +1923,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 182,
+      "rank": 183,
       "name": "Airbyte",
       "onTheMap": true,
       "address": "100 California Street",
@@ -1920,7 +1932,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 183,
+      "rank": 184,
       "name": "Angle Health",
       "onTheMap": true,
       "address": "655 Montgomery Street",
@@ -1929,7 +1941,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 184,
+      "rank": 185,
       "name": "AtoB",
       "onTheMap": true,
       "address": "2 Harrison Street",
@@ -1938,7 +1950,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 185,
+      "rank": 186,
       "name": "Fountain",
       "onTheMap": true,
       "address": "625 Market Street",
@@ -1947,7 +1959,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 186,
+      "rank": 187,
       "name": "HappyRobot",
       "onTheMap": true,
       "address": "2325 3rd Street",
@@ -1956,7 +1968,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 187,
+      "rank": 188,
       "name": "Modern Treasury",
       "onTheMap": true,
       "address": "77 Geary Street",
@@ -1965,7 +1977,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 188,
+      "rank": 189,
       "name": "Pave",
       "onTheMap": true,
       "address": "595 Market Street",
@@ -1974,7 +1986,16 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 189,
+      "rank": 190,
+      "name": "PicnicAI",
+      "onTheMap": true,
+      "address": "850 Folsom Street",
+      "confidence": "likely",
+      "registeredAtAddress": 7,
+      "reasons": ["Registered there under exactly this name"]
+    },
+    {
+      "rank": 191,
       "name": "PostHog",
       "onTheMap": true,
       "address": "2360 3rd Street",
@@ -1983,7 +2004,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 190,
+      "rank": 192,
       "name": "Shef",
       "onTheMap": true,
       "address": "165 Jessie Street",
@@ -1992,7 +2013,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 191,
+      "rank": 193,
       "name": "Short Story",
       "onTheMap": true,
       "address": "27 Maiden Lane",
@@ -2001,7 +2022,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 192,
+      "rank": 194,
       "name": "Substack",
       "onTheMap": true,
       "address": "465 California Street",
@@ -2010,7 +2031,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 193,
+      "rank": 195,
       "name": "Treasury Prime",
       "onTheMap": true,
       "address": "450 Mission Street",
@@ -2019,7 +2040,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 194,
+      "rank": 196,
       "name": "AfterQuery",
       "onTheMap": true,
       "address": "101 2nd Street",
@@ -2028,7 +2049,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 195,
+      "rank": 197,
       "name": "Agave",
       "onTheMap": true,
       "address": "101 New Montgomery Street",
@@ -2037,7 +2058,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 196,
+      "rank": 198,
       "name": "Alex",
       "onTheMap": true,
       "address": "576 Folsom Street",
@@ -2046,7 +2067,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 197,
+      "rank": 199,
       "name": "Bunkerhill Health",
       "onTheMap": true,
       "address": "144 2nd Street",
@@ -2055,7 +2076,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 198,
+      "rank": 200,
       "name": "d_model",
       "onTheMap": true,
       "address": "201 3rd Street",
@@ -2064,7 +2085,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 199,
+      "rank": 201,
       "name": "General Proximity",
       "onTheMap": true,
       "address": "135 Mississippi Street",
@@ -2073,7 +2094,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 200,
+      "rank": 202,
       "name": "Hedgehog",
       "onTheMap": true,
       "address": "499 Carolina Street",
@@ -2082,7 +2103,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 201,
+      "rank": 203,
       "name": "Hyperbound",
       "onTheMap": true,
       "address": "512 2nd Street",
@@ -2091,7 +2112,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 202,
+      "rank": 204,
       "name": "Imgix",
       "onTheMap": true,
       "address": "535 Mission Street",
@@ -2103,7 +2124,7 @@
       ]
     },
     {
-      "rank": 203,
+      "rank": 205,
       "name": "Medplum",
       "onTheMap": true,
       "address": "98 Battery Street",
@@ -2112,7 +2133,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 204,
+      "rank": 206,
       "name": "Multiply Labs",
       "onTheMap": true,
       "address": "1040 Mariposa Street",
@@ -2121,7 +2142,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 205,
+      "rank": 207,
       "name": "Polymath Robotics",
       "onTheMap": true,
       "address": "375 Alabama Street",
@@ -2130,7 +2151,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 206,
+      "rank": 208,
       "name": "SalesPatriot",
       "onTheMap": true,
       "address": "315 Montgomery Street",
@@ -2142,7 +2163,7 @@
       ]
     },
     {
-      "rank": 207,
+      "rank": 209,
       "name": "Sieve",
       "onTheMap": true,
       "address": "230 California Street",
@@ -2151,7 +2172,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 208,
+      "rank": 210,
       "name": "Tolmo",
       "onTheMap": true,
       "address": "28 2nd Street",
@@ -2160,7 +2181,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 209,
+      "rank": 211,
       "name": "Unsloth AI",
       "onTheMap": true,
       "address": "505 Montgomery Street",
@@ -2172,7 +2193,7 @@
       ]
     },
     {
-      "rank": 210,
+      "rank": 212,
       "name": "ArchiLabs",
       "onTheMap": true,
       "address": "128 King Street",
@@ -2181,7 +2202,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 211,
+      "rank": 213,
       "name": "Artos",
       "onTheMap": true,
       "address": "185 Berry Street",
@@ -2190,7 +2211,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 212,
+      "rank": 214,
       "name": "Autumn Labs",
       "onTheMap": true,
       "address": "350 Townsend Street",
@@ -2199,7 +2220,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 213,
+      "rank": 215,
       "name": "David AI",
       "onTheMap": true,
       "address": "101 Montgomery Street",
@@ -2208,7 +2229,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 214,
+      "rank": 216,
       "name": "Evident Machines",
       "onTheMap": true,
       "address": "505 Montgomery Street",
@@ -2220,7 +2241,7 @@
       ]
     },
     {
-      "rank": 215,
+      "rank": 217,
       "name": "Janet AI",
       "onTheMap": true,
       "address": "351 California Street",
@@ -2229,7 +2250,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 216,
+      "rank": 218,
       "name": "Ossus",
       "onTheMap": true,
       "address": "989 Market Street",
@@ -2238,7 +2259,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 217,
+      "rank": 219,
       "name": "Pharos",
       "onTheMap": true,
       "address": "1885 Mission Street",
@@ -2247,7 +2268,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 218,
+      "rank": 220,
       "name": "Quilt Data",
       "onTheMap": true,
       "address": "595 Pacific Avenue",
@@ -2256,7 +2277,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 219,
+      "rank": 221,
       "name": "Rosebud AI",
       "onTheMap": true,
       "address": "101 Clay Street",
@@ -2265,7 +2286,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 220,
+      "rank": 222,
       "name": "Rosebud Biosciences",
       "onTheMap": true,
       "address": "953 Indiana Street",
@@ -2274,7 +2295,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 221,
+      "rank": 223,
       "name": "SafetyKit",
       "onTheMap": true,
       "address": "2727 Mariposa Street",
@@ -2283,7 +2304,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 222,
+      "rank": 224,
       "name": "Steinmetz",
       "onTheMap": true,
       "address": "2565 3rd Street",
@@ -2292,7 +2313,7 @@
       "reasons": ["Registered there under exactly this name"]
     },
     {
-      "rank": 223,
+      "rank": 225,
       "name": "Handle",
       "onTheMap": true,
       "address": "981 Mission Street",
@@ -2304,7 +2325,7 @@
       ]
     },
     {
-      "rank": 224,
+      "rank": 226,
       "name": "Algen Biotechnologies",
       "onTheMap": true,
       "address": "665 3rd Street",
@@ -2316,7 +2337,7 @@
       ]
     },
     {
-      "rank": 225,
+      "rank": 227,
       "name": "Contrario",
       "onTheMap": true,
       "address": "333 Kearny Street",
@@ -2328,7 +2349,7 @@
       ]
     },
     {
-      "rank": 226,
+      "rank": 228,
       "name": "Gumloop",
       "onTheMap": true,
       "address": "550 Montgomery Street",
@@ -2340,7 +2361,7 @@
       ]
     },
     {
-      "rank": 227,
+      "rank": 229,
       "name": "Lugg",
       "onTheMap": true,
       "address": "487 Bryant Street",
@@ -2352,7 +2373,7 @@
       ]
     },
     {
-      "rank": 228,
+      "rank": 230,
       "name": "Moichor",
       "onTheMap": true,
       "address": "555 De Haro Street",
@@ -2364,7 +2385,7 @@
       ]
     },
     {
-      "rank": 229,
+      "rank": 231,
       "name": "Reform",
       "onTheMap": true,
       "address": "965 Mission Street",
@@ -2376,7 +2397,7 @@
       ]
     },
     {
-      "rank": 230,
+      "rank": 232,
       "name": "Svix",
       "onTheMap": true,
       "address": "333 Bryant Street",
@@ -2388,7 +2409,7 @@
       ]
     },
     {
-      "rank": 231,
+      "rank": 233,
       "name": "Two Dots",
       "onTheMap": true,
       "address": "555 Mission Street",
@@ -2400,7 +2421,7 @@
       ]
     },
     {
-      "rank": 232,
+      "rank": 234,
       "name": "Bronco AI",
       "onTheMap": true,
       "address": "96 Jessie Street",
@@ -2412,7 +2433,7 @@
       ]
     },
     {
-      "rank": 233,
+      "rank": 235,
       "name": "Halluminate",
       "onTheMap": true,
       "address": "610 22nd Street",
@@ -2424,7 +2445,7 @@
       ]
     },
     {
-      "rank": 234,
+      "rank": 236,
       "name": "Nectar",
       "onTheMap": true,
       "address": "865 Market Street",
@@ -2436,7 +2457,7 @@
       ]
     },
     {
-      "rank": 235,
+      "rank": 237,
       "name": "One Robot",
       "onTheMap": true,
       "address": "1663 Mission Street",
@@ -2448,7 +2469,7 @@
       ]
     },
     {
-      "rank": 236,
+      "rank": 238,
       "name": "Penciled",
       "onTheMap": true,
       "address": "880 Harrison Street",
@@ -2460,7 +2481,7 @@
       ]
     },
     {
-      "rank": 237,
+      "rank": 239,
       "name": "primitive",
       "onTheMap": true,
       "address": "639 Howard Street",
@@ -2470,24 +2491,6 @@
         "Registered there under exactly this name",
         "The registration does not say what kind of work is done there, or says another"
       ]
-    },
-    {
-      "rank": 238,
-      "name": "Dataleap",
-      "onTheMap": false,
-      "address": "2 Marina Boulevard",
-      "confidence": "verified",
-      "registeredAtAddress": 33,
-      "reasons": ["No usable door: the pavement is not level, within 160 m"]
-    },
-    {
-      "rank": 239,
-      "name": "PicnicAI",
-      "onTheMap": false,
-      "address": "850 Folsom Street",
-      "confidence": "likely",
-      "registeredAtAddress": 7,
-      "reasons": ["No usable door: the pavement is not level, within 60 m"]
     },
     {
       "rank": 240,
