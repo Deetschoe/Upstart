@@ -178,11 +178,7 @@ describe('the streets of San Francisco', () => {
 
   it('is one network with the city round it, and the way to the airport on it', () => {
     const { lines } = createRoutes();
-    const whole = withRoadLines(
-      decodeStreets(readFileSync(WHOLE, 'utf8')),
-      lines,
-      () => 0,
-    );
+    const whole = withRoadLines(decodeStreets(readFileSync(WHOLE, 'utf8')), lines, () => 0);
     const { all, reached } = reachOf(whole);
     expect(all).toBeGreaterThan(1.5 * reachOf(map).all);
     // All but the few that are on a pier or behind a gate.

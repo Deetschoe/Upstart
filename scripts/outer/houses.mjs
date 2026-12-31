@@ -51,8 +51,7 @@ const SHED = { leastM2: 650, mostM: 15 };
  * The Mission's yards, the docks, and what lies east of the freeway as far as Yosemite Slough: not
  * the schools on Bernal Heights, nor those of Visitacion Valley.
  */
-const isInWorks = ([x, z]) =>
-  z > 1875 && z < 6350 && x > (z < 3512 ? 150 : z < 5112 ? 1350 : 1900);
+const isInWorks = ([x, z]) => z > 1875 && z < 6350 && x > (z < 3512 ? 150 : z < 5112 ? 1350 : 1900);
 
 const vite = await createServer({
   configFile: false,

@@ -179,8 +179,7 @@ export function createRoutes(): Routes {
     points: Object.freeze(
       survey(curveThrough(FREEWAY, SAMPLE_M), (s, total) =>
         s < ARRIVES.toS
-          ? ARRIVES.half -
-            (ARRIVES.half - FREEWAY_HALF) * smoothstep(ARRIVES.fromS, ARRIVES.toS, s)
+          ? ARRIVES.half - (ARRIVES.half - FREEWAY_HALF) * smoothstep(ARRIVES.fromS, ARRIVES.toS, s)
           : FREEWAY_HALF -
             (FREEWAY_HALF - RING_HALF) * smoothstep(NARROWS_M + 60, NARROWS_M - 60, total - s),
       ),

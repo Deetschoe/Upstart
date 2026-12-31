@@ -29,7 +29,13 @@ const NEAR_TO_M = 1150;
 const WILD = Object.freeze({ fromX: -3150, toX: -3500, southZ: FOOT_Z, northZ: -4500, overM: 300 });
 /** The headland at the north end of the bridge, which has a shore of its own (`../bridge/site.ts`). */
 const HEADLAND = Object.freeze({ minX: -6700, maxX: -4300, minZ: -7300, maxZ: -5100, lowM: 9 });
-const COAST = Object.freeze({ fromZ: FOOT_Z + 988, minX: -3900, maxX: -2500, nearM: 1200, toM: 2300 });
+const COAST = Object.freeze({
+  fromZ: FOOT_Z + 988,
+  minX: -3900,
+  maxX: -2500,
+  nearM: 1200,
+  toM: 2300,
+});
 
 /**
  * How much of the camera's depth the far land takes, of what the world has at the same distance.

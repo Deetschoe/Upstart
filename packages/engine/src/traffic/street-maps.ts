@@ -83,10 +83,7 @@ export function createStreetsHere(
       joined = {
         key,
         // Only where they run matters here, and not how high.
-        streets:
-          roads.length === 0
-            ? bare.streets
-            : withRoadLines(bare.streets, roads, () => 0),
+        streets: roads.length === 0 ? bare.streets : withRoadLines(bare.streets, roads, () => 0),
       };
     }
     return joined.streets;

@@ -492,7 +492,12 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
       setbackFor(arms[street.from] ?? [], index),
       setbackFor(arms[street.to] ?? [], index),
     );
-    const lay = (points: readonly StreetPoint[], from: number, to: number, isBack = false): void => {
+    const lay = (
+      points: readonly StreetPoint[],
+      from: number,
+      to: number,
+      isBack = false,
+    ): void => {
       for (let lane = 0; lane < each; lane += 1) {
         // Counted from the kerb inwards. One way or two, the kerb is on the right.
         let byM: number;
