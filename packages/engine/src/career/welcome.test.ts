@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PadLabels } from '../input/gamepad.js';
 import { padLabels } from '../input/gamepad.js';
+import { promptParts } from '../hud/prompt-text.js';
+import { TOUCH_LABELS, touchKey } from '../ui/touch-labels.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { CareerCard } from './contract.js';
 import {
@@ -129,6 +131,18 @@ describe('what the introduction says', () => {
     );
     for (const name of ['W', 'Shift', 'Space', 'E', 'P', 'M', 'T', '/', 'Tab']) {
       expect(said.join()).not.toContain(`⟦${name}⟧`);
+    }
+  });
+});
+
+describe('the introduction for fingers', () => {
+  it('names nothing that is not on the glass', () => {
+    for (const kind of ['career', 'free'] as const) {
+      for (const { keys } of welcomeSteps(CARD, '1234', TOUCH_LABELS, kind, false)) {
+        for (const part of promptParts(keys)) {
+          if (part.kind === 'key') expect(touchKey(part.name)?.icon, keys).toBeTruthy();
+        }
+      }
     }
   });
 });

@@ -14,6 +14,7 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import { playSound, sound } from '../sights/sounds.js';
 import { icon } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
+import { isTouchLabels } from '../ui/touch-labels.js';
 
 import { saturnGeometry } from './saturn.js';
 
@@ -140,7 +141,8 @@ export function createEyepiece(host: WorldHost): Eyepiece {
   function quieten(): void {
     style = document.createElement('style');
     style.textContent = `.${QUIET}{visibility:hidden!important}.${QUIET} *{visibility:hidden!important}
-.upv-hint{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;color:#d9d2c2;opacity:.75;transition:opacity .8s;pointer-events:none}`;
+.upv-hint{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;color:#d9d2c2;opacity:.75;transition:opacity .8s;pointer-events:none}
+.upv-hint .up-key[data-touch]{width:56px;height:56px}`;
     container.append(style);
     for (const child of container.children) {
       if (!(child instanceof HTMLElement) || child.tagName === 'STYLE') continue;
@@ -152,6 +154,8 @@ export function createEyepiece(host: WorldHost): Eyepiece {
     hint.className = 'upv-hint';
     hint.append(keyPicture(host.padLabels()?.north ?? 'E'), icon('leave', 22));
     container.append(hint);
+    // On the glass it is the button itself, and the only way out.
+    if (isTouchLabels(host.padLabels())) return;
     hintTimer = window.setTimeout(() => {
       if (hint !== null) hint.style.opacity = '0';
     }, HINT_MS);

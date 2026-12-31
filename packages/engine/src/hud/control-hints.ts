@@ -9,7 +9,7 @@
  */
 
 import type { PadLabels } from '../input/gamepad.js';
-import { touchKey } from '../ui/touch-labels.js';
+import { isTouchLabels } from '../ui/touch-labels.js';
 import { key, picture } from './prompt-text.js';
 
 export type ControlHint = 'fly' | 'flying' | 'lookBack' | 'slowTime';
@@ -40,7 +40,7 @@ const TOUCH_HINTS: Readonly<Record<ControlHint, string>> = Object.freeze({
 });
 
 function drawHint(hint: ControlHint, pad: PadLabels | null): string {
-  if (pad !== null && touchKey(pad.south) !== null) return TOUCH_HINTS[hint];
+  if (isTouchLabels(pad)) return TOUCH_HINTS[hint];
   switch (hint) {
     case 'fly': {
       const jump = key(pad?.south ?? 'Space');

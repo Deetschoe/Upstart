@@ -151,6 +151,52 @@ pad in use, and go back to keys at the next key press.
 
 The PS button also opens the inventory in browsers that report it.
 
+### Touch
+
+On a phone or a tablet the controls are on the glass. `input/touch-mode.ts` says whether the game is
+played by touch and changes over by itself: the next key or controller button takes the buttons away,
+the next finger brings them back. `input/touch.ts` turns fingers into the same `MoveIntent`;
+`ui/touch-layout.ts` says which buttons are there. Only what does something is shown.
+
+| Place                 | What the thumbs do                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Left, anywhere low    | A stick that begins where the thumb lands. A part push walks slower, the edge runs. It steers at the wheel   |
+| The rest of the glass | Drag to turn the camera. A tap on the world does nothing                                                     |
+| Rest a finger on it   | **Focus** on whoever is ahead: _Hello_ and _Cheeky_ are the two buttons for the next seconds                 |
+| Top right             | Pause, map, phone, and three dots with the rest: bag, chat, a command, hello, cheeky, look behind, slow time |
+| Item bar              | Tap a place to hold it                                                                                       |
+| A picture in a hint   | It is the button. Tapping it does what the hint says                                                         |
+
+Every control, and where it is by touch:
+
+| Control                             | By touch                                                                                        |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Walk, run, turn the camera          | Stick, stick at its edge, drag                                                                  |
+| Jump                                | The corner button                                                                               |
+| Punch, bow, anything aimed          | The fist. Tap, or hold for the combo. It goes where the camera looks                            |
+| Talk, enter, buy, ride, get in, sit | One big button with the picture and the words, only while something is offered                  |
+| Use what is held                    | A button with the drawing of the thing, only for what can be used                               |
+| Greet, tease                        | Rest a finger on the view, or the three dots                                                    |
+| Fly, come down, go fast             | Creative and wherever flying is allowed: the wing. Then up, down and fast; the stick is the way |
+| Drive                               | Stick to steer, pedals for gas and reverse, handbrake, boost with its meter, horn, get out      |
+| Burnout, drift                      | Both pedals; at speed also the handbrake                                                        |
+| Bicycle, boat, plane, helicopter    | The same places, without what they do not have                                                  |
+| Passenger, Waymore                  | Get out and look behind, and drag to look round                                                 |
+| Change seats                        | Tap the drawing of the seats                                                                    |
+| Skip the rest of the freeway        | A button beside _get out_, held, when it is offered                                             |
+| Trains                              | The big button on the platform and at the doors                                                 |
+| Telescope                           | Drag to aim. The button in the hint puts it down                                                |
+| Look behind                         | Held at the wheel. On foot from the three dots, for two seconds                                 |
+| Slow time                           | The three dots, in the stories only                                                             |
+| Inventory, map, phone, pause        | Bag behind the three dots, the other three at the top                                           |
+| Chat and `/` commands               | _Chat_ and _Command_ behind the three dots; the phone's keyboard opens with the tap             |
+| Place, turn, size, change, remove   | Creative, or with a house in the hand: a row above the thumb                                    |
+| Builder                             | `/build`. One finger selects and drags, two turn and pinch, the stick moves, the corner leaves  |
+| Debug overlay, quick settings       | Settings. There is no button for `F3` and `F4`                                                  |
+
+The buttons are at least 44 px and those under the thumb 48 to 76. Losing the window, a menu or a
+call lets go of everything.
+
 ### Looking behind
 
 Hold R3 or `Z` and the camera shows what is behind, facing backwards. Let go and the view from

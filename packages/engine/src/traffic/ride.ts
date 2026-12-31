@@ -16,7 +16,7 @@ import { faresFrom, type Fare } from './fares.js';
 import type { LaneGraph } from './lanes.js';
 import { findRoute } from './routes.js';
 import { FOCUS, INK, INK_SOFT, inkVeil, PAPER, paperVeil, PARK } from '../ui/paper.js';
-import { touchKey } from '../ui/touch-labels.js';
+import { isTouchLabels } from '../ui/touch-labels.js';
 
 const FADE_S = 0.3;
 const TRIP_S = 14;
@@ -132,7 +132,7 @@ export function createRide({ host, streets, onArrive }: RideOptions): Ride {
     button.append('Skip');
     const labels = host.padLabels();
     // Fingers press the word itself.
-    if (labels !== null && touchKey(labels.south) === null) {
+    if (labels !== null && !isTouchLabels(labels)) {
       const key = document.createElement('kbd');
       key.textContent = labels.south;
       button.append(key);
