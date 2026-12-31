@@ -287,7 +287,7 @@ export function* peacePlaza(site: Site, { host }: SquareTools): Building<SquareL
       }
     },
     offer: (now) =>
-      isBy(now, turned(PEACE.drum, DRUM_YAW, 0, 1.4), 1.9)
+      isBy(now, PEACE.drum, 2.8)
         ? {
             prompt: 'to strike the drum',
             run: () => {

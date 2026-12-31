@@ -14,7 +14,7 @@ import { along, lengthOf } from './parts.js';
 import { FILBERT, FOG, LOMBARD, LYON, PEACE, POWELL, REDWOODS } from './plan.js';
 
 /** A place built on level ground, and somebody who can be sent about in it. */
-function visit(name: string) {
+function visit(name: string, groundAt: (x: number, z: number) => number = () => 3) {
   const heard: string[] = [];
   const meshes = new Map<string, Mesh>();
   const host = {
@@ -38,9 +38,9 @@ function visit(name: string) {
   if (square === undefined) throw new Error(`no ${name}`);
   // The ground of the city asks the places for their floors: one that asks back never ends.
   let isBuilt = false;
-  const ground = (): number => {
+  const ground = (x: number, z: number): number => {
     if (isBuilt) throw new Error('asked for the ground after it was built');
-    return 3;
+    return groundAt(x, z);
   };
   const site = { b: parkBuilder(), ground, solids: [], roll: dice(1849) };
   const job = square.build(site, { host, moveTo: () => undefined });
@@ -221,6 +221,14 @@ describe('the bricks of Lombard Street', () => {
       if (!look.intersectObject(model).some(({ point }) => Math.abs(point.y - 3.22) < 0.05)) missed += 1; // prettier-ignore
     });
     expect(missed).toBeLessThan(3);
+  });
+
+  it('do not climb the houses that stand close to them', () => {
+    const [mx, mz] = LOMBARD.road[Math.floor(LOMBARD.road.length / 2)]!;
+    const { life } = visit('lombard-bends', (x, z) => (Math.hypot(x - mx - 1.9, z - mz) < 1 ? 20 : 3)); // prettier-ignore
+    along(LOMBARD.road, 1, (x, z) => {
+      for (const off of [-2, 0, 2]) expect(life.landAt(x + off, z, { x, y: 3, z }) ?? 3).toBeLessThan(4); // prettier-ignore
+    });
   });
 
   it('end at their kerbs', () => {

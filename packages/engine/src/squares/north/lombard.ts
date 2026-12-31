@@ -9,18 +9,7 @@ import { CONCRETE, pillar, turned, type Ground, type Site } from '../kit.js';
 import type { SquareLife, SquareTools } from '../near-squares.js';
 import { isWithin } from '../planted.js';
 import type { Spot2 } from '../squares-plan.js';
-import {
-  along,
-  BRICK,
-  DARK_BRICK,
-  figures,
-  handrail,
-  HEDGE,
-  LEAF,
-  livesOn,
-  shrub,
-  treads,
-} from './parts.js';
+import { along, figures, handrail, HEDGE, LEAF, livesOn, shrub, treads } from './parts.js';
 import { LOMBARD } from './plan.js'; // prettier-ignore
 
 const HALF_M = 2.35;
@@ -29,14 +18,33 @@ const LIES_M = 0.22;
 const BLOOMS = [
   [paint(0xe58fb0), paint(0xf0b2c8)], [paint(0x7f8fd6), paint(0xa3aee6)], [paint(0xf4efe4), paint(0xe9dff0)], [paint(0xc4699b), paint(0xe58fb0)],
 ] as const; // prettier-ignore
-const BRICKS = [BRICK, DARK_BRICK, paint(0xb5644c)] as const;
+const BRICKS = [paint(0x9c5a49), paint(0x8b4e41), paint(0xa96f5d)] as const;
 const YELLOW = paint(0xf2c230);
 const MPH = 2.237;
 
+/** The road does not climb the houses beside it, where the height grid already has their roofs. */
+const WALL_M = 1.5;
+const ON_ROAD = ((): readonly Spot2[] => {
+  const spots: Spot2[] = [];
+  along(LOMBARD.road, 0.95, (x, z) => spots.push([x, z]));
+  return spots;
+})();
+const bricksOver =
+  (ground: Ground) =>
+  (x: number, z: number): number => {
+    let [near, middle] = [Infinity, ON_ROAD[0]!];
+    for (const spot of ON_ROAD) {
+      const far = Math.hypot(spot[0] - x, spot[1] - z);
+      if (far < near) [near, middle] = [far, spot];
+    }
+    const [there, here] = [ground(...middle), ground(x, z)];
+    return (Math.abs(here - there) > WALL_M ? there : here) + LIES_M;
+  };
+
 /** Its bricks, in rows across the way, up to `HALF_M` on either side of its middle. */
 function roadway({ b, ground, roll }: Site): void {
-  const points: Spot2[] = [];
-  along(LOMBARD.road, 0.95, (x, z) => points.push([x, z]));
+  const points = ON_ROAD;
+  const over = bricksOver(ground);
   const across = 4;
   const row = (i: number): readonly Point[] => {
     const [x, z] = points[i]!;
@@ -45,13 +53,13 @@ function roadway({ b, ground, roll }: Site): void {
     const yaw = Math.atan2(nx - px, nz - pz);
     return Array.from({ length: across + 1 }, (_, k) => {
       const [qx, qz] = turned([x, z], yaw, ((k / across) * 2 - 1) * HALF_M, 0);
-      return [qx, ground(qx, qz) + LIES_M, qz] as const;
+      return [qx, over(qx, qz), qz] as const;
     });
   };
   for (let i = 0; i + 1 < points.length; i += 1) {
     const [from, to] = [row(i), row(i + 1)];
     for (let k = 0; k < across; k += 1) {
-      const wears = BRICKS[Math.floor(roll() * BRICKS.length)] ?? BRICK;
+      const wears = BRICKS[Math.floor(roll() * BRICKS.length)] ?? BRICKS[0];
       b.quad(to[k]!, to[k + 1]!, from[k + 1]!, from[k]!, wears);
     }
     // Its kerbs, so that nothing is seen under it.
@@ -82,9 +90,10 @@ const [WIDE, DEEP] = [154, 40];
  * it asks this very place for its floor, and would ask for ever.
  */
 function brickFloor(ground: Ground): (x: number, z: number) => number | null {
+  const over = bricksOver(ground);
   const high = new Float32Array(WIDE * DEEP);
   for (let i = 0; i < high.length; i += 1)
-    high[i] = ground(WEST + (i % WIDE), NORTH + Math.floor(i / WIDE)) + LIES_M;
+    high[i] = over(WEST + (i % WIDE), NORTH + Math.floor(i / WIDE));
   return (x, z) => {
     if (!isOnBricks(x, z)) return null;
     const [i, k] = [Math.floor(x - WEST), Math.floor(z - NORTH)];

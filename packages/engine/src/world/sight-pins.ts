@@ -95,7 +95,7 @@ const NORTH_PLACES: readonly MapPin[] = Object.freeze([
     [1012, -634.5, -2.94],
   ),
   northern('lombard-bends', 'Lombard Street', 'twist', [32, -2585], [116.5, -2604.5, -1.35]),
-  northern('fog-bridge', 'Exploratorium', 'wave', [1850, -2541], [1841.5, -2508, 2.88]),
+  northern('fog-bridge', 'Exploratorium', 'wave', [1850, -2541], [1833, -2511, 2.64]),
   northern('redwood-park', 'Redwood Park', 'leaf', [1488, -1820], [1478.5, -1853, 0.28]),
   northern('lyon-steps', 'Lyon Street Steps', 'portal', [-2410, -1636], [-2400.7, -1560.5, -3.02]),
   northern('filbert-steps', 'Filbert Steps', 'leaf', [1340, -2584], [1399, -2589.4, -1.6]),
