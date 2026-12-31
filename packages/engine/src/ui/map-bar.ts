@@ -14,6 +14,7 @@ import type { MapPin } from './map-pins.js';
 const GROUP_ICONS: Readonly<Record<MapGroup, MapIcon>> = Object.freeze({
   startups: 'company',
   cafes: 'cafe',
+  food: 'food',
   shops: 'shop',
   parks: 'park',
   sights: 'landmark',

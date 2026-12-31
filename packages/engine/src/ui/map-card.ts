@@ -10,6 +10,7 @@ import { iconOf, type MapPin } from './map-pins.js';
 const KINDS: Readonly<Record<MapPin['kind'], string>> = Object.freeze({
   company: 'Companies',
   cafe: 'Cafe',
+  food: 'Restaurant',
   shop: 'Shop',
   park: 'Park',
   landmark: 'Landmark',

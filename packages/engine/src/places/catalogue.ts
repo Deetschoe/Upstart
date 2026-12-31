@@ -14,6 +14,8 @@ export interface Ware extends Listing {
   readonly item: ItemKind;
   /** Where it does not look like what the bag calls it. */
   readonly art?: Drawing;
+  /** A picture made for it, as a CSS `background-image`. Goes before the drawing. */
+  readonly picture?: string;
   /** The one that buys an afternoon at a table. See `laptop-rule.ts`. */
   readonly latte?: true;
   /** Handed over and eaten on the spot. It is never in the bag. */
