@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { key, picture } from '../hud/prompt-text.js';
+import { STICK_RADIUS_PX } from '../input/touch.js';
 import { isStickLand } from './touch-controls.js';
 import { createTouchView, lineLeft, offerOf, sheetRows, thumbSpots, topSpots, type TouchSpot, type TouchView } from './touch-layout.js'; // prettier-ignore
 
@@ -52,6 +53,18 @@ describe('the buttons under the right thumb', () => {
     }
   }
 
+  it('leaves the stick alone on the narrowest phone, upright', () => {
+    // At rest its middle is 86 px in from the left, 137 px up: see restingPlace.
+    for (const some of Object.values(FULL)) {
+      for (const spot of thumbSpots(view(some), true)) {
+        const isBeside = 320 - spot.right - spot.size >= 86 + STICK_RADIUS_PX;
+        // The thumbs stand 64 px higher upright, above the item bar.
+        const isAbove = spot.bottom + 64 >= 137 + STICK_RADIUS_PX;
+        expect(isBeside || isAbove, spot.name).toBe(true);
+      }
+    }
+  });
+
   it('offers the big one only when there is something to be done', () => {
     expect(names({})).not.toContain('use');
     expect(names({ prompt: `${key('touch:use')}Go in` })).toContain('use');
@@ -95,6 +108,13 @@ describe('the small ones', () => {
   it('has pause always and the phone only with one', () => {
     expect(topSpots(view({})).map((s) => s.name)).toEqual(['pause', 'map']);
     expect(topSpots(view({ hasPhone: true })).map((s) => s.name)).toContain('phone');
+  });
+
+  it('keeps the way out of the builder clear of its panels, which have the right side', () => {
+    const builder = view({ place: 'builder' });
+    expect(thumbSpots(builder, false)).toEqual([]);
+    expect(topSpots(builder).map((s) => s.name)).toEqual(['leaveBuilder', 'pause']);
+    expect(sheetRows(builder).map((row) => row.name)).toEqual(['chat', 'chatCommand']);
   });
 
   it('slows time only where time can be slowed, and keeps chat at hand', () => {

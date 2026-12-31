@@ -268,6 +268,9 @@ const DOCK_CSS = `
   font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none;
 }
 .${DOCK_CLASS}__hints[hidden] { display: none; }
+/* A phone has no keys to be told of, and its thumb needs a side of the glass. */
+[data-touch] .${DOCK_CLASS} { width: min(312px, 46vw); }
+[data-touch] .${DOCK_CLASS}__hints { display: none; }
 .${DOCK_CLASS}__status { color: #a3be8c; }
 .${DOCK_CLASS}__status[data-tone="error"] { color: #d9707a; }
 `;

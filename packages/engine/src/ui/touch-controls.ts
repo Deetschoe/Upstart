@@ -80,6 +80,8 @@ html[data-touch],html[data-touch] body{overscroll-behavior:none;touch-action:man
 .up-touch{--b:calc(${String(UPRIGHT_LIFT_PX)}px + env(safe-area-inset-bottom,0px))}
 .up-touch-top{flex-direction:column}
 .up-touch-sheet{top:calc(8px + var(--t));right:calc(64px + var(--r));grid-template-columns:repeat(3,72px)}}
+.up-touch[data-builds] .up-touch-top{flex-direction:row;right:auto;left:calc(10px + var(--l))}
+.up-touch[data-builds] .up-touch-sheet{top:calc(60px + var(--t));right:auto;left:calc(10px + var(--l));grid-template-columns:repeat(2,72px)}
 `;
 
 export interface TouchControlsOptions {
@@ -398,6 +400,7 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
       const next = JSON.stringify(view);
       if (next === viewDrawn) return;
       viewDrawn = next;
+      root.toggleAttribute('data-builds', view.place === 'builder');
       const spots = thumbSpots(view, root.clientHeight > root.clientWidth);
       const tops = topSpots(view);
       const shown = new Set<HTMLElement>();

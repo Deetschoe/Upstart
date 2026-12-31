@@ -83,6 +83,9 @@ const BETWEEN = { right: 98, bottom: 90, size: 58 };
 const FAR = { right: 180, bottom: 16, size: 50 };
 const HIGH = { right: 26, bottom: 187, size: 50 };
 const OUTSIDE = { right: 168, bottom: 78, size: 48 };
+/** Upright the stick has the room those two would have, so they go up instead. */
+const FAR_UPRIGHT = { right: 92, bottom: 158, size: 50 };
+const OUTSIDE_UPRIGHT = { right: 28, bottom: 241, size: 46 };
 
 export interface Offer {
   readonly icon: IconName;
@@ -119,11 +122,11 @@ export function lineLeft(prompt: string | null): string | null {
 export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchSpot[] {
   const spots: TouchSpot[] = [];
   const offer = offerOf(view.prompt);
+  const far = isUpright ? FAR_UPRIGHT : FAR;
+  const outside = isUpright ? OUTSIDE_UPRIGHT : OUTSIDE;
 
-  if (view.place === 'builder') {
-    return [{ name: 'leaveBuilder', icon: 'leave', says: 'Stop building', ...CORNER }];
-  }
-  if (view.place === 'menu') return spots;
+  // The builder's panels have that side of the glass; its way out is at the top.
+  if (view.place === 'menu' || view.place === 'builder') return spots;
   if (view.isDead) {
     return view.mayStartAgain
       ? [{ name: 'again', icon: 'again', says: 'Start again', told: 'beside', ...CORNER }]
@@ -145,7 +148,7 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
       { name: 'brake', icon: 'brake', says: 'Brake', ...BESIDE },
       { name: 'use', icon: 'leave', says: 'Hop off', ...ABOVE, size: 60, right: 24 },
       { name: 'horn', icon: view.isSounding ? 'bellRinging' : 'bell', says: 'Bell', ...BETWEEN },
-      { name: 'lookBack', icon: 'behind', says: 'Look behind', ...OUTSIDE },
+      { name: 'lookBack', icon: 'behind', says: 'Look behind', ...outside },
     ];
   }
   if (view.seat === 'car') {
@@ -158,10 +161,10 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
         name: 'horn',
         icon: view.isSounding ? 'carHornSounding' : 'carHorn',
         says: 'Horn',
-        ...FAR,
+        ...far,
       },
       { name: 'use', icon: 'leave', says: 'Get out', ...HIGH },
-      { name: 'lookBack', icon: 'behind', says: 'Look behind', ...OUTSIDE },
+      { name: 'lookBack', icon: 'behind', says: 'Look behind', ...outside },
     );
     if (view.skipTo !== null) {
       spots.push({
@@ -169,8 +172,7 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
         icon: 'skip',
         says: view.skipTo,
         told: 'beside',
-        ...HIGH,
-        right: 86,
+        ...(isUpright ? { ...far, bottom: 216 } : { ...HIGH, right: 86 }),
       });
     }
     return spots;
@@ -210,7 +212,7 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
     const row = { bottom: isUpright ? 241 : 198, size: 44 };
     const from = isUpright ? 16 : 86;
     spots.push(
-      { name: 'build', icon: 'company', says: view.builds, told: 'inside', ...OUTSIDE, size: 56 },
+      { name: 'build', icon: 'company', says: view.builds, told: 'inside', ...(isUpright ? far : outside), size: 56 },
       { name: 'buildRemove', icon: 'cross', says: 'Remove', right: from, ...row },
       { name: 'buildBigger', icon: 'plus', says: 'Bigger', right: from + 50, ...row },
       { name: 'buildSmaller', icon: 'minus', says: 'Smaller', right: from + 100, ...row },
@@ -233,7 +235,9 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
 export function topSpots(view: TouchView): readonly TouchSpot[] {
   const at = { right: 0, bottom: 0, size: 44 };
   const spots: TouchSpot[] = [{ name: 'pause', icon: 'pause', says: 'Pause', ...at }];
-  if (view.place === 'builder') return spots;
+  if (view.place === 'builder') {
+    return [{ name: 'leaveBuilder', icon: 'leave', says: 'Stop building', ...at }, ...spots];
+  }
   spots.push({ name: 'map', icon: 'map', says: 'Map', ...at });
   if (view.hasPhone) {
     spots.push({ name: 'phone', icon: 'phone', says: 'Phone', isNew: view.hasNews, ...at });
@@ -249,9 +253,10 @@ export interface SheetRow {
 
 /** Everything that is wanted now and then, behind the three dots. */
 export function sheetRows(view: TouchView): readonly SheetRow[] {
-  const isWalking = view.seat === 'foot' && !view.isDead && !view.isStill;
+  const isBuilding = view.place === 'builder';
+  const isWalking = view.seat === 'foot' && !view.isDead && !view.isStill && !isBuilding;
   const rows: SheetRow[] = [];
-  if (!view.isDead) rows.push({ name: 'bag', icon: 'bag', says: 'Bag' });
+  if (!view.isDead && !isBuilding) rows.push({ name: 'bag', icon: 'bag', says: 'Bag' });
   rows.push(
     { name: 'chat', icon: 'message', says: 'Chat' },
     { name: 'chatCommand', icon: 'compose', says: 'Command' },
