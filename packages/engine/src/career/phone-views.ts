@@ -12,6 +12,7 @@ import { dialFace } from './day-dial.js';
 import { createPhoneCamera } from './phone-camera.js';
 import { createPhoneFriends } from './phone-friends.js';
 import { createPhoneJobs } from './phone-jobs.js';
+import { createMarketMemory, createPhoneMarket } from './phone-market.js';
 import type { CompanySign, PhoneLife } from './phone-life.js';
 import { skyOf } from './phone-light.js';
 import { createPhoneMessages } from './phone-messages.js';
@@ -49,6 +50,7 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
   };
 
   const memory = createStartupsMemory();
+  const marketMemory = createMarketMemory();
   let madeOf: readonly unknown[] = [];
   let startups: readonly Startup[] = [];
   function startupsNow(offers: readonly StartupOffer[]): readonly Startup[] {
@@ -122,6 +124,7 @@ export function careerPhoneViews(options: CareerPhoneViewsOptions): PhoneViews {
         close,
         focus,
       }),
+    market: ({ focus }) => createPhoneMarket({ lens, player, memory: marketMemory, focus }),
     settings: ({ refresh }) =>
       createPhoneSettings({
         prefs,

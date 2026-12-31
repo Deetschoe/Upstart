@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { StoryStorage } from '../gameplay/story-save.js';
 import {
   emptyGarage,
   parseGarage,
@@ -9,6 +10,7 @@ import {
   type OwnedVehicle,
 } from './garage-save.js';
 import { kerbNear } from './kerb.js';
+import { createLedger } from './market-desk.js';
 import { answerTo, dayOfCard, listingsOn, offersFor, resaleOf } from './market.js';
 import { FOR_SALE, USED_LOOK_FROM, USED_MODELS, usedModelOf } from './used-models.js';
 
@@ -122,14 +124,88 @@ describe('the garage', () => {
   it('keeps one of each and drops what makes no sense', () => {
     const text = JSON.stringify({
       seed: 1,
+      since: 0,
       day: 2,
       owned: [beige, beige, { model: 'spaceship' }, null, { ...beige, model: 'farm', x: null }],
       deal: { key: 'x', model: 'spaceship', dollars: 1 },
       haggles: [3],
     });
-    expect(parseGarage(text)).toEqual({ seed: 1, day: 2, owned: [beige], deal: null, haggles: [] });
+    expect(parseGarage(text)).toEqual({
+      seed: 1,
+      since: 0,
+      day: 2,
+      owned: [beige],
+      deal: null,
+      haggles: [],
+    });
     expect(parseGarage('{')).toBeNull();
     expect(parseGarage('{"seed":"no"}')).toBeNull();
+  });
+});
+
+describe('the books of the market', () => {
+  const shelf = (): { readonly texts: Map<string, string> } & StoryStorage => {
+    const texts = new Map<string, string>();
+    return {
+      texts,
+      getItem: (key) => texts.get(key) ?? null,
+      setItem: (key, text) => void texts.set(key, text),
+    };
+  };
+  const at = { x: 1, y: 2, z: 3, headingRad: 0 };
+
+  it('take one offer for an advert, and keep to what was said', () => {
+    const ledger = createLedger(shelf(), 'g', 5);
+    ledger.setDay(3);
+    const [listing] = ledger.listings();
+    if (listing === undefined) throw new Error('nothing for sale');
+    const first = ledger.offer(listing, listing.lowest);
+    expect(first.kind).toBe('yes');
+    expect(ledger.offer(listing, 5)).toEqual(first);
+    expect(ledger.priceOf(listing)).toBe(listing.lowest);
+  });
+
+  it('hand a vehicle over once, and are still right after a reload', () => {
+    const storage = shelf();
+    const ledger = createLedger(storage, 'g', 5);
+    ledger.setDay(0);
+    const listing = ledger.listings().find(({ model }) => model.id === 'beige');
+    if (listing === undefined) throw new Error('no first car');
+    ledger.agree(listing);
+    expect(ledger.garage.deal?.key).toBe(listing.key);
+    ledger.bought(listing, 100, at);
+    expect(ledger.garage.deal).toBeNull();
+    expect(ledger.listings().some(({ model }) => model.id === 'beige')).toBe(false);
+    const again = createLedger(storage, 'g', 77);
+    again.setDay(0);
+    expect(again.garage.owned).toEqual([{ model: 'beige', paid: 100, ...at }]);
+    const back = again.sold('beige');
+    expect(back).toBeGreaterThan(0);
+    expect(back).toBeLessThan(100);
+    expect(again.sold('beige')).toBe(0);
+  });
+
+  it('keep an advert for whoever said they would come, for two days', () => {
+    const ledger = createLedger(shelf(), 'g', 5);
+    ledger.setDay(0);
+    ledger.setDay(20);
+    const listing = ledger.listings().find(({ sinceDays }) => sinceDays >= 2);
+    if (listing === undefined) throw new Error('nothing old for sale');
+    ledger.agree(listing);
+    ledger.setDay(22);
+    expect(ledger.listings().some(({ key }) => key === listing.key)).toBe(true);
+    ledger.setDay(23);
+    expect(ledger.garage.deal).toBeNull();
+  });
+
+  it('are empty again when the calendar goes back', () => {
+    const ledger = createLedger(shelf(), 'g', 5);
+    ledger.setDay(8);
+    const [listing] = ledger.listings();
+    if (listing !== undefined) ledger.bought(listing, 50, at);
+    expect(ledger.garage.owned).toHaveLength(1);
+    ledger.setDay(4);
+    expect(ledger.garage.owned).toHaveLength(0);
   });
 });
 

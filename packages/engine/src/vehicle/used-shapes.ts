@@ -42,12 +42,6 @@ function panel(
   for (const [y0, y1] of bands) flankPatch(shape, profile, z0, z1, y0, y1, colour, 0.013, sides);
 }
 
-const HATCH_BANDS = [
-  [0.36, 0.55],
-  [0.55, 0.72],
-  [0.72, 0.86],
-] as const;
-
 /** Blotches where the paint gave up, low down and round the arches. */
 function rust(shape: Shape, profile: Profile, y: number): void {
   for (const [z, long, side] of [
@@ -112,7 +106,7 @@ function lashes(): Shape {
   // A smile, and a flower that nods to it.
   for (let i = 0; i < 6; i += 1) {
     const x = -0.3 + i * 0.12;
-    const dip = (at: number): number => 0.36 + ((at / 0.36) ** 2) * 0.07;
+    const dip = (at: number): number => 0.36 + (at / 0.36) ** 2 * 0.07;
     s.bar([x - 0.06, dip(x - 0.06), 1.985], [x + 0.06, dip(x + 0.06), 1.985], 0.035, RED);
   }
   s.bar([0.6, 0.93, -1.7], [0.6, 1.5, -1.8], 0.016, hex(0x4e8a4a));
@@ -169,7 +163,17 @@ function farm(): Shape {
   s.box([-0.3, 1.34, -2.14], [0.9, 0.46, 0.54], hex(0xcaa53e));
   s.box([0.2, 1.8, -1.86], [0.84, 0.42, 0.54], hay);
   for (const z of [-1.72, -1.48]) s.box([0.28, 1.345, z], [0.875, 0.495, 0.02], RUST);
-  panel(s, PICKUP_PROFILE, [0.24, 1.04], [[0.5, 0.72], [0.72, 0.98]], hex(0x8c9a78), [1]);
+  panel(
+    s,
+    PICKUP_PROFILE,
+    [0.24, 1.04],
+    [
+      [0.5, 0.72],
+      [0.72, 0.98],
+    ],
+    hex(0x8c9a78),
+    [1],
+  );
   rust(s, PICKUP_PROFILE, 0.46);
   rust(s, PICKUP_PROFILE, 0.8);
   // Horns, off something that did not need them any more.
@@ -306,7 +310,9 @@ function comma(): Shape {
     s.bar([0.5 * side, 0.95, -1.72], [0.5 * side, 1.92, -1.98], 0.06, DARK);
     s.box([0.98 * side, 1.95, -2.02], [0.04, 0.34, 0.5], flame);
     for (const [i, z] of [1.5, 1.2, 0.86, 0.44].entries()) {
-      flankPatch(s, HATCH_PROFILE, z - 0.42, z, 0.44 + i * 0.05, 0.5 + i * 0.05, flame, 0.014, [side]);
+      flankPatch(s, HATCH_PROFILE, z - 0.42, z, 0.44 + i * 0.05, 0.5 + i * 0.05, flame, 0.014, [
+        side,
+      ]);
       flankPatch(s, HATCH_PROFILE, z - 0.2, z, 0.5 + i * 0.05, 0.56 + i * 0.05, hot, 0.014, [side]);
     }
     s.drum([0.42 * side, 0.3, -2.02], 'z', 0.1, 0.24, 9, CHROME, DARK);
@@ -330,7 +336,8 @@ function comma(): Shape {
 function rack(s: Shape): void {
   s.bar([-0.09, 0.76, -0.36], [-0.09, 0.76, -0.8], 0.02, STEEL);
   s.bar([0.09, 0.76, -0.36], [0.09, 0.76, -0.8], 0.02, STEEL);
-  for (const side of SIDES) s.bar([0.08 * side, 0.76, -0.7], [0.05 * side, 0.36, -0.54], 0.018, STEEL);
+  for (const side of SIDES)
+    s.bar([0.08 * side, 0.76, -0.7], [0.05 * side, 0.36, -0.54], 0.018, STEEL);
 }
 
 function granny(): Shape {
@@ -361,7 +368,11 @@ function streamers(): Shape {
   s.bar([0.06, 0.4, -0.55], [0.1, 2.0, -0.78], 0.014, CREAM);
   s.box([0.1, 1.9, -0.9], [0.01, 0.18, 0.26], hex(0xff8a2a));
   for (let i = 0; i < 4; i += 1) {
-    s.box([0, 0.34 + 0.18 * Math.cos(i * 1.6), 0.52 + 0.18 * Math.sin(i * 1.6)], [0.05, 0.05, 0.05], hot(i));
+    s.box(
+      [0, 0.34 + 0.18 * Math.cos(i * 1.6), 0.52 + 0.18 * Math.sin(i * 1.6)],
+      [0.05, 0.05, 0.05],
+      hot(i),
+    );
   }
   return s;
 }

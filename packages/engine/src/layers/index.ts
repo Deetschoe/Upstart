@@ -1,5 +1,6 @@
 import { createNamesLayer } from '../names/names-layer.js';
 import type { WorldLayerFactory } from '../runtime/world-layer.js';
+import { createMarketLayer } from '../vehicle/market-layer.js';
 import { createSfFurnitureLayer } from '../world/sf-furniture-layer.js';
 
 import { createAirportLayer } from './airport-layer.js';
@@ -44,6 +45,8 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   createGreensLayer,
   createAirportLayer,
   createAlamoLayer,
+  // What is the player's or for sale, before what is only there to be taken.
+  createMarketLayer,
   createTrafficLayer,
   createPoliceLayer,
   createSfFurnitureLayer,

@@ -131,7 +131,7 @@ export function listingsOn(day: number, seed: number, gone: ReadonlySet<string>)
   const corners = new Set<Corner>();
   const list: Listing[] = [];
   for (const [index, model] of FOR_SALE.entries()) {
-    const listing = gone.has(model.id) ? null : listingOf(model, index, at, seed);
+    const listing = listingOf(model, index, at, seed);
     if (listing === null) continue;
     // Nobody stands on two corners, and no corner has two sellers.
     let { corner, seller } = listing;
@@ -144,7 +144,9 @@ export function listingsOn(day: number, seed: number, gone: ReadonlySet<string>)
     const lowest = toFive(listing.asking * WILL_DROP[seller.temper]);
     list.push({ ...listing, corner, seller, lowest });
   }
-  return list.sort((a, b) => a.sinceDays - b.sinceDays || a.asking - b.asking);
+  // Only now, or everybody else would move up a corner.
+  const left = list.filter(({ model }) => !gone.has(model.id));
+  return left.sort((a, b) => a.sinceDays - b.sinceDays || a.asking - b.asking);
 }
 
 // --- Haggling -----------------------------------------------------------------------------------
@@ -198,8 +200,10 @@ export function resaleOf(modelId: string, paidDollars: number): number {
   return Math.min(toFive(model.dollars * 0.62), toFive(paidDollars * 0.75), paidDollars - 5);
 }
 
-const MONTHS = 'january february march april may june july august september october november december'
-  .split(' ');
+const MONTHS =
+  'january february march april may june july august september october november december'.split(
+    ' ',
+  );
 
 /** Days since the new year, of the card's "Monday 4 January, morning". */
 export function dayOfCard(when: string): number | null {

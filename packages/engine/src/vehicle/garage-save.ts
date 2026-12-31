@@ -18,6 +18,8 @@ export interface OwnedVehicle {
   readonly y: number;
   readonly z: number;
   readonly headingRad: number;
+  /** Only about there: it is put at the nearest kerb once that is known. */
+  readonly isRough?: true;
 }
 
 /** What was agreed, and with whom. One at a time: nobody can drive two home. */
@@ -25,6 +27,8 @@ export interface Deal {
   readonly key: string;
   readonly model: string;
   readonly dollars: number;
+  /** The seller keeps it for a while from here on. */
+  readonly day: number;
 }
 
 /** What was offered for an advert, and what came back. */
@@ -38,6 +42,8 @@ export interface Haggle {
 
 export interface Garage {
   readonly seed: number;
+  /** The first day of it: the market counts from there. */
+  readonly since: number;
   /** The last day the market was open. An earlier one is another game. */
   readonly day: number;
   readonly owned: readonly OwnedVehicle[];
@@ -48,7 +54,7 @@ export interface Garage {
 const MOST_HAGGLES = 24;
 
 export const emptyGarage = (seed: number, day = 0): Garage =>
-  Object.freeze({ seed, day, owned: [], deal: null, haggles: [] });
+  Object.freeze({ seed, since: day, day, owned: [], deal: null, haggles: [] });
 
 type Raw = Readonly<Record<string, unknown>>;
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
@@ -59,17 +65,19 @@ const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? v
 
 function ownedFrom(value: unknown): OwnedVehicle | null {
   if (!isRaw(value)) return null;
-  const { model, paid, x, y, z, headingRad } = value;
+  const { model, paid, x, y, z, headingRad, isRough } = value;
   if (typeof model !== 'string' || usedModel(model) === null || !isPrice(paid)) return null;
   if (!isNumber(x) || !isNumber(y) || !isNumber(z) || !isNumber(headingRad)) return null;
-  return { model, paid, x, y, z, headingRad };
+  const owned = { model, paid, x, y, z, headingRad };
+  return isRough === true ? { ...owned, isRough } : owned;
 }
 
 function dealFrom(value: unknown): Deal | null {
   if (!isRaw(value)) return null;
-  const { key, model, dollars } = value;
-  if (typeof key !== 'string' || typeof model !== 'string' || !isPrice(dollars)) return null;
-  return usedModel(model) === null ? null : { key, model, dollars };
+  const { key, model, dollars, day } = value;
+  if (typeof key !== 'string' || typeof model !== 'string') return null;
+  if (!isPrice(dollars) || !isNumber(day)) return null;
+  return usedModel(model) === null ? null : { key, model, dollars, day };
 }
 
 function haggleFrom(value: unknown): Haggle | null {
@@ -90,7 +98,9 @@ export function parseGarage(text: string | null): Garage | null {
   } catch {
     return null;
   }
-  if (!isRaw(raw) || !isNumber(raw['seed']) || !isNumber(raw['day'])) return null;
+  if (!isRaw(raw)) return null;
+  const { seed, since, day } = raw;
+  if (!isNumber(seed) || !isNumber(since) || !isNumber(day)) return null;
   const seen = new Set<string>();
   const owned = listOf(raw['owned'])
     .map(ownedFrom)
@@ -100,8 +110,9 @@ export function parseGarage(text: string | null): Garage | null {
       return true;
     });
   return {
-    seed: raw['seed'],
-    day: raw['day'],
+    seed,
+    since,
+    day,
     owned,
     deal: dealFrom(raw['deal']),
     haggles: listOf(raw['haggles'])

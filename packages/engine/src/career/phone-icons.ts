@@ -38,6 +38,7 @@ const PICTURES: Readonly<Record<PhoneScreen, string>> = Object.freeze({
   friends: `<circle cx="42" cy="23.500" r="7.200" ${W} opacity=".7"/><path d="M40 33.500C49 33 54.500 38 54.500 45.500C54.500 47 53.700 48 52 48H43Z" ${W} opacity=".7"/>
 <circle cx="25" cy="22.500" r="8.800" ${W}/><path d="M25 34C34.500 34 41 39.300 41 47C41 49 40 50 38 50H12C10 50 9 49 9 47C9 39.300 15.500 34 25 34Z" ${W}/>`,
   settings: `${TEETH}<circle cx="32" cy="32" r="13.500" ${line(6)}/><circle cx="32" cy="32" r="4.200" ${W}/>`,
+  market: `<path d="M9 53V43H20V33H31V23H55V53Z" fill="#3c2f63"/><path d="M9 43H20V33H31V23H55" ${line(4.4)}/><path d="M27 8.500L45 11.500C46.500 11.800 47.300 12.600 47.500 14L49 24L38 26L24.500 14.500C23 13 24.500 8 27 8.500Z" fill="#d8402c" transform="rotate(8 36 17)"/><circle cx="29.500" cy="14" r="2.300" ${W}/>`,
 });
 
 /** The day it is, as it is on the wall. */

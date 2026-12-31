@@ -1,10 +1,12 @@
 /**
- * Where the second-hand vehicles and the traffic meet. The layer that keeps them says what
- * stands where, and the traffic draws them with its own, drives round them and into them.
+ * Where the second-hand vehicles, the traffic, the map and the phone meet. The layers that keep
+ * them say what stands where, and the traffic draws them with its own and drives round them.
  */
 
 import type { Car } from '../traffic/driving.js';
 import type { TrafficShapes } from '../traffic/vehicle-shapes.js';
+import type { MapPin } from '../ui/map-pins.js';
+import type { MarketDesk } from './market-desk.js';
 
 export interface MarketFleet {
   readonly cars: readonly Car[];
@@ -12,18 +14,63 @@ export interface MarketFleet {
   readonly driven: Car | null;
 }
 
+/** Whoever keeps some: the market, and the workshop that gives bicycles away. */
+export type FleetOwner = 'market' | 'kitchen';
+
+/** How many of each can be drawn at once, the nearest to the player. */
+export const MOST_OF: Readonly<Record<FleetOwner, number>> = Object.freeze({
+  market: 8,
+  kitchen: 5,
+});
+export const MOST_MARKET_CARS = MOST_OF.market + MOST_OF.kitchen;
+
 const NOTHING: MarketFleet = Object.freeze({ cars: Object.freeze([]), driven: null });
-
-/** How many can be drawn at once: what is owned, on offer and lying about, near the player. */
-export const MOST_MARKET_CARS = 12;
-
+const fleets = new Map<FleetOwner, MarketFleet>();
 let fleet = NOTHING;
 
+/** The same object until something in it changes. */
 export const marketFleet = (): MarketFleet => fleet;
 
-/** @param now `null` when there are none any more. The same object may be handed in rewritten. */
-export function reportMarketFleet(now: MarketFleet | null): void {
-  fleet = now ?? NOTHING;
+/** @param now `null` when there are none any more. */
+export function reportFleet(owner: FleetOwner, now: MarketFleet | null): void {
+  if (now === null) fleets.delete(owner);
+  else fleets.set(owner, now);
+  const all = [...fleets.values()];
+  fleet = {
+    cars: all.flatMap(({ cars }) => cars),
+    driven: all.find(({ driven }) => driven !== null)?.driven ?? null,
+  };
+}
+
+const NO_PINS: readonly MapPin[] = Object.freeze([]);
+const pinsOf = new Map<FleetOwner, readonly MapPin[]>();
+let pins = NO_PINS;
+
+/** What is owned, on offer or found, for the map. The same array until it changes. */
+export const marketPins = (): readonly MapPin[] => pins;
+
+export function reportMarketPins(owner: FleetOwner, now: readonly MapPin[] | null): void {
+  if (now === null) pinsOf.delete(owner);
+  else pinsOf.set(owner, now);
+  pins = pinsOf.size === 0 ? NO_PINS : [...pinsOf.values()].flat();
+}
+
+let desk: MarketDesk | null = null;
+
+/** Buying and selling, for the phone. `null` where there is no market. */
+export const marketDesk = (): MarketDesk | null => desk;
+
+export function reportMarketDesk(now: MarketDesk | null): void {
+  desk = now;
+}
+
+let storyWhen: string | null = null;
+
+/** The date on the story's card, "Monday 4 January, morning". `null` outside the story. */
+export const storyDate = (): string | null => storyWhen;
+
+export function reportStoryDate(when: string | null): void {
+  storyWhen = when;
 }
 
 let shapes: TrafficShapes | null = null;
