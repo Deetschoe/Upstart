@@ -27,7 +27,14 @@ describe('the real shops of Valencia Street', () => {
 
   it('that can be walked into have the kerb before their doors to themselves', () => {
     const rooms = [...shopLots()].filter(([, { room }]) => room !== undefined);
-    expect(rooms).toHaveLength(2);
+    expect(rooms.map(([, { room }]) => room).sort()).toEqual([
+      'aditi',
+      'arizmendi',
+      'cafe-ethiopia',
+      'dumpling-story',
+      'ntr-biryani',
+      'udupi-palace',
+    ]);
     for (const [{ corners }] of rooms) {
       const [a, b] = [corners[0] ?? [0, 0], corners[1] ?? [0, 0]];
       const side = a[0] > 0 ? 1 : -1;

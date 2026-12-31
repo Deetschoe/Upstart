@@ -105,6 +105,8 @@ export interface RoomPlan {
   readonly moving?: readonly MovingPart[];
   /** Minutes of the day it opens and closes at. Without them it never closes. */
   readonly hours?: readonly [open: number, close: number];
+  /** The second time in a day, for a kitchen that shuts between lunch and dinner. */
+  readonly again?: readonly [open: number, close: number];
   /** Somebody who has sat down is waited on, by `selfService` or `valencia/indoors.ts`. */
   readonly servesAtTable?: true;
   /** Instead of the list at the counter. Made when somebody comes in. */

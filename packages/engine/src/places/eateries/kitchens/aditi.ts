@@ -14,7 +14,8 @@ const strike = (hz: number) => (): Float32Array => clang(hz, 0.16);
 
 export const RESTAURANT: Restaurant = {
   tagline: 'If you hear a drummer, that is lunch.',
-  hours: [11 * 60 + 30, 22 * 60],
+  hours: [11 * 60 + 30, 14 * 60 + 30],
+  again: [17 * 60, 22 * 60],
   front: { body: PLUM, trim: GOLD, door: TEAL, awning: null, posts: 1, planters: false, bare: true, sign: { ink: '#ffdc90', ground: '#4a1238' }, lettering: 'serif' }, // prettier-ignore
   room: {
     size: [7, 9.4, 3.3],

@@ -16,6 +16,7 @@ import type { CafePlan } from './cafe-plan.js';
 import { buildLeaf, swing } from './door-leaf.js';
 import { beside, DOORS, DOORSTEP_M, fromDoor, type Door, type PlaceId } from './doors.js';
 import { PlaceBuilder, type Built } from './place-builder.js';
+import { isTradingAt } from './hours.js';
 import type { RoomPlan } from './room-kit.js';
 import { loadPlan } from './rooms.js';
 import { createShopSheet } from './sheet.js';
@@ -132,9 +133,7 @@ export function createStreetFronts(host: WorldHost): StreetFronts {
   }
 
   function isTrading(plan: RoomPlan): boolean {
-    if (plan.hours === undefined || host.skyMs === undefined) return true;
-    const now = minutesOfDay(host.skyMs());
-    return now >= plan.hours[0] && now < plan.hours[1];
+    return host.skyMs === undefined || isTradingAt(plan, minutesOfDay(host.skyMs()));
   }
 
   /** False while the street under it is still on its way. */

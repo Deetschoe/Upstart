@@ -13,7 +13,8 @@ const POT = Object.freeze({ x: 1.7, y: 0.62, z: 7.6 });
 
 export const RESTAURANT: Restaurant = {
   tagline: 'One pot. When it is empty we go home.',
-  hours: [11 * 60 + 30, 23 * 60],
+  hours: [11 * 60 + 30, 14 * 60 + 30],
+  again: [17 * 60, 22 * 60],
   front: { body: INK, trim: YELLOW, door: RED, awning: null, posts: 0, planters: false, bare: true, sign: { ink: '#24201e', ground: '#f4c430' }, lettering: 'sans' }, // prettier-ignore
   room: {
     size: [7.6, 9.6, 3.4],

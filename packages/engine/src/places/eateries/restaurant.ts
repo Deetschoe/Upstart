@@ -26,6 +26,8 @@ export interface Restaurant {
   /** Under the name on the menu. */
   readonly tagline: string;
   readonly hours?: readonly [open: number, close: number];
+  /** Dinner, after shutting for the afternoon. */
+  readonly again?: readonly [open: number, close: number];
   readonly front: Omit<CafeFront, 'width'>;
   readonly room: {
     readonly size: readonly [width: number, depth: number, height: number];
@@ -175,6 +177,7 @@ export function planOf(what: Restaurant, { id, name, frontM }: Slot): CafePlan {
     art: { ...artOf(what.dishes), ...what.art },
     ...(what.moving === undefined ? {} : { moving: what.moving }),
     ...(what.hours === undefined ? {} : { hours: what.hours }),
+    ...(what.again === undefined ? {} : { again: what.again }),
     servesAtTable: true,
     selfService: (host: WorldHost, origin: Origin) =>
       createTableService({ host, origin, what, plan }),

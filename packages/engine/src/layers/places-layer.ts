@@ -10,6 +10,7 @@
 import { isWorkHour } from '@upstart/shared';
 import { Color, Mesh, type Light } from 'three';
 
+import { minutesOfDay } from '../career/day-dial.js';
 import { utcMsToClockMinutes } from '../gameplay/city-clock.js';
 import type { ItemKind } from '../gameplay/inventory.js';
 import { pictured } from '../hud/prompt-text.js';
@@ -17,6 +18,7 @@ import { createDoorFade } from '../places/door-fade.js';
 import { swing } from '../places/door-leaf.js';
 import { DOORS, fromDoor, type Door } from '../places/doors.js';
 import { freeSpot } from '../places/free-spot.js';
+import { opensAt } from '../places/hours.js';
 import { createLaptopPanel } from '../places/laptop-panel.js';
 import { canUseLaptop } from '../places/laptop-rule.js';
 import type { PlacePanel } from '../places/panel.js';
@@ -367,7 +369,9 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
   /** A rattle at the handle, and when it will be otherwise. */
   function tryClosed({ id }: Door): void {
     host.mixer.play('placeItem', { rate: 0.7, gain: 0.5 });
-    const opens = fronts.planOf(id)?.hours?.[0];
+    const plan = fronts.planOf(id);
+    const now = host.skyMs === undefined ? 0 : minutesOfDay(host.skyMs());
+    const opens = plan === null ? undefined : opensAt(plan, now);
     if (opens !== undefined) host.note(pictured('clock', clockText(opens)));
   }
 
