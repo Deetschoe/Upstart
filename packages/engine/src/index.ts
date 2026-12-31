@@ -547,6 +547,8 @@ export type { CompassMark } from './hud/compass-strip.js';
 export type { WorldLayerFactory } from './runtime/world-layer.js';
 export { createHomeLayer } from './home/home-layer.js';
 export { HOME_SPAWN } from './home/site.js';
+export { deviceProfile } from './render/device-profile.js';
+export type { Start } from './district/arrival.js';
 export type { CareerLayerOptions } from './career/career-layer.js';
 export type {
   CareerCard,

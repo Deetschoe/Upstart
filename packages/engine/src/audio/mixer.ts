@@ -32,6 +32,7 @@
  * side: this file is only told a gain and a pan.
  */
 
+import { keepAwake } from './awake.js';
 import { HORN_VOICES, startHorn, type HeldHorn, type HornKind } from './car-horn.js';
 import { createChaseMusic, hasOwnChaseMusic } from './chase-music.js';
 import { CHASE_SETTINGS } from './chase-settings.js';
@@ -398,20 +399,14 @@ export function createMixer(): Mixer {
     void controller?.element.play().catch(() => undefined);
   }
 
-  /**
-   * Resumes the context on the first gesture of any kind.
-   *
-   * `once` on both listeners and both removed when either fires, so this costs one event
-   * handler for the life of the page. `keydown` as well as `pointerdown` because the game is
-   * playable from the keyboard alone and a player who never clicks should still hear it.
-   */
-  const wake = (): void => {
-    window.removeEventListener('pointerdown', wake);
-    window.removeEventListener('keydown', wake);
-    startPlayback();
-  };
-  window.addEventListener('pointerdown', wake, { once: true });
-  window.addEventListener('keydown', wake, { once: true });
+  const stopListening = keepAwake({
+    wake: () => {
+      if (context.state !== 'running') startPlayback();
+    },
+    rest: () => {
+      void context.suspend().catch(() => undefined);
+    },
+  });
 
   /** `null` is a recording from outside the catalogue, which is already at its own level. */
   function level(name: SoundName | null, gain: number | undefined): number {
@@ -795,7 +790,7 @@ export function createMixer(): Mixer {
     },
 
     wake(): void {
-      if (!disposed && context.state === 'suspended') {
+      if (!disposed && context.state !== 'running') {
         startPlayback();
       }
     },
@@ -835,8 +830,7 @@ export function createMixer(): Mixer {
       heartbeat?.stop();
       tape.dispose();
       disposed = true;
-      window.removeEventListener('pointerdown', wake);
-      window.removeEventListener('keydown', wake);
+      stopListening();
       master.disconnect();
       computer.disconnect();
       void context.close().catch(() => {

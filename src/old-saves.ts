@@ -32,6 +32,15 @@ export function bringOldSaves(storage: SaveStorage | null): void {
   }
 }
 
+/** What only this tab knows, and forgets with it. */
+export function tabStorage(): Storage | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 /** The browser's storage, or `null` where even asking for it is refused. */
 export function browserStorage(): Storage | null {
   try {

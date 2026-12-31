@@ -33,6 +33,8 @@ export interface DeviceProfile {
   readonly soundHz: number;
   /** Frames closer together than this are left out, which keeps a phone of 120 Hz cool. */
   readonly leastFrameMs: number;
+  /** The same behind a menu that stops the world. */
+  readonly pausedFrameMs: number;
 }
 
 export interface Device {
@@ -59,6 +61,7 @@ const COMPUTER: DeviceProfile = Object.freeze({
   mapM: 5,
   soundHz: 32_000,
   leastFrameMs: 0,
+  pausedFrameMs: 0,
 });
 
 const PHONE: DeviceProfile = Object.freeze({
@@ -76,6 +79,7 @@ const PHONE: DeviceProfile = Object.freeze({
   mapM: 8,
   soundHz: 24_000,
   leastFrameMs: 10,
+  pausedFrameMs: 60,
 });
 
 /** The largest tablets are 1032 wide. What is larger is a computer with a screen one can touch. */
