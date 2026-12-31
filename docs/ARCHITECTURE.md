@@ -350,6 +350,12 @@ close by and for `district/`. What casts a shadow is drawn whole. Further off, `
 **Street art is in the wall shader** (`render/street-art.ts`), picked by the wall's own number. How much
 there is depends on the quarter. `keepDoorsClean` keeps it off the companies' doors.
 
+**The subway** (`layers/bart-layer.ts`, `bart/`) is fetched within 520 m of a station. `stations.ts` says where they are,
+`plan.ts` turns one into floors and walls, and the meshes, the walls and the camera all read that. `line.ts` works the trains out
+from the clock, so nothing about them is sent. Down there the player is in a `Room` and `outdoors.ts` takes the city off
+the camera's layer. A rider stands still, 40 m under the platform, while the station and its tunnel are moved past them; half
+way they are carried to the same place in the next station's tunnel, which looks the same.
+
 ### City data
 
 The game does not load `san_francisco_california_usa.glb`. `scripts/optimise-sf.mjs` turns it into

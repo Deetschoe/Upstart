@@ -898,9 +898,9 @@ land.
 closer one is, never over a sign or another name. Highways have their shields. The street you are on is
 marked and its name stands on a plate. The phone's map does the same.
 
-**BART** is a blue line under Market Street and the bay to Berkeley, with a round stop at each station.
-The ones in the city take a waypoint like any place. Those outside it carry a small clock, and pressing one
-shows a train and **Coming soon**. There is no ride yet.
+**BART** is a blue line from the airport under Mission and Market Street and the bay to Berkeley, with a round stop at
+each station. The ones in the city and at SFO take a waypoint like any place, and can be ridden to: see _BART_.
+Those over the bay carry a small clock, and pressing one shows a train and **Coming soon**.
 
 **Parks and sights** are `world/sf-sights.ts`: the parks with their outlines, from OpenStreetMap and
 tested against it, 9 landmarks, and somewhere to stand in front of each. Those outside the model, from Golden
@@ -2603,6 +2603,26 @@ one and the job in hand do not.
 
 The time of day in Online Mode is the real one and does not move for an arrest.
 
+## BART
+
+`bart/`, in Online Mode and Story Mode. Nine stations: Embarcadero, Montgomery, Powell, Civic Center, 16th St Mission,
+24th St Mission, Glen Park, Balboa Park and SFO. It is the way to the airport without a car.
+
+**Down.** On Market and Mission Street the pavement is open: stairs, with an escalator either side that carries
+whoever stands on it. Glen Park, Balboa Park and SFO have a door. The hall has the colours of the real one.
+
+**The card.** A machine sells it for money of the mode one plays in. Walk up to a gate and it opens; the fare, $2 to
+$11 by distance, comes off on the way out. A gate can be jumped. The agent shouts, and about every third time it is a
+$25 ticket. Whoever has no money tells the agent so and is lent a traffic cone. Nobody stops a cone.
+
+**The trains** follow from the clock and nothing else (`bart/line.ts`), so friends see the same one and can ride
+together: every 48 s, 14 s at a platform, 18 s to the next stop and 46 s to the airport. Get in, stand or sit, and get out
+where you like. The button in the train lets you sleep until a stop you pick. A train to Berkeley stops at Embarcadero,
+says that it does not go to Berkeley, and has everybody get out. Alone, the clock waits for the menu.
+
+Falling on the track costs $10 and some health, and somebody pulls you up. The police do not come down; they wait in the
+street. No part of the day is used up. In the Neighborhood story the stairs at 24th Street lead back to its Mission.
+
 ## The airport
 
 `airport/`. SFO lies about 18 km south of City Hall in the same world as San Francisco, with the land
@@ -2648,8 +2668,8 @@ Staff and people in a line leave the button to the counter next to them.
 
 A bar only ever shuts on people outside it, so nobody is locked in. Walking out of the hall starts security
 again; the ticket stays, over a reload too, in the mode it was paid in. In the Neighborhood story the desks
-open for the last chapter, and there the gate takes the papers and nobody flies. A Waymore or BART at
-Terminal 2 takes you back to the Mission, or in Online Mode to the city.
+open for the last chapter, and there the gate takes the papers and nobody flies. A Waymore at Terminal 2 takes
+you back to the Mission, or in Online Mode to the city. The BART station beside it is a station like the others.
 
 ## Modes
 
