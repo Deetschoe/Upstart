@@ -19,7 +19,7 @@ export const MODEL_SURVEY = Object.freeze({
 export const SPLIT = 4;
 
 /** Which points of the grid there are, counted from the model's south west corner. */
-export const GRID = Object.freeze({ fromCol: -230, toCol: 268, fromRow: -180, toRow: 346 });
+export const GRID = Object.freeze({ fromCol: -230, toCol: 268, fromRow: -327, toRow: 346 });
 
 export const COLS = GRID.toCol - GRID.fromCol + 1;
 export const ROWS = GRID.toRow - GRID.fromRow + 1;

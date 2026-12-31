@@ -23,7 +23,7 @@ const SERVER =
   'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage';
 
 /** Pixel centres lie on this lattice, in engine metres. */
-const DEM = { x: -9300, z: -6300, step: 3, wide: 1536, high: 1152, cols: 3, rows: 4 };
+const DEM = { x: -9300, z: -6300, step: 3, wide: 1536, high: 1152, cols: 3, rows: 5 };
 /** Land is never lower than this, or it would lie under the sheet of the sea. */
 const FLOOR_M = 0.6;
 /** The deck of a pier, and the quay it starts from. */
@@ -33,7 +33,7 @@ const PIER_REACH_M = 45;
 const MODEL_FADE_M = 190;
 const QUARTER_FADE_M = 260;
 const FOOT_FADE_M = 170;
-const HILL = { step: 80, minX: -3040, cols: 89, minZ: 5112, rows: 8 };
+const HILL = { step: 80, minX: -3040, cols: 89, minZ: 7872, rows: 8 };
 
 const smooth = (t) => {
   const c = Math.min(1, Math.max(0, t));

@@ -26,8 +26,11 @@ export const MODEL_BOX: Box = Object.freeze({
 /** Dolores and Valencia, which `district/` lays by hand. */
 export const DISTRICT_BOX: Box = REGION;
 
-/** South of this the land, its streets and its houses are `airport/`'s, up to the runway. */
-export const FOOT_Z = 5112;
+/**
+ * The county line. South of it the land, its streets and its houses are `airport/`'s, up to the
+ * runway. It lies on a line of the ground, of the map and of the airport's land all at once.
+ */
+export const FOOT_Z = 7872;
 /** Squares are the model's: 500 m, counted from the middle of the world. */
 export const SQUARE_M = 500;
 /** As fine as the ground of the model is baked. */
@@ -45,8 +48,8 @@ export function isOuter(x: number, z: number): boolean {
   return isInBox(OUTER_BOX, x, z) && !isInBox(MODEL_BOX, x, z) && !isInBox(DISTRICT_BOX, x, z);
 }
 
-/** The last row of squares is a hundred and twelve metres longer than the rest, to end where `airport/` begins. */
-const LAST_ROW = Math.floor((FOOT_Z - 1) / SQUARE_M) - 1;
+/** The last row of squares ends where `airport/` begins: up to half a square shorter or longer. */
+const LAST_ROW = Math.round(FOOT_Z / SQUARE_M) - 1;
 
 export interface Square {
   readonly col: number;

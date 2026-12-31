@@ -14,10 +14,12 @@
  * each corner as the step from the one before. What is inside an odd number of rings is inside.
  * Read by `world/sf-land-use.ts`, which says what the letters mean.
  *
- *   node scripts/sf-land-use.mjs [--outer] [answer.json]   an answer already on disk, or a new one
+ *   node scripts/sf-land-use.mjs [--outer|--south] [answer.json]   an answer already on disk, or a new one
  *
  * With `--outer` it is the ground of the whole city, for `scripts/outer/bake.mjs`, and goes to
- * `content/osm/outer-land.txt`.
+ * `content/osm/outer-land.txt`. That was fetched in two goes, like the ways: `--south` adds the shapes
+ * down to the county line in between those in the file, where they belong by their size, and carries
+ * the shore on from either end. What is in the file stays as it is, corner for corner.
  *
  * Map data (c) OpenStreetMap contributors, ODbL.
  */
@@ -26,11 +28,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const isOuter = process.argv.includes('--outer');
-const [saved] = process.argv.slice(2).filter((word) => word !== '--outer');
+const isSouth = process.argv.includes('--south');
+const isOuter = isSouth || process.argv.includes('--outer');
+const [saved] = process.argv.slice(2).filter((word) => !word.startsWith('--'));
 const OUTPUT = join(ROOT, `content/osm/${isOuter ? 'outer' : 'san-francisco'}-land.txt`);
 const SERVER = 'https://overpass-api.de/api/interpreter';
-const WHERE = isOuter ? '(37.730,-122.530,37.840,-122.360)' : '(37.733,-122.464,37.814,-122.370)';
+const WHERE = isSouth
+  ? '(37.700,-122.530,37.735,-122.360)'
+  : isOuter
+    ? '(37.730,-122.530,37.840,-122.360)'
+    : '(37.733,-122.464,37.814,-122.370)';
 const QUERY = `[out:json][timeout:170];(${[
   '["leisure"~"^(park|garden|pitch|playground|golf_course|dog_park|nature_reserve|recreation_ground|common|track)$"]',
   '["landuse"~"^(grass|recreation_ground|cemetery|village_green|construction|brownfield|greenfield|railway|flowerbed|meadow|forest)$"]',
@@ -49,8 +56,9 @@ const ORIGIN = { x: -13_627_020.152, y: 4_548_809.86 };
 const EARTH_M = 6_378_137;
 const SCALE = 0.7901985237203235;
 /** The land that is baked, with a little to spare, in the model's units. The rest is not kept. */
+const FIRST_FOOT_Y = -6800;
 const KEPT = isOuter
-  ? { minX: -12500, maxX: 5300, minY: -6800, maxY: 7000 }
+  ? { minX: -12500, maxX: 5300, minY: isSouth ? -11_000 : FIRST_FOOT_Y, maxY: 7000 }
   : { minX: -4500, maxX: 4150, minY: -3000, maxY: 3250 };
 /** How far a line may move for the sake of a corner less. */
 const SLACK_M = 0.5;
@@ -218,16 +226,19 @@ function ringsOf(element) {
     .map((line) => line.slice(0, -1));
 }
 
+const shoreOf = (elements) =>
+  joinedOneWay(
+    elements
+      .filter(({ type, tags }) => type === 'way' && tags?.natural === 'coastline')
+      .map(({ geometry }) => geometry.map(place)),
+  );
+
 /**
  * The Bay as one shape. The map has only its edge, with the land on the left all the way, from far
  * down the east shore round to the Golden Gate; the way back is over the sea, well off the model.
  */
 function bayOf(elements) {
-  const shore = joinedOneWay(
-    elements
-      .filter(({ type, tags }) => type === 'way' && tags?.natural === 'coastline')
-      .map(({ geometry }) => geometry.map(place)),
-  );
+  const shore = shoreOf(elements);
   const mainland = shore.find((line) => !same(line[0], line[line.length - 1]));
   if (
     mainland === undefined ||
@@ -237,10 +248,29 @@ function bayOf(elements) {
       'The shore is not one line any more. Look at the coastline ways in the answer.',
     );
   }
-  const [start] = mainland;
-  const end = mainland[mainland.length - 1];
-  const far = 200_000;
-  return [...mainland, [end[0] - far, end[1]], [end[0] - far, far], [far, far], [far, start[1]]];
+  return closedAtSea(mainland);
+}
+
+const FAR = 200_000;
+function closedAtSea(shore) {
+  const [start] = shore;
+  const end = shore[shore.length - 1];
+  return [...shore, [end[0] - FAR, end[1]], [end[0] - FAR, FAR], [FAR, FAR], [FAR, start[1]]];
+}
+
+/** The Bay as it is in the file, with its shore carried on from both of its ends. */
+function longerBay(bay, elements) {
+  const [first] = bay;
+  const shore = bay.slice(0, -4);
+  const last = shore[shore.length - 1];
+  const lines = shoreOf(elements);
+  const reach = (corner) => lines.map((line) => [line, line.findIndex((at) => same(at, corner))]);
+  const [before] = reach(first).flatMap(([line, at]) => (at < 0 ? [] : [line.slice(0, at + 1)]));
+  const [after] = reach(last).flatMap(([line, at]) => (at < 0 ? [] : [line.slice(at)]));
+  if (before === undefined || after === undefined) {
+    throw new Error('The shore does not go on from the file. Look at the coastline in the answer.');
+  }
+  return closedAtSea([...plainer(before).slice(0, -1), ...shore, ...plainer(after).slice(1)]);
 }
 
 /** As {@link joined}, but no line may be turned round, because which side is wet depends on it. */
@@ -328,6 +358,20 @@ const CITY_HALL_SQUARE = [
  */
 const CATHEDRAL_COURT = 547_204_366;
 
+const isRingKept = (ring, { minX, maxX, minY, maxY }) => {
+  const xs = ring.map(([x]) => x / 10);
+  const ys = ring.map(([, y]) => y / 10);
+  return (
+    Math.max(...xs) > minX &&
+    Math.min(...xs) < maxX &&
+    Math.max(...ys) > minY &&
+    Math.min(...ys) < maxY
+  );
+};
+const FIRST_KEPT = { ...KEPT, minY: FIRST_FOOT_Y };
+/** Whether a shape has a ring that the first go kept, in which case it is in the file. */
+const isInFile = (rings) => rings.some((ring) => isRingKept(ring, FIRST_KEPT));
+
 const land = elements.flatMap((element) => {
   const tags = element.tags ?? {};
   const kind = element.id === CATHEDRAL_COURT ? 'paving' : kindOf(tags);
@@ -341,7 +385,7 @@ const land = elements.flatMap((element) => {
   return shapes.map((shape) => ({ kind, size, detail: SPORTS[sport] ?? 0, rings: shape }));
 });
 const shapes = [
-  { kind: 'paving', detail: 0, rings: [CITY_HALL_SQUARE] },
+  ...(isSouth ? [] : [{ kind: 'paving', detail: 0, rings: [CITY_HALL_SQUARE] }]),
   // The big ones first: a lawn in a wood in a park.
   ...land
     .filter(({ kind }) => KINDS.includes(kind))
@@ -351,42 +395,105 @@ const shapes = [
       return rank(a) - rank(b) || b.size - a.size;
     }),
   ...land.filter(({ kind }) => kind === 'pond'),
-  { kind: 'water', detail: 0, rings: [bayOf(elements)] },
+  ...(isSouth ? [] : [{ kind: 'water', detail: 0, rings: [bayOf(elements)] }]),
   ...land.filter(({ kind }) => kind === 'water'),
   ...piersOf(elements).map((rings) => ({ kind: 'pier', detail: 0, rings })),
 ];
 
-const lines = shapes.flatMap(({ kind, detail, rings }) => {
-  const kept = rings
+const written = (rings) =>
+  rings
+    .map((ring) =>
+      ring
+        .flatMap(([x, y], i) => {
+          const [fromX, fromY] = ring[i - 1] ?? [0, 0];
+          return [x - fromX, y - fromY];
+        })
+        .join(' '),
+    )
+    .join(' / ');
+
+const keptOf = (rings, box) =>
+  rings
     .map(plainerRing)
     .filter((ring) => ring.length > 2)
-    .filter((ring) => {
-      const xs = ring.map(([x]) => x / 10);
-      const ys = ring.map(([, y]) => y / 10);
-      return (
-        Math.max(...xs) > KEPT.minX &&
-        Math.min(...xs) < KEPT.maxX &&
-        Math.max(...ys) > KEPT.minY &&
-        Math.min(...ys) < KEPT.maxY
-      );
+    .filter((ring) => isRingKept(ring, box));
+
+function lineOf({ kind, detail, rings }, box = KEPT) {
+  const kept = keptOf(rings, box);
+  return kept.length === 0 ? null : `${LETTERS[kind]} ${detail} ${written(kept)}`;
+}
+
+/** What a line of the file says, for a new one to find its place among them. */
+function readLine(line) {
+  const [letter, , ...rest] = line.split(' ');
+  const rings = rest
+    .join(' ')
+    .split(' / ')
+    .map((text) => {
+      const steps = text.split(' ').map(Number);
+      let [x, y] = [0, 0];
+      return Array.from({ length: steps.length / 2 }, (_, n) => {
+        x += steps[n * 2];
+        y += steps[n * 2 + 1];
+        return [x, y];
+      });
     });
-  if (kept.length === 0) return [];
-  const text = kept.map((ring) =>
-    ring
-      .flatMap(([x, y], i) => {
-        const [fromX, fromY] = ring[i - 1] ?? [0, 0];
-        return [x - fromX, y - fromY];
-      })
-      .join(' '),
-  );
-  return [`${LETTERS[kind]} ${detail} ${text.join(' / ')}`];
-});
+  return { letter, rings, size: Math.max(...rings.map((ring) => Math.abs(areaOf(ring)))) / DM ** 2 };
+}
+
+/** The lines of the file with the new ones in between, in the order that `shapes` has. */
+async function withSouth() {
+  const had = (await readFile(OUTPUT, 'utf8')).trimEnd().split('\n');
+  if (had.some((line) => line.startsWith('# South'))) {
+    throw new Error('The south is in the file. Take the file as it was before, then ask again.');
+  }
+  const order = [...KINDS.slice(KINDS.indexOf('paving')), 'pond', 'water', 'pier'];
+  const rankOf = (letter) =>
+    order.findIndex((kind, n) => LETTERS[kind] === letter || (n === 0 && /[GTBDS]/.test(letter)));
+  const all = had.filter((line) => !line.startsWith('#')).map((line) => ({ line, ...readLine(line) }));
+  const bay = all.findIndex(({ letter }) => letter === 'W');
+  all[bay] = { ...all[bay], line: `W 0 ${written([longerBay(all[bay].rings[0], elements)])}` };
+  let [added, longer] = [0, 0];
+  for (const shape of shapes) {
+    if (isInFile(shape.rings)) {
+      // A park with a part of its own farther south gets that part.
+      const [old, now] = [lineOf(shape, FIRST_KEPT), lineOf(shape)];
+      const at = old === now ? -1 : all.findIndex(({ line }) => line === old);
+      if (at < 0) continue;
+      all[at] = { ...all[at], line: now };
+      longer += 1;
+      continue;
+    }
+    const line = lineOf(shape);
+    if (line === null) continue;
+    const { letter, size } = readLine(line);
+    const rank = rankOf(letter);
+    const isPainted = rank < order.indexOf('pond');
+    const next = all.findIndex((other) => {
+      const by = rankOf(other.letter) - rank;
+      return by > 0 || (by === 0 && isPainted && other.size < size);
+    });
+    all.splice(next < 0 ? all.length : next, 0, { line, letter, size });
+    added += 1;
+  }
+  console.log(`${added} shapes more, ${longer} with a part more`);
+  const heads = had.filter((line) => line.startsWith('#'));
+  return [
+    ...heads,
+    `# South of the first go, in between: as of ${osm3s.timestamp_osm_base}.`,
+    ...all.map(({ line }) => line),
+  ];
+}
+
+const lines = isSouth
+  ? await withSouth()
+  : shapes.map((shape) => lineOf(shape)).filter((line) => line !== null);
 const head = [
   '# What the ground of San Francisco is. Map data (c) OpenStreetMap contributors, ODbL.',
   `# As of ${osm3s.timestamp_osm_base}. Written by scripts/sf-land-use.mjs, read by world/sf-land-use.ts.`,
 ];
 await mkdir(dirname(OUTPUT), { recursive: true });
-await writeFile(OUTPUT, `${[...head, ...lines].join('\n')}\n`);
+await writeFile(OUTPUT, `${[...(isSouth ? [] : head), ...lines].join('\n')}\n`);
 console.log(
   `${lines.length} shapes, ${(Buffer.byteLength(lines.join('\n')) / 1024).toFixed(0)} KB`,
 );

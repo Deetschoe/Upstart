@@ -13,7 +13,7 @@
 // to `content/osm/rim-houses.txt` in the same way, for `optimise-sf.mjs` to put up.
 //
 // Wants `model-roofs.json` in SOURCES, which `seams.mjs` leaves there.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 import { createServer } from 'vite';
 
@@ -39,10 +39,20 @@ const MOST_SLENDER = 3.5;
 const RIM_M = 95;
 /** A house the model has none of has less than this of it under a roof of the model. */
 const FREE_SHARE = 0.12;
+/**
+ * South of here the map has every house, and whole estates have been pulled down since the survey: a
+ * house of this size that it has less than this share of is gone. North of it the file is older, and
+ * stays as it is.
+ */
+const GONE = { fromZ: 5112, leastM2: 70, share: 0.2 };
 /** Big and low, and where things are made or kept. */
 const SHED = { leastM2: 650, mostM: 15 };
-/** The Mission's yards, the docks, and what lies east of the freeway: not the schools on Bernal Heights. */
-const isInWorks = ([x, z]) => z > 1875 && x > (z < 3512 ? 150 : 1350);
+/**
+ * The Mission's yards, the docks, and what lies east of the freeway as far as Yosemite Slough: not
+ * the schools on Bernal Heights, nor those of Visitacion Valley.
+ */
+const isInWorks = ([x, z]) =>
+  z > 1875 && z < 6350 && x > (z < 3512 ? 150 : z < 5112 ? 1350 : 1900);
 
 const vite = await createServer({
   configFile: false,
@@ -141,12 +151,21 @@ function isMissing(ring, [x, z]) {
   return under < all * FREE_SHARE;
 }
 
-const osm = (name) => JSON.parse(readFileSync(`${sources}/osm/${name}.json`, 'utf8')).elements;
+/** What the map says of shops and of buildings, which came in as many files as it was asked for. */
+const osm = (name) =>
+  readdirSync(`${sources}/osm`)
+    .filter((file) => file.startsWith(name) && file.endsWith('.json'))
+    .flatMap((file) => JSON.parse(readFileSync(`${sources}/osm/${file}`, 'utf8')).elements);
 const CELL = 40;
 const near = new Map();
 const keyOf = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
 function note(element, what) {
-  const { lon, lat } = element.center ?? element;
+  const { bounds } = element;
+  const middle = bounds && {
+    lon: (bounds.minlon + bounds.maxlon) / 2,
+    lat: (bounds.minlat + bounds.maxlat) / 2,
+  };
+  const { lon, lat } = element.center ?? middle ?? element;
   if (lon === undefined) return;
   const [x, z] = toWorld(lon, lat);
   const key = keyOf(x, z);
@@ -180,10 +199,46 @@ function notedOn(ring, reach) {
   return found;
 }
 
+// Every two metres of the south that has a house of the map over it.
+const mapped = new Set();
+function squaresIn(ring, use) {
+  const zs = ring.map(([, z]) => z);
+  for (let j = Math.ceil(Math.min(...zs) / 2 - 0.5); (j + 0.5) * 2 < Math.max(...zs); j += 1) {
+    const z = (j + 0.5) * 2;
+    const cuts = ring.flatMap(([ax, az], n) => {
+      const [bx, bz] = ring.at(n - 1);
+      return az > z === bz > z ? [] : [((bx - ax) * (z - az)) / (bz - az) + ax];
+    });
+    cuts.sort((a, b) => a - b);
+    for (let n = 0; n + 1 < cuts.length; n += 2) {
+      for (let i = Math.ceil(cuts[n] / 2 - 0.5); (i + 0.5) * 2 < cuts[n + 1]; i += 1) {
+        use(j * 65_536 + i);
+      }
+    }
+  }
+}
+for (const { geometry, members = [] } of osm('build')) {
+  const lines = members.filter(({ role }) => role === 'outer').map((member) => member.geometry);
+  for (const line of [geometry, ...lines]) {
+    if (line === undefined) continue;
+    const ring = line.filter(Boolean).map(({ lon, lat }) => toWorld(lon, lat));
+    if (ring.some(([, z]) => z > GONE.fromZ)) squaresIn(ring, (key) => mapped.add(key));
+  }
+}
+function isGone(ring, area) {
+  if (area < GONE.leastM2 || ring.some(([, z]) => z < GONE.fromZ)) return false;
+  let [all, there] = [0, 0];
+  squaresIn(ring, (key) => {
+    all += 1;
+    if (mapped.has(key)) there += 1;
+  });
+  return there < all * GONE.share;
+}
+
 mkdirSync(`${sources}/houses`, { recursive: true });
 const lines = [];
 const rim = [];
-const counts = { h: 0, s: 0, w: 0 };
+const counts = { h: 0, s: 0, w: 0, gone: 0 };
 for (let page = 0; ; page += 1) {
   const query = new URLSearchParams({
     $select: 'sf16_bldgid,hgt_median_m,hgt_maxcm,gnd_min_m,gnd_maxcm,shape',
@@ -207,6 +262,10 @@ for (let page = 0; ; page += 1) {
       if (!isRim) {
         if (!isOuter(...centre)) continue;
         if (isModel(centre) || ring.filter(isModel).length * 3 >= ring.length) continue;
+      }
+      if (isGone(ring, area)) {
+        counts.gone += 1;
+        continue;
       }
       const noted = notedOn(ring, 5);
       const isWorks = noted.has('shed') || isInWorks(centre);

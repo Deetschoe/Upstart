@@ -13,10 +13,12 @@
  * decimetres in the model's own frame, each as the step from the one before. Read by
  * `world/sf-ways.ts`, which says what the letters mean.
  *
- *   node scripts/sf-ways.mjs [--outer] [answer.json]   an Overpass answer already on disk, or a new one
+ *   node scripts/sf-ways.mjs [--outer|--south] [answer.json]   an Overpass answer already on disk, or a new one
  *
  * With `--outer` it is the ways of the whole city, for the squares round the model that
- * `scripts/outer/bake.mjs` makes, and they go to `content/osm/outer-ways.txt`.
+ * `scripts/outer/bake.mjs` makes, and they go to `content/osm/outer-ways.txt`. That was fetched in two
+ * goes: `--south` adds the ways down to the county line to what is in the file, and touches none of
+ * it. So nothing that was measured off the older streets moves because the map has changed since.
  *
  * Map data (c) OpenStreetMap contributors, ODbL.
  */
@@ -25,10 +27,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const isOuter = process.argv.includes('--outer');
-const [saved] = process.argv.slice(2).filter((word) => word !== '--outer');
+const isSouth = process.argv.includes('--south');
+const isOuter = isSouth || process.argv.includes('--outer');
+const [saved] = process.argv.slice(2).filter((word) => !word.startsWith('--'));
 const OUTPUT = join(ROOT, `content/osm/${isOuter ? 'outer' : 'san-francisco'}-ways.txt`);
-const WHERE = isOuter ? '37.730,-122.530,37.840,-122.360' : '37.735,-122.462,37.812,-122.372';
+/** How far south the first go went: a way that reaches farther north than this is in the file. */
+const FIRST_FOOT_LAT = 37.73;
+const WHERE = isSouth
+  ? '37.700,-122.530,37.735,-122.360'
+  : isOuter
+    ? `${FIRST_FOOT_LAT},-122.530,37.840,-122.360`
+    : '37.735,-122.462,37.812,-122.372';
 const SERVER = 'https://overpass-api.de/api/interpreter';
 const QUERY = `[out:json][timeout:150];way["highway"](${WHERE});out body geom;`;
 
@@ -127,13 +136,19 @@ async function answer() {
 const { elements, osm3s } = await answer();
 const lines = elements
   .filter((way) => way.type === 'way')
+  .filter(({ geometry }) => !isSouth || geometry.every(({ lat }) => lat < FIRST_FOOT_LAT))
   .sort((a, b) => a.id - b.id)
   .map(lineOf)
   .filter((line) => line !== null);
+const had = isSouth ? (await readFile(OUTPUT, 'utf8')).trimEnd().split('\n') : [];
 const head = [
   '# Streets and paths of San Francisco. Map data (c) OpenStreetMap contributors, ODbL.',
   `# As of ${osm3s.timestamp_osm_base}. Written by scripts/sf-ways.mjs, read by world/sf-ways.ts.`,
 ];
+if (isSouth && had.some((line) => line.startsWith('# South'))) {
+  throw new Error('The south is in the file. Take it out from its own heading on, then ask again.');
+}
+const added = `# South of the first, as of ${osm3s.timestamp_osm_base}.`;
 await mkdir(dirname(OUTPUT), { recursive: true });
-await writeFile(OUTPUT, `${[...head, ...lines].join('\n')}\n`);
+await writeFile(OUTPUT, `${[...(isSouth ? [...had, added] : head), ...lines].join('\n')}\n`);
 console.log(`${lines.length} ways, ${(Buffer.byteLength(lines.join('\n')) / 1024).toFixed(0)} KB`);

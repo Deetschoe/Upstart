@@ -152,7 +152,7 @@ export function wildHeight(x: number, z: number): number {
   if (inland < 90) h = SEA_FLOOR_Y + (Math.max(h, 1.4) - SEA_FLOOR_Y) * smoothstep(-25, 90, inland);
   // The survey of them ends in the Bay. Drawn out past its last column it was a ridge in the water.
   const real =
-    smoothstep(4900, 5100, z) * (1 - smoothstep(5360, 5660, z)) * (1 - smoothstep(3880, 4000, x));
+    smoothstep(FOOT_Z - 212, FOOT_Z - 12, z) * (1 - smoothstep(FOOT_Z + 248, FOOT_Z + 548, z)) * (1 - smoothstep(3880, 4000, x));
   return real > 0 ? h + (foothillAt(x, z) - h) * real : h;
 }
 

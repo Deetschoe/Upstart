@@ -2,14 +2,15 @@
 /**
  * Finds the houses that were built after the city's survey, west and south of the model.
  *
- *   node scripts/outer/new-houses.mjs ANSWER...
+ *   node scripts/outer/new-houses.mjs [--south] ANSWER...
  *
  * `houses.mjs` takes its outlines from a survey of 2010, so whatever went up since was an empty lot:
  * a hospital, a school's sports hall, whole blocks of flats at Mission Bay's back door. An ANSWER is
  * what an Overpass server says to `(way[building];relation[building];);out body geom;` for some
  * box, or for a list of ids. What it has and `content/osm/outer-houses.txt` has bare ground for is
  * written to `content/osm/new-houses.txt`, a line each as `houses.mjs` explains it. `source.mjs`
- * reads both, so bake afterwards as after any change of the houses.
+ * reads both, so bake afterwards as after any change of the houses. With `--south` the lines in the
+ * file stay, and what is new south of where the city used to end is added to them.
  *
  * Map data (c) OpenStreetMap contributors, ODbL.
  */
@@ -20,8 +21,11 @@ import { createServer } from 'vite';
 import { toWorld } from './lib.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
-const answers = process.argv.slice(2);
+const isSouth = process.argv.includes('--south');
+const answers = process.argv.slice(2).filter((word) => !word.startsWith('--'));
 if (answers.length === 0) throw new Error('Say which files the answers are in.');
+/** Where the city ended when the file was first written. */
+const FIRST_FOOT_Z = 5112;
 const CELL_M = 1;
 const STRAIGHT_M = 0.4;
 const LEAST_M2 = 45;
@@ -94,7 +98,9 @@ function cellsOf(rings) {
 }
 
 const text = (name) => readFileSync(new URL(`content/osm/${name}`, ROOT), 'utf8');
-for (const name of ['outer-houses.txt', 'rim-houses.txt']) {
+const OUTPUT = 'new-houses.txt';
+const had = isSouth ? text(OUTPUT).trimEnd().split('\n') : [];
+for (const name of ['outer-houses.txt', 'rim-houses.txt', ...(isSouth ? [OUTPUT] : [])]) {
   for (const { rings } of readHouses(text(name))) {
     for (const cell of cellsOf(rings.map((ring) => ring.map(({ x, z }) => [x, z])))) taken[cell] = 1; // prettier-ignore
   }
@@ -207,6 +213,7 @@ for (const { id, tags, ring: whole, inner, area } of houses) {
   if (tags.location === 'underground' || area < LEAST_M2) continue;
   // North of the model are the wharves, where every shed was put up by hand.
   if (!whole.every(([x, z]) => isInBox(OUTER_BOX, x, z) && z > MODEL_BOX.minZ)) continue;
+  if (isSouth && whole.every(([, z]) => z < FIRST_FOOT_Z)) continue;
   if (whole.some(([x, z]) => isInBox(MODEL_BOX, x, z) || isInBox(DISTRICT_BOX, x, z))) continue;
   const high = Math.min(heightOf(id, tags, area), SLENDER * Math.sqrt(area));
   if (high < 2.2) continue;
@@ -223,11 +230,16 @@ for (const { id, tags, ring: whole, inner, area } of houses) {
 }
 rows.sort((a, b) => a.square[1] - b.square[1] || a.square[0] - b.square[0] || (a.line < b.line ? -1 : 1)); // prettier-ignore
 writeFileSync(
-  new URL('content/osm/new-houses.txt', ROOT),
-  `# Houses newer than the survey. Outlines (c) OpenStreetMap contributors, ODbL.
-# Written by scripts/outer/new-houses.mjs. scripts/outer/houses.mjs says what a line means.
-${rows.map(({ line }) => line).join('\n')}
-`,
+  new URL(`content/osm/${OUTPUT}`, ROOT),
+  `${[
+    ...(isSouth
+      ? had
+      : [
+          '# Houses newer than the survey. Outlines (c) OpenStreetMap contributors, ODbL.',
+          '# Written by scripts/outer/new-houses.mjs. scripts/outer/houses.mjs says what a line means.',
+        ]),
+    ...rows.map(({ line }) => line),
+  ].join('\n')}\n`,
 );
 const squares = [...new Set(rows.map(({ square }) => square.join('_')))];
 console.log(
