@@ -784,6 +784,10 @@ describe('friends, who bring their own cars', () => {
         release: vi.fn(),
         dispose: vi.fn(),
         rideOf: () => null,
+        roll: () => undefined,
+        setCars: () => undefined,
+        placeOf: () => null,
+        bodyOf: () => null,
         ...calls,
       },
     });

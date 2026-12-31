@@ -64,12 +64,25 @@ Until somebody is invited there is no connection at all.
 - Friends look the way they made themselves, in the car, on the bike or in the air as they are. Their
   name is over their head up to 160 m away, with a drawing of a voice while they talk.
 - They are on the map with their names. Choose one there to go to them.
-- Traffic, jobs, money and your car are your own. A friend cannot get into it or knock you down.
+- Traffic, jobs and money are your own, and a friend cannot knock you down. Cars you can share: see below.
 - Write to one of them, or to everybody, from **Messages** on the phone, or press the bubble beside a
   friend in **Friends**. What is written to one friend reaches nobody else.
 - Time cannot be slowed here: see _Slowed time_.
 - **Talk** turns the microphone on for friends near you.
 - When the connection goes, one line says so and the city goes on. It comes back by itself.
+
+**Riding together.** Up to four friends fit in one car, their own or one off the street.
+
+- `E` beside a friend's car that stands or creeps gets you in: at the wheel if nobody is there, else beside
+  the driver, then in the back. Nobody is ever pulled out of their seat, and two who press at once get
+  two seats. A pickup and a truck have two seats, a bicycle has one.
+- With company, or away from the wheel, a small car over the street sign shows who sits where. `V`, or
+  D-pad right, moves you to the seat marked with that button: the next free one.
+- When the driver gets out or is gone, the car brakes to a stop and stays. Anybody in it can move over to
+  the wheel and drive on, even before it stands. If two reach for it, the slower one stays where they are.
+- Alone it works too: move over, and the car rolls to a halt until you move back.
+- The phone, the map and the chat work as ever for whoever is not driving. Travelling somewhere, being arrested
+  or passing out takes you out of the car, and only you.
 
 ---
 
@@ -87,6 +100,7 @@ Until somebody is invited there is no connection at all.
 | `G` / `H` | **Say hello** / something cheeky to whoever is ahead. Hold the right mouse button to pick them first       |
 | `G`       | Driving, held: **skip the rest of the freeway**, when the line at the bottom offers it — see _The airport_ |
 | `H`       | Driving: the **horn**, for as long as it is held. The bell on a bicycle — see _The horn_                   |
+| `V`       | In a car: **change seats**, to the next free one — see _Friends in Online Mode_                            |
 | `Tab`     | **Inventory.** Twenty-two slots, crafting, and your own character                                          |
 | `T`       | **Chat.** Opens the input, bottom-left. `Escape` closes it                                                 |
 | `/`       | Chat, with the slash already typed. Straight to a command                                                  |
@@ -127,7 +141,7 @@ pad in use, and go back to keys at the next key press.
 | R2 and L2 together  | —                                  | —                          | **Burnout**, or **drift**                                            |
 | L3                  | Sprint until the stick is released | —                          | **Horn**, held. The bell on a bicycle                                |
 | L1, R1              | Previous / next slot, or the phone | The same                   | R1 is the handbrake too. L1 held: **skip the freeway**, when offered |
-| D-pad left / right  | Previous / next building           | Previous / next building   | —                                                                    |
+| D-pad left / right  | Previous / next building           | Previous / next building   | Right: **change seats**                                              |
 | D-pad up / down     | Place / turn a building            | Place / turn a building    | Down: inventory                                                      |
 | R3, tapped          | Remove a building                  | Remove a building          | —                                                                    |
 | R3, held            | Look behind you                    | Look behind you            | Look behind you                                                      |

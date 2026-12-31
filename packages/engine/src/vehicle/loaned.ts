@@ -75,6 +75,8 @@ export interface LoanedRide {
   follow(pose: LoanedPose): void;
   /** It has rolled to a stop with nobody in it, and is the lender's again. */
   giveBack(): void;
+  /** A friend has it from here on, and it is no longer the lender's either. */
+  forget?(): void;
 }
 
 export interface Loan {

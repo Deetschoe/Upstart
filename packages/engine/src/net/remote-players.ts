@@ -267,6 +267,11 @@ export interface RemotePlayers {
    * snapshot corrects it within a tick.
    */
   respawnAt(playerId: PlayerId, x: number, z: number): void;
+  /**
+   * Friends' cars, on to where they are at `nowMs`. Before the camera, for whoever rides in one;
+   * {@link update} does it otherwise.
+   */
+  moveRides(nowMs: number, deltaS: number): void;
   /** Interpolate, animate and cull. `nowMs` is the relay clock. */
   update(nowMs: number, cameraPosition: LocalPosition): void;
   /** Where each *visible* avatar is, for the shell's name tags. Reused between frames. */
@@ -887,6 +892,31 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
     beginLoad(appearanceOf(snapshot.playerId).avatarId);
   }
 
+  /** When the cars were last moved, which whoever rides in one needs before anything is drawn. */
+  let ridesAtMs: number | null = null;
+
+  function moveRides(nowMs: number, deltaS: number): void {
+    if (rides === undefined) return;
+    ridesAtMs = nowMs;
+    // Friends too far off to be seen still leave their car somewhere.
+    for (const [playerId, { velocity }] of latest) {
+      if (!isDrivingAt(playerId, nowMs)) continue;
+      const transform = buffer.sample(playerId, nowMs);
+      if (transform === null) continue;
+      rides.follow(playerId, transform.position, transform.rotation, deltaS, velocity);
+    }
+    rides.roll(deltaS);
+  }
+
+  /** In a shared car they are where their seat is, whatever their own stream last said. */
+  function sampleOf(playerId: PlayerId, nowMs: number): InterpolatedTransform | null {
+    const seat = rides?.placeOf(playerId) ?? null;
+    if (seat === null) return buffer.sample(playerId, nowMs);
+    const { x, y, z } = seat.position;
+    const { x: qx, y: qy, z: qz, w } = seat.rotation;
+    return { position: { x, y, z }, rotation: { x: qx, y: qy, z: qz, w }, fade: 1 };
+  }
+
   const setPresence: RemotePlayers['setPresence'] = (playerId, { look, ride }) => {
     if (look !== undefined) looks.set(playerId, look);
     if (ride !== undefined) rides?.setRide(playerId, ride);
@@ -996,6 +1026,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       return synthetic;
     },
 
+    moveRides,
+
     update(nowMs: number, cameraPosition: LocalPosition): void {
       const deltaS =
         lastNowMs === null ? 0 : Math.max(0, Math.min((nowMs - lastNowMs) / 1000, MAX_STEP_S));
@@ -1014,8 +1046,9 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
       // on. Distance is squared throughout — the ordering is the same and the square root is
       // not free at 30 candidates a frame.
       candidates.length = 0;
+      if (ridesAtMs !== nowMs) moveRides(nowMs, deltaS);
       for (const playerId of latest.keys()) {
-        const transform = buffer.sample(playerId, nowMs);
+        const transform = sampleOf(playerId, nowMs);
         if (transform === null) {
           continue;
         }
@@ -1028,10 +1061,6 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
           const at = everywhere.get(playerId);
           if (at === undefined) everywhere.set(playerId, { x, y, z });
           else [at.x, at.y, at.z] = [x, y, z];
-          // Friends too far off to be seen still leave their car somewhere.
-          if (isDrivingAt(playerId, nowMs)) {
-            rides.follow(playerId, transform.position, transform.rotation, deltaS);
-          }
           if (distanceSq > FRIEND_DRAWN_M * FRIEND_DRAWN_M) continue;
         }
         candidates.push({ playerId, distanceSq, transform });
@@ -1189,7 +1218,8 @@ export function createRemotePlayers(options: RemotePlayersOptions): RemotePlayer
         // cannot describe — a passenger at 20 m/s is sitting still — so they pin the clip,
         // exactly as the local runtime does. Airborne is debounced so a jump arc keeps its
         // gait instead of flashing the superman pose.
-        const isDriving = rides !== undefined && isDrivingAt(playerId, nowMs);
+        const isDriving =
+          rides !== undefined && (rides.placeOf(playerId) !== null || isDrivingAt(playerId, nowMs));
         const seated =
           rides !== undefined && snapshot.state !== 'passenger'
             ? isDriving

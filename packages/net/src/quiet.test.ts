@@ -49,6 +49,18 @@ describe('what is worth a message to friends', () => {
     expect(sent(sender, 10, 0, (s) => walking(s * 1.5)).length).toBeLessThan(53);
   });
 
+  it('is one a second for somebody along for the ride, and at once when they get out', () => {
+    const sender = createQuietSender({ company: () => 1, nearestM: () => 1 });
+    const riding = (s: number): LocalPlayerSnapshot => ({
+      ...standing(s * 20),
+      state: 'passenger',
+    });
+    expect(sent(sender, 10, 0, riding).length).toBeLessThan(12);
+    const out = sent(sender, 1, 10_050, (s) => walking(200 + s));
+    expect(out.length).toBeGreaterThan(13);
+    expect(out[0]?.position.x).toBeCloseTo(200);
+  });
+
   it('is a last word and then silence for somebody who stands', () => {
     const sender = createQuietSender({ company: () => 1, nearestM: () => 5 });
     sent(sender, 1, 0, (s) => walking(s * 1.5));

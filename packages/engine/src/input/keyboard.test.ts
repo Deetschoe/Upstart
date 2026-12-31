@@ -117,6 +117,12 @@ describe('createKeyboard', () => {
     expect(keyboard.sample().edges.slowTime).toBe(false);
   });
 
+  it('changes seats on V, once a press', () => {
+    down('KeyV');
+    expect(keyboard.sample().edges.swapSeat).toBe(true);
+    expect(keyboard.sample().edges.swapSeat).toBe(false);
+  });
+
   describe('sprint', () => {
     it('follows the key while held, by default', () => {
       down('ShiftLeft');

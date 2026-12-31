@@ -1104,6 +1104,9 @@ pause, Invite, and open the link in another window.
 | What happens in a room, knowing nothing about its host        | `server/src/friend-room.ts`                        |
 | Its two hosts: Node, and Cloudflare for the internet          | `server/src/friend-rooms.ts`, `server/cloudflare/` |
 | When a position is worth sending                              | `packages/net/src/quiet.ts`                        |
+| Who sits where in which car: the rules, and hostile input     | `packages/shared/src/car-seats.ts`                 |
+| The player's part in that: getting in, over and out           | `packages/engine/src/runtime/shared-ride.ts`       |
+| The cars themselves, and one nobody drives any more           | `packages/engine/src/net/friend-rides.ts`          |
 | Friends in the world: look, vehicle, map, landing beside them | `packages/engine/src/runtime/company.ts`           |
 | The pause menu, the link, coming back after a lost connection | `src/friends.ts`, `src/friend-*.ts`                |
 
@@ -1132,5 +1135,20 @@ pause, Invite, and open the link in another window.
 | `VITE_ROOMS_URL`  | building the client         | Address of the rooms. Goes before `VITE_RELAY_URL`; `off` for none |
 | `ALLOWED_ORIGINS` | the relay, `wrangler.jsonc` | Pages that may connect, with commas between them                   |
 | `VITE_STUN_URL`   | building the client         | Finds the way for voices. Google's public one when not set         |
+
+- **Shared cars.** The room keeps a book of cars: id, what it looks like, up to four seats, and a keeper,
+  who has the foremost taken seat, or sat in it last once it is empty. One friend keeps one car. A client asks
+  with `seat`: `bring` a car, `in`, `swap`, `out`, `gone`. The room answers everybody with `seats`, the whole
+  book, and the one who asked with yes or no. Messages are taken in turn, so two claims on a seat cannot both
+  win, and no client moves into a seat before the room has said so.
+- Whoever drives sends the usual binary snapshot and nothing else, and everybody in the car is drawn in its
+  seats from that one body, so nobody drifts against the car. A passenger who sits still sends next to nothing.
+- `out` and `swap` from the wheel carry the exact place, heading and speed. From those every client lets the
+  car brake in a straight line up to the first wall (`net/roll-out.ts`), and so finds it standing in the same
+  place without a message. When a driver vanishes, the room uses their last snapshot.
+- The next driver takes over that body at the speed it has. It is out of the solid things from then on
+  (`FriendRides.solid`): a car in its own way is thrown out of itself every frame.
+- No new `NET_SCHEMA_VERSION`. An old server drops `seat` and never sends `seats`, and then a client goes by
+  the same rules alone. An old client ignores `seats`, and still sees what the others drive.
 
 Not in it: fighting between friends, the same traffic for everybody, pictures on shirts, strangers.

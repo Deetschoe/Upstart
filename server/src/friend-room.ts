@@ -11,6 +11,10 @@
  * San Francisco, and the room only tells them where the others are, who they are, and what they
  * sit in. An event off the short list below goes nowhere.
  *
+ * The one thing it does decide is who gets which seat of a car, because two friends can reach for
+ * the same one: `car-seats.ts` in `@upstart/shared` has the rules, and here is the order they
+ * are asked in. The cars are kept on the friends they belong to, and so sleep with them.
+ *
  * Do not import anything of Node, or anything that does, from here.
  */
 
@@ -26,6 +30,7 @@ import {
   NET_SCHEMA_VERSION,
   NET_SNAPSHOT_BYTE_LENGTH,
   ROOM_CLOSE,
+  askSeat,
   distinctName,
   friendName,
   isChatEvent,
@@ -36,11 +41,14 @@ import {
   isPresenceMessage,
   isRenewRoomMessage,
   isHornEvent,
+  isSeatMessage,
+  isWheelPose,
   isSwingEvent,
   isVoiceSignalMessage,
   parseRoomCode,
   rollRoomKey,
   sanitiseChatText,
+  withoutFriend,
   type ChatEvent,
   type DirectEvent,
   type FillRandom,
@@ -48,9 +56,13 @@ import {
   type GameEvent,
   type PlainLook,
   type PlayerId,
+  type PlayerTransformSnapshot,
   type RosterEntry,
   type HornEvent,
+  type SeatAsk,
+  type SharedCar,
   type SwingEvent,
+  type WheelPose,
 } from '@upstart/shared';
 
 /** The only instance there is in a room: the byte is on the wire and has to say something. */
@@ -113,6 +125,8 @@ export interface SavedFriend {
   readonly key: string;
   readonly look: PlainLook | null;
   readonly ride: FriendRide | null;
+  /** The car that is theirs to keep: see `SharedCar.keeper`. Nobody has two. */
+  readonly car?: SharedCar | null;
 }
 
 export interface FriendRoomOptions {
@@ -151,6 +165,16 @@ interface Guest extends FriendGuest {
   readonly socket: RoomSocket;
   friend: SavedFriend | null;
   heardAtMs: number;
+  /** Where they were last seen at a wheel, for when they are gone without a word. */
+  wheel: WheelPose | undefined;
+}
+
+function wheelOf(snapshot: PlayerTransformSnapshot): WheelPose {
+  const { position, rotation, velocity } = snapshot;
+  const { x, y, z, w } = rotation;
+  const headingRad = Math.atan2(2 * (w * y + x * z), 1 - 2 * (x * x + y * y));
+  const speedMps = velocity.x * Math.sin(headingRad) + velocity.z * Math.cos(headingRad);
+  return { x: position.x, y: position.y, z: position.z, headingRad, speedMps };
 }
 
 export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
@@ -160,6 +184,7 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
   let key = options.key;
   let seq = 0;
   let sweptAtMs = -Infinity;
+  let lastCarId = 0;
 
   function limit(most: number, windowMs: number): Limit {
     let startedAtMs = -Infinity;
@@ -216,6 +241,54 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
     guest.socket.save?.(friend);
   }
 
+  // ---- seats ----------------------------------------------------------------------
+
+  const cars = (): readonly SharedCar[] => inside().flatMap(({ friend }) => friend.car ?? []);
+
+  /** By the clock, so that a friend who comes back does not know another car by the number. */
+  function newCarId(): number {
+    lastCarId = Math.max(lastCarId + 1, Math.floor(now() / 1000) % 1_000_000_000);
+    return lastCarId;
+  }
+
+  function setCars(next: readonly SharedCar[], asker?: Guest): void {
+    for (const { guest, friend } of inside()) {
+      const car = next.find(({ keeper }) => keeper === friend.playerId) ?? null;
+      if (car !== (friend.car ?? null)) remember(guest, { ...friend, car });
+    }
+    const seats = JSON.stringify({ type: 'seats', cars: next });
+    for (const { guest } of inside()) {
+      if (guest === asker) tell(guest, { type: 'seats', cars: next, answer: 'yes' });
+      else guest.socket.send(seats);
+    }
+  }
+
+  function onSeat(guest: Guest, friend: SavedFriend, ask: SeatAsk): void {
+    const before = cars();
+    const next = askSeat(before, friend.playerId, ask, newCarId, guest.wheel);
+    if (next === null) tell(guest, { type: 'seats', cars: before, answer: 'no' });
+    else if (next === before) tell(guest, { type: 'seats', cars: before, answer: 'yes' });
+    else {
+      // Gone again before the first step at this wheel, they were last seen at another one.
+      const taken = next.find(({ seats }) => seats[0] === friend.playerId);
+      if (taken !== undefined) guest.wheel = taken.at ?? undefined;
+      setCars(next, guest);
+    }
+  }
+
+  /** The one place a wheel is known from through a sleep: written down when the car stands. */
+  function seenAtWheel(guest: Guest, friend: SavedFriend, snapshot: PlayerTransformSnapshot): void {
+    const wheel = wheelOf(snapshot);
+    // Whatever arrives goes to everybody later on, and none of them would take a broken one.
+    if (!isWheelPose(wheel)) return;
+    guest.wheel = wheel;
+    const { x, z } = snapshot.velocity;
+    const { car } = friend;
+    if (car === undefined || car === null || x !== 0 || z !== 0) return;
+    if (car.seats[0] === friend.playerId)
+      remember(guest, { ...friend, car: { ...car, at: wheel } });
+  }
+
   function dismiss(guest: Guest, code: number, reason: string): void {
     // Out of the room before the socket hears about it: nobody is told anything by a friend
     // who is on the way out, and a host may take its time to say that the close went through.
@@ -226,9 +299,15 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
   function leave(guest: Guest): void {
     if (!guests.delete(guest) || guest.friend === null) return;
     const { playerId } = guest.friend;
+    const before = inside().flatMap(({ friend }) => friend.car ?? []);
+    const theirs = guest.friend.car ?? null;
+    const known = theirs === null ? before : [...before, theirs];
     guest.friend = null;
     const left = JSON.stringify({ type: 'leave', playerId });
     for (const other of guests) if (other.friend !== null) other.socket.send(left);
+    // Before the roster, which is what makes everybody else forget what the friend was in.
+    const next = withoutFriend(known, playerId, guest.wheel ?? theirs?.at ?? undefined);
+    if (next !== known) setCars(next);
     tellRoster();
     tellRoom();
   }
@@ -295,7 +374,9 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
       key,
       look: value.look ?? null,
       ride: value.ride ?? null,
+      car: known?.car ?? null,
     });
+    guest.wheel = before?.guest.wheel;
     tell(guest, {
       type: 'ack',
       playerId,
@@ -305,6 +386,8 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
     });
     tellRoom();
     tellRoster();
+    // Even with no car in it: this is how a game learns that the room gives out seats at all.
+    tell(guest, { type: 'seats', cars: cars() });
   }
 
   function onBinary(guest: Guest, friend: SavedFriend, data: ArrayBuffer): void {
@@ -317,6 +400,7 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
     }
     if (data.byteLength !== NET_SNAPSHOT_BYTE_LENGTH) return;
     const snapshot = decodeSnapshot(new DataView(data), 0, now());
+    if (snapshot.state === 'driving') seenAtWheel(guest, friend, snapshot);
     // At once and by itself. Collecting a tick's worth first would need a clock in here, and a
     // clock is what keeps a room awake and paid for.
     others(
@@ -403,6 +487,10 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
       others(guest, JSON.stringify({ type: 'presence', playerId: friend.playerId, look, ride }));
       return;
     }
+    if (isSeatMessage(value)) {
+      onSeat(guest, friend, value);
+      return;
+    }
     if (isRenewRoomMessage(value)) {
       if (inside()[0]?.guest !== guest) return;
       key = rollRoomKey(id, fill).key;
@@ -424,6 +512,8 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
       friend,
       // Nobody can say when a friend from before the sleep was last heard, unless the host can.
       heardAtMs: friend === null ? now() : (socket.heardAtMs?.() ?? now()),
+      wheel:
+        friend?.car?.seats[0] === friend?.playerId ? (friend?.car?.at ?? undefined) : undefined,
 
       message(data): void {
         if (!guests.has(guest)) return;

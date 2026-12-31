@@ -7,8 +7,11 @@ import {
   type AvatarAppearance,
 } from '@upstart/shared';
 import type {
+  FriendRide,
   PlayerId,
   PlayerMovementState,
+  SeatsMessage,
+  SharedCar,
   VehicleId,
   VehicleSeat,
   VehicleStateEntry,
@@ -119,6 +122,7 @@ import {
   type StoryLabels,
 } from '../gameplay/story-labels.js';
 import { createControlHints, type ControlHint } from '../hud/control-hints.js';
+import { createSeatPicture } from '../hud/seat-picture.js';
 import { createSlowSign, type SlowSign } from '../hud/slow-sign.js';
 import { createSlowLook, type SlowLook } from '../render/slow-look.js';
 import { createSlowTime, maySlowTime, PLAYER_PACE, type SlowTime } from '../gameplay/slow-time.js';
@@ -152,7 +156,8 @@ import {
   type MoveIntent,
 } from '../input/keyboard.js';
 import { isOnTramway } from '../missionbay/tramway.js';
-import { createFriendRides } from '../net/friend-rides.js';
+import { createFriendRides, type FriendBody } from '../net/friend-rides.js';
+import type { IsClear } from '../net/roll-out.js';
 import { createRemotePlayers, remotesCommand, type RemotePlayers } from '../net/remote-players.js';
 import { createRemoteVehicles, type RemoteVehicles } from '../net/remote-vehicles.js';
 import { passingCars, punchable } from '../people/presence.js';
@@ -199,6 +204,8 @@ import { createPlaceFinder } from '../world/place-search.js';
 import { frontOf, loadAddressBook } from '../world/sf-addresses.js';
 import { createWaypoint, type SentTo, type WaypointCue } from '../world/waypoint.js';
 import { createStreetsHere } from '../traffic/street-maps.js';
+import { follow as followLoan, settle as settleCar } from '../traffic/taking.js';
+import type { Car } from '../traffic/driving.js';
 import { createAccessibilityState, type AccessibilityState } from '../ui/accessibility.js';
 import type { GameMode as SessionMode, LoadProgress } from '../ui/main-menu.js';
 import { menuPadOwnsInput } from '../ui/menu-pad.js';
@@ -241,6 +248,7 @@ import {
   type WorldPose,
 } from './world-layer.js';
 import { createCompany, type Company } from './company.js';
+import { createSharedRide, type DrivenCar, type SeatRoom } from './shared-ride.js';
 import { createPhoneInHand, pastThePhone } from './phone-in-hand.js';
 import { createFocusControl, type FocusControl } from './focus-control.js';
 import { isHardLanding, isNearMiss, isRealCrash, watchIncome } from './voice-cues.js';
@@ -262,10 +270,12 @@ import {
 } from '../vehicle/vehicle-math.js';
 import { createFriendHorns } from '../vehicle/friend-horns.js';
 import { createHorn, type Hooter } from '../vehicle/horn.js';
+import { rideOf } from '../traffic/handling.js';
 import { createLoan, HOPPED_OFF_INPUT, type Loan, type LoanedRide } from '../vehicle/loaned.js';
 import { createRiderPose } from '../vehicle/rider-pose.js';
 import { createRoadSurface } from '../vehicle/road-surface.js';
-import { createSeatPose, OWN_CABIN, SEAT_HIP_Y_M } from '../vehicle/seat-fit.js';
+import { createSeatPose, OWN_CABIN, SEAT_HIP_Y_M, type Cabin } from '../vehicle/seat-fit.js';
+import { bodyAt, cabinAt, isCarKind } from '../vehicle/seats.js';
 import { createStance } from '../vehicle/stance.js';
 import { findStepOut } from '../vehicle/step-out.js';
 import { createTyreSmoke, type TyreSource } from '../vehicle/tyre-smoke.js';
@@ -568,6 +578,9 @@ export interface Runtime {
    * {@link setEditorMaterialStats} — the connection outlives no runtime and exists later
    * than the overlay.
    */
+  /** The room that gives out the seats in friends' cars, `null` while there is none. */
+  setSeatRoom(room: SeatRoom | null): void;
+  hearSeats(message: SeatsMessage): void;
   setPingSource(source: (() => number | null) | null): void;
   /**
    * What the `spawnPointFor` ring is drawn around, in local metres: the middle of the starting
@@ -1709,6 +1722,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return true;
   }
 
+  /** For a car nobody drives any more: whether it can roll on there, or stops at a wall. */
+  function isClearFor(rolled: Car): IsClear {
+    const size = { halfWidthM: rolled.spec.widthM / 2, halfLengthM: rolled.spec.lengthM / 2 };
+    return (from, to, headingRad) => {
+      loanBlockers.refresh(to.x, to.z);
+      const pose = { x: to.x, z: to.z, headingRad, speedMps: rolled.speedMps };
+      const { x, z } = atLevel(rolled.y, () => {
+        const clear = resolveCarCollision(pose, size, loanBlockers.list);
+        return sfPreview === null || layers?.landAt(to.x, to.z) != null
+          ? clear
+          : resolveSfDrive(sfPreview.laid, from, clear, size.halfLengthM);
+      });
+      return Math.hypot(x - to.x, z - to.z) < 0.05;
+    };
+  }
+
   /** Online every car belongs to the server, and a street of one's own to nobody. */
   const mayLend = (): boolean => vehicleNet === null;
 
@@ -2240,6 +2269,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (kerb === null) {
       bringCar(spot);
     } else {
+      sharedRide?.reclaim();
       car.park(kerb.x, kerb.z, kerb.headingRad);
       car.groundY = drivableHeightAt(kerb.x, kerb.z);
     }
@@ -2247,11 +2277,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     applyCameraOwner();
   }
 
+  /** Out of whatever it is, and out of a friend's car too. */
+  function getOut(): void {
+    if (mode === 'driving') exitVehicle();
+    else if (friendsCar() !== null) exitPassenger(true);
+  }
+
   /** Feet on the street, body and camera facing the same way, and no arm flying in behind. */
   function placePlayer(pose: Pose): void {
-    if (mode === 'driving') {
-      exitVehicle();
-    }
+    getOut();
     controller.teleport(pose.x, drivableHeightAt(pose.x, pose.z), pose.z);
     controller.face(pose.headingRad);
     sfWalkFrom.x = pose.x;
@@ -2312,6 +2346,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * In the San Francisco model it goes to the nearest kerb instead, which may be a step away.
    */
   function bringCar(pose: Pose): void {
+    sharedRide?.reclaim();
     const parkCar = (at: Pose): void => {
       car.park(at.x, at.z, at.headingRad);
       car.groundY = drivableHeightAt(at.x, at.z);
@@ -2381,6 +2416,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     // Somebody else's car stays in the street it belongs to.
     if (loan !== null && mode === 'driving') exitVehicle();
+    else if (friendsCar() !== null) exitPassenger(true);
     settleUp();
     tyreSmoke.clear();
     sfPreview.dispose();
@@ -2536,7 +2572,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // Friends bring their own cars, and strangers in the Mission share the server's.
   const friendRides =
-    session === 'free' ? createFriendRides({ scene, budget: sceneBudget, materials }) : null;
+    session === 'free'
+      ? createFriendRides({
+          scene,
+          budget: sceneBudget,
+          materials,
+          ground: {
+            heightAt: (x, z, nearY) => atLevel(nearY, () => wheelHeightAt(x, z)),
+            isClear: isClearFor,
+          },
+        })
+      : null;
 
   // The same GLB the local player uses, and the same one-download rule: nothing is fetched
   // until a snapshot for somebody else arrives. `seats` is the rigid assembly: a remote
@@ -2709,6 +2755,43 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   let mode: PlayerMode = 'onFoot';
+  /** Seats in one another's cars. Only friends have a room that gives them out. */
+  const sharedRide =
+    friendRides === null
+      ? null
+      : createSharedRide({
+          rides: friendRides,
+          own: { body: car, frame: car.root },
+          mode: () => mode,
+          driven: drivenByMe,
+          showOwn: (isHere) => {
+            car.root.visible = isHere;
+          },
+          placeOwn: ({ position, rotation }) => {
+            car.park(position.x, position.z, rotation.y);
+            car.groundY = position.y;
+          },
+          letGo: (body) => {
+            if (loan?.ride === body) {
+              leaveWheel();
+              loan = null;
+              mode = 'passenger';
+            }
+            if (body === car && mode === 'driving' && drivenBike() === null && loan === null) {
+              sitDown();
+            }
+            if (rolling?.ride === body) rolling = null;
+            if (body !== car) (body as LoanedRide).forget?.();
+          },
+          takeWheel: takeFriendsWheel,
+          sitDown,
+          standUp: () => {
+            exitPassenger(true);
+          },
+        });
+  const seatPicture = createSeatPicture(container);
+  /** Friends are drawn where they were at this moment, and those in a car all at the same one. */
+  let friendsNowMs = Date.now();
   /** The wire, when connected. `null` is the offline game, exactly as it always was. */
   let vehicleNet: VehicleNetPort | null = null;
   /** The shared vehicle the local player drives. The local drivable `car` is its body on
@@ -2849,9 +2932,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** The offline respawn: what the relay does for a connected player, without the relay. */
   function respawn(at: { readonly x: number; readonly z: number } = player.position): void {
-    if (mode === 'driving') {
-      exitVehicle();
-    }
+    getOut();
     health = MAX_HEALTH;
     // Or the drain that killed them carries straight on through the new life.
     drunkenness.sober();
@@ -3111,8 +3192,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     );
   }
 
-  function exitVehicle(): void {
-    mode = 'onFoot';
+  /** Hands off the wheel, for the pavement or for another seat. */
+  function leaveWheel(): void {
     if (riding === 'car') {
       mixer.play('carExit');
     }
@@ -3124,6 +3205,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     handbrake?.stop(0.1);
     handbrake = null;
     handbrakeSound.cancel();
+  }
+
+  function exitVehicle(): void {
+    mode = 'onFoot';
+    leaveWheel();
     animator?.hold(null);
     // Step out to the side, clear of the shell, and hand control back level. A bike is
     // hopped off at the saddle; a car is left by the driver's door.
@@ -3227,12 +3313,133 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     seatLocalPassenger();
   }
 
+  const OWN_CAR: FriendRide = Object.freeze({ kind: 'car', paint: 0 });
+  const driverSeat = new Vector3();
+  function drivenByMe(): DrivenCar | null {
+    if (mode !== 'driving' || drivenBike() !== null) return null;
+    const { root, state } = drivenCar();
+    const cabin = loan?.ride.cabin ?? null;
+    if (cabin === null) driverSeat.set(SEAT_OFFSET.x, SEAT_OFFSET.y, SEAT_OFFSET.z);
+    else driverSeat.set(cabin.seatX, cabin.hipY - SEAT_HIP_Y_M, cabin.hipZ);
+    root.updateWorldMatrix(true, false);
+    const { x, y, z } = root.localToWorld(driverSeat);
+    const { headingRad, speedMps } = state;
+    return {
+      ride: loan?.ride.looks ?? OWN_CAR,
+      body: loan?.ride ?? car,
+      frame: root,
+      at: { x, y, z, headingRad, speedMps },
+      isKept: loan === null || loan.ride.forget !== undefined,
+    };
+  }
+
+  /** From the wheel or the pavement into another seat. */
+  function sitDown(): void {
+    if (mode === 'passenger') return;
+    if (mode === 'driving') leaveWheel();
+    else mixer.play('carEnter');
+    haptics.play('carDoor');
+    footsteps?.stop(FOOTSTEP_FADE_OUT_S);
+    footsteps = null;
+    flight.cancel();
+    controller.flying = false;
+    mode = 'passenger';
+    animator?.hold('driving');
+  }
+
+  /** To the wheel of a friend's car, which goes on at the speed it has. */
+  function takeFriendsWheel({ id, ride }: SharedCar): boolean {
+    const body = friendRides?.bodyOf(id) ?? null;
+    if (body === null || health <= 0) return false;
+    const { car: theirs, frame } = body;
+    const { x, z, headingRad, speedMps } = theirs;
+    const { y } = frame.position;
+    const was = mode;
+    mode = 'onFoot';
+    if (ride.kind === 'car') {
+      car.root.visible = true;
+      car.park(x, z, headingRad, speedMps);
+      car.groundY = y;
+      riding = 'car';
+      enterCar();
+      return true;
+    }
+    const lent = rideOf(theirs, {
+      isOpen: true,
+      follow: (pose) => {
+        followLoan(theirs, pose);
+      },
+      giveBack: () => {
+        settleCar(theirs);
+      },
+    });
+    if (lent === null || !lend(lent) || loan === null) {
+      mode = was;
+      return false;
+    }
+    loan.car?.park(x, z, headingRad, speedMps);
+    loan.settle(1);
+    return true;
+  }
+
+  /** On into whatever seat a friend's car has for the player, wherever that is this frame. */
+  function rideAlong(): void {
+    const at = sharedRide?.seat ?? null;
+    const body = at === null ? null : (friendRides?.bodyOf(at.car.id) ?? null);
+    if (at === null || body === null || !isCarKind(at.car.ride.kind)) return;
+    const { x, y, z } = bodyAt(at.car.ride.kind, at.seat);
+    sitOn(body.frame, x, y, z);
+  }
+
+  /** The car a friend drives the player in, `null` everywhere else. */
+  function friendsCar(): FriendBody | null {
+    const at = mode === 'passenger' ? (sharedRide?.seat ?? null) : null;
+    return at === null ? null : (friendRides?.bodyOf(at.car.id) ?? null);
+  }
+
+  function friendsCabin(): Cabin {
+    const at = sharedRide?.seat ?? null;
+    return at !== null && isCarKind(at.car.ride.kind)
+      ? cabinAt(at.car.ride.kind, at.seat)
+      : OWN_CABIN;
+  }
+
+  /** One with a seat for the player, within reach. */
+  function friendsCarNear(): number | null {
+    if (mode !== 'onFoot' || health <= 0 || controller.flying) return null;
+    if ((layers?.room ?? null) !== null) return null;
+    return sharedRide?.near(player.position) ?? null;
+  }
+
+  /** Out by the door beside the seat, onto the ground the car is on. */
+  function leaveFriendsCar(seat: number, { frame, car: left }: FriendBody): void {
+    mode = 'onFoot';
+    mixer.play('carExit');
+    haptics.play('carDoor');
+    animator?.hold(null);
+    const size = { sideM: left.spec.widthM / 2 + 0.65, endM: left.spec.lengthM / 2 + 0.6 };
+    const door = seat % 2 === 0 ? 1 : -1;
+    const doorM = friendsCabin().hipZ;
+    atLevel(frame.position.y, () => {
+      const { x, z } = findStepOut(left, { ...size, door, doorM }, (atX, atZ) =>
+        isRoomToStepOut(left, atX, atZ),
+      );
+      controller.face(left.headingRad);
+      controller.teleport(x, drivableHeightAt(x, z), z);
+    });
+  }
+
   /**
    * Step out of the passenger seat onto the street beside the car. `notify` is false when
    * the exit was not the player's choice — a dropped connection — where there is nobody
    * left to tell.
    */
   function exitPassenger(notify: boolean): void {
+    const inFriends = friendsCar();
+    if (inFriends !== null) {
+      leaveFriendsCar(sharedRide?.seat?.seat ?? 1, inFriends);
+      return;
+    }
     const vehicleId = sharedPassengerId;
     sharedPassengerId = null;
     mode = 'onFoot';
@@ -3253,7 +3460,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       isRoomToStepOut(from, atX, atZ),
     );
     // Street height: with the door against a wall this point is under somebody's roof.
-    controller.teleport(x, drivableHeightAt(x, z), z);
+    atLevel(player.position.y, () => {
+      controller.teleport(x, drivableHeightAt(x, z), z);
+    });
   }
 
   /**
@@ -3297,6 +3506,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** Distance from the player to the nearest point on the local car's body, in metres. */
   function distanceToCarBody(): number {
+    // A friend is out in it.
+    if (sharedRide !== null && !car.root.visible) return Infinity;
     // Height counts past arm's length, or a car can be boarded from the sky over it.
     const above = Math.max(0, Math.abs(player.position.y - car.groundY) - BOARD_HEIGHT_M);
     return Math.hypot(bodyDistanceAt(car.state.x, car.state.z, car.state.headingRad), above);
@@ -3677,6 +3888,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         if (vehicleNet === null) {
           const kerb = findKerbBeside(preview.heightfield, spot, preview.isRoad);
           if (kerb !== null && layers?.landAt(spot.x, spot.z) == null) {
+            sharedRide?.reclaim();
             car.park(kerb.x, kerb.z, kerb.headingRad);
             car.groundY = drivableHeightAt(kerb.x, kerb.z);
           }
@@ -3982,7 +4194,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (vehicleNet === null && health > 0 && wantedStars() === 0) {
       // From a shop it would be parked in the building overhead, where nobody could reach it.
       const inRoom = (layers?.room ?? null) !== null;
-      if (session !== 'story' && mode !== 'driving' && !inRoom) {
+      if (session !== 'story' && mode === 'onFoot' && !inRoom) {
         entries.push({
           id: 'car',
           label: 'Bring the car here',
@@ -4104,9 +4316,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     mixer.cue('travel');
     travelCover.show(`On the way to ${TRAVEL_NAMES[to]}`);
     try {
-      if (mode === 'driving') {
-        exitVehicle();
-      }
+      getOut();
       const wasInMission = sfPreview === null;
       if (to !== 'mission' && wasInMission) {
         // One load at a time: a `/sf` still downloading would put a second city on top of this one.
@@ -4567,6 +4777,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           follow.update(0, focus.copy(player.position));
           break;
         case 'placeCar':
+          sharedRide?.reclaim();
           car.park(command.pose.x, command.pose.z, command.pose.headingRad);
           car.groundY = drivableHeightAt(command.pose.x, command.pose.z);
           break;
@@ -4885,6 +5096,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       still: isStill,
     });
     slowSign.update(slowTime.amount, slowTime.worldS, isStill);
+    seatPicture.show(sharedRide?.shown ?? null, padInUse ? gamepad.labels.dpadRight : 'V');
   }
 
   /** Once the player has been moved, so a car is looked back from where it is now. */
@@ -4895,7 +5107,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const shared =
       mode === 'passenger' && sharedPassengerId !== null
         ? remoteVehicles.poseOf(sharedPassengerId)
-        : null;
+        : (friendsCar()?.car ?? null);
     const driven = (drivenBike() ?? drivenCar()).state;
     lookBackView.rideHeadingRad =
       mode === 'driving' ? driven.headingRad : (shared?.headingRad ?? null);
@@ -5179,6 +5391,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // the player out of the car would also eat whatever they were holding as they landed.
     let vehicleEdgeSpent = false;
 
+    // Before anybody rides in one: friends' cars, to where they are in this frame.
+    if (friendRides !== null) {
+      const aheadMs = Date.now() - friendsNowMs - deltaS * 1000;
+      // At the pace of the frames, or a car at speed would shiver by as much as the clock does.
+      if (Math.abs(aheadMs) > 100) friendsNowMs = Date.now();
+      else friendsNowMs += deltaS * 1000 + aheadMs * 0.05;
+      remotePlayers.moveRides(friendsNowMs, deltaS);
+    }
+
     if (mode === 'driving') {
       const cycled = drivenBike();
       const driven = drivenCar();
@@ -5277,6 +5498,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (intent.edges.vehicle) {
         exitPassenger(true);
         vehicleEdgeSpent = true;
+      } else if (friendsCar() !== null) {
+        rideAlong();
+        boost = updateBoost(boost, false, playerDeltaS);
+        retuneCar();
       } else {
         // Seated on last frame's car pose for the camera and the snapshot; re-snapped
         // to this frame's pose after the remote update below, so the drawn frame is
@@ -5303,8 +5528,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // A courier who can fly has no round to drive, so a career stays on the ground.
       const mayFly =
         !indoors && (gamemode.rules.mayFly || (sfPreview !== null && session !== 'career'));
+      const friendsCarId = intent.edges.vehicle ? friendsCarNear() : null;
+      if (friendsCarId !== null) {
+        sharedRide?.getIn(friendsCarId, player.position);
+        vehicleEdgeSpent = true;
+      }
       // Somebody close enough to talk to is what the button is for, car or no car.
-      if (intent.edges.vehicle && !controller.flying && layers?.interact() === true) {
+      if (
+        intent.edges.vehicle &&
+        !vehicleEdgeSpent &&
+        !controller.flying &&
+        layers?.interact() === true
+      ) {
         vehicleEdgeSpent = true;
         // Whoever has just been turned to has the word now.
         if (layers.busy) playerVoice.stop();
@@ -5419,6 +5654,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         riding = boardTarget;
         enterCar();
       }
+    }
+
+    if (sharedRide !== null) {
+      const { x, z } = player.position;
+      if (intent.edges.swapSeat && mode !== 'onFoot' && !vehicleEdgeSpent) sharedRide.swap();
+      sharedRide.sync({ x, z, alive: health > 0 }, deltaS);
+      if (mode === 'passenger') rideAlong();
     }
 
     if (mode === 'onFoot') {
@@ -5539,6 +5781,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // Seated modes report zero: a passenger at 20 m/s is sitting still, and the
       // controller's number is stale while it is not being stepped.
       animator.update(playerDeltaS, mode === 'onFoot' ? controller.speedMps : 0);
+      const inFriends = friendsCar();
       const cycled = mode === 'driving' ? drivenBike() : null;
       if (cycled === null) {
         riderPose.release();
@@ -5548,6 +5791,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (mode === 'driving' && riding === 'car') {
         // Hung off the car rather than the part of it that leans: that is how the seat goes too.
         seatPose.hold(player, drivenCar().root, loan?.ride.cabin ?? OWN_CABIN);
+      } else if (inFriends !== null) {
+        seatPose.hold(player, inFriends.frame, friendsCabin());
       } else {
         seatPose.release();
       }
@@ -5629,13 +5874,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         if (ridePose !== null) {
           focus.set(ridePose.x, ridePose.y, ridePose.z);
         }
+      } else if (mode === 'passenger') {
+        const inFriends = friendsCar();
+        if (inFriends !== null) focus.copy(inFriends.frame.position);
       }
       if (focus.distanceToSquared(lastFocus) > CAMERA_SNAP_M * CAMERA_SNAP_M) {
         follow.snap();
       }
       lastFocus.copy(focus);
       aimLookBack();
-      follow.standOff(loan === null ? 0 : Math.max(0, loan.ride.halfLengthM - CAR_HALF_LENGTH_M));
+      const halfLengthM = loan?.ride.halfLengthM ?? (friendsCar()?.car.spec.lengthM ?? 0) / 2;
+      follow.standOff(Math.max(0, halfLengthM - CAR_HALF_LENGTH_M));
       follow.update(deltaS, focus);
     }
 
@@ -5667,12 +5916,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mode === 'driving' && riding === 'car' ? tyreSource : null,
       camera,
     );
-    remotePlayers.update(Date.now(), cameraPosition);
+    remotePlayers.update(friendRides === null ? Date.now() : friendsNowMs, cameraPosition);
     // The local passenger re-snaps to the pose the car was just drawn at, so on screen
     // the body and the shell are one rigid unit — the earlier seat was last frame's, and
     // it only fed the camera.
     if (mode === 'passenger') {
       seatLocalPassenger();
+      rideAlong();
     }
     fitNearToRoom();
     // Over whatever the arm behind the back has just drawn, and from the seat as it is now.
@@ -6328,6 +6578,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // No wheel, no boost, no keys: the one control a passenger has is the door.
       return `${key(useKey)}${picture('leave', 'get out')}`;
     }
+    if (friendsCarNear() !== null) return pressTo(useKey, 'to get in');
     const focusing = focusControl.prompt(held);
     if (focusing !== null) {
       return focusing;
@@ -6662,6 +6913,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       company.setDelivery(handler);
     },
 
+    setSeatRoom(room: SeatRoom | null): void {
+      sharedRide?.setRoom(room);
+    },
+
+    hearSeats(message: SeatsMessage): void {
+      sharedRide?.hear(message);
+    },
+
     setPingSource(source: (() => number | null) | null): void {
       pingSource = source;
     },
@@ -6765,6 +7024,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       placed.dispose();
       hud.dispose();
       slowSign.dispose();
+      seatPicture.dispose();
       slowLook.dispose();
       trash.dispose();
       // Closes the `AudioContext`, which is a process-level resource: a page that mounts the
