@@ -194,6 +194,8 @@ export interface PinsNow {
   readonly picked: MapPin | null;
   readonly hovered: PinGroup | null;
   readonly waypoint: MapPin | null;
+  /** What stands on the land already and has to stay readable. */
+  readonly written?: readonly Box[];
 }
 
 /** A sign as it was drawn, for whoever asks what is under the pointer. */
@@ -238,7 +240,7 @@ const COVER_STEP_PX = 14;
 export function paintPins(
   { ctx, wide, high, ratio }: MapCanvas,
   view: MapView,
-  { groups, picked, hovered, waypoint }: PinsNow,
+  { groups, picked, hovered, waypoint, written }: PinsNow,
 ): readonly Sign[] {
   const perM = view.scale / ratio;
   const signs: Sign[] = [];
@@ -277,7 +279,7 @@ export function paintPins(
     }
     placed.push({ group, first, px, py, half: (signText(group) === '' ? 12 : 21) * ratio });
   }
-  spread(placed, 22 * ratio);
+  spread(placed, 22 * ratio, written);
   for (const { group, first, px, py } of quiet) {
     // Beside a sign that has its place, or not at all: they are here to help with reading.
     const step = 20 * ratio;
@@ -348,25 +350,55 @@ const isWide = ({ kind }: Pick<MapPin, 'kind'>): boolean =>
 
 /** How far a sign may stand beside its place to be read, in its own heights. */
 const ASIDE = 1.1;
+/** A stop of the train is smaller than its sign would be, and has its name beside it. */
+const ASIDE_OF_STOP = 1.6;
+
+interface Placed {
+  readonly first: MapPin;
+  px: number;
+  readonly py: number;
+  readonly half: number;
+}
 
 /**
- * Moves signs of different kinds off one another, sideways, where a small step will do it.
+ * Moves signs of different kinds off one another and off what is `written` there, sideways, where a
+ * small step will do it.
  *
  * The big places stay where they are, and who gives way depends on nothing that a pointer changes:
  * a sign that jumped aside as it was reached for would be a joke.
  */
-export function spread(
-  signs: { readonly first: MapPin; px: number; readonly py: number; readonly half: number }[],
-  tall: number,
-): void {
+export function spread(signs: Placed[], tall: number, written: readonly Box[] = []): void {
   const weight = ({ kind }: MapPin): number => (isWide({ kind }) ? 0 : kind === 'company' ? 2 : 1);
   const order = [...signs].sort((a, b) => weight(a.first) - weight(b.first));
   order.forEach((each, at) => {
-    for (const other of order.slice(0, at)) {
-      if (Math.abs(other.py - each.py) >= tall) continue;
-      const by = other.half + each.half - Math.abs(other.px - each.px);
-      if (by > 0 && by <= tall * ASIDE) each.px += each.px < other.px ? -by : by;
+    const near = [
+      ...order
+        .slice(0, at)
+        .filter(({ py }) => Math.abs(py - each.py) < tall)
+        .map(({ px, half }) => ({ left: px - half, right: px + half, reach: tall * ASIDE })),
+      ...written
+        .filter(({ top, bottom }) => top < each.py + tall / 2 && bottom > each.py - tall / 2)
+        .map(({ left, right }) => ({ left, right, reach: tall * ASIDE_OF_STOP })),
+    ];
+    const over = (px: number): number =>
+      near.reduce(
+        (sum, { left, right }) =>
+          sum + Math.max(0, Math.min(right, px + each.half) - Math.max(left, px - each.half)),
+        0,
+      );
+    if (over(each.px) === 0) return;
+    // A step off one of them can be a step onto the next, so every step is tried against all.
+    const steps = near
+      .flatMap(({ left, right, reach }) =>
+        [left - each.half, right + each.half].filter((px) => Math.abs(px - each.px) <= reach),
+      )
+      .sort((a, b) => Math.abs(a - each.px) - Math.abs(b - each.px));
+    let [best, least] = [each.px, over(each.px) - 0.5];
+    for (const px of steps) {
+      const left = over(px);
+      if (left < least - 0.01) [best, least] = [px, left];
     }
+    each.px = best;
   });
 }
 

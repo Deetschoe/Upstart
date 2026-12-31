@@ -43,7 +43,9 @@ describe('what stands still beside the traffic', () => {
     const x = from[0] + (dx * car.along - dz * car.south) / long;
     const z = from[1] + (dz * car.along + dx * car.south) / long;
     expect(toLane(x, z), '24th Street').toBeGreaterThan(2 * HALF_CAR_M);
-    expect(toLane(HAIGHT.van.at[0], HAIGHT.van.at[1]), 'Haight Street').toBeGreaterThan(2 * HALF_CAR_M);
+    expect(toLane(HAIGHT.van.at[0], HAIGHT.van.at[1]), 'Haight Street').toBeGreaterThan(
+      2 * HALF_CAR_M,
+    );
   });
 
   it('hangs no dragon lamp in the way of a car', () => {

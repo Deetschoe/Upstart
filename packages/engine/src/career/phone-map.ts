@@ -5,6 +5,7 @@
  * phone is in the pocket, so its picture of the land is lent rather than sampled a second time.
  */
 
+import { stopBoxes } from '../bay/transit.js';
 import type { PhoneHost } from '../runtime/world-layer.js';
 import type { MenuSticks } from '../ui/menu-pad.js';
 import { groupingScale, groupPins, type PinGroup } from '../ui/map-groups.js';
@@ -353,7 +354,10 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       paintedFor = is;
       signsOn.ctx.clearRect(0, 0, signsOn.wide, signsOn.high);
       if (leads !== null) paintRoute(signsOn, view, leads);
-      signs = paintPins(signsOn, view, { groups, picked, hovered: null, waypoint });
+      const written = lens.landSource?.around
+        ? stopBoxes(signsOn.ctx, view, look.spanM, ratio)
+        : [];
+      signs = paintPins(signsOn, view, { groups, picked, hovered: null, waypoint, written });
       covered = coveredBy(signs, view, ratio);
       const covers = coveredKey(covered, view.scale / ratio);
       if (covers !== coveredFor) isLandDirty = true;

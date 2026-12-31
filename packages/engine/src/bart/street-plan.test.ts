@@ -12,7 +12,8 @@ const CITY = new URL('../../../../content/sf/', import.meta.url);
 
 /** The road as it was baked, to its kerbs. */
 async function bakedRoad(): Promise<(x: number, z: number) => boolean> {
-  const read = (file: string): ArrayBuffer => new Uint8Array(readFileSync(new URL(file, CITY))).buffer;
+  const read = (file: string): ArrayBuffer =>
+    new Uint8Array(readFileSync(new URL(file, CITY))).buffer;
   const model = await decodeSfGround(read('ground.bin'));
   return (await wholeGround(model, (name) => read(`outer/${name}`))).isRoad;
 }
