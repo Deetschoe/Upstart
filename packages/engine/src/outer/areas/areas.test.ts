@@ -5,6 +5,7 @@ import type { LandShape } from '../../world/sf-land-use.js';
 import type { Way } from '../../world/sf-ways.js';
 import type { Footprint } from '../bake/houses.js';
 import { AREAS, isAtArea, isInside, withAreas, type OpenData } from './index.js';
+import { AREA_PLACES } from './places.js';
 
 /** A way along the road of the bridge, whose tar is laid by the bridge itself. */
 function wayAlong(from: number, to: number): Way {
@@ -110,6 +111,10 @@ describe('what an area asks of the open data', () => {
     const inGame = cars.rings[0]!.map(({ x, y }) => [x + OFFSET_X, OFFSET_Z - y] as const);
     expect(isInside(inGame, 690, -3250)).toBe(true);
     expect(AREAS['pier']!.ground.length).toBeGreaterThan(0);
+  });
+
+  it('gives the map every name an area has, without the outlines', () => {
+    expect(AREA_PLACES).toEqual(Object.values(AREAS).flatMap(({ places }) => places));
   });
 
   it('paints the lines of a game on a schoolyard, over the tar of it', () => {

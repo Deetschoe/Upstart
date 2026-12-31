@@ -4,7 +4,7 @@
  * that is harder than the next is a ledge with a shade of its own.
  */
 
-import { isInside } from '../outer/areas/index.js';
+import { isInside } from '../outer/areas/inside.js';
 import { paint } from '../park/parts.js';
 import { boulder } from '../park/rocks.js';
 import type { PlaceBuilder, Point } from '../places/place-builder.js';

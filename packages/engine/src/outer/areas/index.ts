@@ -3,6 +3,7 @@
  *
  * An area has a file of its own here. What it lists is left out of the bake, so after a change
  * `node scripts/outer/bake.mjs --area NAME` has to run, which redoes only the squares it touches.
+ * The game itself needs `inside.ts` and `places.ts` and none of the outlines: it does not import this.
  */
 import type { LandShape } from '../../world/sf-land-use.js';
 import type { Survey } from '../../world/sf-land.js';
@@ -16,11 +17,14 @@ import { COAST } from './coast.js';
 import { EAST } from './east.js';
 import { FORTMASON } from './fortmason.js';
 import { GROVE } from './grove.js';
+import { isInside } from './inside.js';
 import { PARK } from './park.js';
 import { PIER } from './pier.js';
 import { QUARTERS } from './quarters.js';
 import { SOUTH } from './south.js';
 import { STATION_YARDS } from './stations.js';
+
+export { isInside };
 
 export const AREAS: Readonly<Record<string, OuterArea>> = Object.freeze({
   pier: PIER,
@@ -34,17 +38,6 @@ export const AREAS: Readonly<Record<string, OuterArea>> = Object.freeze({
   quarters: QUARTERS,
   stations: STATION_YARDS,
 });
-
-export function isInside(corners: Corners, x: number, z: number): boolean {
-  let inside = false;
-  corners.forEach(([ax, az], n) => {
-    const [bx, bz] = corners.at(n - 1)!;
-    if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) {
-      inside = !inside;
-    }
-  });
-  return inside;
-}
 
 /** How far outside an outline a place is; 0 inside it. */
 export function awayFrom(corners: Corners, x: number, z: number): number {

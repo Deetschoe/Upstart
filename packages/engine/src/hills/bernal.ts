@@ -2,7 +2,7 @@
 
 import { bench, IRON, paint, PALE_STONE, WHITE } from '../park/parts.js';
 import { boulder } from '../park/rocks.js';
-import { isInside } from '../outer/areas/index.js';
+import { isInside } from '../outer/areas/inside.js';
 import type { PlaceBuilder, Point } from '../places/place-builder.js';
 import type { Building } from '../sights/scene.js';
 import { ball, outlined, facingOut, solid, strut } from '../sights/shapes.js';

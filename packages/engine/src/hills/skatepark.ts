@@ -3,7 +3,7 @@
  * two holes in it and a run between them.
  */
 
-import { isInside } from '../outer/areas/index.js';
+import { isInside } from '../outer/areas/inside.js';
 import { paint, PALE_STONE } from '../park/parts.js';
 import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import { dice } from '../places/sheet.js';

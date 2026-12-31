@@ -4,7 +4,7 @@ import { mapArt } from '../airport/map-art.js';
 import { VIEW_TURN } from '../district/park-plan.js';
 import { PARK, toWorld } from '../district/plan.js';
 import { EAST_PLACES } from '../eastside/east-plan.js';
-import { AREAS } from '../outer/areas/index.js';
+import { AREA_PLACES } from '../outer/areas/places.js';
 import { ALL_PARKS } from '../outer/parks.js';
 import { SOUTH_PLACES } from '../south/south-plan.js';
 import type { MapPin, SightSign } from '../ui/map-pins.js';
@@ -152,15 +152,13 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
       nearM: LANDMARK_NEAR_M,
     }),
   ),
-  ...Object.values(AREAS).flatMap(({ places }) =>
-    places.map((place) =>
-      Object.freeze({
-        ...place,
-        id: `landmark ${place.id ?? place.name}`,
-        kind: 'landmark' as const,
-        nearM: LANDMARK_NEAR_M,
-      }),
-    ),
+  ...AREA_PLACES.map((place) =>
+    Object.freeze({
+      ...place,
+      id: `landmark ${place.id ?? place.name}`,
+      kind: 'landmark' as const,
+      nearM: LANDMARK_NEAR_M,
+    }),
   ),
   Object.freeze({
     id: 'airport',
