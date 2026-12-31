@@ -24,7 +24,11 @@ export const signOf = (zh: string): ArtPainter => {
 };
 
 /** What there is today, on strips of paper up the wall. The menu for those who can read it. */
-export const slips = (dishes: readonly string[], ground = '#f8e9c0', ink = '#b3261d'): ArtPainter => {
+export const slips = (
+  dishes: readonly string[],
+  ground = '#f8e9c0',
+  ink = '#b3261d',
+): ArtPainter => {
   // prettier-ignore
   return (c, w, h) => {
     fill(c, '#8a5a34', 0, 0, w, h);
@@ -74,7 +78,12 @@ export function roundTable(
   kit: RoomKit,
   x: number,
   z: number,
-  how: { readonly cloth: number; readonly chair: number; readonly n?: number; readonly turn?: number },
+  how: {
+    readonly cloth: number;
+    readonly chair: number;
+    readonly n?: number;
+    readonly turn?: number;
+  },
 ): void {
   // prettier-ignore
   const { b } = kit;
@@ -93,7 +102,14 @@ export function roundTable(
 }
 
 /** A lantern on a cord from the ceiling, its middle at `y`. */
-export function lantern(kit: RoomKit, x: number, y: number, z: number, r = 0.2, hex = 0xe0301f): void {
+export function lantern(
+  kit: RoomKit,
+  x: number,
+  y: number,
+  z: number,
+  r = 0.2,
+  hex = 0xe0301f,
+): void {
   // prettier-ignore
   const { b } = kit;
   const light = { hex, glow: 1.05 };

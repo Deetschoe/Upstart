@@ -86,9 +86,17 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(kit, -1.35, 5.55, 2.6, { front: { region: 'wood', hex: 0xc9a06a }, top: 0xe6d6b4, till: 0.8 }, (y) => { // prettier-ignore
-        for (let i = 0; i < 3; i += 1) b.tin(-0.9 + i * 0.34, y, 0, 0.12, 0.15, 0.07, { hex: 0xf6f1e6 }, { sides: 12, top: { hex: BLUE } }); // prettier-ignore
-      });
+      counterAt(
+        kit,
+        -1.35,
+        5.55,
+        2.6,
+        { front: { region: 'wood', hex: 0xc9a06a }, top: 0xe6d6b4, till: 0.8 },
+        (y) => {
+          // prettier-ignore
+          for (let i = 0; i < 3; i += 1) b.tin(-0.9 + i * 0.34, y, 0, 0.12, 0.15, 0.07, { hex: 0xf6f1e6 }, { sides: 12, top: { hex: BLUE } }); // prettier-ignore
+        },
+      );
       range(kit, -1.3, 7.75, 2.4, Math.PI, (y) => {
         pot(b, -0.65, y, 0, 0.32, 0.44, 0xb4bcc0, 0xe9d9a8);
         pot(b, 0.3, y, 0, 0.3, 0.36, 0xb4bcc0, BROTH);
@@ -115,7 +123,9 @@ export const RESTAURANT: Restaurant = {
       longTable(kit, 1.6, 3.3, 3.6, { top: 0xd9b88a, bench: BLUE, each: 0.9 });
       bar(kit, { x: -2.55, z: 3.9, long: 1.4, along: 'z', side: 1, front: { hex: BLUE }, top: { hex: 0xd9b88a }, stool: FLOUR, seats: 1, deep: 0.5 }); // prettier-ignore
       for (const [gx, gz] of [[x, z], [1.6, 2.2], [1.6, 4.3]] as const) globe(kit, gx, 2.2, gz, 0.19, 0xfff2d2, BLUE); // prettier-ignore
-      kit.onWall('west', () => { framed(kit, 0.2, 1.5, 'strip', 2.2, 0.7, BLUE); });
+      kit.onWall('west', () => {
+        framed(kit, 0.2, 1.5, 'strip', 2.2, 0.7, BLUE);
+      });
       kit.onWall('east', () => {
         framed(kit, -1.7, 1.4, 'menu', 1.6, 1, BLUE);
         framed(kit, -0.1, 1.4, 'poster', 0.78, 1.03, BLUE);
@@ -131,10 +141,14 @@ export const RESTAURANT: Restaurant = {
     return pastime(stage, {
       x,
       z: z + 0.85,
-      turns: [...turns, { prompt: 'to throw it in the pot', sound: bubble, gain: 0.7, lastsS: 3.4 }],
+      turns: [
+        ...turns,
+        { prompt: 'to throw it in the pot', sound: bubble, gain: 0.7, lastsS: 3.4 },
+      ],
       took: (done) => {
         if (done === DOUBLINGS) stage.host.note('256. Laid end to end, that is lunch.');
-        if (done === DOUBLINGS + 1) stage.host.note('Forty seconds. Somebody else gets the washing up.');
+        if (done === DOUBLINGS + 1)
+          stage.host.note('Forty seconds. Somebody else gets the washing up.');
       },
       pose: (done, sinceS) => {
         const n = Math.min(done, DOUBLINGS);

@@ -3,6 +3,7 @@
  * hand's breadth out from the walls of the city's own houses, whose painted shops it covers.
  */
 
+import type { Post } from './people.js';
 import type { Paint, PlaceBuilder } from '../places/place-builder.js';
 import { strut } from '../sights/shapes.js';
 import { slab, turned, type Site } from '../squares/kit.js';
@@ -67,6 +68,8 @@ export interface Fronts {
   readonly signs: Signs;
   /** Doors of others that stay as they are, and how much wall belongs to each. */
   readonly keep: readonly (readonly [x: number, z: number, halfM: number])[];
+  /** Whoever stands by the crates, to be added to. */
+  readonly sellers: Post[];
   /** The storeys over the shops are somebody else's. */
   readonly isBare?: boolean;
 }
@@ -97,7 +100,7 @@ export function* dressWall(site: Site, wall: Wall, on: Fronts): Generator<undefi
     });
     yield;
     const hasRoom = wall.road >= 4 && on.street !== 'waverly' && on.street !== 'ross';
-    if (hasRoom && on.street !== 'grant') goods(site, [x, z], wall.yaw, w, trade);
+    if (hasRoom && on.street !== 'grant') goods(site, [x, z], wall.yaw, w, trade, on.sellers);
     else if (hasRoom && trade === 'gifts') rack(site, [x, z], wall.yaw, w);
   }
   if (on.isBare !== true) storeys(site, wall, on.street);
@@ -232,7 +235,7 @@ const HEAPS: Readonly<Partial<Record<Trade, readonly number[]>>> = Object.freeze
 });
 
 /** Crates on the pavement, close to the window: greens at the front, fruit in heaps behind. */
-function goods(site: Site, at: Spot2, yaw: number, w: number, trade: Trade): void {
+function goods(site: Site, at: Spot2, yaw: number, w: number, trade: Trade, sellers: Post[]): void {
   const { b, ground, roll } = site;
   const heaps = HEAPS[trade];
   if (heaps === undefined) return;
@@ -261,6 +264,11 @@ function goods(site: Site, at: Spot2, yaw: number, w: number, trade: Trade): voi
     }
   });
   slab(site, [x, z], yaw, long, 0.86, 1.1);
+  // One of them to every other shop: the rest are inside, where it is warm.
+  if (sellers.length > 0 && Math.min(...sellers.map((one) => Math.hypot(one.x - x, one.z - z))) < 15) return; // prettier-ignore
+  const [sx, sz] = turned(at, yaw, long / 2 + 0.36, OUT_M + 0.5);
+  const seed = 200 + (Math.round(Math.abs(sx * 7 + sz * 3)) % 97);
+  sellers.push({ x: sx, z: sz, y: ground(sx, sz), yaw, doing: 'sell', seed });
 }
 
 function crate(

@@ -116,13 +116,21 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(kit, -2.6, 8.6, 2.6, { front: { region: 'wood', hex: 0x8a3a24 }, top: 0xd9b45a }, (y) => { // prettier-ignore
-        // A cat that waves, a bowl of sweets, a tower of baskets.
-        b.tin(-0.9, y, 0, 0.08, 0.06, 0.13, { hex: 0xf6c945 }, { sides: 8 });
-        b.tin(-0.9, y + 0.13, 0, 0.065, 0.05, 0.09, { hex: 0xf6c945 }, { sides: 8 });
-        b.box(-0.82, y + 0.12, 0.02, 0.03, 0.14, 0.03, { hex: 0xf6c945 });
-        for (let i = 0; i < 5; i += 1) b.tin(0.85, y + i * 0.075, 0, 0.14, 0.14, 0.07, { hex: i % 2 === 0 ? BAMBOO : 0xb98a44 }, { sides: 12 }); // prettier-ignore
-      });
+      counterAt(
+        kit,
+        -2.6,
+        8.6,
+        2.6,
+        { front: { region: 'wood', hex: 0x8a3a24 }, top: 0xd9b45a },
+        (y) => {
+          // prettier-ignore
+          // A cat that waves, a bowl of sweets, a tower of baskets.
+          b.tin(-0.9, y, 0, 0.08, 0.06, 0.13, { hex: 0xf6c945 }, { sides: 8 });
+          b.tin(-0.9, y + 0.13, 0, 0.065, 0.05, 0.09, { hex: 0xf6c945 }, { sides: 8 });
+          b.box(-0.82, y + 0.12, 0.02, 0.03, 0.14, 0.03, { hex: 0xf6c945 });
+          for (let i = 0; i < 5; i += 1) b.tin(0.85, y + i * 0.075, 0, 0.14, 0.14, 0.07, { hex: i % 2 === 0 ? BAMBOO : 0xb98a44 }, { sides: 12 }); // prettier-ignore
+        },
+      );
       hatch(kit, 2.4, 1.8, GOLD);
       kit.onWall('back', () => {
         // The dragon over the stage, where the weddings are.

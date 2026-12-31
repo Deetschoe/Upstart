@@ -18,7 +18,17 @@ const tarts = (n: number): Part[] =>
 const paper = (): Part => tray(0.32, 0.24, PINK, { lining: 0xfdf6ee });
 
 /** Rows of something round on a tray, which is most of what a bakery is. */
-function rows(b: PlaceBuilder, x: number, y: number, z: number, across: number, deep: number, hex: number, top: number): void { // prettier-ignore
+function rows(
+  b: PlaceBuilder,
+  x: number,
+  y: number,
+  z: number,
+  across: number,
+  deep: number,
+  hex: number,
+  top: number,
+): void {
+  // prettier-ignore
   b.box(x, y, z, across * 0.13 + 0.05, 0.02, deep * 0.13 + 0.04, STEEL_PAINT);
   for (let i = 0; i < across * deep; i += 1) b.tin(x + ((i % across) - (across - 1) / 2) * 0.13, y + 0.02, z + (Math.floor(i / across) - (deep - 1) / 2) * 0.13, 0.038, 0.055, 0.045, { hex }, { sides: 8, top: { hex: top } }); // prettier-ignore
 }
@@ -76,12 +86,21 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(kit, -1, 4.2, 2.9, { front: { region: 'tile', hex: 0xfdf0dc }, top: 0xf6f1e6, till: 1.05 }, (y) => { // prettier-ignore
-        rows(b, -1.05, y, 0, 5, 4, CRUST, YOLK);
-        rows(b, -0.3, y, 0, 4, 4, BUN, 0xd98a3c);
-        for (let i = 0; i < 4; i += 1) b.box(0.45, y + i * 0.1, 0, 0.34, 0.09, 0.3, { hex: PINK });
-        b.box(0.45, y + 0.4, 0, 0.012, 0.004, 0.31, { hex: RED });
-      });
+      counterAt(
+        kit,
+        -1,
+        4.2,
+        2.9,
+        { front: { region: 'tile', hex: 0xfdf0dc }, top: 0xf6f1e6, till: 1.05 },
+        (y) => {
+          // prettier-ignore
+          rows(b, -1.05, y, 0, 5, 4, CRUST, YOLK);
+          rows(b, -0.3, y, 0, 4, 4, BUN, 0xd98a3c);
+          for (let i = 0; i < 4; i += 1)
+            b.box(0.45, y + i * 0.1, 0, 0.34, 0.09, 0.3, { hex: PINK });
+          b.box(0.45, y + 0.4, 0, 0.012, 0.004, 0.31, { hex: RED });
+        },
+      );
       // The rack: tarts all the way up.
       for (const [x, z] of [[-2.55, 6.3], [-1.75, 6.3], [-2.55, 6.85], [-1.75, 6.85]] as const) b.box(x, 0, z, 0.03, 1.9, 0.03, STEEL_PAINT); // prettier-ignore
       for (let i = 0; i < 6; i += 1) rows(b, -2.15, 0.25 + i * 0.29, 6.58, 5, 4, i % 2 === 0 ? CRUST : BUN, i % 2 === 0 ? YOLK : 0xd98a3c); // prettier-ignore

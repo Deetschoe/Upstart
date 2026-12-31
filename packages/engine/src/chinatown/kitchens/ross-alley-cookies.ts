@@ -20,7 +20,17 @@ const PRICE = 1;
 const READ_S = 7;
 
 /** One of them: a disc folded over and bent round a finger, in eight flat pieces. */
-function cookie(b: PlaceBuilder, x: number, y: number, z: number, r: number, hex: number, yaw = 0, half: -1 | 0 | 1 = 0): void { // prettier-ignore
+function cookie(
+  b: PlaceBuilder,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  hex: number,
+  yaw = 0,
+  half: -1 | 0 | 1 = 0,
+): void {
+  // prettier-ignore
   b.at(x, y, z, yaw, () => {
     for (const side of half === 0 ? ([-1, 1] as const) : [half]) {
       for (const face of [-1, 1]) {
@@ -129,7 +139,12 @@ export const RESTAURANT: Restaurant = {
     },
     (kit) => {
       const { b } = kit;
-      counterAt(kit, -1.9, 3.35, 1.1, { d: 0.42, front: { hex: 0xd9503a }, top: 0xe9e2d2, till: 0 });
+      counterAt(kit, -1.9, 3.35, 1.1, {
+        d: 0.42,
+        front: { hex: 0xd9503a },
+        top: 0xe9e2d2,
+        till: 0,
+      });
       bar(kit, { x: 2.24, z: 1.55, long: 2.5, along: 'z', side: -1, front: { hex: MINT }, top: { hex: CREAM }, stool: 0xd9503a, seats: 4, deep: 0.5 }); // prettier-ignore
       // Bags of them, up to the ceiling, along one wall.
       for (let row = 0; row < 4; row += 1) {
@@ -149,7 +164,9 @@ export const RESTAURANT: Restaurant = {
         framed(kit, -1.55, 1.35, 'strip', 2.1, 0.68, RED);
         framed(kit, 0.4, 1.3, 'poster', 0.78, 1.03, GOLD);
       });
-      kit.onWall('back', () => { framed(kit, 1.2, 1.4, 'menu', 1.5, 0.94, GOLD); });
+      kit.onWall('back', () => {
+        framed(kit, 1.2, 1.4, 'menu', 1.5, 0.94, GOLD);
+      });
       tube(kit, 0, 1.7, 1.6);
     },
   ],
@@ -159,7 +176,9 @@ export const RESTAURANT: Restaurant = {
     const { x, y, z } = FOLD;
     const at = [x + 0.12, y + 0.01, z - 0.12] as const;
     const flat = loose(stage, 'flat', at, (b) => { b.tin(0, 0, 0, 0.1, 0.1, 0.008, { hex: GOLDEN }, { sides: 14 }); b.box(0, 0.009, 0, 0.13, 0.002, 0.028, { hex: 0xfdfaf0 }); }); // prettier-ignore
-    const whole = loose(stage, 'cookie', at, (b) => { cookie(b, 0, 0, 0, 0.1, GOLDEN); });
+    const whole = loose(stage, 'cookie', at, (b) => {
+      cookie(b, 0, 0, 0, 0.1, GOLDEN);
+    });
     const halves = ([-1, 1] as const).map((side) => loose(stage, `half${String(side)}`, at, (b) => { cookie(b, 0, 0, 0, 0.1, GOLDEN, 0, side); })); // prettier-ignore
     const next = createFortunes(Math.floor(Math.random() * 1e6) + 1);
     let slip: Slip | null = null;

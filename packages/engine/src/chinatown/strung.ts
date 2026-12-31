@@ -63,8 +63,6 @@ function dragonLamp(site: Site, [x, z]: Spot2): void {
   b.at(x, ground(x, z), z, 0.16, () => {
     b.tin(0, -0.3, 0, 0.3, 0.26, 0.55, green, { sides: 6 });
     b.tin(0, 0.25, 0, 0.22, 0.14, 0.35, gold, { sides: 6 });
-    // Bamboo: the pole has knots.
-    for (let i = 0; i < 5; i += 1) {}
     for (const side of [0, Math.PI]) {
       const at = (t: number): Point => {
         const turn = side + t * Math.PI * 2.4;

@@ -121,7 +121,10 @@ export const RESTAURANT: Restaurant = {
         lantern(kit, x, 2, 1.5, 0.18, 0xffd9a0);
       }
       // Birdcages, with nobody at home. The birds are out in the square.
-      for (const [x, z] of [[-1.6, 3.4], [0.6, 3.1]] as const) {
+      for (const [x, z] of [
+        [-1.6, 3.4],
+        [0.6, 3.1],
+      ] as const) {
         b.tin(x, 2.1, z, 0.17, 0.17, 0.02, { hex: BAMBOO }, { sides: 12 });
         for (let i = 0; i < 12; i += 1) { const a = (i / 12) * Math.PI * 2; const [cx, cz] = [Math.cos(a) * 0.165, Math.sin(a) * 0.165]; b.box(x + cx, 2.12, z + cz, 0.008, 0.26, 0.008, { hex: BAMBOO }); strut(b, [x + cx, 2.38, z + cz], [x, 2.5, z], 0.008, { hex: BAMBOO }, 3); } // prettier-ignore
         b.box(x, 2.5, z, 0.01, 0.5, 0.01, { hex: INK });

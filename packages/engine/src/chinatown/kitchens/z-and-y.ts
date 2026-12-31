@@ -71,9 +71,17 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(kit, -1.5, 6.05, 2.9, { front: { region: 'wood', hex: LACQUER }, top: 0xb98452, till: 1 }, (y) => { // prettier-ignore
-        jars(b, -0.9, y, 0, 0.8, 4, [CHILLI, 0x8a1410, 0xe6b03a], { r: 0.075, h: 0.2, neck: 0.11, lid: INK }); // prettier-ignore
-      });
+      counterAt(
+        kit,
+        -1.5,
+        6.05,
+        2.9,
+        { front: { region: 'wood', hex: LACQUER }, top: 0xb98452, till: 1 },
+        (y) => {
+          // prettier-ignore
+          jars(b, -0.9, y, 0, 0.8, 4, [CHILLI, 0x8a1410, 0xe6b03a], { r: 0.075, h: 0.2, neck: 0.11, lid: INK }); // prettier-ignore
+        },
+      );
       range(kit, -1.4, 7.95, 2.9, Math.PI, (y) => {
         for (const [i, x] of [-0.9, 0, 0.9].entries()) {
           b.tin(x, y, 0, 0.3, 0.12, 0.16, { hex: 0x2e3336 }, { sides: 12, top: { hex: i === 1 ? CHILLI : 0x5a2a18 } }); // prettier-ignore
@@ -116,10 +124,13 @@ export const RESTAURANT: Restaurant = {
   show: (stage) => {
     const { host } = stage;
     const { x, y } = SHELF;
-    const saucers = DARES.map(({ hex }, i) => loose(stage, `dare${String(i)}`, [x + 0.2, y, zOf(i)], (b) => { // prettier-ignore
-      b.tin(0, 0, 0, 0.05, 0.085, 0.025, { hex: 0xf6f1e6 }, { sides: 10 });
-      for (let k = 0; k < 3; k += 1) b.at(0, 0.028, 0, k * 2.1, () => { b.box(0, 0, 0.026, 0.024, 0.02, 0.05, { hex }); b.box(0, 0.006, 0.058, 0.01, 0.01, 0.022, { hex: 0x3f7a2c }); }); // prettier-ignore
-    }));
+    const saucers = DARES.map(({ hex }, i) =>
+      loose(stage, `dare${String(i)}`, [x + 0.2, y, zOf(i)], (b) => {
+        // prettier-ignore
+        b.tin(0, 0, 0, 0.05, 0.085, 0.025, { hex: 0xf6f1e6 }, { sides: 10 });
+        for (let k = 0; k < 3; k += 1) b.at(0, 0.028, 0, k * 2.1, () => { b.box(0, 0, 0.026, 0.024, 0.02, 0.05, { hex }); b.box(0, 0.006, 0.058, 0.01, 0.01, 0.022, { hex: 0x3f7a2c }); }); // prettier-ignore
+      }),
+    );
     const milk = loose(stage, 'milk', [x + 0.2, y, SHELF.z + 0.78], (b) => { b.tin(0, 0, 0, 0.045, 0.045, 0.16, { hex: 0xfdfdf8 }, { sides: 9, top: null }); b.tin(0, 0.16, 0, 0.045, 0.02, 0.05, { hex: 0xfdfdf8 }, { sides: 9 }); b.tin(0, 0.21, 0, 0.024, 0.024, 0.02, { hex: 0x3f6fa8 }, { sides: 8 }); }); // prettier-ignore
     let heat: Heat | null = null;
     let eaten = 0;

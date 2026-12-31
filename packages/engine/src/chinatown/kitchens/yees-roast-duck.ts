@@ -37,7 +37,14 @@ export const RESTAURANT: Restaurant = {
   tagline: 'Point at one. That one is now yours.',
   hours: [9 * 60, 22 * 60],
   front: {
-    body: RED, trim: GOLD, door: JADE, awning: [RED, CREAM], posts: 0, planters: false, sign: { ink: '#ffe08a', ground: '#a3211a' }, lettering: 'serif', // prettier-ignore
+    body: RED,
+    trim: GOLD,
+    door: JADE,
+    awning: [RED, CREAM],
+    posts: 0,
+    planters: false,
+    sign: { ink: '#ffe08a', ground: '#a3211a' },
+    lettering: 'serif', // prettier-ignore
     // The advertisement: a rail of them, still warm.
     trimmings: (b) => {
       for (const side of [-1, 1]) {
@@ -82,13 +89,21 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(kit, -1.1, 5.2, 4.1, { front: { region: 'tile', hex: 0xf3ead6 }, top: 0xd5d8d6, till: 1.6 }, (y) => { // prettier-ignore
-        // Warm trays under the lamp, what came off the hooks this morning.
-        [PORK, 0xc98a4a, 0x8a4a28].forEach((hex, i) => {
+      counterAt(
+        kit,
+        -1.1,
+        5.2,
+        4.1,
+        { front: { region: 'tile', hex: 0xf3ead6 }, top: 0xd5d8d6, till: 1.6 },
+        (y) => {
+          // prettier-ignore
+          // Warm trays under the lamp, what came off the hooks this morning.
+          [PORK, 0xc98a4a, 0x8a4a28].forEach((hex, i) => {
           b.box(0.05 + i * 0.4, y, 0, 0.36, 0.06, 0.44, STEEL_PAINT);
           for (let k = 0; k < 6; k += 1) b.box(0.05 + i * 0.4, y + 0.05, -0.16 + k * 0.064, 0.27 - (k % 2) * 0.04, 0.06, 0.05, { hex }); // prettier-ignore
         });
-      });
+        },
+      );
       const { x, y, z } = BLOCK;
       b.tin(x, y - 0.1, z, 0.29, 0.28, 0.1, { region: 'wood', hex: 0xb98452 }, { sides: 16, top: { hex: 0xe6cfa4 } }); // prettier-ignore
       // Over the glass: the ducks, a side of pork, and the empty hook of the one before.
@@ -119,7 +134,11 @@ export const RESTAURANT: Restaurant = {
       });
       for (const [bx, bz] of [[-2.45, 1.75], [2.3, 1.75]] as const) booth(kit, bx, bz, { bench: JADE, top: 0xe9ded0, tall: 1.1 }); // prettier-ignore
       tableFor(kit, 2.45, 3.45, 'ns', { chair: RED, top: 0xe9ded0 });
-      for (const [bx, bz] of [[-2.05, 1.75], [2.75, 1.75], [2.7, 3.45]] as const) {
+      for (const [bx, bz] of [
+        [-2.05, 1.75],
+        [2.75, 1.75],
+        [2.7, 3.45],
+      ] as const) {
         // Chopsticks, and the tea that was there before you.
         b.tin(bx, 0.757, bz, 0.035, 0.04, 0.11, { hex: RED }, { sides: 7 });
         for (let i = 0; i < 4; i += 1) b.box(bx - 0.015 + (i % 2) * 0.03, 0.8, bz - 0.012 + (i > 1 ? 0.024 : 0), 0.008, 0.19, 0.008, { hex: INK }); // prettier-ignore

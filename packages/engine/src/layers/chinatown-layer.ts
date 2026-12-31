@@ -9,6 +9,7 @@
 
 import type { Texture } from 'three';
 
+import type { Life } from '../chinatown/life.js';
 import type { NearChinatown } from '../chinatown/near-chinatown.js';
 import { lightLevel } from '../render/light-level.js';
 import type { WorldHost, WorldLayer } from '../runtime/world-layer.js';
@@ -25,6 +26,7 @@ const CHECK_S = 0.3;
 
 interface Live {
   readonly near: NearChinatown;
+  readonly life: Life;
   readonly picture: Picture;
   /** The picture is painted a piece at a time, before anything is seen. */
   paint: Generator<undefined, void> | null;
@@ -59,6 +61,7 @@ export function createChinatownLayer(host: WorldHost): WorldLayer {
   function forget(): void {
     if (live === null) return;
     live.near.dispose();
+    live.life.dispose();
     unhang(live.picture);
     live.picture.dispose();
     live = null;
@@ -68,14 +71,20 @@ export function createChinatownLayer(host: WorldHost): WorldLayer {
     isComing = true;
     void Promise.all([
       import('../chinatown/near-chinatown.js'),
+      import('../chinatown/life.js'),
       import('../chinatown/page.js'),
       import('../sights/picture.js'),
     ])
-      .then(([{ nearChinatown }, { PAGE_PX, paintPage }, { createPicture }]) => {
+      .then(([{ nearChinatown }, { createLife }, { PAGE_PX, paintPage }, { createPicture }]) => {
         isComing = false;
         if (isDisposed) return;
         const picture = createPicture(PAGE_PX);
-        live = { near: nearChinatown(host), picture, paint: paintPage(picture) };
+        live = {
+          near: nearChinatown(host),
+          life: createLife(host),
+          picture,
+          paint: paintPage(picture),
+        };
       })
       .catch((error: unknown) => {
         // The streets are there without it, and it is asked for again.
@@ -99,7 +108,8 @@ export function createChinatownLayer(host: WorldHost): WorldLayer {
 
   return {
     id: 'chinatown',
-    update({ deltaS, player, world, held }): void {
+    update(frame): void {
+      const { deltaS, player, world, held } = frame;
       const isInCity = world === 'city';
       const away = isInCity ? awayFrom(player.x, player.z) : Infinity;
       if (live === null) {
@@ -115,13 +125,24 @@ export function createChinatownLayer(host: WorldHost): WorldLayer {
       if (checkS <= 0) {
         checkS = CHECK_S;
         live.near.lookRound(player.x, player.z, isInCity);
-        live.near.light(Math.min(6, Math.max(1, 0.95 / Math.max(0.05, lightLevel(host.scene)))));
+        const boost = Math.min(6, Math.max(1, 0.95 / Math.max(0.05, lightLevel(host.scene))));
+        live.near.light(boost);
+        live.life.light(boost);
       }
       if (live.near.isUp) hang(live.picture);
       live.near.build(performance.now() + (held ? 8 : live.near.isLate ? LATE_MS : BUILD_MS));
+      const isAbout = isInCity && live.near.isUp && (host.room?.() ?? null) === null;
+      live.life.step(frame, live.near.sellers, isAbout);
     },
-    prompt: () => null,
-    interact: () => false,
+    prompt: () => live?.life.offer?.prompt ?? null,
+    interact(): boolean {
+      const offer = live?.life.offer ?? null;
+      offer?.run();
+      return offer !== null;
+    },
+    collectMovers(x, z, radiusM, out): void {
+      live?.life.movers(x, z, radiusM, out);
+    },
     collectBlockers(x, z, radiusM, out): void {
       live?.near.collectBlockers(x, z, radiusM, out);
     },

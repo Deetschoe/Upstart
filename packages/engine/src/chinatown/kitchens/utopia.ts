@@ -71,9 +71,17 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(kit, -1.7, 5.55, 2.2, { front: { region: 'wood', hex: 0x8a5a3a }, top: 0xd9b88a, till: 0.6 }, (y) => { // prettier-ignore
-        jars(b, -0.3, y, 0, 0.7, 5, [0x3a1a10, 0x7a3a20, 0xc9a04a], { r: 0.045, h: 0.12, neck: 0.05 });
-      });
+      counterAt(
+        kit,
+        -1.7,
+        5.55,
+        2.2,
+        { front: { region: 'wood', hex: 0x8a5a3a }, top: 0xd9b88a, till: 0.6 },
+        (y) => {
+          // prettier-ignore
+          jars(b, -0.3, y, 0, 0.7, 5, [0x3a1a10, 0x7a3a20, 0xc9a04a], { r: 0.045, h: 0.12, neck: 0.05 });
+        },
+      );
       // The hearth: brick, nine rings of blue, and a pot on every one.
       const { x, y, z } = STOVE;
       b.box(x, 0, z, 2.1, y - 0.06, 1.05, { region: 'brick', hex: 0xb8683f });
@@ -101,7 +109,9 @@ export const RESTAURANT: Restaurant = {
       tableFor(kit, 1.9, 2.4, 'ns', { chair: CLAY, top: 0xc99a6a });
       tableFor(kit, 2.3, 0.95, 'w', { chair: CLAY, top: 0xc99a6a, w: 0.7, d: 0.7 });
       lantern(kit, 0, 2.1, 0.9, 0.17);
-      kit.onWall('west', () => { framed(kit, 1.3, 1.4, 'mural', 1.9, 1.18, 0x6a3a24); });
+      kit.onWall('west', () => {
+        framed(kit, 1.3, 1.4, 'mural', 1.9, 1.18, 0x6a3a24);
+      });
       kit.onWall('east', () => {
         framed(kit, -1.5, 1.5, 'strip', 2.1, 0.66, RED);
         framed(kit, 0.8, 1.35, 'menu', 1.4, 0.87, 0x6a3a24);

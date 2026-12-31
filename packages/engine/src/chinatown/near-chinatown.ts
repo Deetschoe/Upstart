@@ -17,6 +17,7 @@ import type { Blocker } from '../world/blockers.js';
 
 import { dragonGate } from './gate.js';
 import { bazaarFront, BAZAARS, cornerTower, isBank, isBazaar, SING_FAT_MORE, telephoneExchange, temple, TEMPLE } from './landmarks.js'; // prettier-ignore
+import type { Post } from './people.js';
 import { awayFrom, PARTS, partOf, wallsOf, type Part, type StreetName, type Wall } from './plan.js';
 import { dressWall, newSigns, type Fronts } from './shops.js';
 import { dragonLamps, strings } from './strung.js';
@@ -29,6 +30,7 @@ const PAST_WALL_M = 2.4;
 interface Up {
   readonly mesh: Mesh;
   readonly solids: readonly Blocker[];
+  readonly sellers: readonly Post[];
   light(boost: number): void;
 }
 
@@ -39,6 +41,8 @@ export interface NearChinatown {
   light(boost: number): void;
   collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   readonly isUp: boolean;
+  /** Who stands by the crates of the streets that are up. */
+  readonly sellers: readonly Post[];
   /** Something is missing right in front of the player, who has jumped here. */
   readonly isLate: boolean;
   dispose(): void;
@@ -59,7 +63,7 @@ export const KEEP: Fronts['keep'] = Object.freeze([
   [1308.2, -1385, 3],
 ]);
 
-export function* buildPart(site: Site, part: Part): Generator<undefined, void> {
+export function* buildPart(site: Site, part: Part, sellers: Post[]): Generator<undefined, void> {
   if (part.name === 'gate') {
     yield* dragonGate(site);
   }
@@ -73,7 +77,7 @@ export function* buildPart(site: Site, part: Part): Generator<undefined, void> {
         continue;
       }
       const isOwn = isBazaar(wall) || (wall.x === TEMPLE[0] && wall.z === TEMPLE[1]);
-      yield* dressWall(site, wall, { street, signs, keep: KEEP, isBare: isOwn });
+      yield* dressWall(site, wall, { street, signs, keep: KEEP, sellers, isBare: isOwn });
       if (isBazaar(wall)) bazaarFront(site, wall);
       else if (isOwn) temple(site, wall);
       yield;
@@ -85,7 +89,7 @@ export function* buildPart(site: Site, part: Part): Generator<undefined, void> {
   }
   if (partOf(...BAZAARS.singFat.at) === part)
     for (const wall of SING_FAT_MORE) {
-      yield* dressWall(site, wall, { street: 'cross', signs, keep: KEEP, isBare: true });
+      yield* dressWall(site, wall, { street: 'cross', signs, keep: KEEP, sellers, isBare: true });
       bazaarFront(site, wall);
       yield;
     }
@@ -99,6 +103,10 @@ export function nearChinatown(host: WorldHost): NearChinatown {
   let job: { readonly part: Part; readonly steps: Building<Up> } | null = null;
   let boosted = 1;
   let isLate = false;
+  let sellers: readonly Post[] = [];
+  const count = (): void => {
+    sellers = [...up.values()].flatMap((one) => one.sellers);
+  };
   /**
    * Up against a wall the hill already has the roof of the house in it, so the height that is
    * looked for there is the one of the street in front of it.
@@ -134,7 +142,8 @@ export function nearChinatown(host: WorldHost): NearChinatown {
     const b = parkBuilder();
     const solids: Blocker[] = [];
     const seed = PARTS.indexOf(part) * 131 + 1906;
-    yield* buildPart({ b, ground: groundOf(part), solids, roll: dice(seed) }, part);
+    const sellers: Post[] = [];
+    yield* buildPart({ b, ground: groundOf(part), solids, roll: dice(seed) }, part, sellers);
     const built = b.finish();
     built.body.dispose();
     const geometry = built.art ?? built.body;
@@ -144,6 +153,7 @@ export function nearChinatown(host: WorldHost): NearChinatown {
     return {
       mesh,
       solids,
+      sellers,
       light(boost): void {
         if (Math.abs(boost - lit) < 0.04) return;
         lit = boost;
@@ -156,6 +166,7 @@ export function nearChinatown(host: WorldHost): NearChinatown {
     host.budget.remove(mesh.name);
     mesh.geometry.dispose();
     up.delete(part);
+    count();
   };
 
   return {
@@ -176,6 +187,7 @@ export function nearChinatown(host: WorldHost): NearChinatown {
         const { part } = job;
         job = null;
         up.set(part, piece.value);
+        count();
         host.budget.addMergedStatic(piece.value.mesh.name, piece.value.mesh, part.note);
         piece.value.light(boosted);
       }
@@ -197,6 +209,9 @@ export function nearChinatown(host: WorldHost): NearChinatown {
     },
     get isUp() {
       return up.size > 0;
+    },
+    get sellers() {
+      return sellers;
     },
     get isLate() {
       return isLate && job !== null;

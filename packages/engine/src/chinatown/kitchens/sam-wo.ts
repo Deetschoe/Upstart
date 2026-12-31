@@ -82,11 +82,19 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(kit, -1.4, 6.15, 2.6, { front: { region: 'wood', hex: BROWN }, top: 0xb98452, till: 0.7 }, (y) => { // prettier-ignore
-        // The spike with every bill since the place opened.
-        b.tin(-0.8, y, 0, 0.07, 0.06, 0.02, { hex: INK }, { sides: 8 });
-        for (let i = 0; i < 9; i += 1) b.at(-0.8, y + 0.02 + i * 0.022, 0, i * 0.8, () => { b.box(0, 0, 0, 0.11, 0.008, 0.08, { hex: i % 2 === 0 ? 0xfdfaf0 : 0xf4d8dc }); }); // prettier-ignore
-      });
+      counterAt(
+        kit,
+        -1.4,
+        6.15,
+        2.6,
+        { front: { region: 'wood', hex: BROWN }, top: 0xb98452, till: 0.7 },
+        (y) => {
+          // prettier-ignore
+          // The spike with every bill since the place opened.
+          b.tin(-0.8, y, 0, 0.07, 0.06, 0.02, { hex: INK }, { sides: 8 });
+          for (let i = 0; i < 9; i += 1) b.at(-0.8, y + 0.02 + i * 0.022, 0, i * 0.8, () => { b.box(0, 0, 0, 0.11, 0.008, 0.08, { hex: i % 2 === 0 ? 0xfdfaf0 : 0xf4d8dc }); }); // prettier-ignore
+        },
+      );
       kit.onWall('back', () => {
         shelf(b, 1.6, 1.5, 2.2, BROWN);
         jars(b, 1.6, 1.5, 0.13, 2, 8, [0x2f7a3c, 0x7a3a20, 0xe6b03a], { r: 0.045, h: 0.17, neck: 0.08, lid: GOLD }); // prettier-ignore
@@ -104,7 +112,11 @@ export const RESTAURANT: Restaurant = {
     (kit) => {
       const { b } = kit;
       // The booths: jade, high, and with a screen between, for people nobody should see eating.
-      for (const [x, z] of [[-2, 1.8], [-2, 4.2], [2, 3.4]] as const) {
+      for (const [x, z] of [
+        [-2, 1.8],
+        [-2, 4.2],
+        [2, 3.4],
+      ] as const) {
         booth(kit, x, z, { bench: JADE, top: CREAM, w: 1.3, tall: 1.35 });
         for (const side of [-1, 1]) lattice(b, x, 1.39, z + side * 0.97, 1.34, 0.75, RED);
         b.tin(x, 0.757, z, 0.05, 0.045, 0.1, { hex: 0xf6f1e6 }, { sides: 8 });
@@ -115,7 +127,9 @@ export const RESTAURANT: Restaurant = {
       for (let i = 0; i < 6; i += 1) b.box(-0.84 + i * 0.01, 0, 0.35 + i * 0.13, 0.03, 0.86, 0.03, { region: 'wood', hex: RED }); // prettier-ignore
       b.box(-0.82, 0.86, 0.68, 0.06, 0.05, 0.8, { region: 'wood', hex: RED });
       kit.solid(-0.88, 0.3, -0.76, 1.08, 1);
-      kit.onWall('west', () => { framed(kit, 1.1, 1.45, 'strip', 2.3, 0.7, RED); });
+      kit.onWall('west', () => {
+        framed(kit, 1.1, 1.45, 'strip', 2.3, 0.7, RED);
+      });
       kit.onWall('east', () => { framed(kit, -2.2, 1.35, 'poster', 0.72, 0.96, GOLD); framed(kit, 1.7, 1.3, 'menu', 1.4, 0.87, RED); }); // prettier-ignore
     },
   ],
@@ -124,15 +138,18 @@ export const RESTAURANT: Restaurant = {
     const { x, y, z } = LIFT;
     const at = [x, y, z] as const;
     const box = loose(stage, 'lift', at, (b) => {
-      for (const up of [0, 0.44]) b.box(0, up, 0, 0.72, 0.03, 0.3, { region: 'wood', hex: 0xc98a4a });
+      for (const up of [0, 0.44])
+        b.box(0, up, 0, 0.72, 0.03, 0.3, { region: 'wood', hex: 0xc98a4a });
       for (const side of [-1, 1]) b.box(side * 0.345, 0, 0, 0.03, 0.46, 0.3, { region: 'wood', hex: 0xb4743a }); // prettier-ignore
       b.box(0, 0.47, 0, 0.02, 1.2, 0.02, { hex: 0xd9c8a0 });
     });
-    const bowlOf = (name: string, hex: number, ear: boolean) => loose(stage, name, at, (b) => { // prettier-ignore
-      b.tin(0, 0.03, 0, 0.07, 0.14, 0.1, { hex: 0xf6f1e6 }, { sides: 12, top: { hex } });
-      if (ear) { b.box(0.05, 0.12, 0, 0.01, 0.01, 0.26, { hex: INK }); b.box(0.02, 0.12, 0, 0.01, 0.01, 0.26, { hex: INK }); } // prettier-ignore
+    const bowlOf = (name: string, hex: number, ear: boolean) =>
+      loose(stage, name, at, (b) => {
+        // prettier-ignore
+        b.tin(0, 0.03, 0, 0.07, 0.14, 0.1, { hex: 0xf6f1e6 }, { sides: 12, top: { hex } });
+        if (ear) { b.box(0.05, 0.12, 0, 0.01, 0.01, 0.26, { hex: INK }); b.box(0.02, 0.12, 0, 0.01, 0.01, 0.26, { hex: INK }); } // prettier-ignore
       else b.box(0, 0.14, 0.02, 0.17, 0.002, 0.11, { hex: 0xfdfaf0 });
-    });
+      });
     const [full, empty] = [bowlOf('full', 0xc98a4a, true), bowlOf('note', 0xe6ddca, false)];
     const notes = ['The kitchen has written: NO.', 'The kitchen has written: STILL NO.', 'The kitchen has written: WHO IS THIS.', 'The kitchen has written: FINE. TUESDAY.']; // prettier-ignore
     let answered = 0;

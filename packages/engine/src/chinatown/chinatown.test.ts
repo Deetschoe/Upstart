@@ -5,12 +5,18 @@ import { dice } from '../places/sheet.js';
 import type { Blocker } from '../world/blockers.js';
 
 import { buildPart } from './near-chinatown.js';
+import type { Post } from './people.js';
 import { PARTS } from './plan.js';
 
 const built = PARTS.map((part, n) => {
   const b = parkBuilder();
   const solids: Blocker[] = [];
-  const steps = buildPart({ b, ground: () => 20, solids, roll: dice(n * 131 + 1906) }, part);
+  const sellers: Post[] = [];
+  const steps = buildPart(
+    { b, ground: () => 20, solids, roll: dice(n * 131 + 1906) },
+    part,
+    sellers,
+  );
   let longest = 0;
   for (let from = b.triangles; steps.next().done !== true; from = b.triangles)
     longest = Math.max(longest, b.triangles - from);
