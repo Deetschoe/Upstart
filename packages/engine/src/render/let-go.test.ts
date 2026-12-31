@@ -44,6 +44,19 @@ describe('forgetOnceSent', () => {
     expect(both.array).toHaveLength(0);
   });
 
+  it('leaves a neighbour in the same piece of memory as it is', () => {
+    const memory = new ArrayBuffer(48);
+    const geometry = new BufferGeometry();
+    const position = new BufferAttribute(new Float32Array(memory, 0, 9), 3);
+    const color = new BufferAttribute(new Uint8Array(memory, 36, 12), 4, true);
+    geometry.setAttribute('position', position);
+    geometry.setAttribute('color', color);
+    forgetOnceSent(geometry, undefined, true);
+    send(color);
+    expect(color.array).toHaveLength(0);
+    expect(position.array).toHaveLength(9);
+  });
+
   it('leaves everything alone on a computer', () => {
     const geometry = shape();
     const color = geometry.getAttribute('color') as BufferAttribute;

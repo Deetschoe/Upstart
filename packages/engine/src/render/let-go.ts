@@ -7,6 +7,7 @@
 import { InterleavedBufferAttribute, type BufferGeometry, type CanvasTexture, type TypedArray } from 'three'; // prettier-ignore
 
 import { deviceProfile } from './device-profile.js';
+import { giveBack } from './give-back.js';
 
 interface Sent {
   array: TypedArray;
@@ -31,7 +32,10 @@ export function forgetOnceSent(
     if (keep.includes(name)) continue;
     const held: Sent = attribute instanceof InterleavedBufferAttribute ? attribute.data : attribute;
     held.onUpload(() => {
-      held.array = emptied(held.array);
+      const { array } = held;
+      held.array = emptied(array);
+      // Shapes out of one file can lie side by side in one piece of memory.
+      if (array.byteLength === array.buffer.byteLength) giveBack(array.buffer);
     });
   }
 }

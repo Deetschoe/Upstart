@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { deviceProfile } from '../render/device-profile.js';
+import { giveBack } from '../render/give-back.js';
 import { forgetOnceSent } from '../render/let-go.js';
 import { withSfDetail, type SfAway } from '../render/sf-shader.js';
 import { isAskedFor } from './sf-asked.js';
@@ -34,6 +35,10 @@ export function awayOf(name: string): number {
   const level = levelOf(name);
   const { farCopyM } = deviceProfile();
   return level === AWAY_M.length - 1 && farCopyM !== null ? farCopyM : (AWAY_M[level] ?? 0);
+}
+
+interface Opened {
+  readonly body?: ArrayBuffer;
 }
 
 interface Listed {
@@ -67,7 +72,11 @@ async function unpackStream(unpacked: ReadableStream<Uint8Array>): Promise<Objec
       return { name: 'without-middle' };
     });
   }
-  const gltf = await loader.parseAsync(await new Response(unpacked).arrayBuffer(), '');
+  const file = await new Response(unpacked).arrayBuffer();
+  const gltf = await loader.parseAsync(file, '');
+  giveBack(file);
+  // The loader's own copy of what is in it. Every shape has been written out of that by now.
+  giveBack((gltf.parser.extensions as Partial<Record<string, Opened>>)['KHR_binary_glTF']?.body);
   gltf.scene.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     const geometry = node.geometry as BufferGeometry;
