@@ -37,7 +37,7 @@ export const TALK: TradeTalk = {
     [
       'Pays on Fridays',
       'Four hundred people buy dinner because I press this. I wash my hands first.',
-      'It is Thursday. Do not talk to me about commas.',
+      'Is it Friday? Then do not talk to me about commas. Is it not? Same.',
     ],
     [
       'Asks for the receipt',

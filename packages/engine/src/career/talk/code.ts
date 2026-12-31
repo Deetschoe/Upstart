@@ -12,7 +12,7 @@ export const TALK: TradeTalk = {
   asks: [
     [
       'What does the red light mean?',
-      'That somebody has broken the build. It is Tuesday, so it is me.',
+      'That somebody has broken the build. We take turns. It is me again.',
     ],
     ['Who wrote this?', 'We looked it up. It was the one who asked.'],
     [

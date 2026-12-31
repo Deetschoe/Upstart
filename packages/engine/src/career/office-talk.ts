@@ -298,7 +298,7 @@ export function createOfficeTalk(
     guide: (company, standing = 'new') =>
       spoken(
         company,
-        () => 'Front desk',
+        () => 'Shows people round',
         (talk) => {
           const lines = opening(company, standing, talk);
           const replies = talk === undefined ? companyReplies(company) : questions(company, talk);
