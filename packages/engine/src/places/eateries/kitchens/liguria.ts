@@ -21,7 +21,7 @@ const slabs = (top: number, ...bits: Part[]): Part[] => [
 export const RESTAURANT: Restaurant = {
   tagline: 'Focaccia. If you wanted something else, you wanted another shop.',
   hours: [8 * 60, 13 * 60],
-  front: { body: WHITE, trim: GREEN, door: GREEN, awning: null, posts: 0, planters: false, bare: true, sign: { ink: '#2f5a44', ground: '#f6f3ea' }, lettering: 'serif' }, // prettier-ignore
+  front: { body: WHITE, trim: GREEN, door: GREEN, awning: null, posts: 1, planters: true, sign: { ink: '#2f5a44', ground: '#f6f3ea' }, lettering: 'serif' }, // prettier-ignore
   room: {
     size: [5.6, 6.6, 3.4],
     walls: { hex: WHITE },

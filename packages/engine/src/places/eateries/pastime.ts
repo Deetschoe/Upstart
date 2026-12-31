@@ -41,6 +41,7 @@ export function pastime(stage: Stage, how: Pastime): Scene {
   let rounds = 0;
   let here: Spot = { x: 0, z: 0 };
   const isReady = (): boolean => done === 0 || sinceS > (turns[done - 1]?.lastsS ?? 0);
+  const isNear = (at: Spot): boolean => Math.hypot(at.x - x, at.z - z) < reachM;
   how.pose(0, 0, 0, 0);
   return {
     step(deltaS, t, at): void {
@@ -49,7 +50,8 @@ export function pastime(stage: Stage, how: Pastime): Scene {
       if (done === turns.length && isReady()) [done, sinceS, rounds] = [0, 0, rounds + 1];
       how.pose(done, sinceS, deltaS, t);
     },
-    prompt: (at) => (Math.hypot(at.x - x, at.z - z) < reachM && isReady() ? (turns[done]?.prompt ?? null) : null), // prettier-ignore
+    prompt: (at) => (isNear(at) && isReady() ? (turns[done]?.prompt ?? null) : null), // prettier-ignore
+    isUnderWay: (at) => isNear(at) && !isReady(),
     use(): void {
       const turn = turns[done];
       if (turn === undefined || !isReady()) return;

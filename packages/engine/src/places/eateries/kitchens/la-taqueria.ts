@@ -45,7 +45,7 @@ export const RESTAURANT: Restaurant = {
     lamps: [[-2.4, 2.1, 2, 2.9, 0.7], [-2.4, 2.1, 4.2, 2.8, 0.65], [2.4, 2.1, 2, 2.9, 0.7], [2.4, 2.1, 4.2, 2.8, 0.65], [-0.8, 2.2, 6.9, 3, 0.7]], // prettier-ignore
   },
   counter: { x: -1.4, z: 5.75 },
-  pass: { x: 1.15, z: 5.7 },
+  pass: { x: 0.35, z: 5.55 },
   waiter: { id: 'busDriver', says: ['Dorado. Say it at the counter. It is not on the board, it is on the iron.', 'Rice? In here we do not shout.', 'Green is hot. Red is also hot. The napkin is mild.'] }, // prettier-ignore
   staff: [{ id: 'office7', x: -1.4, z: 7.55, headingRad: Math.PI, says: ['Forearm size. We do not do thigh size. Have some respect.', 'The iron is there. Until it is golden, not until you are bored.'] }], // prettier-ignore
   guests: [
@@ -111,7 +111,7 @@ export const RESTAURANT: Restaurant = {
       const { b } = kit;
       for (const side of [-1, 1]) {
         for (const z of [2, 4.1]) {
-          tableFor(kit, side * 2.7, z, 'nswe', { w: 0.84, d: 0.84, chair: side < 0 ? BROWN : 0x9c4526, top: 0xc98a4a }); // prettier-ignore
+          tableFor(kit, side * 2.7, z, side > 0 && z > 3 ? 'nwe' : 'nswe', { w: 0.84, d: 0.84, chair: side < 0 ? BROWN : 0x9c4526, top: 0xc98a4a }); // prettier-ignore
           condiments(b, side * 2.7, z, [0x4f8a34, 0xb5342a, 0xe0932c]);
         }
       }

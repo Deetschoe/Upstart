@@ -151,7 +151,8 @@ function shell(kit: RoomKit, { room }: Restaurant): void {
   wall('east', depth, walls);
   kit.ceiling(room.ceiling);
   if (room.shade === null) return;
-  for (const [x, y, z] of room.lamps) kit.pendant(x, z, y, room.shade);
+  // What is lower than this is the light of a fire or a tank, and has no shade over it.
+  for (const [x, y, z] of room.lamps) if (y > 1.6) kit.pendant(x, z, y, room.shade);
 }
 
 export function planOf(what: Restaurant, { id, name, frontM }: Slot): CafePlan {

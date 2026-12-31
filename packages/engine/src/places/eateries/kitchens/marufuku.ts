@@ -31,7 +31,6 @@ export const RESTAURANT: Restaurant = {
     awning: null,
     posts: 0,
     planters: false,
-    bare: true,
     sign: { ink: '#f7ead0', ground: '#c2331f' },
     lettering: 'sans', // prettier-ignore
     // A curtain in five parts over the door, which one walks through with a small bow.

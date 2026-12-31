@@ -1,10 +1,14 @@
+import { Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import type { Blocker } from '../../world/blockers.js';
+import { SEAT_REACH_M } from '../room-kit.js';
 import { buildRoom, loadPlan } from '../rooms.js';
 import { serve, strokesOf, type Dish } from './dish.js';
 import type { Restaurant } from './restaurant.js';
 import { RESTAURANT_SLOTS, RESTAURANTS } from './restaurants.js';
 import { along, findRoutes } from './routes.js';
+import type { Stage } from './table-service.js';
 
 const ORIGIN = { x: 100, y: -120, z: 50 };
 const files = import.meta.glob<{ readonly RESTAURANT: Restaurant }>([
@@ -14,6 +18,25 @@ const files = import.meta.glob<{ readonly RESTAURANT: Restaurant }>([
 const kitchens = Object.entries(files).map(([path, load]) => {
   return { id: /([^/]+)\.ts$/.exec(path)?.[1] ?? path, load };
 });
+
+const box = (x: number, z: number, half: number): Blocker => ({
+  minX: ORIGIN.x + x - half,
+  maxX: ORIGIN.x + x + half,
+  minZ: ORIGIN.z + z - half,
+  maxZ: ORIGIN.z + z + half,
+  maxY: ORIGIN.y + 1.8,
+});
+
+/** Enough of one for a show to be put on and asked where it is. */
+const STAGE = {
+  piece: (_name: string, _build: unknown, x: number, y: number, z: number) => {
+    const mesh = new Mesh();
+    mesh.position.set(x, y, z);
+    return mesh;
+  },
+  puff: () => undefined,
+  play: () => undefined,
+} as unknown as Stage;
 
 describe('the restaurants', () => {
   it('have a line in a list for every file, a door for every line, and names of their own', () => {
@@ -48,6 +71,32 @@ describe('the restaurants', () => {
       const reach = Math.hypot(last.x - seat.table.x, last.z - seat.table.z);
       expect(reach, `${id}: the table at ${String(seat.table.x)}, ${String(seat.table.z)}`).toBeLessThan(1.35); // prettier-ignore
     }
+  });
+
+  it.each(RESTAURANTS)('$name lets one past the waiter to what there is to do', async ({ id }) => {
+    const plan = await loadPlan(id);
+    const file = await kitchens.find((each) => each.id === id)?.load();
+    if (plan === null || file === undefined) throw new Error(`There is no plan for ${id}.`);
+    const { pass, staff, guests, show } = file.RESTAURANT;
+    if (show === undefined) return;
+    const { blockers, seats } = buildRoom(plan, ORIGIN, false);
+    // People are 26 cm to each side, and the player is a little wider than a waiter with a plate.
+    const people = [pass, ...staff, ...guests].map(({ x, z }) => box(x, z, 0.26));
+    const wider = blockers.map((b) => ({ ...b, minX: b.minX - 0.1, maxX: b.maxX + 0.1, minZ: b.minZ - 0.1, maxZ: b.maxZ + 0.1 })); // prettier-ignore
+    const routes = findRoutes([...wider, ...people], ORIGIN, plan.size, { x: 0, z: 1.3 });
+    const nowhere = { x: 99, z: 99 };
+    const scene = show(STAGE);
+    const spots: string[] = [];
+    for (let x = -plan.size.width / 2; x < plan.size.width / 2; x += 0.2) {
+      for (let z = 1.3; z < plan.size.depth; z += 0.2) {
+        const here = { x, z };
+        if ((scene.prompt?.(here) ?? null) === null) continue;
+        if (seats.some((seat) => Math.hypot(seat.x - x, seat.z - z) < SEAT_REACH_M)) continue;
+        const end = routes.to(here, nowhere).at(-1) ?? nowhere;
+        if (Math.hypot(end.x - x, end.z - z) < 0.15) spots.push(`${x.toFixed(1)} ${z.toFixed(1)}`);
+      }
+    }
+    expect(spots.length, `${id}: ${spots.join(', ')}`).toBeGreaterThan(3);
   });
 });
 

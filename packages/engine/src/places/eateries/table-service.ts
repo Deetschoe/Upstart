@@ -39,6 +39,8 @@ export interface Scene {
   /** What the button would do, or `null` away from it. */
   prompt?(at: Spot): string | null;
   use?(): void;
+  /** Whether what he set going there is still under way. */
+  isUnderWay?(at: Spot): boolean;
   dispose?(): void;
 }
 
@@ -264,6 +266,9 @@ export function createTableService({
     use(): void {
       if (canEat()) bite();
       else show?.use?.();
+    },
+    get isUnderWay(): boolean {
+      return seat === null && show?.isUnderWay?.(here) === true;
     },
     get canPay(): boolean {
       return seat === null || course === 'none' || (course === 'served' && !isAtPlate());

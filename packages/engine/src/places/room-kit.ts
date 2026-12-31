@@ -30,6 +30,9 @@ const APRON_M = 4.5;
 /** Nobody can reach a floor's edge any other way, but a stumble must not fall through it. */
 export const FLOOR_MARGIN_M = 0.5;
 
+/** From the middle of a chair. Nearer than that the button means sitting down. */
+export const SEAT_REACH_M = 1.15;
+
 export interface RoomSize {
   readonly width: number;
   readonly depth: number;
@@ -119,6 +122,8 @@ export interface SelfService {
   /** What the button would do to whatever he is standing at, or `null` away from it all. */
   prompt(): string | null;
   use(): void;
+  /** Something he set going is still under way: nobody is to talk to him over it. */
+  readonly isUnderWay?: boolean;
   /** Whether there is anything to take to the till. */
   readonly canPay: boolean;
   /**

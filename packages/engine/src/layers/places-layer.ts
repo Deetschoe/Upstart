@@ -24,6 +24,7 @@ import { PlaceBuilder, type Point } from '../places/place-builder.js';
 import {
   addLaptop,
   bakeFor,
+  SEAT_REACH_M,
   type MovingPart,
   type RoomPlan,
   type Seat,
@@ -45,7 +46,6 @@ import type { Blocker } from '../world/blockers.js';
 /** Under everything, including the deepest tile skirt, and out of reach of the city's shadows. */
 const ROOM_Y = -120;
 const DOOR_REACH_M = 1.7;
-const SEAT_REACH_M = 1.15;
 /** The room behind a door is built from this far, which is five seconds at a run. */
 const PREPARE_M = 25;
 /** Of a frame, for putting that room up while there is still a way to go to its door. */
@@ -670,6 +670,10 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     if (visit !== null && visit.prompt() !== null) {
       seatM = 0;
       return { kind: 'shelf' };
+    }
+    if (visit?.isUnderWay === true) {
+      seatM = 0;
+      return null;
     }
     if (Math.hypot(x - counter.x, z - counter.z) < counter.reachM && visit?.canPay !== false) {
       // Goods in his hand come before a chat with whoever is behind the till.

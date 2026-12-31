@@ -110,7 +110,7 @@ export const RESTAURANT: Restaurant = {
     (kit) => {
       const { b } = kit;
       banquette(kit, 'west', [2, 3.4, 4.8], { bench: RED, chair: TEAK, top: 0x8a5232 });
-      for (const z of [2, 4.2]) tableFor(kit, 1.85, z, 'ns', { w: 0.9, d: 0.72, chair: TEAK, cloth: GOLD, top: 0x8a5232 }); // prettier-ignore
+      for (const z of [2, 4]) tableFor(kit, 1.85, z, z < 3 ? 'ns' : 'nw', { w: 0.9, d: 0.72, chair: TEAK, cloth: GOLD, top: 0x8a5232 }); // prettier-ignore
       const pairs = [
         [RED, GOLD],
         [JADE, CREAM],
@@ -135,7 +135,7 @@ export const RESTAURANT: Restaurant = {
         });
       });
       for (const z of [0.9, 5.8]) garland(b, [-3.25, 3.05, z], [3.25, 3.05, z], 0.18, 22, [GOLD, RED, JADE], { r: 0.06 }); // prettier-ignore
-      kit.plant(2.9, 5.6, 1.6, GOLD);
+      kit.plant(2.85, 3, 1.6, GOLD);
     },
   ],
   // Seven heaps, a squeeze of lemon, two spoons. In that order, and fast.
