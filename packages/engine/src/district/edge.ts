@@ -36,6 +36,8 @@ export const CITY_PARTS: readonly Bounds[] = Object.freeze([
   Object.freeze({ minX: -9250, maxX: 0, minZ: -4420, maxZ: FOOT_Z - 25 }),
   // The Golden Gate: the bridge, as far as the fog on the headland, and the water round it.
   Object.freeze({ minX: -5900, maxX: -2900, minZ: -5560, maxZ: -2880 }),
+  // The Bay Bridge: as far as the island it lands on, whose far shore lies in the haze already.
+  Object.freeze({ minX: 2700, maxX: 5560, minZ: -4260, maxZ: -1500 }),
 ]);
 
 /** How deep the bank is, from the first of it to nothing at all. */

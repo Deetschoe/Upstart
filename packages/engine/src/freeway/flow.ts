@@ -8,17 +8,13 @@
  */
 
 import { VEHICLES, type VehicleKind } from '../traffic/vehicles.js';
-import { OVER_BAY } from './over-bay.js';
-import { EDGE, ROADS, askSpot, decksAt, placeOn, placeOnto, type Road } from './plan.js';
+import { BAY, EDGE, WAYS, askSpot, decksAt, placeOn, placeOnto, type Road } from './plan.js';
 import { laneAt } from './lanes.js';
 import { BEYOND_M, HALF_AT_M, theCutting, type Beyond, type Side } from './us-101.js';
 
-/** The ones on columns, and on over the water as far as anybody sees a car. */
-const WAYS: readonly Road[] = [...ROADS, OVER_BAY.out, OVER_BAY.back];
-
 /** Where the skyway comes from the south and goes there (`./us-101.ts`). */
-const NORTH = OVER_BAY.leaves;
-const SOUTH = OVER_BAY.arrives;
+const NORTH = BAY.leaves;
+const SOUTH = BAY.arrives;
 /** Of a lane, metres of road for each car. Ramps are emptier. */
 const SPACING_M = 72;
 const RAMP_SPACING_M = 95;
@@ -185,8 +181,10 @@ export const LINKS: ReadonlyMap<Road, Links> = (() => {
     const own = links.get(road);
     if (own !== undefined) links.set(road, { ...own, into: { at: road.longM - 0.5, road: next, s: 0, u: 0 } }); // prettier-ignore
   };
-  goOn(OVER_BAY.leaves, OVER_BAY.out);
-  goOn(OVER_BAY.back, OVER_BAY.arrives);
+  goOn(BAY.leaves, BAY.out);
+  goOn(BAY.out, BAY.loop);
+  goOn(BAY.loop, BAY.back);
+  goOn(BAY.back, BAY.arrives);
   return links;
 })();
 
@@ -233,7 +231,8 @@ export function createFlow(
   const cars: FlowCar[] = [];
   /** Written over by every question. */
   const at = askSpot();
-  const sources = WAYS.filter((road) => LINKS.get(road)?.from === null && road !== OVER_BAY.out && road !== OVER_BAY.arrives); // prettier-ignore
+  const goesOn: readonly Road[] = [BAY.out, BAY.loop, BAY.back, BAY.arrives];
+  const sources = WAYS.filter((road) => LINKS.get(road)?.from === null && !goesOn.includes(road)); // prettier-ignore
   const rates = sources.map(({ isMain, stations }) => (stations[0]?.lanes ?? 1) * (isMain ? COMING : COMING_RAMP)); // prettier-ignore
   const due = rates.map(() => random());
   const grid = new Map<number, FlowCar | null>();

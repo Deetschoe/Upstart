@@ -8,7 +8,7 @@ import { blockerOf, type Solid } from '../crossing/solids.js';
 import {
   EDGE,
   PARAPET,
-  ROADS,
+  DECKS,
   isWalled,
   columnHalfM,
   decksAt,
@@ -117,7 +117,7 @@ function sorted(): Map<number, Solid[]> {
   const made = new Map<number, Solid[]>();
   const add: Add = (corners, maxY, bottomY, clearY) =>
     sort(made, { blocker: blockerOf(corners, maxY), bottomY, clearY });
-  for (const road of ROADS) {
+  for (const road of DECKS) {
     wallsOf(road, add);
     columnsOf(road, add);
   }

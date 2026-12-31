@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createFlow, type FlowCar, type InWay, type Viewer } from './flow.js';
-import { OVER_BAY } from './over-bay.js';
-import { decksAt, placeOn, roadOf } from './plan.js';
+import { BAY, decksAt, placeOn, roadOf } from './plan.js';
 
 /** Always the same luck, so that a run can be told from another. */
 function dice(seed: number): () => number {
@@ -29,7 +28,6 @@ describe('the cars on the freeways', () => {
     expect(mean).toBeGreaterThan(17);
     expect(cars.filter(({ mps }) => mps < 1).length).toBeLessThan(cars.length * 0.03);
     const lost = main.filter((car) => {
-      if (car.road === OVER_BAY.out || car.road === OVER_BAY.back) return false;
       let isOn = false;
       decksAt(car.x, car.z, ({ y }) => (isOn ||= Math.abs(y - car.y) < 0.8), 0.5);
       return !isOn;
@@ -53,7 +51,7 @@ describe('the cars on the freeways', () => {
 
   it('go on over the bay and come from there, also when somebody looks on from the end', () => {
     const flow = createFlow(() => false, dice(9));
-    const { out, back, arrives, leaves } = OVER_BAY;
+    const { out, back, arrives, leaves } = BAY;
     const end = placeOn(leaves, leaves.longM - 20);
     const there = { x: end.x, y: end.y, z: end.z, forwardX: end.hx, forwardZ: end.hz };
     const met = new Map<FlowCar, Set<string>>();
