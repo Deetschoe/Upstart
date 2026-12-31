@@ -176,7 +176,7 @@ export function createPig(host: WorldHost): Pig {
       host,
       'airport-pig-keeper',
       { x: FRONT_X, y: FLOOR_Y, z: DOOR_Z },
-      [{ wears: { skin: 0xc68a5e, top: VEST, legs: 0x3c4450, hair: 0x8d8d88, pack: VEST } }],
+      [{ wears: { skin: 0xc68a5e, top: VEST, legs: 0x3c4450, hair: 0x8d8d88, pack: VEST }, isStaff: true }],
       77,
     );
     keeper.mesh.castShadow = false;

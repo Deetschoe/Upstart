@@ -48,6 +48,8 @@ export const RING_HALF = 8;
 export const JOINT = Object.freeze({ x: RING.minX, z: 18160 });
 
 export const GARAGE = Object.freeze({ minX: 2392, maxX: 2492, minZ: 18075, maxZ: 18275 });
+/** Where taxis load, in the plan of Terminal 2: its middle, and the mouths they come from and go to. */
+export const LANE = Object.freeze({ a: -11.9, half: 1.5, from: 106, to: -84, mouthM: 12 });
 /** Between Terminals 1 and 2, as the new one is. */
 export const TOWER = Object.freeze({ x: 2604, z: 18330 });
 

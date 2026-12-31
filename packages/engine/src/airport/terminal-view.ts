@@ -14,14 +14,16 @@ import { boardsKey, drawBoards, drawInside } from './hall-mesh.js';
 import { SHUT } from './hall-plan.js';
 import { turnAt } from './movements.js';
 import { peopleOf } from './passengers.js';
+import { createPickups } from './pickups.js';
 import { createPlanes, type Planes } from './planes.js';
 import { Shape, SKIN } from './shape.js';
 import { drawLeaf, drawShell } from './shell-mesh.js';
-import { DOOR_Z, FLOOR_Y, FRONT_X, type TerminalId } from './site.js';
+import { panel } from './signs.js';
+import { DOOR_Z, FLOOR_Y, FRONT_X, LANE, type TerminalId } from './site.js';
 import {
   atGate, awayFrom, BRIDGE, DOOR_HALF, headingOut, localA, localB, TERMINALS, turnOf, type Terminal,
 } from './terminals.js'; // prettier-ignore
-import { createTrain, GUIDE_Y, LOOP_M, trackAt, type Train } from './train.js';
+import { carAt, createTrain, GUIDE_Y, type Train } from './train.js';
 import { drawYard } from './yard-mesh.js';
 
 /** Built well before the fog gives it up. */
@@ -41,7 +43,9 @@ const BUILD_MS = 4;
 /** One look at the timetable a second is plenty. */
 const BOARDS_S = 1;
 const CARS = 3;
-const CAR_M = 11.4;
+/** From here the kerb of Terminal 2 is watched, about the second of its three bays. */
+const KERB_SEEN_M = 170;
+const BAYS_B = 18;
 
 export type BarId = 'check' | 'arch' | 'exit';
 export const BARS: readonly BarId[] = Object.freeze(['check', 'arch', 'exit']);
@@ -95,6 +99,7 @@ export function createTerminalView(host: WorldHost, train: Train = createTrain()
   let boardsIn = 0;
   let boardsOf = '';
   const pose = new Object3D();
+  const pickups = createPickups(host, (id, shape, note) => still(id, shape, note, null));
 
   function still(
     id: string,
@@ -269,12 +274,10 @@ export function createTerminalView(host: WorldHost, train: Train = createTrain()
     if (cars === null) return;
     train.update(deltaS);
     for (let n = 0; n < CARS; n += 1) {
-      const at = trackAt(train.at + (1 - n) * CAR_M + LOOP_M);
+      const at = carAt(train.at, n);
       pose.scale.set(1, 1, 1);
       pose.position.set(at.x, GUIDE_Y, at.z);
-      const back = trackAt(train.at + (1 - n) * CAR_M - 4 + LOOP_M);
-      const front = trackAt(train.at + (1 - n) * CAR_M + 4 + LOOP_M);
-      pose.rotation.set(0, Math.atan2(front.x - back.x, front.z - back.z), 0);
+      pose.rotation.set(0, at.headingRad, 0);
       pose.updateMatrix();
       cars.setMatrixAt(n, pose.matrix);
     }
@@ -305,6 +308,7 @@ export function createTerminalView(host: WorldHost, train: Train = createTrain()
           planes?.update([], 0, x, z, false);
           apron?.update([], x, z, 0, false);
           landed?.hide();
+          pickups.update(0, 0, x, z, false);
         }
         return;
       }
@@ -344,6 +348,8 @@ export function createTerminalView(host: WorldHost, train: Train = createTrain()
       if (boards !== null) boards.visible = isNear && current?.inside != null;
       for (const mesh of [bars, doors, leaves]) if (mesh !== null) mesh.visible = isNear;
       if (cars !== null) cars.visible = far < 900;
+      const [kerbX, kerbZ] = [FRONT_X + LANE.a - x, DOOR_Z + BAYS_B - z];
+      pickups.update(frame.held ? 0 : deltaS, frame.elapsedS, x, z, Math.hypot(kerbX, kerbZ) < KERB_SEEN_M);
       moveTrain(deltaS);
       if (planes !== null) {
         const minute = minuteOf(state.skyMs);
@@ -366,6 +372,7 @@ export function createTerminalView(host: WorldHost, train: Train = createTrain()
     },
     collectBlockers(x, z, radiusM, out) {
       apron?.collectBlockers(x, z, radiusM, out);
+      pickups.collectBlockers(x, z, radiusM, out);
     },
     dispose() {
       work = null;
@@ -387,6 +394,7 @@ export function createTerminalView(host: WorldHost, train: Train = createTrain()
         mesh?.dispose();
       }
       planes?.dispose();
+      pickups.dispose();
       apron?.dispose();
       landed?.dispose();
     },
@@ -400,6 +408,48 @@ function drawCar(shape: Shape): void {
   shape.box(0, 1.35, 0, 2.66, 1.25, 10.6, 0x3b5566, SKIN.sign);
   shape.box(0, 2.6, 0, 2.7, 0.55, 10.8, white, SKIN.plain, 0, true);
   shape.box(0, 0.9, 0, 2.76, 0.18, 10.86, 0x2a8494, SKIN.sign, 0, true);
-  for (const z of [-5.2, -1.8, 1.8, 5.2]) shape.box(0, 1.35, z, 2.74, 1.25, 0.35, white);
+  for (const z of [-5.2, -1.8, 1.8, 5.2]) {
+    for (const side of [-1.23, 1.23]) shape.box(side, 1.35, z, 0.28, 1.25, 0.35, white);
+  }
   for (const z of [-3.6, 3.6]) shape.box(0, 0, z, 1.8, 0.4, 1.4, 0x23282e);
+  // The inside, for whoever rides at the front window. No driver has ever stood there.
+  const cream = 0xe6e2d6;
+  const lit = SKIN.sign;
+  shape.box(0, 0.42, 0, 2.6, 0.1, 10.5, 0x4a5560, lit);
+  shape.box(0, 2.56, 0, 2.6, 0.04, 10.5, cream, lit, 0, true);
+  for (const side of [-1, 1]) {
+    shape.box(side * 1.3, 0.5, 0, 0.05, 0.86, 10.5, cream, lit);
+    shape.box(side * 0.55, 2.5, 0, 0.16, 0.06, 8.6, 0xfff6dc, lit, 0, true);
+    shape.box(side * 0.86, 2.2, -0.4, 0.04, 0.04, 8, 0xe0b93a, lit, 0, true);
+    for (const z of [-3.6, 0.2, 2.6])
+      shape.box(side * 0.86, 0.5, z, 0.05, 2.06, 0.05, 0xe0b93a, lit);
+    for (const z of [-4.2, -3.4, -2.6, -0.8, 0, 0.8]) {
+      shape.box(side * 1.02, 0.82, z, 0.46, 0.09, 0.56, 0x2a8494, lit, 0, true);
+      shape.box(side * 1.23, 0.91, z, 0.07, 0.5, 0.56, 0x2a8494, lit, 0, true);
+    }
+  }
+  for (const end of [-1, 1]) {
+    shape.box(0, 0.5, end * 5.22, 2.6, 0.9, 0.1, cream, lit);
+    shape.box(0, 1.4, end * 5.1, 2.6, 0.06, 0.34, 0x33383d, lit, 0, true);
+  }
+  // What whoever sits in front has to read, and what the last one left on the sill.
+  panel(
+    shape,
+    ['THERE IS NO DRIVER', 'PLEASE DO NOT HELP'],
+    0,
+    0.98,
+    5.14,
+    1.5,
+    0.34,
+    Math.PI,
+    0x14456b,
+    0xffffff,
+    0.05,
+  );
+  shape.box(0, 1.52, 5, 2.5, 0.045, 0.045, 0xe0b93a, lit, 0, true);
+  shape.box(0.78, 1.46, 5.06, 0.09, 0.14, 0.09, 0xf4f1e8, lit);
+  shape.box(0.78, 1.6, 5.06, 0.1, 0.02, 0.1, 0x7a4a2f, lit);
+  // A bag that has been round since Tuesday.
+  shape.box(-0.55, 0.5, -1.7, 0.42, 0.62, 0.26, 0xb8452f, lit);
+  shape.box(-0.55, 1.12, -1.7, 0.22, 0.24, 0.04, 0x23282e, lit);
 }

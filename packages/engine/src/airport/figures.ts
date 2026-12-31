@@ -39,6 +39,8 @@ export interface FigureLooks {
   /** Bands of light round a waistcoat. */
   readonly isRamp?: boolean;
   readonly place?: ExtraPlace;
+  /** Whoever works here has left the backpack at home. */
+  readonly isStaff?: boolean;
 }
 
 export interface Figures {
@@ -70,7 +72,7 @@ export function createFigures(
   const roll = dice(seed);
   const b = new PlaceBuilder();
   const extras: ReturnType<typeof createExtra>[] = [];
-  const all: Figure[] = looks.map(({ wears, size: tall, trolley, isRamp, place }) => {
+  const all: Figure[] = looks.map(({ wears, size: tall, trolley, isRamp, place, isStaff }) => {
     const from = b.triangles * 3;
     const ends: number[] = [];
     const size = tall ?? 0.94 + roll() * 0.12;
@@ -98,7 +100,7 @@ export function createFigures(
     }
     ends.push(b.triangles * 3);
     extras.push(
-      createExtra({ clothes, place: place ?? 'airport', isChild: false, isSeated: false, doing: 'stand', size }),
+      createExtra({ clothes: isRamp === true || isStaff === true ? { ...clothes, hasPack: false } : clothes, place: place ?? 'airport', isChild: false, isSeated: false, doing: 'stand', size }),
     );
     return { from, ends, size, beat: roll() * 20 };
   }); // prettier-ignore

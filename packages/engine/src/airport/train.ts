@@ -79,6 +79,17 @@ export function trackAt(distance: number): OnTrack {
   return { x: MID_X, z: MAX_Z, headingRad: Math.PI / 2 };
 }
 
+/** From the middle of one car to the middle of the next, and between the two wheels of a car. */
+export const CAR_M = 11.4;
+const WHEELS_M = 8;
+
+/** Car `n` of a train whose middle car is at `distance`. The first is 0. */
+export function carAt(distance: number, n: number): OnTrack {
+  const middle = distance + (1 - n) * CAR_M;
+  const [back, front] = [trackAt(middle - WHEELS_M / 2), trackAt(middle + WHEELS_M / 2)];
+  return { ...trackAt(middle), headingRad: Math.atan2(front.x - back.x, front.z - back.z) };
+}
+
 const STOP_S = 9;
 const SPEED = 11;
 const EASE_M = 26;

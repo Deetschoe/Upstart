@@ -5,7 +5,8 @@
 
 import type { Blocker } from '../world/blockers.js';
 
-import { FLOOR_Y, GARAGE, TOWER } from './site.js';
+import { GARDEN_BLOCKERS } from './gardens.js';
+import { FLOOR_Y, GARAGE, LANE, TOWER } from './site.js';
 import {
   box, CLAIM, CLAIM_WAY, DOOR_HALF, gateBox, HALL, TERMINALS, toBlocker, wallsOf, BRIDGE, WALL_THICK, type Box, type Gate, type Terminal,
 } from './terminals.js'; // prettier-ignore
@@ -240,11 +241,16 @@ function furniture(t: Terminal): Box[] {
   ];
 }
 
+/** The mouths the taxis come out of and go into. */
+const mouth = (from: number, to: number): Box =>
+  box(LANE.a - LANE.half - 0.5, LANE.a + LANE.half + 0.5, from, to, 3.8);
+const MOUTHS = [mouth(LANE.from, LANE.from + LANE.mouthM), mouth(LANE.to - LANE.mouthM, LANE.to)];
+
 function kerb(t: Terminal): Box[] {
   return [
     ...COLUMNS.map((b) => post(COLUMN_A, b, 0.5, 9)),
     ...BOLLARDS.map((b) => post(BOLLARD_A, b, 0.16, 1)),
-    ...(t.id === 't2' ? [BART_BOX, post(TAXI_STAND.a, TAXI_STAND.b, 0.2, 4)] : []),
+    ...(t.id === 't2' ? [...MOUTHS, BART_BOX, post(TAXI_STAND.a, TAXI_STAND.b, 0.2, 4)] : []),
   ];
 }
 
@@ -270,4 +276,5 @@ export const YARD_BLOCKERS: readonly Blocker[] = Object.freeze([
     maxZ: TOWER.z + 6,
     maxY: 70,
   }),
+  ...GARDEN_BLOCKERS,
 ]);

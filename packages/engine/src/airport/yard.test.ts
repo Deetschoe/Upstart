@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { RUNWAYS } from './site.js';
-import { createTrain, LOOP_M, STOPS_M, trackAt } from './train.js';
+import { CAR_M, carAt, createTrain, LOOP_M, STOPS_M, trackAt } from './train.js';
 
 const angleOf = ({ ax, az, bx, bz }: (typeof RUNWAYS)[number]): number =>
   Math.atan2(bz - az, bx - ax);
@@ -21,6 +21,12 @@ describe('the runways', () => {
 });
 
 describe('the AirTrain', () => {
+  it('keeps its cars in a row, the first one in front', () => {
+    const [first, second] = [carAt(STOPS_M[0] ?? 0, 0), carAt(STOPS_M[0] ?? 0, 1)];
+    const ahead = (first.x - second.x) * Math.sin(first.headingRad) + (first.z - second.z) * Math.cos(first.headingRad);
+    expect(ahead).toBeCloseTo(CAR_M, 1);
+  }); // prettier-ignore
+
   it('stops at every station on its way round, and never jumps', () => {
     const train = createTrain();
     const stood = new Set<number>();

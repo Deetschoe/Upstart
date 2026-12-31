@@ -2,6 +2,8 @@
 
 import { AIRPORT_Y } from './land.js';
 import { BART_BOX, TAXI_STAND } from './hall-plan.js';
+import { drawGardens } from './gardens.js';
+import { drawPickupLane } from './pickup-mesh.js';
 import { strokeText, GLYPH_HIGH, lineWidth } from './lettering.js';
 import { drawCab } from './heights-mesh.js';
 import { SKIN, type Shape } from './shape.js';
@@ -195,6 +197,51 @@ function loopSigns(shape: Shape): void {
   gantry(shape, 2420, AIRPORT_Y, RING.minZ, -Math.PI / 2, half, ['INTERNATIONAL G', '101 TO CITY']);
 } // prettier-ignore
 
+/** From the outer wall of the garage to the back of the first row of cars. */
+const BAY_M = 7;
+/** Every level has its own, and nobody remembers which. */
+const LEVELS = [
+  [0xd9a13a, '1 OTTER'], [0xb8452f, '2 CRAB'], [0x2a8494, '3 PELICAN'], [0x6a4a7a, '4 WHALE'],
+] as const; // prettier-ignore
+
+/** One level: a floor, a wall as high as a bumper, posts, light, and whoever is parked there. */
+function garageFloor(shape: Shape, floor: number, y: number): void {
+  const { minX, maxX, minZ, maxZ } = GARAGE;
+  const [midX, midZ, long, wide] = [(minX + maxX) / 2, (minZ + maxZ) / 2, maxZ - minZ, maxX - minX];
+  const [hue, name] = LEVELS[floor] ?? LEVELS[0];
+  shape.box(midX, y - 0.1, midZ, wide, 0.42, long, 0xbdb9af, SKIN.plain, 0, true);
+  // `along` runs along a face from its middle, and `inward` into the building.
+  const faces = [
+    { long, put: (along: number, inward: number) => [minX + inward, midZ + along] as const, isEnd: false, facing: WEST },
+    { long, put: (along: number, inward: number) => [maxX - inward, midZ + along] as const, isEnd: false, facing: -WEST },
+    { long: wide, put: (along: number, inward: number) => [midX + along, minZ + inward] as const, isEnd: true, facing: Math.PI },
+    { long: wide, put: (along: number, inward: number) => [midX + along, maxZ - inward] as const, isEnd: true, facing: 0 },
+  ];
+  faces.forEach((face, side) => {
+    const piece = (along: number, inward: number, up: number, run: number, high: number, deep: number, hex: number, skin: number = SKIN.plain): void => {
+      const [x, z] = face.put(along, inward);
+      shape.box(x, y + up, z, face.isEnd ? run : deep, high, face.isEnd ? deep : run, hex, skin, 0, true);
+    };
+    piece(0, 0.15, 0.3, face.long, 0.72, 0.3, 0xcbc7bd);
+    piece(0, 0.12, 0.78, face.long, 0.12, 0.3, hue);
+    piece(0, 5.4, 3.02, face.long - 16, 0.08, 0.3, 0xfff0c4, SKIN.sign);
+    const posts = Math.round(face.long / 12.5);
+    for (let n = 0; n <= posts; n += 1) piece((n / posts - 0.5) * (face.long - 0.9), 0.5, 0.3, 0.7, 3, 0.7, 0xa9a59b);
+    const bays = Math.floor((face.long - 18) / 2.9);
+    for (let bay = 0; bay < bays; bay += 1) {
+      const pick = (bay * 41 + floor * 67 + side * 29) % 89;
+      if (pick > 52) continue;
+      const along = (bay + 0.5 - bays / 2) * 2.9;
+      const paint = PARKED[pick % PARKED.length] ?? WHITE;
+      piece(along, 3, 0.55, 1.8, 0.62, 4.4, paint);
+      piece(along, 3.5, 1.17, 1.56, 0.52, 2.3, 0x2c3a44, SKIN.sign);
+      piece(along, 3.5, 1.69, 1.5, 0.06, 2, paint);
+    }
+    const [x, z] = face.put(face.long / 2 - 9, -0.02);
+    panel(shape, [name], x, y + 0.36, z, 7.4, 1.1, face.facing, hue, WHITE, 0.1);
+  });
+} // prettier-ignore
+
 export function* drawYard(shape: Shape): Generator<void> {
   for (const pad of PADS) {
     // Tarmac is a sheet; anything with a kerb gets its edge drawn as well.
@@ -235,8 +282,10 @@ export function* drawYard(shape: Shape): Generator<void> {
     const [x1, z1] = [worldX(t, -13.7, 66), worldZ(t, -13.7, 66)];
     ribbon(shape, x0, z0, x1, z1, 0.17, y, WHITE);
     for (const b of [-62, -40, 40, 62]) {
-      shape.box(worldX(t, -11.6, b), FLOOR_Y, worldZ(t, -11.6, b), 0.16, 7, 0.16, DARK);
-      shape.box(worldX(t, -12.4, b), FLOOR_Y + 6.9, worldZ(t, -12.4, b), t.inX === 0 ? 0.4 : 2.2, 0.14, t.inX === 0 ? 2.2 : 0.4, 0xffe2ad, SKIN.sign, 0, true);
+      // At Terminal 2 the lane of the taxis is in between.
+      const post = t.id === 't2' ? -9.9 : -11.6;
+      shape.box(worldX(t, post, b), FLOOR_Y, worldZ(t, post, b), 0.16, 7, 0.16, DARK);
+      shape.box(worldX(t, post - 0.8, b), FLOOR_Y + 6.9, worldZ(t, post - 0.8, b), t.inX === 0 ? 0.4 : 2.2, 0.14, t.inX === 0 ? 2.2 : 0.4, 0xffe2ad, SKIN.sign, 0, true);
     }
   }
   const home = terminalOf('t2');
@@ -251,6 +300,7 @@ export function* drawYard(shape: Shape): Generator<void> {
   shape.box(bart.x, FLOOR_Y, bart.z - 5.05, 3, 2.4, 0.12, 0x10161c, SKIN.sign);
   panel(shape, ['BART', 'SAN FRANCISCO'], bart.x, FLOOR_Y + 3.5, bart.z - 4.4, 5.4, 1.9, Math.PI, 0x2166b0, 0xffffff);
   panel(shape, ['BART'], bart.x - 2.9, FLOOR_Y + 3.5, bart.z, 6, 1.6, WEST, 0x2166b0, 0xffffff);
+  drawPickupLane(shape);
   greatRoof(shape);
   loopSigns(shape);
   yield;
@@ -262,24 +312,11 @@ export function* drawYard(shape: Shape): Generator<void> {
   const midX = (minX + maxX) / 2;
   const midZ = (minZ + maxZ) / 2;
   const ground = AIRPORT_Y + 0.2;
-  shape.box(midX, ground, midZ, maxX - minX - 3, 13, maxZ - minZ - 3, 0x3a3f43);
+  // Dark at the back, and open in front, where the cars stand with their noses to the light.
+  shape.box(midX, ground, midZ, maxX - minX - 2 * BAY_M, 13, maxZ - minZ - 2 * BAY_M, 0x2b3034);
   for (let floor = 0; floor < 4; floor += 1) {
     const y = ground + 0.1 + floor * 3.4;
-    shape.box(
-      midX,
-      y + (floor === 0 ? 0 : -0.1),
-      midZ,
-      maxX - minX,
-      floor === 0 ? 0.7 : 1.15,
-      maxZ - minZ,
-      0xbdb9af,
-    );
-    for (let z = minZ + 8; z < maxZ; z += 16) {
-      for (const x of [minX + 0.4, maxX - 0.4]) shape.box(x, y, z, 0.8, 3.4, 0.8, 0xa9a59b);
-    }
-    // Strip lights deep inside, one level each.
-    for (const x of [minX + 1.42, maxX - 1.42])
-      shape.box(x, y + 2.5, midZ, 0.05, 0.16, maxZ - minZ - 20, 0xfff0c4, SKIN.sign);
+    garageFloor(shape, floor, y);
   }
   shape.box(midX, ground + 13.6, midZ, maxX - minX, 1.1, maxZ - minZ, 0xbdb9af);
   yield;
@@ -319,6 +356,9 @@ export function* drawYard(shape: Shape): Generator<void> {
     WHITE,
   );
   panel(shape, ['P', 'GARAGE'], minX - 0.5, ground + 5.2, midZ, 16, 5, WEST, 0x2a3c63, WHITE);
+  yield;
+
+  drawGardens(shape);
   yield;
 
   // --- Tower -----------------------------------------------------------------------------------------
