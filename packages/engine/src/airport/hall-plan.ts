@@ -134,6 +134,11 @@ export const GLASS_WALLS: readonly Box[] = Object.freeze([
 ]);
 
 export const CAFE = box(62.6, 66, -30, -20, 3.4);
+/** One more before the plane, with the planes behind it. */
+export const BAR = box(82.6, 85.4, -29, -19, 3.4);
+/** Lifts in the hall's left wall: up to the trains, and in Terminal 2 to the roof. */
+export const TRAIN_LIFT_A = 7;
+export const ROOF_LIFT_A = 15;
 /** The way home, on this side of security. */
 export const RIDE_SPOT = Object.freeze({ a: 65, b: 16 });
 export const RIDE_STAND = box(63, 63.6, 14.6, 17.4, 2.4);
@@ -228,6 +233,7 @@ function furniture(t: Terminal): Box[] {
     BELT,
     TUNNEL,
     CAFE,
+    BAR,
     RIDE_STAND,
     ...t.gates.map(gateDesk),
     ...t.gates.flatMap(bridgeSides),

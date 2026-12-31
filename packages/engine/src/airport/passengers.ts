@@ -10,15 +10,19 @@ import { layOut } from '../sights/shapes.js';
 import { createCrowd, type Crowd, type Role } from '../wharf/crowd.js';
 
 import {
+  BAR,
   benchesOf,
   CAFE,
   DESKS,
   gateBenches,
   HALL_BENCHES,
+  LOST_DESK,
   OPEN_DESK,
   pierShops,
+  RENTAL_DESK,
   SHOP_FRONTS,
 } from './hall-plan.js';
+import { LOOKERS, TERRACE_UP } from './heights.js';
 import { FLOOR_Y } from './site.js';
 import {
   atGate,
@@ -136,7 +140,7 @@ export function passengersOf(t: Terminal): Passengers {
     }
   };
 
-  sitDown(HALL_BENCHES, 9, 12);
+  sitDown(HALL_BENCHES, 7, 10);
   for (const g of t.gates) {
     sitDown(gateBenches(g), 4, 7);
     // Somebody always stands at the window and looks at the plane.
@@ -158,6 +162,13 @@ export function passengersOf(t: Terminal): Passengers {
     if (n > 0) stand([(a0 + a1) / 2 + 1.4, 27.8], 0);
   });
   stand([CAFE.a1 - 1.6, (CAFE.b0 + CAFE.b1) / 2 + 1], IN, 'serve');
+  const bar = (BAR.b0 + BAR.b1) / 2;
+  stand([BAR.a0 + 1.4, bar + 0.8], OUT, 'serve');
+  for (const b of [bar - 2.4, bar + 3.6]) stand([BAR.a0 - 0.55, b], IN);
+  if (t.hasClaim) {
+    stand([LOST_DESK.a1 + 0.5, (LOST_DESK.b0 + LOST_DESK.b1) / 2], OUT, 'serve');
+    stand([RENTAL_DESK.a0 - 0.5, (RENTAL_DESK.b0 + RENTAL_DESK.b1) / 2], IN, 'serve');
+  }
   for (const shop of pierShops(t)) stand([shop.a1 - 1.4, (shop.b0 + shop.b1) / 2 + 1.6], IN, 'serve');
   // In front of the big board, looking up.
   for (const at of [[22.4, 8.2], [23.6, 9.5], [21.2, 9.9]] as const) {
@@ -167,6 +178,17 @@ export function passengersOf(t: Terminal): Passengers {
   for (const path of walksOf(t)) roles.push({ doing: 'stroll', path, yaw: 0 });
   return { roles, bags };
 } // prettier-ignore
+
+/** Up on the terrace, over the wing where nobody else is. */
+const ROOF_PIECE = 10;
+const ON_THE_ROOF: readonly Role[] = Object.freeze(
+  LOOKERS.map(({ at, yaw, isChild }) => ({
+    doing: 'watch' as const,
+    path: [at],
+    yaw,
+    isChild: isChild === true,
+  })),
+);
 
 /** Those by one gate are drawn together, since nobody sees all the gates at once. */
 function pieceOf(t: Terminal, { path, doing }: Role): number {
@@ -190,10 +212,11 @@ export function* peopleOf(host: WorldHost, t: Terminal): Building<Crowd> {
     `airport-people-${t.id}`,
     at,
     layOut(at, turnOf(t)),
-    passengersOf(t).roles,
-    (role) => pieceOf(t, role),
+    [...passengersOf(t).roles, ...(t.id === 't2' ? ON_THE_ROOF : [])],
+    (role) => (ON_THE_ROOF.includes(role) ? ROOF_PIECE : pieceOf(t, role)),
     (x, z) => {
       const [a, b] = [localA(t, x, z), localB(t, x, z)];
+      if (t.id === 't2' && b < -HALL.half - 3) return FLOOR_Y + TERRACE_UP;
       const sits = benches.some((s) => a > s.a0 && a < s.a1 && b > s.b0 && b < s.b1);
       return FLOOR_Y - (sits ? SINK_M : 0);
     },

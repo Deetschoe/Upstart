@@ -83,8 +83,14 @@ const STOP_S = 9;
 const SPEED = 11;
 const EASE_M = 26;
 
-/** Where along the loop each stop is. */
-export const STOPS_M: readonly number[] = Object.freeze(
+interface Stop {
+  /** Along the loop. */
+  readonly m: number;
+  readonly station: Station;
+}
+
+/** In the order the train comes to them. */
+const STOPS: readonly Stop[] = Object.freeze(
   STATIONS.map((station) => {
     let best = 0;
     let least = Infinity;
@@ -93,12 +99,19 @@ export const STOPS_M: readonly number[] = Object.freeze(
       const far = Math.hypot(p.x - station.x, p.z - station.z);
       if (far < least) [best, least] = [at, far];
     }
-    return best;
-  }).sort((a, b) => a - b),
+    return Object.freeze({ m: best, station });
+  }).sort((a, b) => a.m - b.m),
 );
+export const STOPS_M: readonly number[] = Object.freeze(STOPS.map(({ m }) => m));
 
 export interface Train {
   readonly at: number;
+  /** Where its doors are open just now. */
+  readonly stop: Station | null;
+  /** Where it is going, or stands. */
+  readonly bound: Station | null;
+  /** Standing there already, for whoever has only been in a lift and never saw it come. */
+  call(name: string): void;
   update(deltaS: number): void;
 }
 
@@ -108,9 +121,32 @@ export function createTrain(start = 0): Train {
   let waits = 0;
   let next = STOPS_M.find((stop) => stop > start) ?? (STOPS_M[0] ?? 0) + LOOP_M;
   let last = start;
+  const stationAt = (m: number): Station | null =>
+    STOPS.find((stop) => {
+      const rounds = (m - stop.m) / LOOP_M;
+      return Math.abs(rounds - Math.round(rounds)) * LOOP_M < 0.05;
+    })?.station ?? null;
+  const after = (m: number): number => {
+    const base = Math.floor((m + 0.01) / LOOP_M) * LOOP_M;
+    return STOPS_M.map((stop) => stop + base).find((stop) => stop > m + 0.1) ?? (STOPS_M[0] ?? 0) + base + LOOP_M;
+  };
   return {
     get at() {
       return at;
+    },
+    get stop() {
+      return waits > 0 ? stationAt(at) : null;
+    },
+    get bound() {
+      return stationAt(waits > 0 ? at : next);
+    },
+    call(name) {
+      const stop = STOPS.find(({ station }) => station.name === name);
+      if (stop === undefined) return;
+      at = stop.m;
+      last = at;
+      waits = STOP_S;
+      next = after(at);
     },
     update(deltaS) {
       if (waits > 0) {
@@ -123,8 +159,7 @@ export function createTrain(start = 0): Train {
       at = next;
       last = next;
       waits = STOP_S;
-      const base = Math.floor((next + 0.01) / LOOP_M) * LOOP_M;
-      next = STOPS_M.map((stop) => stop + base).find((stop) => stop > at + 0.1) ?? (STOPS_M[0] ?? 0) + base + LOOP_M;
+      next = after(at);
     },
   };
 } // prettier-ignore

@@ -38,6 +38,8 @@ const spelled = (gate: string): string => gate.split('').join(' ');
 export function callsBetween(t: Terminal, fromMs: number, toMs: number): readonly Call[] {
   const calls: Call[] = [];
   if (toMs <= fromMs || toMs - fromMs > JUMP_MIN * 60_000) return calls;
+  // The board goes by whole minutes, and asking it is not cheap.
+  if (Math.floor(fromMs / 60_000) === Math.floor(toMs / 60_000)) return calls;
   for (const service of servicesFrom(t.id)) {
     // `inMin` goes by whole minutes, so a look at either end tells which one was passed.
     const [was, now] = [departureOf(service, fromMs).inMin, departureOf(service, toMs).inMin];

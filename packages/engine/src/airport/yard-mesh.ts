@@ -3,6 +3,7 @@
 import { AIRPORT_Y } from './land.js';
 import { BART_BOX, TAXI_STAND } from './hall-plan.js';
 import { strokeText, GLYPH_HIGH, lineWidth } from './lettering.js';
+import { drawCab } from './heights-mesh.js';
 import { SKIN, type Shape } from './shape.js';
 import { gantry, panel, writeOn } from './signs.js';
 import {
@@ -353,6 +354,7 @@ export function* drawYard(shape: Shape): Generator<void> {
   }
   shape.box(TOWER.x, FLOOR_Y + 50.6, TOWER.z, 0.2, 7, 0.2, STEEL);
   shape.box(TOWER.x, FLOOR_Y + 57.4, TOWER.z, 0.6, 0.6, 0.6, 0xff4a3a, SKIN.sign, 0, true);
+  drawCab(shape);
   writeOn(shape, 'SFO', TOWER.x - 6.7, FLOOR_Y + 41.9, TOWER.z, 1.3, WEST, 0x1f4f63);
   yield;
 

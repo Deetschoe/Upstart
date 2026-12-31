@@ -2,6 +2,8 @@
 
 import { DARK, FACES_DOOR, label, planShape, put, stand, STEEL, WHITE, YELLOW } from './draw.js';
 import { BOLLARD_A, BOLLARDS, COLUMN_A, COLUMNS, GLASS_WALLS, wingsOf } from './hall-plan.js';
+import { TERRACE } from './heights.js';
+import { drawTerrace } from './heights-mesh.js';
 import { SKIN, type Shape } from './shape.js';
 import { panel } from './signs.js';
 import {
@@ -36,6 +38,8 @@ function wings(shape: Shape, t: Terminal): void {
     }
     put(shape, midA, w.high, midB, long + 1.2, 0.5, wide + 0.8, ROOF, SKIN.plain, 0, true);
     for (let a = w.a0 + 14; a < w.a1 - 6; a += 24) {
+      // People stand there.
+      if (t.id === 't2' && midB < 0 && a > TERRACE.a0 - 4) continue;
       put(shape, a, w.high + 0.5, midB, 6, 2.2, 9, STEEL, SKIN.plain);
     }
   }
@@ -244,6 +248,7 @@ export function* drawShell(t: Terminal): Generator<void, { solid: Shape; glass: 
   yield;
   ends(solid, glass);
   kerb(solid, t);
+  if (t.id === 't2') drawTerrace(solid, glass);
   yield;
   for (const g of t.gates) bridge(solid, glass, g);
   return { solid, glass };

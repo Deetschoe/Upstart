@@ -1,14 +1,19 @@
 /** The peninsula south of the model, the freeway down it, and San Francisco International. */
 
+import { flightByCode } from '../airport/flights.js';
 import { createGround } from '../airport/ground.js';
 import { SOLID, YARD_BLOCKERS } from '../airport/hall-plan.js';
 import { GRID_X0, LAND_MAX_X, LAND_MAX_Z } from '../airport/land.js';
 import { parkSolids } from '../airport/parkland.js';
+import { createLoudspeaker } from '../airport/loudspeaker.js';
+import { createOutings } from '../airport/outings.js';
 import { createPeninsula } from '../airport/peninsula.js';
 import { DOOR_Z, FRONT_X } from '../airport/site.js';
 import { createSkipWatch } from '../airport/skip.js';
 import { createTerminalView } from '../airport/terminal-view.js';
+import { awayFrom, findGate, terminalOf } from '../airport/terminals.js';
 import { STREET_DX, STREET_DZ, STREET_X0, STREET_Z0 } from '../airport/town.js';
+import { createTrain } from '../airport/train.js';
 import { createVisit, KERB } from '../airport/visit.js';
 import { FOOT_Z } from '../outer/ground.js';
 import type { WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
@@ -16,12 +21,17 @@ import type { Blocker } from '../world/blockers.js';
 
 /** From the middle of the front to the far end of the longest pier, and round the garage. */
 const AIRPORT_M = 640;
+/** So far out through the front doors something of the voice from the ceiling is still heard. */
+const HEARD_M = 14;
 
 export function createAirportLayer(host: WorldHost): WorldLayer {
   const ground = createGround();
   const peninsula = createPeninsula(ground, host.budget, host.materials);
-  const terminal = createTerminalView(host);
+  const train = createTrain();
+  const terminal = createTerminalView(host, train);
   const visit = createVisit(host);
+  const outings = createOutings(host, train);
+  const voice = createLoudspeaker(host);
   const { lines } = ground.routes;
   const skip = createSkipWatch(ground.routes, () => !peninsula.state.hurry);
   const inParks = parkSolids(ground.land.groundAt);
@@ -50,9 +60,23 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
       visit.update(frame);
       skip.update(frame);
       terminal.update(frame, visit.view);
+      const { held, skyMs } = visit.view;
+      const id = visit.view.terminal ?? 't2';
+      const isInside = visit.room !== null;
+      // After the train has moved, for whoever sits in it.
+      outings.update(frame, {
+        terminal: id,
+        isInside,
+        isBusy: visit.busy || visit.prompt() !== null,
+        from: held === null ? null : (findGate(flightByCode(held)?.gate ?? '')?.terminal.id ?? null),
+      });
+      const hall = terminalOf(id);
+      const away = isInside ? 0 : awayFrom(hall, x, z);
+      const isHeard = world === 'city' && !frame.held && outings.height === null && !outings.inSeat;
+      voice.update(hall, skyMs, frame.deltaS, isHeard ? Math.max(0, 1 - away / HEARD_M) : 0, held);
     },
-    prompt: () => visit.prompt(),
-    interact: () => visit.interact(),
+    prompt: () => visit.prompt() ?? outings.prompt(),
+    interact: () => visit.interact() || outings.interact(),
     useItem: (kind) => visit.useItem(kind),
     landAt: (x, z) => ground.heightAt(x, z),
     surfaceAt: (x, z) => ground.surfaceAt(x, z),
@@ -86,7 +110,10 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
       collect(YARD_BLOCKERS, x, z, radiusM, out);
     },
     get room() {
-      return visit.room;
+      return visit.room ?? outings.room;
+    },
+    get inSeat() {
+      return outings.inSeat;
     },
     get busy() {
       return visit.busy;
@@ -101,9 +128,12 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
     },
     arrival: (to) => (to === 'airport' ? KERB : null),
     vacate(): void {
+      outings.vacate();
       visit.vacate();
     },
     dispose(): void {
+      voice.dispose();
+      outings.dispose();
       visit.dispose();
       terminal.dispose();
       peninsula.dispose();

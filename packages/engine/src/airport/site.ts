@@ -153,6 +153,8 @@ export const PADS: readonly Pad[] = Object.freeze([
   pad(2529, 2560, 18300, 18364, 0.2, PAVEMENT),
   pad(2529, 2560, 17956, 18060, 0.2, PAVEMENT),
   pad(2338, 2369, 17956, 18024, 0.2, PAVEMENT),
+  // To the door of the tower.
+  pad(2560, 2600, 18327, 18333, 0.2, PAVEMENT),
   // Where the planes stand.
   pad(2180, 2338, 17880, 18078, APRON_LIFT, CONCRETE),
   pad(2180, 2338, 18242, 18440, APRON_LIFT, CONCRETE),

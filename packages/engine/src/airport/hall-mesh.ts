@@ -5,7 +5,7 @@
 
 import { arrivalsAt } from './arrivals.js';
 import {
-  board, BOARD, DARK, FACES_DOOR, FACES_IN, FACES_LEFT, FACES_RIGHT, label, lineLong, planShape, put, stand, STEEL,
+  blob, board, BOARD, DARK, FACES_DOOR, FACES_IN, FACES_LEFT, FACES_RIGHT, label, lineLong, planShape, put, stand, STEEL,
   WALL, WHITE, YELLOW,
 } from './draw.js'; // prettier-ignore
 import {
@@ -19,8 +19,8 @@ import {
   type Departure,
 } from './flights.js';
 import {
-  ARCH, backRoomsOf, BELT, benchesOf, CAFE, CHECK, DESK_A, DESKS, gateDesk, KIOSKS, OPEN_DESK, pierShops, PODIUM,
-  RIDE_STAND, ropesOf, SHOP_FRONTS, TUNNEL, type Rope,
+  ARCH, backRoomsOf, BAR, BELT, benchesOf, CAFE, CHECK, DESK_A, DESKS, gateDesk, KIOSKS, OPEN_DESK, pierShops, PODIUM,
+  RIDE_STAND, ROOF_LIFT_A, ropesOf, SHOP_FRONTS, TRAIN_LIFT_A, TUNNEL, type Rope,
 } from './hall-plan.js'; // prettier-ignore
 import { drawClaim, drawClaimBoards, drawCrewDoor } from './claim-mesh.js';
 import { passengersOf } from './passengers.js';
@@ -169,6 +169,18 @@ function shop(shape: Shape, name: string, plan: Box, facing: number, front: numb
   const [sa, sb] = [midA + outA * (deep / 2 + 0.05), midB + outB * (deep / 2 + 0.05)];
   board(shape, [name], sa, plan.high - 0.95, sb, long, 0.95, facing, front, WHITE);
 } // prettier-ignore
+
+/** Two leaves of steel in the hall's left wall, a button that is lit, and where it goes. */
+function liftDoor(shape: Shape, a: number, name: string, hex: number): void {
+  const b = -HALL.half + 0.42;
+  put(shape, a, 0, b, 3, 2.75, 0.16, hex);
+  for (const side of [-1, 1]) {
+    put(shape, a + side * 0.56, 0.04, b + 0.08, 1.08, 2.34, 0.08, side < 0 ? 0xb4bcc0 : 0xaab2b6);
+  }
+  put(shape, a + 1.95, 1.05, b - 0.05, 0.16, 0.26, 0.06, STEEL, SKIN.sign, 0, true);
+  put(shape, a + 1.95, 1.14, b, 0.07, 0.07, 0.06, 0xffc45a, SKIN.sign, 0, true);
+  board(shape, [name], a, 2.95, b + 0.1, 4.6, 0.85, FACES_RIGHT, hex);
+}
 
 const HALL_SHOPS = [
   ['BAY NEWS', 0x2a3c63],
@@ -359,6 +371,13 @@ export function* drawInside(t: Terminal): Generator<void, Shape> {
     shop(shape, name, { a0, a1, b0: 28.6, b1: 31.7, high: 4.4 }, FACES_LEFT, hex);
   });
   shop(shape, 'SOURDOUGH AND CO', CAFE, FACES_IN, 0x7b4a2a);
+  shop(shape, 'THE LAST CALL', BAR, FACES_DOOR, 0x33305a);
+  for (let b = BAR.b0 + 2.6; b < BAR.b1 - 0.6; b += 1.2) {
+    put(shape, BAR.a0 - 0.4, 0, b, 0.07, 0.7, 0.07, STEEL);
+    put(shape, BAR.a0 - 0.4, 0.7, b, 0.38, 0.08, 0.38, 0x7a2f2f, SKIN.sign, 0, true);
+  }
+  liftDoor(shape, TRAIN_LIFT_A, 'AIRTRAIN', 0x14456b);
+  if (t.id === 't2') liftDoor(shape, ROOF_LIFT_A, 'SKYTERRACE', 0x2f8f5b);
   pierShops(t).forEach((plan, n) => {
     shop(shape, n === 0 ? 'GOLDEN GATE GOODS' : 'BAY NEWS', plan, FACES_IN, n === 0 ? 0xb8452f : 0x2a3c63);
   });
@@ -449,24 +468,3 @@ export const boardsKey = (t: Terminal, skyMs: number, held: string | null): stri
     ),
     ...arrivalsAt(t, minuteOf(skyMs)).map((one) => `${one.service.code}${String(one.belt)}`),
   ].join();
-
-/** A lumpy stone of fog: an octahedron, cut once. */
-function blob(shape: Shape, x: number, y: number, z: number, size: number, hex: number): void {
-  const ring = 7;
-  const at = (n: number, level: number): readonly [number, number, number] => {
-    const tilt = [0.62, 1, 0.55][level] ?? 1;
-    const angle = ((n + level * 0.5) / ring) * Math.PI * 2;
-    return [
-      x + Math.sin(angle) * size * tilt,
-      y + (level - 1) * size * 0.55,
-      z + Math.cos(angle) * size * tilt,
-    ];
-  };
-  for (let n = 0; n < ring; n += 1) {
-    for (let level = 0; level < 2; level += 1) {
-      shape.quad(at(n, level), at(n + 1, level), at(n + 1, level + 1), at(n, level + 1), hex, SKIN.sign);
-    }
-    shape.tri(at(n, 2), at(n + 1, 2), [x, y + size * 0.85, z], hex, SKIN.sign);
-    shape.tri(at(n + 1, 0), at(n, 0), [x, y - size * 0.8, z], hex, SKIN.sign);
-  }
-} // prettier-ignore

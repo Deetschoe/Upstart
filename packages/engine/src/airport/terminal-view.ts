@@ -21,7 +21,7 @@ import { DOOR_Z, FLOOR_Y, FRONT_X, type TerminalId } from './site.js';
 import {
   atGate, awayFrom, BRIDGE, DOOR_HALF, headingOut, localA, localB, TERMINALS, turnOf, type Terminal,
 } from './terminals.js'; // prettier-ignore
-import { createTrain, GUIDE_Y, LOOP_M, trackAt } from './train.js';
+import { createTrain, GUIDE_Y, LOOP_M, trackAt, type Train } from './train.js';
 import { drawYard } from './yard-mesh.js';
 
 /** Built well before the fog gives it up. */
@@ -73,7 +73,7 @@ interface Built {
   arriving: Building<Crowd> | null;
 }
 
-export function createTerminalView(host: WorldHost): TerminalView {
+export function createTerminalView(host: WorldHost, train: Train = createTrain()): TerminalView {
   const { budget, materials, mixer } = host;
   let work: Generator<void> | null = null;
   let yard: Mesh | null = null;
@@ -86,7 +86,6 @@ export function createTerminalView(host: WorldHost): TerminalView {
   let cars: InstancedMesh | null = null;
   let boards: Mesh | null = null;
   const built: Built[] = [];
-  const train = createTrain();
   /** The terminal whose inside is lit, doors and all. */
   let current: Built | null = null;
   let open = 0;
