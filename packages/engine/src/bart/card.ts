@@ -30,6 +30,9 @@ export interface Card {
   /** Where it was last held to a gate on the way in. */
   readonly inAt: number | null;
   topUp(dollars: number): void;
+  /** What a gate says to it. Nothing is taken before whoever holds it has gone through. */
+  read(station: number, isIn: boolean): Tap;
+  /** Through the gate: notes where they got in, or takes the fare. */
   tapIn(station: number): Tap;
   tapOut(station: number): Tap;
   use(purse: Purse): void;
@@ -75,7 +78,16 @@ export function createCard(purse: Purse, storage: CardStorage | null = browserSt
   }
   use(purse);
 
+  function read(station: number, isIn: boolean): Tap {
+    if (dollars === null) return { kind: 'none' };
+    if (isIn) return { kind: dollars < LEAST_FARE ? 'short' : 'in', left: dollars };
+    if (inAt === null && dollars < LOST_FARE) return { kind: 'lost' };
+    const fare = inAt === null ? LOST_FARE : fareOf(inAt, station);
+    return { kind: 'out', fare, left: dollars - fare };
+  }
+
   return {
+    read,
     get isThere() {
       return dollars !== null;
     },
@@ -90,20 +102,21 @@ export function createCard(purse: Purse, storage: CardStorage | null = browserSt
       keep();
     },
     tapIn(station): Tap {
-      if (dollars === null) return { kind: 'none' };
-      if (dollars < LEAST_FARE) return { kind: 'short', left: dollars };
-      inAt = station;
-      keep();
-      return { kind: 'in', left: dollars };
+      const it = read(station, true);
+      if (it.kind === 'in') {
+        inAt = station;
+        keep();
+      }
+      return it;
     },
     tapOut(station): Tap {
-      if (dollars === null) return { kind: 'none' };
-      if (inAt === null && dollars < LOST_FARE) return { kind: 'lost' };
-      const fare = inAt === null ? LOST_FARE : fareOf(inAt, station);
-      dollars -= fare;
-      inAt = null;
-      keep();
-      return { kind: 'out', fare, left: dollars };
+      const it = read(station, false);
+      if (it.kind === 'out') {
+        dollars = it.left;
+        inAt = null;
+        keep();
+      }
+      return it;
     },
     use,
   };

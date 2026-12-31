@@ -30,6 +30,18 @@ describe('the card', () => {
     expect(card.dollars).toBe(20 - fareOf(4, 5) - fareOf(5, AIRPORT));
   });
 
+  it('is read for nothing', () => {
+    const card = createCard('own', drawer());
+    card.topUp(20);
+    expect(card.read(4, true)).toEqual({ kind: 'in', left: 20 });
+    expect(card.inAt).toBeNull();
+    card.tapIn(4);
+    const fare = fareOf(4, 5);
+    expect(card.read(5, false)).toEqual({ kind: 'out', fare, left: 20 - fare });
+    expect(card.read(5, false)).toEqual({ kind: 'out', fare, left: 20 - fare });
+    expect([card.dollars, card.inAt]).toEqual([20, 4]);
+  });
+
   it('lets somebody out who is short, and not in again', () => {
     const card = createCard('own', drawer());
     card.topUp(2);
