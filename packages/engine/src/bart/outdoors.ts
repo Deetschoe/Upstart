@@ -11,7 +11,7 @@ import { PI } from './numbers.js'; // prettier-ignore
 
 /** What is up there. Everything else is people, the player, or a part of the station. */
 const OUTDOORS =
-  /^(sf-|airport-|car-|traffic|trash-|sun-disc|clouds|stars|placed-buildings|street-life|coast|water|sea|bay-|crossing|district|bridge|valencia|hills|missionbay|squares|greens|park|alamo|freeway|sights|civic|places|police|names|people-far)/;
+  /^(sf[-_]|airport-|car-|traffic|trash|sun-disc|sky-dome|celestial|clouds|stars|placed-|street-(life|signs|spray)|coast|water|way|sea|bay-|crossing|district|bridge|valencia|hills|missionbay|squares|greens|park|alamo|freeway|highway|outer-|far-|sight|civic|places|police|names|people-far)/;
 const UNSEEN = 31;
 const LOOK_FRAMES = 20;
 /** From one end of the tunnels to the other, with something to spare. */
