@@ -7,6 +7,7 @@ import type { Car } from '../traffic/driving.js';
 import type { TrafficShapes } from '../traffic/vehicle-shapes.js';
 import type { MapPin } from '../ui/map-pins.js';
 import type { MarketDesk } from './market-desk.js';
+import type { Listing } from './market.js';
 
 export interface MarketFleet {
   readonly cars: readonly Car[];
@@ -54,6 +55,23 @@ export function reportMarketPins(owner: FleetOwner, now: readonly MapPin[] | nul
   else pinsOf.set(owner, now);
   pins = pinsOf.size === 0 ? NO_PINS : [...pinsOf.values()].flat();
 }
+
+/** Something to drive, as a pin: the same one from the market and from the phone. */
+export const drivePin = (
+  id: string,
+  name: string,
+  note: string,
+  { x, z }: { readonly x: number; readonly z: number },
+): MapPin => ({ id, name, kind: 'spot', own: 'drive', note, x, z });
+
+/** The way to an advert, once it is agreed. */
+export const dealPin = (at: MarketDesk, listing: Listing): MapPin =>
+  drivePin(
+    `deal-${listing.key}`,
+    listing.model.name,
+    `${listing.seller.name}, $${String(at.priceOf(listing))}`,
+    at.placeOf(listing.key, listing.corner),
+  );
 
 let desk: MarketDesk | null = null;
 

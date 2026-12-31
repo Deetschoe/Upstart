@@ -1,11 +1,51 @@
 /** What is painted, chalked and taped up at the Bike Kitchen. All of it by hand. */
 
-import { css, dice, disc, fill, HAND, MONO, SANS, write, type ArtName, type ArtPainter, type Brush } from '../places/cafe-art.js'; // prettier-ignore
+import {
+  css,
+  dice,
+  disc,
+  fill,
+  HAND,
+  MONO,
+  SANS,
+  write,
+  type ArtName,
+  type ArtPainter,
+  type Brush,
+} from '../places/cafe-art.js';
 
 export const TEAL = 0x1d5c63;
 export const CREAM = 0xf4ecd8;
 export const ORANGE = 0xe2602e;
 const INK = '#23262b';
+const MARKER = '#b8322a';
+
+/** Words, starting at `x` or centred on it. */
+function say(
+  c: Brush,
+  text: string,
+  x: number,
+  y: number,
+  font: string,
+  colour: string,
+  max: number,
+  align: 'left' | 'center' = 'left',
+): void {
+  write(c, text, x, y, { font, colour, max, align });
+}
+
+/** One stroke through all of the points, two numbers each. */
+function stroke(c: Brush, ...points: readonly number[]): void {
+  c.beginPath();
+  for (let i = 0; i + 1 < points.length; i += 2) c.lineTo(points[i] ?? 0, points[i + 1] ?? 0);
+  c.stroke();
+}
+
+function ring(c: Brush, x: number, y: number, r: number): void {
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.stroke();
+}
 
 function gear(c: Brush, x: number, y: number, r: number, colour: string, hole: string): void {
   c.fillStyle = colour;
@@ -22,10 +62,7 @@ function gear(c: Brush, x: number, y: number, r: number, colour: string, hole: s
     const turn = (i / 5) * Math.PI * 2;
     c.strokeStyle = colour;
     c.lineWidth = r * 0.16;
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x + Math.cos(turn) * r * 0.7, y + Math.sin(turn) * r * 0.7);
-    c.stroke();
+    stroke(c, x, y, x + Math.cos(turn) * r * 0.7, y + Math.sin(turn) * r * 0.7);
   }
 }
 
@@ -34,26 +71,16 @@ function sketch(c: Brush, x: number, y: number, size: number, colour: string, wi
   c.strokeStyle = colour;
   c.lineWidth = width;
   const r = size * 0.36;
-  for (const side of [-0.5, 0.5]) {
-    c.beginPath();
-    c.arc(x + side * size, y, r, 0, Math.PI * 2);
-    c.stroke();
+  for (const side of [-0.5, 0.5]) ring(c, x + side * size, y, r);
+  // From the back hub round the frame, then seat, saddle, fork and bars.
+  for (const line of [
+    [-0.5, 0, -0.02, 0, 0.36, 0.42, -0.18, 0.42, -0.5, 0],
+    [-0.02, 0, -0.22, 0.55],
+    [-0.32, 0.56, -0.12, 0.56],
+    [0.5, 0, 0.33, 0.6, 0.48, 0.62],
+  ]) {
+    stroke(c, ...line.map((at, i) => (i % 2 === 0 ? x + at * size : y - at * size)));
   }
-  const at = (u: number, v: number): [number, number] => [x + u * size, y - v * size];
-  c.beginPath();
-  c.moveTo(...at(-0.5, 0));
-  c.lineTo(...at(-0.02, 0));
-  c.lineTo(...at(0.36, 0.42));
-  c.lineTo(...at(-0.18, 0.42));
-  c.lineTo(...at(-0.5, 0));
-  c.moveTo(...at(-0.02, 0));
-  c.lineTo(...at(-0.22, 0.55));
-  c.moveTo(...at(-0.32, 0.56));
-  c.lineTo(...at(-0.12, 0.56));
-  c.moveTo(...at(0.5, 0));
-  c.lineTo(...at(0.33, 0.6));
-  c.lineTo(...at(0.48, 0.62));
-  c.stroke();
 }
 
 const fascia: ArtPainter = (c, w, h, { plan }) => {
@@ -66,18 +93,17 @@ const fascia: ArtPainter = (c, w, h, { plan }) => {
   }
   gear(c, 44, h / 2, 29, css(ORANGE), ground);
   gear(c, w - 44, h / 2, 29, css(ORANGE), ground);
-  write(c, 'BIKE KITCHEN', w / 2, h / 2 - 5, {
-    font: `800 48px ${HAND}`,
-    colour: ink,
-    align: 'center',
-    max: w - 180,
-  });
-  write(c, 'fix it yourself. we will watch.', w / 2, h - 13, {
-    font: `600 15px ${HAND}`,
-    colour: css(ORANGE),
-    align: 'center',
-    max: w - 180,
-  });
+  say(c, 'BIKE KITCHEN', w / 2, h / 2 - 5, `800 48px ${HAND}`, ink, w - 180, 'center');
+  say(
+    c,
+    'fix it yourself. we will watch.',
+    w / 2,
+    h - 13,
+    `600 15px ${HAND}`,
+    css(ORANGE),
+    w - 180,
+    'center',
+  );
 };
 
 /** The whiteboard: how it works, in steps, and what became of the last few. */
@@ -87,16 +113,23 @@ const whiteboard: ArtPainter = (c, w, h) => {
   for (let i = 0; i < 40; i += 1) {
     disc(c, 'rgba(40,80,160,0.025)', roll() * w, roll() * h, 8 + roll() * 18, 0.4);
   }
-  write(c, 'HOW THIS WORKS', 12, 15, { font: `700 15px ${HAND}`, colour: '#b8322a', align: 'left', max: 150 }); // prettier-ignore
-  const steps = ['Write your name', 'Take an apron', 'Take the bike apart', 'Ask what that was', 'Put it back', 'Count what is left']; // prettier-ignore
+  say(c, 'HOW THIS WORKS', 12, 15, `700 15px ${HAND}`, MARKER, 150);
+  const steps = [
+    'Write your name',
+    'Take an apron',
+    'Take the bike apart',
+    'Ask what that was',
+    'Put it back',
+    'Count what is left',
+  ];
   steps.forEach((step, i) => {
     const y = 37 + i * 20;
     disc(c, '#2b5aa8', 18, y, 7);
-    write(c, String(i + 1), 18, y + 0.5, { font: `700 10px ${SANS}`, colour: '#fff', align: 'center', max: 12 }); // prettier-ignore
-    write(c, step, 30, y, { font: `600 12.5px ${HAND}`, colour: INK, align: 'left', max: 122 });
+    say(c, String(i + 1), 18, y + 0.5, `700 10px ${SANS}`, '#fff', 12, 'center');
+    say(c, step, 30, y, `600 12.5px ${HAND}`, INK, 122);
   });
   fill(c, 'rgba(35,38,43,0.35)', 160, 10, 1, h - 20);
-  write(c, 'TODAY', 170, 15, { font: `700 13px ${HAND}`, colour: '#b8322a', align: 'left', max: 80 }); // prettier-ignore
+  say(c, 'TODAY', 170, 15, `700 13px ${HAND}`, MARKER, 80);
   [
     ['Dot', 'flat'],
     ['Emil', 'flat'],
@@ -105,8 +138,8 @@ const whiteboard: ArtPainter = (c, w, h) => {
     ['Dot', 'nail'],
   ].forEach(([who = '', what = ''], i) => {
     const y = 38 + i * 17;
-    write(c, who, 170, y, { font: `600 12px ${HAND}`, colour: '#2b5aa8', align: 'left', max: 44 });
-    write(c, what, 212, y, { font: `600 12px ${HAND}`, colour: INK, align: 'left', max: 40 });
+    say(c, who, 170, y, `600 12px ${HAND}`, '#2b5aa8', 44);
+    say(c, what, 212, y, `600 12px ${HAND}`, INK, 40);
   });
   sketch(c, 208, 140, 34, '#2b7a48');
 };
@@ -126,11 +159,9 @@ const workshop: ArtPainter = (c, w, h, { night }) => {
     sketch(c, 26 + i * 41, 48 + roll() * 9, 24, colours[i % colours.length] ?? '#fff', 2.2);
   }
   for (let i = 0; i < 9; i += 1) {
-    c.strokeStyle = '#23262b';
+    c.strokeStyle = INK;
     c.lineWidth = 3;
-    c.beginPath();
-    c.arc(14 + i * 29, 82, 11, 0, Math.PI * 2);
-    c.stroke();
+    ring(c, 14 + i * 29, 82, 11);
   }
   fill(c, '#7c5a38', 0, 116, w, 8);
   fill(c, '#2f2a26', 0, 124, w, h);
@@ -168,10 +199,10 @@ const free: ArtPainter = (c, w, h) => {
   for (let i = 0; i < 24; i += 1) {
     fill(c, 'rgba(90,55,25,0.12)', 0, roll() * h, w, 1);
   }
-  write(c, 'FREE', w / 2, 27, { font: `800 34px ${HAND}`, colour: INK, align: 'center', max: w - 8 }); // prettier-ignore
+  say(c, 'FREE', w / 2, 27, `800 34px ${HAND}`, INK, w - 8, 'center');
   sketch(c, w / 2, 63, 34, INK, 2.4);
-  write(c, 'as in: nobody', w / 2, 88, { font: `600 11px ${HAND}`, colour: INK, align: 'center', max: w - 8 }); // prettier-ignore
-  write(c, 'would pay', w / 2, 101, { font: `600 11px ${HAND}`, colour: INK, align: 'center', max: w - 8 }); // prettier-ignore
+  say(c, 'as in: nobody', w / 2, 88, `600 11px ${HAND}`, INK, w - 8, 'center');
+  say(c, 'would pay', w / 2, 101, `600 11px ${HAND}`, INK, w - 8, 'center');
 };
 
 const risk: ArtPainter = (c, w, h) => {
@@ -180,13 +211,22 @@ const risk: ArtPainter = (c, w, h) => {
   fill(c, INK, 5, h - 8, w - 10, 3);
   const lines = ['LEAVE BIKES', 'AT YOUR', 'OWN RISK', '', 'LOVE IT?', 'TAG IT.'];
   lines.forEach((line, i) => {
-    write(c, line, w / 2, 21 + i * 14, { font: `800 ${i < 3 ? '12' : '13'}px ${SANS}`, colour: i < 3 ? INK : '#b8322a', align: 'center', max: w - 10 }); // prettier-ignore
+    say(
+      c,
+      line,
+      w / 2,
+      21 + i * 14,
+      `800 ${i < 3 ? '12' : '13'}px ${SANS}`,
+      i < 3 ? INK : MARKER,
+      w - 10,
+      'center',
+    );
   });
 };
 
 const anatomy: ArtPainter = (c, w, h) => {
   fill(c, css(CREAM), 0, 0, w, h);
-  write(c, 'PARTS OF A BIKE', w / 2, 12, { font: `700 9px ${MONO}`, colour: INK, align: 'center', max: w - 6 }); // prettier-ignore
+  say(c, 'PARTS OF A BIKE', w / 2, 12, `700 9px ${MONO}`, INK, w - 6, 'center');
   sketch(c, w / 2, 58, 38, css(TEAL), 2.4);
   const names = [
     ['seat', 12, 26],
@@ -196,7 +236,7 @@ const anatomy: ArtPainter = (c, w, h) => {
     ['rust', 42, 101],
   ] as const;
   for (const [name, x, y] of names) {
-    write(c, name, x, y, { font: `600 8px ${HAND}`, colour: '#b8322a', align: name === 'rust' ? 'center' : 'left', max: 44 }); // prettier-ignore
+    say(c, name, x, y, `600 8px ${HAND}`, MARKER, 44, name === 'rust' ? 'center' : 'left');
   }
 };
 
@@ -227,10 +267,9 @@ const mural: ArtPainter = (c, w, h) => {
   c.lineWidth = 3;
   for (let i = 0; i < 13; i += 1) {
     const turn = Math.PI + (i / 12) * Math.PI;
-    c.beginPath();
-    c.moveTo(w * 0.5 + Math.cos(turn) * 80, h * 0.98 + Math.sin(turn) * 80);
-    c.lineTo(w * 0.5 + Math.cos(turn) * 170, h * 0.98 + Math.sin(turn) * 170);
-    c.stroke();
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const [x, y] = [w / 2, h * 0.98];
+    stroke(c, x + cos * 80, y + sin * 80, x + cos * 170, y + sin * 170);
   }
   // The hills, and everybody walking up them beside theirs.
   c.fillStyle = '#143f45';
@@ -242,7 +281,7 @@ const mural: ArtPainter = (c, w, h) => {
   c.lineTo(w, h);
   c.fill();
   sketch(c, w * 0.5, h * 0.47, 62, css(CREAM), 5);
-  write(c, 'EVERYBODY GETS A BIKE', w / 2, 17, { font: `800 17px ${HAND}`, colour: css(CREAM), align: 'center', max: w - 16 }); // prettier-ignore
+  say(c, 'EVERYBODY GETS A BIKE', w / 2, 17, `800 17px ${HAND}`, css(CREAM), w - 16, 'center');
 };
 
 export const KITCHEN_ART: Partial<Readonly<Record<ArtName, ArtPainter>>> = Object.freeze({

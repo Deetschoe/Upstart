@@ -18,6 +18,8 @@ import { GARAGE_KEYS, type OwnedVehicle } from './garage-save.js';
 import { getIn, isTakenAt, keptCar, nearest, standAt, type Spot } from './kept.js';
 import { kerbNear, type KerbSpot } from './kerb.js';
 import {
+  dealPin,
+  drivePin,
   MOST_OF,
   reportFleet,
   reportMarketDesk,
@@ -333,25 +335,8 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     const wanted = deal === null ? null : ledger.listings().find(({ key }) => key === deal.key);
     const pins: MapPin[] = books
       .filter(({ model }) => driven?.model.id !== model)
-      .map(({ model, x, z }) => ({
-        id: `own-${model}`,
-        name: usedModel(model)?.name ?? '',
-        kind: 'spot',
-        own: 'drive',
-        note: 'Yours',
-        x,
-        z,
-      }));
-    if (wanted != null) {
-      pins.push({
-        id: `deal-${wanted.key}`,
-        name: wanted.model.name,
-        kind: 'spot',
-        own: 'drive',
-        note: `${wanted.seller.name}, $${String(ledger.priceOf(wanted))}`,
-        ...placeOf(wanted.key, wanted.corner),
-      });
-    }
+      .map((one) => drivePin(`own-${one.model}`, usedModel(one.model)?.name ?? '', 'Yours', one));
+    if (wanted != null) pins.push(dealPin(desk, wanted));
     const next = pins.map(({ id, x, z }) => `${id} ${x.toFixed(0)} ${z.toFixed(0)}`).join();
     if (next === pinned) return;
     pinned = next;

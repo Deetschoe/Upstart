@@ -6,7 +6,7 @@
 
 import { Color } from 'three';
 
-import { Shape } from '../traffic/shape.js';
+import { Shape, type Point } from '../traffic/shape.js';
 import {
   DOOR_BANDS,
   flankPatch,
@@ -29,6 +29,44 @@ const CREAM = hex(0xf2ead6);
 const GLOW = hex(0xfff0c0);
 
 const SIDES = [-1, 1] as const;
+
+/** The same bar on both sides of it. */
+function bars(shape: Shape, from: Point, to: Point, thick: number, colour: Color): void {
+  for (const side of SIDES) {
+    shape.bar([from[0] * side, from[1], from[2]], [to[0] * side, to[1], to[2]], thick, colour);
+  }
+}
+
+function boxes(shape: Shape, middle: Point, size: Point, colour: Color): void {
+  for (const side of SIDES) shape.box([middle[0] * side, middle[1], middle[2]], size, colour);
+}
+
+/** Words to be read from before it and from behind it, `out` from `middle`. */
+function sign(
+  shape: Shape,
+  words: string,
+  [x, y, z]: Point,
+  out: number,
+  high: number,
+  colour: Color,
+): void {
+  for (const way of SIDES) {
+    shape.text(words, [x, y, z + out * way], [way, 0, 0], [0, 0, way], high, colour);
+  }
+}
+
+/** And from the left and the right. */
+function sideSign(
+  shape: Shape,
+  words: string,
+  [x, y, z]: Point,
+  high: number,
+  colour: Color,
+): void {
+  for (const side of SIDES) {
+    shape.text(words, [x * side, y, z], [0, 0, -side], [side, 0, 0], high, colour);
+  }
+}
 
 /** A door's worth of flank in another colour, following every bend of it. */
 function panel(
@@ -55,8 +93,7 @@ function rust(shape: Shape, profile: Profile, y: number): void {
   }
 }
 
-function beige(): Shape {
-  const s = new Shape();
+function beige(s: Shape): void {
   // One door in the green of another car altogether, and its handle.
   panel(s, SALOON.profile, [-0.19, 0.81], DOOR_BANDS, hex(0x4f7a62), [1]);
   flankPatch(s, SALOON.profile, -0.12, 0.06, 0.74, 0.77, DARK, 0.02, [1]);
@@ -67,41 +104,29 @@ function beige(): Shape {
   // The aerial is a coat hanger.
   s.bar([0.62, 0.9, 1.0], [0.66, 1.62, 0.86], 0.014, STEEL);
   s.bar([0.66, 1.62, 0.86], [0.54, 1.5, 0.88], 0.014, STEEL);
-  return s;
 }
 
-function leaner(): Shape {
-  const s = new Shape();
+function leaner(s: Shape): void {
   panel(s, HATCH_PROFILE, [1.05, 1.62], [[0.62, 0.74]], hex(0x6d7177), [-1]);
   rust(s, HATCH_PROFILE, 0.32);
   // The spare, which has been on for years, on the side it has opinions about.
   s.drum([0.8, 0.31, 1.22], 'x', 0.2, 0.2, 10, hex(0xe0b020));
   // Tape over the rear lamp.
   s.box([-0.66, 0.78, -1.98], [0.22, 0.2, 0.012], hex(0xb9bcc0));
-  return s;
 }
 
-function lessons(): Shape {
-  const s = new Shape();
+function lessons(s: Shape): void {
   s.box([0, 1.66, -0.3], [0.9, 0.3, 0.2], CREAM);
-  for (const way of SIDES) {
-    s.text('LEARN', [0, 1.72, -0.3 + 0.106 * way], [way, 0, 0], [0, 0, way], 0.12, RED);
-    s.text('SLOWLY', [0, 1.58, -0.3 + 0.106 * way], [way, 0, 0], [0, 0, way], 0.075, DARK);
-  }
+  sign(s, 'LEARN', [0, 1.72, -0.3], 0.106, 0.12, RED);
+  sign(s, 'SLOWLY', [0, 1.58, -0.3], 0.106, 0.075, DARK);
   panel(s, HATCH_PROFILE, [-1.1, 0.74], [[0.56, 0.62]], RED);
   s.box([0.5, 0.5, 1.99], [0.26, 0.26, 0.012], CREAM);
   s.text('L', [0.5, 0.5, 2.0], [1, 0, 0], [0, 0, 1], 0.2, RED);
-  return s;
 }
 
-function lashes(): Shape {
-  const s = new Shape();
-  for (const side of SIDES) {
-    for (let i = 0; i < 5; i += 1) {
-      const x = side * (0.42 + i * 0.075);
-      const tip = side * (0.4 + i * 0.105);
-      s.bar([x, 0.71, 1.95], [tip, 0.86, 2.1], 0.022, DARK);
-    }
+function lashes(s: Shape): void {
+  for (let i = 0; i < 5; i += 1) {
+    bars(s, [0.42 + i * 0.075, 0.71, 1.95], [0.4 + i * 0.105, 0.86, 2.1], 0.022, DARK);
   }
   // A smile, and a flower that nods to it.
   for (let i = 0; i < 6; i += 1) {
@@ -115,11 +140,9 @@ function lashes(): Shape {
     s.box([0.6 + Math.cos(a) * 0.07, 1.52 + Math.sin(a) * 0.07, -1.8], [0.07, 0.07, 0.02], CREAM);
   }
   s.box([0.6, 1.52, -1.79], [0.07, 0.07, 0.03], hex(0xf2c230));
-  return s;
 }
 
-function woody(): Shape {
-  const s = new Shape();
+function woody(s: Shape): void {
   const wood = hex(0x9a6a38);
   const plank = hex(0xc99a5a);
   for (const span of [
@@ -133,19 +156,15 @@ function woody(): Shape {
     flankPatch(s, SALOON.profile, span[1] - 0.05, span[1], 0.36, 0.8, plank, 0.02);
   }
   // A roof rack with a suitcase on it that was there when he bought it.
-  for (const x of [-0.5, 0.5]) s.bar([x, 1.52, -0.95], [x, 1.52, 0.25], 0.035, CHROME);
+  bars(s, [0.5, 1.52, -0.95], [0.5, 1.52, 0.25], 0.035, CHROME);
   for (const z of [-0.9, -0.35, 0.2]) s.bar([-0.52, 1.52, z], [0.52, 1.52, z], 0.03, CHROME);
   s.box([-0.12, 1.64, -0.62], [0.72, 0.2, 0.44], hex(0x6d3f24));
   s.box([-0.12, 1.75, -0.62], [0.08, 0.02, 0.46], BRASS);
-  return s;
 }
 
-function cab(): Shape {
-  const s = new Shape();
+function cab(s: Shape): void {
   s.box([0, 1.51, -0.32], [0.56, 0.15, 0.2], hex(0x3a3f47));
-  for (const way of SIDES) {
-    s.text('NOT A CAB', [0, 1.51, -0.32 + 0.105 * way], [way, 0, 0], [0, 0, way], 0.055, CREAM);
-  }
+  sign(s, 'NOT A CAB', [0, 1.51, -0.32], 0.105, 0.055, CREAM);
   // The chequers, most of them.
   for (let i = 0; i < 18; i += 1) {
     if (i === 7 || i === 12) continue;
@@ -153,11 +172,9 @@ function cab(): Shape {
     const y = i % 2 === 0 ? 0.56 : 0.62;
     flankPatch(s, SALOON.profile, z, z + 0.105, y, y + 0.06, DARK, 0.013);
   }
-  return s;
 }
 
-function farm(): Shape {
-  const s = new Shape();
+function farm(s: Shape): void {
   const hay = hex(0xd8b64c);
   s.box([0.28, 1.34, -1.6], [0.86, 0.48, 0.56], hay);
   s.box([-0.3, 1.34, -2.14], [0.9, 0.46, 0.54], hex(0xcaa53e));
@@ -177,32 +194,24 @@ function farm(): Shape {
   rust(s, PICKUP_PROFILE, 0.46);
   rust(s, PICKUP_PROFILE, 0.8);
   // Horns, off something that did not need them any more.
-  for (const side of SIDES) {
-    s.bar([0.06 * side, 1.13, 2.4], [0.44 * side, 1.18, 2.44], 0.07, CREAM);
-    s.bar([0.44 * side, 1.18, 2.44], [0.6 * side, 1.4, 2.5], 0.045, CREAM);
-  }
-  return s;
+  bars(s, [0.06, 1.13, 2.4], [0.44, 1.18, 2.44], 0.07, CREAM);
+  bars(s, [0.44, 1.18, 2.44], [0.6, 1.4, 2.5], 0.045, CREAM);
 }
 
-function bakery(): Shape {
-  const s = new Shape();
+function bakery(s: Shape): void {
   const crust = hex(0xb06a2c);
-  for (const side of SIDES) {
-    const x = (VAN_PROFILE.half + 0.012) * side;
-    // The old name painted over, and a new idea under it.
-    s.text('BREAD', [x, 1.58, -1], [0, 0, -side], [side, 0, 0], 0.34, crust);
-    s.text('WAS HERE', [x, 1.22, -1], [0, 0, -side], [side, 0, 0], 0.13, hex(0x8f7a58));
-  }
+  const x = VAN_PROFILE.half + 0.012;
+  // The old name painted over, and a new idea under it.
+  sideSign(s, 'BREAD', [x, 1.58, -1], 0.34, crust);
+  sideSign(s, 'WAS HERE', [x, 1.22, -1], 0.13, hex(0x8f7a58));
   // The loaf on the roof.
   s.drum([0, 2.42, -0.8], 'z', 0.34, 1.9, 9, hex(0xc98440), hex(0xf0d6a4));
   for (let i = 0; i < 4; i += 1) {
     s.bar([-0.2, 2.72, -1.45 + i * 0.42], [0.2, 2.74, -1.25 + i * 0.42], 0.05, hex(0xf0d6a4));
   }
-  return s;
 }
 
-function camper(): Shape {
-  const s = new Shape();
+function camper(s: Shape): void {
   const canvas = hex(0xe9e2cf);
   // The roof that lifts at one end, which nobody has got down since 1998.
   s.box([0, 2.24, -0.9], [1.5, 0.06, 2.3], CREAM);
@@ -236,21 +245,17 @@ function camper(): Shape {
     ],
     hex(0xd9743a),
   );
-  for (const side of SIDES) {
-    const x = (VAN_PROFILE.half + 0.01) * side;
-    s.box([x, 1.1, -0.7], [0.01, 0.12, 3.5], CREAM);
-    s.box([x, 1.62, -1.1], [0.012, 0.46, 1.5], DARK);
-    for (const z of [-1.62, -0.58]) s.box([x, 1.62, z], [0.02, 0.46, 0.34], hex(0xe6c65a));
-  }
+  const x = VAN_PROFILE.half + 0.01;
+  boxes(s, [x, 1.1, -0.7], [0.01, 0.12, 3.5], CREAM);
+  boxes(s, [x, 1.62, -1.1], [0.012, 0.46, 1.5], DARK);
+  for (const z of [-1.62, -0.58]) boxes(s, [x, 1.62, z], [0.02, 0.46, 0.34], hex(0xe6c65a));
   s.drum([0.5, 2.5, 0.5], 'y', 0.05, 0.6, 7, STEEL);
   s.drum([0.5, 2.84, 0.5], 'y', 0.1, 0.05, 7, DARK, DARK, 0, 0.02);
   // The spare on the nose, with a cover somebody crocheted.
   s.drum([0, 0.98, 2.62], 'z', 0.3, 0.14, 12, DARK, hex(0x5a9a90));
-  return s;
 }
 
-function fins(): Shape {
-  const s = new Shape();
+function fins(s: Shape): void {
   s.around([0, 0.8, -1.6]);
   for (const side of SIDES) {
     const x = 0.82 * side;
@@ -277,20 +282,18 @@ function fins(): Shape {
   s.bar([0, 0.86, 1.4], [0, 0.96, 2.2], 0.05, CHROME);
   // A white roof, which is what one paid extra for.
   s.box([0, 1.455, -0.36], [1.16, 0.03, 1.26], CREAM);
-  return s;
 }
 
-function lowrider(): Shape {
-  const s = new Shape();
+function lowrider(s: Shape): void {
   const gold = hex(0xe0b84a);
   const hot = hex(0xd9488f);
   flankPatch(s, SALOON.profile, -2, 2, 0.7, 0.72, gold, 0.014);
   flankPatch(s, SALOON.profile, -1.7, 1.6, 0.64, 0.66, hot, 0.014);
   flankPatch(s, SALOON.profile, -1.0, 0.8, 0.3, 0.36, CHROME, 0.02);
+  bars(s, [0.12, 0.93, 1.1], [0.42, 0.83, 1.9], 0.022, gold);
+  bars(s, [0.42, 0.83, 1.9], [0.12, 0.79, 2.15], 0.022, gold);
+  bars(s, [0.2, 0.965, -1.7], [0.5, 0.945, -2.1], 0.022, hot);
   for (const side of SIDES) {
-    s.bar([0.12 * side, 0.93, 1.1], [0.42 * side, 0.83, 1.9], 0.022, gold);
-    s.bar([0.42 * side, 0.83, 1.9], [0.12 * side, 0.79, 2.15], 0.022, gold);
-    s.bar([0.2 * side, 0.965, -1.7], [0.5 * side, 0.945, -2.1], 0.022, hot);
     // Out over the wheels, thin and very shiny.
     for (const z of [1.38, -1.32]) s.drum([0.93 * side, 0.32, z], 'x', 0.12, 0.05, 10, gold);
   }
@@ -298,50 +301,38 @@ function lowrider(): Shape {
   // The dice, which are the point.
   s.box([0.05, 1.18, 0.55], [0.07, 0.07, 0.07], CREAM);
   s.box([-0.04, 1.1, 0.55], [0.07, 0.07, 0.07], CREAM);
-  return s;
 }
 
-function comma(): Shape {
-  const s = new Shape();
+function comma(s: Shape): void {
   const flame = hex(0xff7a1c);
   const hot = hex(0xffd23a);
   // A wing off something that flew.
-  for (const side of SIDES) {
-    s.bar([0.5 * side, 0.95, -1.72], [0.5 * side, 1.92, -1.98], 0.06, DARK);
-    s.box([0.98 * side, 1.95, -2.02], [0.04, 0.34, 0.5], flame);
-    for (const [i, z] of [1.5, 1.2, 0.86, 0.44].entries()) {
-      flankPatch(s, HATCH_PROFILE, z - 0.42, z, 0.44 + i * 0.05, 0.5 + i * 0.05, flame, 0.014, [
-        side,
-      ]);
-      flankPatch(s, HATCH_PROFILE, z - 0.2, z, 0.5 + i * 0.05, 0.56 + i * 0.05, hot, 0.014, [side]);
-    }
-    s.drum([0.42 * side, 0.3, -2.02], 'z', 0.1, 0.24, 9, CHROME, DARK);
-    s.drum([0.2 * side, 0.3, -2.02], 'z', 0.1, 0.24, 9, CHROME, DARK);
+  bars(s, [0.5, 0.95, -1.72], [0.5, 1.92, -1.98], 0.06, DARK);
+  boxes(s, [0.98, 1.95, -2.02], [0.04, 0.34, 0.5], flame);
+  for (const [i, z] of [1.5, 1.2, 0.86, 0.44].entries()) {
+    const y = 0.44 + i * 0.05;
+    flankPatch(s, HATCH_PROFILE, z - 0.42, z, y, y + 0.06, flame, 0.014);
+    flankPatch(s, HATCH_PROFILE, z - 0.2, z, y + 0.06, y + 0.12, hot, 0.014);
+  }
+  for (const x of [-0.42, -0.2, 0.2, 0.42]) {
+    s.drum([x, 0.3, -2.02], 'z', 0.1, 0.24, 9, CHROME, DARK);
   }
   s.box([0, 1.95, -2.02], [1.94, 0.05, 0.46], DARK);
   // The engine did not fit under the bonnet.
   s.box([0, 1.02, 1.3], [0.52, 0.26, 0.56], STEEL);
-  for (const side of SIDES) {
-    for (const z of [1.12, 1.3, 1.48]) {
-      s.bar([0.2 * side, 1.1, z], [0.46 * side, 1.2, z - 0.1], 0.06, CHROME);
-    }
-  }
+  for (const z of [1.12, 1.3, 1.48]) bars(s, [0.2, 1.1, z], [0.46, 1.2, z - 0.1], 0.06, CHROME);
   s.box([0, 1.2, 1.3], [0.34, 0.12, 0.4], RED);
   s.box([0, 0.24, 1.98], [1.7, 0.05, 0.36], DARK);
   s.box([0, 1.535, -0.4], [0.3, 0.012, 1.4], CREAM);
-  return s;
 }
 
 /** Rear rack, or whatever else goes on one. */
 function rack(s: Shape): void {
-  s.bar([-0.09, 0.76, -0.36], [-0.09, 0.76, -0.8], 0.02, STEEL);
-  s.bar([0.09, 0.76, -0.36], [0.09, 0.76, -0.8], 0.02, STEEL);
-  for (const side of SIDES)
-    s.bar([0.08 * side, 0.76, -0.7], [0.05 * side, 0.36, -0.54], 0.018, STEEL);
+  bars(s, [0.09, 0.76, -0.36], [0.09, 0.76, -0.8], 0.02, STEEL);
+  bars(s, [0.08, 0.76, -0.7], [0.05, 0.36, -0.54], 0.018, STEEL);
 }
 
-function granny(): Shape {
-  const s = new Shape();
+function granny(s: Shape): void {
   s.box([0, 0.98, 0.62], [0.4, 0.24, 0.28], WICKER, 0, 1.16);
   s.box([0, 1.11, 0.62], [0.36, 0.02, 0.24], hex(0x6d4c24));
   s.box([0.04, 1.14, 0.62], [0.12, 0.08, 0.2], hex(0x8fb35a));
@@ -349,11 +340,9 @@ function granny(): Shape {
   rack(s);
   s.box([0, 0.93, -0.27], [0.24, 0.05, 0.3], hex(0x7a4a2c));
   s.drum([0.16, 1.05, 0.36], 'y', 0.035, 0.03, 8, CHROME);
-  return s;
 }
 
-function streamers(): Shape {
-  const s = new Shape();
+function streamers(s: Shape): void {
   const colours = [hex(0xe05fa8), CREAM, hex(0x59b7d9)];
   for (const side of SIDES) {
     for (let i = 0; i < 6; i += 1) {
@@ -374,55 +363,42 @@ function streamers(): Shape {
       hot(i),
     );
   }
-  return s;
 }
 const hot = (i: number): Color => hex([0xffd23a, 0x59b7d9, 0xe05fa8, 0x7ed06a][i % 4] ?? 0xffffff);
 
-function fixie(): Shape {
-  const s = new Shape();
+function fixie(s: Shape): void {
   s.box([0, 0.92, -0.24], [0.13, 0.04, 0.27], hex(0x9a5f34));
-  for (const side of SIDES) s.box([0.21 * side, 1, 0.38], [0.09, 0.05, 0.05], hex(0x2ab3a4));
+  boxes(s, [0.21, 1, 0.38], [0.09, 0.05, 0.05], hex(0x2ab3a4));
   // Cards in the spokes of the wheel that never stops.
   s.box([0.02, 0.56, -0.53], [0.012, 0.12, 0.08], RED);
   s.box([-0.02, 0.18, -0.47], [0.012, 0.12, 0.08], hex(0x2f5aa8));
-  return s;
 }
 
-function cargo(): Shape {
-  const s = new Shape();
+function cargo(s: Shape): void {
   const ply = hex(0xc99c62);
   s.box([0, 0.72, 0.78], [0.56, 0.06, 0.66], ply);
-  for (const side of SIDES) s.box([0.28 * side, 0.9, 0.78], [0.03, 0.42, 0.68], ply);
+  boxes(s, [0.28, 0.9, 0.78], [0.03, 0.42, 0.68], ply);
   s.box([0, 0.9, 1.11], [0.58, 0.42, 0.03], ply);
   s.box([0, 0.9, 0.45], [0.58, 0.42, 0.03], ply);
   // The amplifier.
   s.box([0, 1.0, 0.76], [0.44, 0.5, 0.3], DARK);
   s.box([0, 0.96, 0.92], [0.38, 0.34, 0.01], hex(0x7a7f86));
   s.box([0, 1.2, 0.92], [0.38, 0.06, 0.012], BRASS);
-  s.bar([-0.22, 0.4, 0.5], [-0.22, 0.7, 0.9], 0.03, STEEL);
-  s.bar([0.22, 0.4, 0.5], [0.22, 0.7, 0.9], 0.03, STEEL);
-  return s;
+  bars(s, [0.22, 0.4, 0.5], [0.22, 0.7, 0.9], 0.03, STEEL);
 }
 
-function racer(): Shape {
-  const s = new Shape();
-  for (const side of SIDES) {
-    s.bar([0.2 * side, 1, 0.38], [0.2 * side, 0.99, 0.52], 0.03, CREAM);
-    s.bar([0.2 * side, 0.99, 0.52], [0.2 * side, 0.85, 0.48], 0.03, CREAM);
-  }
+function racer(s: Shape): void {
+  bars(s, [0.2, 1, 0.38], [0.2, 0.99, 0.52], 0.03, CREAM);
+  bars(s, [0.2, 0.99, 0.52], [0.2, 0.85, 0.48], 0.03, CREAM);
   s.bar([0.03, 0.42, 0.08], [0.03, 0.62, 0.21], 0.07, hex(0xf2f2ee));
   s.bar([0.03, 0.62, 0.21], [0.03, 0.66, 0.235], 0.045, RED);
   s.box([0, 0.93, -0.24], [0.1, 0.035, 0.28], CREAM);
   // A number nobody took off, from a race nobody won.
   s.box([0, 0.66, 0.1], [0.05, 0.14, 0.18], CREAM);
-  for (const side of SIDES) {
-    s.text('41', [0.028 * side, 0.66, 0.1], [0, 0, -side], [side, 0, 0], 0.09, DARK);
-  }
-  return s;
+  sideSign(s, '41', [0.028, 0.66, 0.1], 0.09, DARK);
 }
 
-function electric(): Shape {
-  const s = new Shape();
+function electric(s: Shape): void {
   rack(s);
   // The lunch box: tape, wires, and one lamp that ought to be green.
   s.box([0, 0.87, -0.6], [0.26, 0.2, 0.34], hex(0x3d79c2));
@@ -434,12 +410,10 @@ function electric(): Shape {
   s.drum([0, 0.34, -0.53], 'x', 0.13, 0.12, 12, DARK, STEEL);
   s.box([0.12, 1.06, 0.36], [0.1, 0.07, 0.03], DARK);
   s.box([0.12, 1.065, 0.342], [0.07, 0.04, 0.01], GLOW, 1);
-  return s;
 }
 
 /** What is left on a free one. */
-function wreck(which: number): Shape {
-  const s = new Shape();
+function wreck(s: Shape, which: number): void {
   // Rust on the joints of all of them.
   for (const at of [
     [0, 0.34, -0.5],
@@ -466,10 +440,9 @@ function wreck(which: number): Shape {
     s.box([0.02, 0.935, -0.17], [0.18, 0.055, 0.05], hex(0x8f9398));
     s.bar([0.24, 1, 0.38], [0.3, 0.8, 0.36], 0.02, DARK);
   }
-  return s;
 }
 
-const MADE: Readonly<Record<string, () => Shape>> = Object.freeze({
+const MADE: Readonly<Record<string, (s: Shape) => void>> = Object.freeze({
   beige,
   leaner,
   lessons,
@@ -488,10 +461,20 @@ const MADE: Readonly<Record<string, () => Shape>> = Object.freeze({
   cargo,
   racer,
   electric,
-  'rust-one': () => wreck(0),
-  'rust-two': () => wreck(1),
-  'rust-three': () => wreck(2),
+  'rust-one': (s) => {
+    wreck(s, 0);
+  },
+  'rust-two': (s) => {
+    wreck(s, 1);
+  },
+  'rust-three': (s) => {
+    wreck(s, 2);
+  },
 });
 
 /** Nothing at all, for a model without any. */
-export const usedShape = (id: string): Shape => (MADE[id] ?? ((): Shape => new Shape()))();
+export function usedShape(id: string): Shape {
+  const shape = new Shape();
+  MADE[id]?.(shape);
+  return shape;
+}

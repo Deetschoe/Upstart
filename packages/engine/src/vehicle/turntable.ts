@@ -36,22 +36,17 @@ function readShape(shape: Shape, tint: Rgb | 'pane', place: Place, into: number[
   const at = geometry.getAttribute('position');
   const colour = geometry.getAttribute('color');
   const lamp = geometry.getAttribute('lamp');
+  const normals = geometry.getAttribute('normal');
   const [ox, oy, oz] = place(0, 0, 0);
   for (let i = 0; i + 2 < at.count; i += 3) {
-    let [nx, ny, nz] = [0, 0, 0];
-    const normals = geometry.getAttribute('normal');
-    for (let k = 0; k < 3; k += 1) {
-      into.push(...place(at.getX(i + k), at.getY(i + k), at.getZ(i + k)));
-      const [ax, ay, az] = place(normals.getX(i + k), normals.getY(i + k), normals.getZ(i + k));
-      nx += ax - ox;
-      ny += ay - oy;
-      nz += az - oz;
-    }
-    const long = Math.hypot(nx, ny, nz) || 1;
-    const isLit = lamp.getX(i) !== 0;
+    for (let k = i; k < i + 3; k += 1) into.push(...place(at.getX(k), at.getY(k), at.getZ(k)));
+    const [ax, ay, az] = place(normals.getX(i), normals.getY(i), normals.getZ(i));
+    const [nx, ny, nz] = [ax - ox, ay - oy, az - oz];
+    // Nought for a lamp, which faces everywhere.
+    const long = lamp.getX(i) === 0 ? Math.hypot(nx, ny, nz) || 1 : Infinity;
     const by: Rgb = tint === 'pane' ? PANE : tint;
     const own: Rgb = tint === 'pane' ? [1, 1, 1] : [colour.getX(i), colour.getY(i), colour.getZ(i)];
-    into.push(isLit ? 0 : nx / long, isLit ? 0 : ny / long, isLit ? 0 : nz / long);
+    into.push(nx / long, ny / long, nz / long);
     into.push(own[0] * by[0], own[1] * by[1], own[2] * by[2]);
   }
 }

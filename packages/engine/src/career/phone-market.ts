@@ -12,7 +12,7 @@ import type { PhoneHost } from '../runtime/world-layer.js';
 import { icon, type IconName } from '../ui/icons.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { addStyle } from '../ui/paper.js';
-import { marketDesk, vehicleShapes } from '../vehicle/market-bus.js';
+import { dealPin, drivePin, marketDesk, vehicleShapes } from '../vehicle/market-bus.js';
 import { TOW_DOLLARS, type MarketDesk } from '../vehicle/market-desk.js';
 import { offersFor, resaleOf, type Listing } from '../vehicle/market.js';
 import { createTurntable, type Turntable } from '../vehicle/turntable.js';
@@ -43,61 +43,52 @@ const STAGE_PX = Object.freeze([320, 196] as const);
 const PIPS = 5;
 
 const STYLE = `
-.gmk{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column;background:${SCREEN}}
+.gmk{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column;background:${SCREEN};color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
+.gmk b{color:${TEXT};font-weight:700;line-height:1.2}
+.gmk .up-icon{line-height:0}
 .gph .gmk .gfc-top{gap:8px}
-.gmk-wall{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-content:start}
-.gfp .gmk-card{display:flex;flex-direction:column;gap:1px;padding:0 0 6px;border-radius:15px;background:none;text-align:left;scroll-margin:14px;color:${TEXT}}
-.gmk-shot{position:relative;display:block;height:104px;border-radius:15px;overflow:hidden;line-height:0;--sky:#c9dfec;--wall:#d8c6a6;--floor:#a7a59d}
-.gmk-shot,.gmk-stage{background:linear-gradient(var(--sky) 0 30%,var(--wall) 30% 56%,var(--floor) 56%)}
-.gmk [data-yard='1']{--sky:#b9765a;--wall:#a9674e;--floor:#9d9c98}
-.gmk [data-yard='2']{--sky:#d5e4e8;--wall:#7f9d6d;--floor:#b5afa2}
+.gmk-wall,.gmk-one{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.gmk-wall{padding:4px 12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-content:start}
+.gfp .gmk-card{display:grid;gap:1px;padding:0 0 6px;border-radius:15px;background:none;text-align:left;scroll-margin:14px;font-size:14px;color:inherit}
+.gmk-shot{position:relative;display:block;height:104px;border-radius:15px;overflow:hidden;line-height:0;--sky:#c9dfec;--wall:#d8c6a6;--floor:#a7a59d;background:linear-gradient(var(--sky) 0 30%,var(--wall) 30% 56%,var(--floor) 56%)}
+.gmk [data-yard='1']{--sky:#b9765a;--wall:#a9674e}
+.gmk [data-yard='2']{--sky:#d5e4e8;--wall:#7f9d6d}
 .gmk [data-yard='3']{--sky:#e9d9c0;--wall:#8fb0b8;--floor:#8f9094}
-.gmk-shot canvas{width:100%;height:100%;display:block}
-.gmk-shot .up-icon,.gmk-new{position:absolute}
-.gmk-new{left:9px;top:9px;width:12px;height:12px;border-radius:50%;background:${TINT};box-shadow:0 0 0 2.5px ${SCREEN}}
+.gmk canvas{width:100%;height:100%}
+.gmk-new{position:absolute;left:9px;top:9px;width:12px;height:12px;border-radius:50%;background:${TINT};box-shadow:0 0 0 2.5px ${SCREEN}}
 .gmk-shot[data-deal]::after{content:'';position:absolute;inset:0;border-radius:15px;box-shadow:inset 0 0 0 4px ${GO}}
-.gmk-price{position:absolute;left:0;bottom:9px;padding:0 13px 0 9px;height:27px;background:${TAG};color:${TEXT};font-size:17px;line-height:27px;font-weight:800;font-variant-numeric:tabular-nums;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
-.gmk-card b{margin-top:6px;padding:0 3px;font-size:15px;line-height:1.2;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gmk-card small{padding:0 3px;font-size:14px;font-weight:500;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
-.gfp .gmk-card:hover .gmk-shot{filter:brightness(1.05)}
-.gmk-none{grid-column:1/3;margin:90px auto 0;color:${TEXT_SOFT};opacity:.5;line-height:0}
-.gmk-one{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column}
-.gmk-stage{position:relative;flex:none;height:196px;margin:0 12px;border-radius:20px;overflow:hidden;touch-action:none;cursor:grab;line-height:0}
-.gmk-stage:active{cursor:grabbing}
-.gmk-stage canvas{width:100%;height:100%;display:block}
-.gmk-stage .gmk-price{bottom:12px;height:36px;padding:0 19px 0 14px;font-size:23px;line-height:36px}
-.gmk-price s{margin-right:7px;font-size:.7em;font-weight:600;opacity:.65}
-.gfp .gmk-turn{position:absolute;right:11px;bottom:12px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.82);color:${TEXT}}
-.gmk-about{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:0 11px;align-items:center;padding:11px 16px 4px}
-.gmk-about .gpf{width:42px;height:42px;grid-row:1/3}
-.gmk-about b{font-size:16px;font-weight:700;line-height:1.2}
-.gmk-about>span{grid-column:2;font-size:15px;line-height:1.3;color:${TEXT_SOFT}}
-.gmk-about>.gmk-facts{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:14px;font-weight:600;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
+.gmk-price{position:absolute;left:0;bottom:9px;padding:0 .8em 0 .55em;background:${TAG};color:${TEXT};font-size:17px;line-height:1.6;font-weight:800;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
+.gmk-price s{margin-right:7px;font-size:.7em;opacity:.65}
+.gmk-card>*+*{padding:0 3px}
+.gmk-card b{margin-top:5px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gmk-none{grid-column:1/3;margin:90px auto 0;opacity:.5}
+.gmk-one{display:flex;flex-direction:column}
+.gmk-stage{flex:none;height:196px;margin:0 12px;touch-action:none;cursor:grab}
+.gmk-stage .gmk-price{font-size:23px}
+.gfp .gmk-turn{position:absolute;right:11px;bottom:12px;padding:8px;border-radius:50%;background:${SCREEN};color:${TEXT}}
+.gmk-about{display:flex;gap:11px;align-items:center;padding:11px 16px 4px;font-size:15px;line-height:1.3}
+.gmk-about .gpf{flex:none;width:42px;height:42px}
+.gmk-about b{display:block;font-size:16px}
+.gmk-facts{margin-left:auto;display:grid;justify-items:end;gap:5px;font-size:14px;font-weight:600}
 .gmk-wear{display:flex;align-items:center;gap:3px}
-.gmk-wear .up-icon{margin-right:2px;line-height:0}
 .gmk-wear i{width:7px;height:7px;border-radius:50%;background:#d5d9e1}
 .gmk-wear i[data-on]{background:${ALERT}}
-.gmk-talk{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:4px 14px 8px}
-.gmk-line{align-self:flex-start;max-width:84%;padding:8px 14px 9px;border-radius:20px 20px 20px 6px;background:${FIELD};font-size:16px;line-height:1.3;font-weight:450;transform-origin:0 100%}
-.gmk-line[data-mine]{align-self:flex-end;border-radius:20px 20px 6px 20px;background:${TINT};color:#fff;font-weight:650;transform-origin:100% 100%}
+.gmk-talk{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:5px;padding:4px 14px 8px}
+.gmk-line{max-width:84%;padding:8px 14px 9px;border-radius:20px 20px 20px 6px;background:${FIELD};color:${TEXT};font-size:16px;line-height:1.3;transform-origin:0 100%}
+.gmk-line[data-mine]{align-self:flex-end;border-radius:20px 20px 6px;background:${TINT};color:#fff;font-weight:650}
 .gmk-typing{display:flex;gap:5px;padding:14px 16px}
 .gmk-typing i{width:8px;height:8px;border-radius:50%;background:${TEXT_SOFT}}
-.gmk-do{flex:none;display:flex;flex-wrap:wrap;gap:7px;padding:4px 12px 10px}
-.gfp .gmk-do button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 6px;border-radius:23px;background:${FIELD};color:${TINT};font-size:16.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.gfp .gmk-do button:hover{background:#e1e5ec}
-.gfp .gmk-do button[data-main]{background:${GO};color:#fff}
-.gfp .gmk-do button[data-main]:hover{background:#146539}
-.gfp .gmk-do button[data-sure]{background:${ALERT};color:#fff}
-.gfp .gmk-do button[data-wide]{flex-basis:100%}
-.gfp .gmk-do button[aria-disabled=true]{color:${TEXT_SOFT};opacity:.6;cursor:default}
-.gmk-do .up-icon{line-height:0}
-.gmk-do small{font-size:14px;font-weight:600;opacity:.85}
-@media (max-height:640px){.gmk-stage{height:150px}.gfp .gmk-do button{min-height:42px}}
-@media (prefers-reduced-motion:no-preference){
-.gmk-typing i{animation:gmk-type .9s ease-in-out infinite}
-.gmk-typing i:nth-child(2){animation-delay:.14s}.gmk-typing i:nth-child(3){animation-delay:.28s}
-}
-@keyframes gmk-type{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+.gmk-do{display:flex;flex-wrap:wrap;gap:7px;padding:4px 12px 10px}
+.gfp .gmk-do button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 6px;border-radius:23px;background:${FIELD};color:${TINT};font-size:16.5px;font-weight:700;white-space:nowrap}
+.gfp .gmk-do button:hover{filter:brightness(.93)}
+.gfp .gmk-do [data-main]{background:${GO};color:#fff}
+.gfp .gmk-do [data-sure]{background:${ALERT};color:#fff}
+.gfp .gmk-do [data-wide]{flex-basis:100%}
+.gfp .gmk-do :disabled{color:${TEXT_SOFT};opacity:.6}
+.gmk-do small{font-size:14px}
+@media (max-height:640px){.gmk-stage{height:150px}}
+@media (prefers-reduced-motion:no-preference){.gmk-typing i{animation:gmk-type .9s infinite}.gmk-typing i:nth-child(2){animation-delay:.14s}.gmk-typing i:nth-child(3){animation-delay:.28s}}
+@keyframes gmk-type{0%,60%,100%{opacity:.45}30%{transform:translateY(-5px)}}
 `;
 
 /** Which page it was left at, and the pictures taken so far. */
@@ -105,6 +96,8 @@ export interface MarketMemory {
   page: Page;
   readonly shots: Map<string, HTMLCanvasElement>;
 }
+
+type Place = { readonly x: number; readonly z: number };
 
 type Page =
   | { readonly at: 'wall' }
@@ -119,23 +112,12 @@ export const createMarketMemory = (): MarketMemory => ({ page: WALL, shots: new 
 
 export interface PhoneMarketOptions {
   readonly lens: Pick<PhoneHost, 'waypoint' | 'toggleWaypoint' | 'clearWaypoint'>;
-  readonly player: () => { readonly x: number; readonly z: number };
+  readonly player: () => Place;
   readonly memory: MarketMemory;
   readonly focus: (node: HTMLElement) => void;
 }
 
-/** The waypoint of an advert is the pin the market puts on the map once it is agreed. */
-export function dealPin(desk: MarketDesk, listing: Listing): MapPin {
-  const { model, seller, key, corner } = listing;
-  return {
-    id: `deal-${key}`,
-    name: model.name,
-    kind: 'spot',
-    own: 'drive',
-    note: `${seller.name}, $${String(desk.priceOf(listing))}`,
-    ...desk.placeOf(key, corner),
-  };
-}
+const money = (dollars: number): string => `$${String(dollars)}`;
 
 export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
   const { lens, player, memory, focus } = options;
@@ -154,33 +136,39 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
   let waiting: { readonly model: UsedModel; readonly sheet: HTMLCanvasElement }[] = [];
   let first: HTMLElement | null = null;
 
-  const awayFrom = (at: { readonly x: number; readonly z: number }): number => {
+  const awayFrom = (at: Place): number => {
     const { x, z } = player();
     return Math.hypot(at.x - x, at.z - z);
   };
 
-  function distance(at: () => { readonly x: number; readonly z: number }): HTMLElement {
+  function distance(at: () => Place): HTMLElement {
     const node = el('span', '', formatDistance(awayFrom(at())));
     distances.push({ node, at: () => awayFrom(at()) });
     return node;
   }
 
-  const yardOf = ({ look }: UsedModel): string => String(look % 4);
+  /** Somebody's yard, and a sheet to paint the vehicle on in front of it. */
+  function yard(className: string, { look }: UsedModel, sheet: HTMLCanvasElement): HTMLElement {
+    const node = el('span', `gmk-shot ${className}`);
+    node.dataset['yard'] = String(look % 4);
+    node.append(sheet);
+    return node;
+  }
+
+  function sheetOf([wide, high]: readonly [number, number]): HTMLCanvasElement {
+    const sheet = el('canvas');
+    [sheet.width, sheet.height] = [wide * FINE, high * FINE];
+    return sheet;
+  }
 
   /** Its picture, now or as soon as it is its turn: one a frame, or the first page would hang. */
   function shotOf(model: UsedModel): HTMLElement {
-    const shot = el('span', 'gmk-shot');
-    shot.dataset['yard'] = yardOf(model);
-    const had = memory.shots.get(model.id);
-    if (had !== undefined) {
-      shot.append(had);
-      return shot;
+    let sheet = memory.shots.get(model.id);
+    if (sheet === undefined) {
+      sheet = sheetOf(CARD_PX);
+      waiting.push({ model, sheet });
     }
-    const sheet = el('canvas');
-    [sheet.width, sheet.height] = [CARD_PX[0] * FINE, CARD_PX[1] * FINE];
-    waiting.push({ model, sheet });
-    shot.append(sheet);
-    return shot;
+    return yard('', model, sheet);
   }
 
   function takeShot(): void {
@@ -231,101 +219,84 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
 
   // --- The wall ----------------------------------------------------------------------------------
 
-  function card(
-    model: UsedModel,
-    price: string,
-    at: () => { readonly x: number; readonly z: number },
-    page: Page,
-  ): { readonly node: HTMLElement; readonly shot: HTMLElement } {
+  function card(model: UsedModel, at: () => Place, page: Page): HTMLElement {
     const node = el('button', 'gmk-card');
     node.type = 'button';
-    const shot = shotOf(model);
-    if (price !== '') shot.append(el('span', 'gmk-price', price));
-    const small = el('small');
-    small.append(distance(at));
-    node.append(shot, el('b', '', model.name), small);
+    node.append(shotOf(model), el('b', '', model.name), distance(at));
     node.addEventListener('click', () => {
       goTo(page);
     });
-    return { node, shot };
+    first ??= node;
+    return node;
+  }
+
+  function wallOf(top: HTMLElement, cards: readonly HTMLElement[]): void {
+    const wall = el('div', 'gmk-wall');
+    wall.append(...cards);
+    if (cards.length === 0) {
+      const none = el('div', 'gmk-none');
+      none.append(icon('car', 90));
+      none.setAttribute('aria-label', 'Nothing here');
+      wall.append(none);
+    }
+    root.replaceChildren(top, wall);
   }
 
   function makeWall(desk: MarketDesk): void {
     const { owned, deal } = desk.garage;
     const top = band(undefined, null);
     if (owned.length > 0) {
-      const mine = roundButton('car', 'Yours', () => {
-        goTo(MINE);
-      });
-      top.append(mine);
+      top.append(
+        roundButton('car', 'Yours', () => {
+          goTo(MINE);
+        }),
+      );
     }
-    const wall = el('div', 'gmk-wall');
-    for (const listing of desk.listings()) {
+    const cards = desk.listings().map((listing) => {
       const { key, model, corner, sinceDays } = listing;
-      const price = `$${String(desk.priceOf(listing))}`;
-      const { node, shot } = card(model, price, () => desk.placeOf(key, corner), {
-        at: 'advert',
-        key,
-      });
-      if (sinceDays === 0) shot.append(el('i', 'gmk-new'));
-      if (deal?.key === key) shot.dataset['deal'] = '';
-      first ??= node;
-      wall.append(node);
-    }
-    if (first === null) wall.append(nothing());
-    root.replaceChildren(top, wall);
-  }
-
-  function nothing(): HTMLElement {
-    const none = el('div', 'gmk-none');
-    none.append(icon('car', 90));
-    none.setAttribute('aria-label', 'Nothing here');
-    return none;
+      const node = card(model, () => desk.placeOf(key, corner), { at: 'advert', key });
+      const shot = node.firstElementChild;
+      shot?.append(el('span', 'gmk-price', money(desk.priceOf(listing))));
+      if (sinceDays === 0) shot?.append(el('i', 'gmk-new'));
+      if (deal?.key === key) shot?.setAttribute('data-deal', '');
+      return node;
+    });
+    wallOf(top, cards);
   }
 
   /** Where it is now, which is somewhere else as long as it is driven. */
-  function ownedAt(desk: MarketDesk, id: string): { readonly x: number; readonly z: number } {
+  function ownedAt(desk: MarketDesk, id: string): Place {
     return desk.garage.owned.find(({ model }) => model === id) ?? player();
   }
 
   function makeMine(desk: MarketDesk): void {
-    const wall = el('div', 'gmk-wall');
-    for (const { model: id } of desk.garage.owned) {
+    const cards = desk.garage.owned.flatMap(({ model: id }) => {
       const model = usedModel(id);
-      if (model === null) continue;
-      const { node } = card(model, '', () => ownedAt(desk, id), { at: 'own', model: id });
-      first ??= node;
-      wall.append(node);
-    }
-    if (first === null) wall.append(nothing());
-    root.replaceChildren(band('Yours', WALL), wall);
+      return model === null ? [] : [card(model, () => ownedAt(desk, id), { at: 'own', model: id })];
+    });
+    wallOf(band('Yours', WALL), cards);
   }
 
   // --- One of them -------------------------------------------------------------------------------
 
   function stageOf(model: UsedModel, price: Node | null): HTMLElement {
-    const stage = el('div', 'gmk-stage');
-    stage.dataset['yard'] = yardOf(model);
+    const sheet = sheetOf(STAGE_PX);
+    sheet.setAttribute('role', 'img');
+    sheet.setAttribute('aria-label', model.name);
+    const stage = yard('gmk-stage', model, sheet);
     const shapes = vehicleShapes();
-    if (shapes !== null) {
-      const sheet = el('canvas');
-      sheet.setAttribute('role', 'img');
-      sheet.setAttribute('aria-label', model.name);
-      [sheet.width, sheet.height] = [STAGE_PX[0] * FINE, STAGE_PX[1] * FINE];
-      table = { turntable: createTurntable(model, shapes), sheet };
-      stage.append(sheet);
-    }
+    if (shapes !== null) table = { turntable: createTurntable(model, shapes), sheet };
     if (price !== null) stage.append(price);
-    const quarter = el('button', 'gmk-turn');
-    quarter.type = 'button';
-    quarter.setAttribute('aria-label', 'Turn it');
-    quarter.append(icon('again', 19));
-    quarter.addEventListener('click', () => {
+    const quarter = button('', 'again', () => {
       turnBy(QUARTER_RAD);
     });
+    quarter.className = 'gmk-turn';
+    quarter.setAttribute('aria-label', 'Turn it');
     stage.append(quarter);
     let fromX: number | null = null;
     stage.addEventListener('pointerdown', (event) => {
+      // The button on it is pressed, not dragged.
+      if (event.target !== sheet) return;
       fromX = event.clientX;
       stage.setPointerCapture(event.pointerId);
     });
@@ -362,6 +333,36 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     return node;
   }
 
+  /** Who has it and what they say of it, how far that is, and how worn it is. */
+  function aboutOf(model: UsedModel, at: () => Place, who: readonly Node[]): HTMLElement {
+    const about = el('div', 'gmk-about');
+    const facts = el('span', 'gmk-facts');
+    facts.append(distance(at), wearOf(model));
+    about.append(...who, facts);
+    return about;
+  }
+
+  /** Puts it on the map, or takes it off again. */
+  function wayTo(pin: () => MapPin): HTMLButtonElement {
+    const isMarked = lens.waypoint?.id === pin().id;
+    const press = (): void => {
+      lens.toggleWaypoint(pin());
+      playPhoneSound(lens.waypoint === null ? 'unmark' : 'mark');
+      remake();
+    };
+    return button(isMarked ? 'On your map' : 'Show the way', 'pin', press, isMarked ? '' : 'main');
+  }
+
+  function forget({ id }: MapPin): void {
+    if (lens.waypoint?.id === id) lens.clearWaypoint();
+  }
+
+  function pageOf(title: string, back: Page, parts: readonly Node[], does: Node): void {
+    const page = el('div', 'gmk-one');
+    page.append(...parts);
+    root.replaceChildren(band(title, back), page, does);
+  }
+
   function makeAdvert(desk: MarketDesk, listing: Listing): void {
     const { model, seller, asking, key, corner } = listing;
     const said = desk.haggleOf(listing);
@@ -370,27 +371,22 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     const isTyping = said !== null && typingS > 0;
 
     const tag = el('span', 'gmk-price');
-    if (price !== asking && !isTyping) tag.append(el('s', '', `$${String(asking)}`));
-    tag.append(`$${String(isTyping ? asking : price)}`);
+    if (price !== asking && !isTyping) tag.append(el('s', '', money(asking)));
+    const now = money(isTyping ? asking : price);
+    tag.append(now);
     const stage = stageOf(model, tag);
 
-    const about = el('div', 'gmk-about');
-    const facts = el('span', 'gmk-facts');
-    facts.append(
-      distance(() => desk.placeOf(key, corner)),
-      wearOf(model),
-    );
-    about.append(
+    const says = el('span');
+    says.append(el('b', '', seller.name), model.says);
+    const about = aboutOf(model, () => desk.placeOf(key, corner), [
       faceOf({ kind: 'person', who: seller.person }),
-      el('b', '', seller.name),
-      el('span', '', model.says),
-      facts,
-    );
+      says,
+    ]);
 
     const talk = el('div', 'gmk-talk');
     talk.setAttribute('aria-live', 'polite');
     if (said !== null) {
-      const mine = el('p', 'gmk-line', `$${String(said.offer)}?`);
+      const mine = el('p', 'gmk-line', `${money(said.offer)}?`);
       mine.dataset['mine'] = '';
       talk.append(mine);
       if (isTyping) {
@@ -402,18 +398,12 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
 
     const does = el('div', 'gmk-do');
     if (isAgreed) {
-      const pin = dealPin(desk, listing);
-      const isMarked = lens.waypoint?.id === pin.id;
-      first = button(isMarked ? 'On your map' : 'Show the way', 'pin', () => {
-        lens.toggleWaypoint(dealPin(desk, listing));
-        playPhoneSound(lens.waypoint === null ? 'unmark' : 'mark');
-        remake();
-      });
-      if (!isMarked) first.dataset['main'] = '';
+      const pin = (): MapPin => dealPin(desk, listing);
+      first = wayTo(pin);
       does.append(
         first,
         button('Call it off', 'cross', () => {
-          if (lens.waypoint?.id === pin.id) lens.clearWaypoint();
+          forget(pin());
           desk.callOff();
           playPhoneSound('unmark');
           remake();
@@ -422,18 +412,18 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     } else {
       if (said === null) {
         for (const dollars of offersFor(listing).slice(0, -1)) {
-          const one = button(`$${String(dollars)}`, null, () => {
+          const one = button(money(dollars), null, () => {
             desk.offer(listing, dollars);
             typingS = isCalm() ? 0.01 : TYPING_S;
             playPhoneSound('send');
             remake();
           });
-          one.setAttribute('aria-label', `Offer $${String(dollars)}`);
+          one.setAttribute('aria-label', `Offer ${money(dollars)}`);
           does.append(one);
         }
       }
       const go = button(
-        `Meet ${seller.name}, $${String(isTyping ? asking : price)}`,
+        `Meet ${seller.name}, ${now}`,
         'pin',
         () => {
           desk.agree(listing);
@@ -448,9 +438,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
       first = go;
       does.append(go);
     }
-    const page = el('div', 'gmk-one');
-    page.append(stage, about, talk);
-    root.replaceChildren(band(model.name, WALL), page, does);
+    pageOf(model.name, WALL, [stage, about, talk], does);
     if (said !== null && !isTyping) {
       const last = talk.lastElementChild;
       if (last instanceof HTMLElement) popIn(last);
@@ -461,51 +449,29 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     const model = usedModel(id);
     const one = desk.garage.owned.find((each) => each.model === id);
     if (model === null || one === undefined) return false;
-    const about = el('div', 'gmk-about');
-    const facts = el('span', 'gmk-facts');
-    facts.append(
-      distance(() => ownedAt(desk, id)),
-      wearOf(model),
-    );
-    about.append(el('b', '', model.name), facts);
-    about.style.gridTemplateColumns = 'minmax(0,1fr) auto';
-    facts.style.gridColumn = '2';
-
+    const about = aboutOf(model, () => ownedAt(desk, id), [el('b', '', model.name)]);
     const does = el('div', 'gmk-do');
     const isBusy = desk.isDriven(id);
-    const pin: MapPin = {
-      id: `own-${id}`,
-      name: model.name,
-      kind: 'spot',
-      own: 'drive',
-      note: 'Yours',
-      x: one.x,
-      z: one.z,
-    };
-    const isMarked = lens.waypoint?.id === pin.id;
-    first = button(isMarked ? 'On your map' : 'Show the way', 'pin', () => {
-      lens.toggleWaypoint(pin);
-      playPhoneSound(lens.waypoint === null ? 'unmark' : 'mark');
-      remake();
-    });
+    const pin = drivePin(`own-${id}`, model.name, 'Yours', one);
+    first = wayTo(() => pin);
     first.dataset['wide'] = '';
-    if (!isMarked && !isBusy) first.dataset['main'] = '';
     does.append(first);
     const tow = (to: 'here' | 'home', text: string, picture: IconName): HTMLButtonElement => {
       const press = button(text, picture, () => {
         const isComing = desk.tow(id, to);
         playPhoneSound(isComing ? 'coin' : 'error');
-        if (isComing && lens.waypoint?.id === pin.id) lens.clearWaypoint();
-        if (isComing) goTo(WALL, 'back');
+        if (!isComing) return;
+        forget(pin);
+        goTo(WALL, 'back');
       });
-      press.append(el('small', '', `$${String(TOW_DOLLARS)}`));
+      press.append(el('small', '', money(TOW_DOLLARS)));
       return press;
     };
     does.append(tow('here', 'Bring it', 'here'));
     if (desk.hasHome) does.append(tow('home', 'Park at home', 'bed'));
-    const brings = resaleOf(id, one.paid);
+    const brings = money(resaleOf(id, one.paid));
     const sell = button(
-      isSure ? `Really? $${String(brings)}` : `Sell, $${String(brings)}`,
+      `${isSure ? 'Really?' : 'Sell,'} ${brings}`,
       'coin',
       () => {
         if (!isSure) {
@@ -514,11 +480,8 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
           remake('sell');
           return;
         }
-        if (desk.sell(id) === null) {
-          playPhoneSound('error');
-          return;
-        }
-        if (lens.waypoint?.id === pin.id) lens.clearWaypoint();
+        if (desk.sell(id) === null) return;
+        forget(pin);
         playPhoneSound('coin');
         goTo(desk.garage.owned.length > 0 ? MINE : WALL, 'back');
       },
@@ -530,14 +493,11 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     if (isBusy) {
       // It cannot be towed, or sold, from under whoever is in it.
       for (const node of does.querySelectorAll('button')) {
-        node.setAttribute('aria-disabled', 'true');
         node.disabled = true;
       }
       first = null;
     }
-    const page = el('div', 'gmk-one');
-    page.append(stageOf(model, null), about);
-    root.replaceChildren(band(model.name, MINE), page, does);
+    pageOf(model.name, MINE, [stageOf(model, null), about], does);
     return true;
   }
 
@@ -549,9 +509,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     distances = [];
     waiting = [];
     if (desk === null) {
-      const wall = el('div', 'gmk-wall');
-      wall.append(nothing());
-      root.replaceChildren(band(undefined, null), wall);
+      wallOf(band(undefined, null), []);
       return;
     }
     madeOf = desk.version;
