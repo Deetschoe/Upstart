@@ -140,6 +140,36 @@ const PLACE: Readonly<Record<ExtraPlace, Lines>> = Object.freeze({
     'He fetches. He does not return. It is a business model.',
     'Hold on to your hat. That one down there was mine.',
   ],
+  campus: [
+    'I am in my sixth year of a four-year plan.',
+    'Class was cancelled. I found out in class.',
+    'My major is undecided. So am I.',
+    'I joined nine clubs for the pizza. I am president of three.',
+  ],
+  mall: [
+    'I came for socks. That was two hours and a sofa ago.',
+    'I know where I parked. I do not know where that is.',
+    'The fog is inside the shoe shop again.',
+    'My peach has a farmer. He has a newsletter.',
+  ],
+  ocean: [
+    'It is called Ocean Avenue. The ocean is forty minutes that way.',
+    'The K is coming. It said so yesterday, too.',
+    'Two trains and then none. They travel in pairs, like swans.',
+    'Best dumplings in the city. Do not tell the city.',
+  ],
+  sundial: [
+    'It was the largest in the world. For about a week.',
+    'It is always right, when there is sun. So, in October.',
+    'I set my watch by it. I am late everywhere, but with style.',
+    'We meet at the shadow. In fog, we do not meet.',
+  ],
+  zoo: [
+    'The train is a hundred years old. The driver is catching up.',
+    'I came for the lions. They came for the shade.',
+    'It goes round once. My son says that is not enough. Forty times now.',
+    'He blew the whistle at a goose. The goose blew back.',
+  ],
   creek: [
     'He lives on a boat. His rent goes up with the tide.',
     'I fell in once. I glowed until Thursday.',

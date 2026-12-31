@@ -82,6 +82,61 @@ export const LAKE_LANE: readonly Spot2[] = Object.freeze<Spot2[]>([
   [-6976, 5908],
 ]);
 
+/** Across the lawn of the university, from the plaza to the avenue. */
+export const QUAD: readonly Spot2[] = Object.freeze<Spot2[]>([
+  [-5119, 6181], [-5132, 6206], [-5143, 6228], [-5141, 6252], [-5141, 6276], [-5146, 6300], [-5160, 6321],
+  [-5178, 6337], [-5197, 6346], [-5211, 6349],
+]); // prettier-ignore
+
+/**
+ * The Student Center of the university. Its own metres: `x` runs north along its front, `z` out of
+ * the front to the quad, and the middle of it all is `at`.
+ */
+export const STATE = Object.freeze({
+  at: [-5226, 6290] as Spot2,
+  yaw: 1.234,
+  y: 40,
+  gator: [10, 24] as Spot2,
+  gatorYaw: 0.35,
+  clubs: [[-26, 26], [-20.5, 27.5], [-14.5, 27.5], [-9, 26]] as readonly Spot2[],
+  /** They stand in a bow, all facing the same victim. */
+  turns: [2.9, 3.05, 3.24, 3.4] as readonly number[],
+}); // prettier-ignore
+
+/** The one of its two pyramids that is stairs: from its foot on `z` 14 up to where it is flat. */
+export const STAIR = Object.freeze({
+  x0: 2,
+  x1: 16,
+  foot: 14,
+  top: -8,
+  back: -14,
+  high: 14,
+  /** Rows of seats, and three steps to each of them, in the middle `aisle` metres to either side. */
+  tiers: 11,
+  aisle: 2.6,
+});
+
+/** From a point of the world to the metres of the Student Center. */
+export function inState(x: number, z: number): Spot2 {
+  const [dx, dz] = [x - STATE.at[0], z - STATE.at[1]];
+  const [s, c] = [Math.sin(STATE.yaw), Math.cos(STATE.yaw)];
+  return [dx * c - dz * s, dx * s + dz * c];
+}
+
+/** How far up the stairs a point is, or nothing beside them. */
+export function stairAt(x: number, z: number): number | null {
+  const { x0, x1, foot, top, back, high, tiers, aisle } = STAIR;
+  const [along, out] = inState(x, z);
+  if (along < x0 || along > x1 || out > foot || out < back) return null;
+  if (out <= top) return high;
+  const share = (foot - out) / (foot - top);
+  if (Math.abs(along - (x0 + x1) / 2) < aisle) return share * high;
+  // Over the edge of a seat he climbs, and on it he stands.
+  const row = Math.floor(share * tiers);
+  const on = share * tiers - row;
+  return ((row + Math.min(1, on / 0.22)) * high) / tiers;
+}
+
 export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
   {
     id: 'merced-dock',
@@ -100,5 +155,14 @@ export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: FUNSTON.launch[0],
     z: FUNSTON.launch[1],
     stand: { x: -7379, z: 7166, headingRad: -Math.PI / 2 },
+  },
+  {
+    id: 'sf-state',
+    name: 'SF State',
+    also: ['San Francisco State University', 'Student Center', 'The quad'],
+    sign: 'gradcap',
+    x: STATE.at[0],
+    z: STATE.at[1],
+    stand: { x: -5191, z: 6304, headingRad: STATE.yaw - Math.PI },
   },
 ]);

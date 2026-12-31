@@ -31,7 +31,12 @@ export type ExtraPlace =
   | 'ramp'
   | 'merced'
   | 'angler'
-  | 'funston';
+  | 'funston'
+  | 'campus'
+  | 'mall'
+  | 'ocean'
+  | 'sundial'
+  | 'zoo';
 
 export type ExtraDoing =
   | 'walk'

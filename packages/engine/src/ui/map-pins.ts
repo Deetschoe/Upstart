@@ -79,7 +79,12 @@ export type SightSign =
   | 'slide'
   | 'hydrant'
   | 'flower'
-  | 'dachshund';
+  | 'dachshund'
+  | 'gradcap'
+  | 'mall'
+  | 'streetcar'
+  | 'sundial'
+  | 'puffer';
 
 export interface MapPin {
   readonly id: string;

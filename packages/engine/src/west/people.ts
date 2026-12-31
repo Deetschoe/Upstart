@@ -1,7 +1,7 @@
 /** Who is about in the south-west, and what they are up to. See `park/folk.ts`. */
 
 import type { Post, Trail } from '../park/folk.js';
-import { DOCK, FUNSTON, LAKE_EAST, LAKE_LANE, LAKE_WEST } from './west-plan.js';
+import { DOCK, FUNSTON, LAKE_EAST, LAKE_LANE, LAKE_WEST, QUAD } from './west-plan.js';
 
 const E = Math.PI / 2;
 
@@ -18,6 +18,30 @@ export const WEST_POSTS: readonly Post[] = Object.freeze<Post[]>([
   { x: -7371.4, z: 7139.6, yaw: 1.4, doing: 'look', when: 'day', place: 'funston' },
   { x: -7367, z: 7170.6, yaw: 2.6, doing: 'stand', place: 'funston' },
   { x: -7361, z: 7182.2, yaw: 0.4, doing: 'sit', when: 'day', place: 'funston' },
+  // On the seats of the Student Center, behind the tables of the clubs, and on the lawn.
+  { x: -5213.6, z: 6290.5, y: 42.1, yaw: 1.23, doing: 'sit', place: 'campus' },
+  { x: -5213.4, z: 6289.8, y: 42.1, yaw: 1.53, doing: 'sit', when: 'day', place: 'campus' },
+  { x: -5214.1, z: 6279.8, y: 44.64, yaw: 1.23, doing: 'sit', when: 'day', place: 'campus' },
+  { x: -5208.1, z: 6280.8, y: 40.82, yaw: 1.03, doing: 'sit', when: 'day', place: 'campus' },
+  { x: -5221.2, z: 6288.1, y: 47.19, yaw: 1.43, doing: 'sit', place: 'campus' },
+  { x: -5209.5, z: 6323.7, yaw: 4.13, doing: 'stand', when: 'day', place: 'campus' },
+  { x: -5206.1, z: 6318.9, yaw: 4.28, doing: 'look', when: 'day', place: 'campus' },
+  { x: -5204, z: 6313.2, yaw: 4.47, doing: 'stand', when: 'day', place: 'campus' },
+  { x: -5203.6, z: 6307.4, yaw: 4.63, doing: 'stand', when: 'day', place: 'campus' },
+  { x: -5209.4, z: 6317, yaw: 1.13, doing: 'look', when: 'day', place: 'campus' },
+  { x: -5166, z: 6296, yaw: E, doing: 'throw', when: 'day', round: [-5152, 6296], place: 'campus' },
+  {
+    x: -5152,
+    z: 6296,
+    yaw: -E,
+    doing: 'throw',
+    when: 'day',
+    round: [-5166, 6296],
+    place: 'campus',
+  },
+  { x: -5164, z: 6278, yaw: 2.2, doing: 'lounge', when: 'day', place: 'campus' },
+  { x: -5162.4, z: 6279, yaw: -1.4, doing: 'lounge', when: 'day', place: 'campus' },
+  { x: -5156, z: 6312, yaw: 0.4, doing: 'lie', when: 'day', place: 'campus' },
 ]);
 
 export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
@@ -25,4 +49,5 @@ export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
   { line: LAKE_EAST, isClosed: false, halfM: 1.3, hasWheels: true, place: 'merced' },
   { line: LAKE_LANE, isClosed: false, halfM: 0.9, hasWheels: false, place: 'merced' },
   { line: FUNSTON.path, isClosed: false, halfM: 0.8, hasWheels: false, place: 'funston' },
+  { line: QUAD, isClosed: false, halfM: 1, hasWheels: true, place: 'campus' },
 ]);
