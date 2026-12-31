@@ -209,6 +209,8 @@ function surfer(kind: number): PlaceBuilder {
   b.at(0, 0.1, 0.3, 0, () => {
     rig(b, kind);
   });
+  // What it leaves behind on the water.
+  for (const x of [-0.5, 0.5]) sheet(b, [x * 0.3, 0.02, -1.3], [x * 1.3, 0.02, -5.5], [x * 2.2, 0.02, -5], WHITE); // prettier-ignore
   const skin = paint(0xc98f68);
   for (const z of [-0.75, -0.35]) strut(b, [0.12, 0.1, z], [0.62, 0.82, -0.6], 0.17, DARK);
   strut(b, [0.6, 0.78, -0.6], [0.95, 1.4, -0.62], 0.34, DARK);

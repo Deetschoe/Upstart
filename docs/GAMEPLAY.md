@@ -1662,6 +1662,17 @@ something to do.
   he did when he had a motor, and then does not take his eyes off you.
 - **Haight and Ashbury.** The clock says 4:20. `E` under it sets it right, and it stays right for four seconds. A dollar
   in the guitar case buys one of three tunes, the legs kick out of the window of the boutique, and the van stays.
+- **The Excelsior**, Mission Street at Persia: pupusas, conchas, doughnuts and ube rolls over the counter, a boxing
+  hall with a bag to punch, and a jeepney at the kerb.
+- **McLaren Park.** The blue water tower can be knocked on. In the Jerry Garcia Amphitheater a band plays and takes
+  requests, or says it does. At the lake stones are skipped.
+- **Balboa Park.** The streetcar yard with a ship's bell to ring, and Science Hall on its hill, with a head of stone that
+  wins at staring.
+- **Visitacion Valley.** The greenway has gates and one large squash that wants water. The library on Leland Avenue
+  takes books back.
+- **Candlestick.** Of the stadium there is the ground and one mast, and the switch still works. Off Jackrabbit Beach
+  windsurfers go round, and a kite flies a loop for whoever takes the reel.
+- **The Cow Palace** has one foot in either county. Skaters do their laps outside, and for a dollar the bull starts.
 
 ## Game modes
 

@@ -1,5 +1,6 @@
 /** The south east: the Excelsior, McLaren Park, Balboa Park, Visitacion Valley and Candlestick. */
 import { NOTHING, type Corners, type OuterArea } from './area.js';
+import { EAST_LOTS } from './east-lots.js';
 
 const BLUE_TOWER: Corners = [
   [-443.4, 6217],
@@ -157,5 +158,6 @@ export const EAST: OuterArea = Object.freeze<OuterArea>({
     { within: DEPOT, kind: 'paving', over: 'growth' },
     { within: SAND, kind: 'sand', over: 'growth' },
     { within: HERBS, kind: 'grass' },
+    ...EAST_LOTS,
   ],
 });

@@ -347,7 +347,7 @@ what the parks there are known for (the overlook, crags and radio mast of Twin P
 ring, Glen Canyon), `skatepark.ts` the bowls of Potrero del Sol.
 A part says how high its floor is over the lawn (`floorAt`) or, where there is no ground, over the sea (`levelAt`).
 McLaren, Balboa Park and Candlestick are parks of the outer city like the others (`outer/parks.ts`): lawns, woods and paths
-from the map, and nothing built by hand yet.
+from the map. What is built by hand in and near them is `eastside/`, see below.
 
 **What stands on the lawns of the northern and western parks is `greens/`**: the crag of Corona Heights, Pershing Square and
 the red chairs of the Main Post, the parapet of Sutro Heights, the stage and stone terraces of Stern Grove. `greens-plan.ts`
@@ -611,7 +611,7 @@ The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` li
 `content/osm/new-houses.txt`, from an Overpass answer, and `scripts/outer/source.mjs` reads it with the rest.
 
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
-`coast`, `south`, `grove`, `quarters` and `stations`. It is lists of outlines in the game's metres:
+`coast`, `south`, `east`, `grove`, `quarters` and `stations`. It is lists of outlines in the game's metres:
 
 - `houses`: no building whose middle is inside is put up. `streets`: no street or path is laid inside, and one from
   outside ends at the line. `furniture`: no tree, lamp or bench. `treeless`: open land with benches and lamps.
@@ -636,6 +636,13 @@ What the bakes put on the same ground is taken out there: two blocks of Mission 
 Castro Theatre and its street tree in `outer/areas/quarters.ts`. Murals hang on walls that were measured off the baked
 houses once and are kept as numbers (`ALLEYS`, `HAIGHT`, `CALLE`): after the outline of a house there changes, measure again.
 Paint on a road (`castro.ts`, crossings) waits for `isReady`, until the near mesh with its fine height is there.
+
+**The places in the south east are `eastside/`**, made the same way: `east-plan.ts`, the table `near-east.ts`, a file for each
+quarter, and `layers/east-layer.ts`. Who stands there is `people.ts`, put among the people of the street by
+`people/extras.ts`, which gives them lines of their own and lets some of them walk or skate a round.
+The Cow Palace stands on the county line: one half on the outer city's ground, the other on the airport's, whose random
+trees leave it out (`isCowPalace` in `airport/site.ts`). `outer/areas/east-lots.ts` says what the ground is where the map only
+says whose it is: tar and a basketball court for a school, dirt for a works, turf for a campus. Without a word it is back yards.
 
 ### Companies
 

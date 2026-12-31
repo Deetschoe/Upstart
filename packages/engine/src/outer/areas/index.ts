@@ -176,9 +176,9 @@ export function withAreas(data: OpenData): OpenData {
     Object.values(AREAS).flatMap(({ ground }) =>
       ground
         .filter(({ over }) => over === order)
-        .map(({ within, kind }) => ({
+        .map(({ within, kind, detail = 0 }) => ({
           kind,
-          detail: 0,
+          detail,
           rings: [within.map(([x, z]) => ({ x: x - offsetX, y: offsetZ - z }))],
         })),
     );

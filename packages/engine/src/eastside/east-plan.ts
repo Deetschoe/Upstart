@@ -251,7 +251,7 @@ export const BEACH = Object.freeze({
     [3483, 7336],
   ] as readonly Spot2[],
   /** The water that the sails go up and down on. */
-  sail: { at: [3549, 7408] as const, yaw: -2.11, y: -0.35 },
+  sail: { at: [3549, 7408] as const, yaw: -2.11, y: 0 },
 });
 
 /** The Cow Palace on its lots south of Geneva Avenue, the front of it towards the avenue. */

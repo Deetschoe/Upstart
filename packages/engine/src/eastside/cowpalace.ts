@@ -6,7 +6,7 @@ import { DARK_WOOD, paint, parkBuilder, WHITE } from '../park/parts.js';
 import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import type { Building } from '../sights/scene.js';
 import { ball, strut } from '../sights/shapes.js';
-import { carpet, CONCRETE, disc, LINE, slab, STEEL, turned, type Site } from '../squares/kit.js'; // prettier-ignore
+import { CONCRETE, court, disc, LINE, slab, STEEL, turned, type Site } from '../squares/kit.js'; // prettier-ignore
 import type { SquareLife, SquareTools } from '../squares/near-squares.js';
 import type { Spot2 } from '../squares/squares-plan.js';
 import { COW } from './east-plan.js';
@@ -171,20 +171,7 @@ export function* cowPalace(site: Site, { hang, host }: SquareTools): Building<Sq
   slab(site, spot(0, 3), yaw, 44, 6, 10);
   yield;
   // The forecourt, one half in either county.
-  const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
-  const isIn = (x: number, z: number): boolean => {
-    const [dx, dz] = [x - front[0], z - front[1]];
-    const [along, out] = [dx * cos - dz * sin, dx * sin + dz * cos];
-    return Math.abs(along) < 49 && out > -2 && out < COW.yard;
-  };
-  carpet(
-    site,
-    isIn,
-    [front[0] - 60, front[1] - 45, front[0] + 60, front[1] + 24],
-    () => CONCRETE,
-    0.15,
-    2,
-  );
+  court(site, front, yaw, [[[-60, -2, 50, COW.yard], CONCRETE]], 0.15, 2);
   const { derby } = COW;
   const [cx, cz] = spot(...derby);
   const ring = (r: number, wide: number, wears: Paint, lift: number): void => {

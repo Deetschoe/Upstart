@@ -112,6 +112,15 @@ describe('what an area asks of the open data', () => {
     expect(AREAS['pier']!.ground.length).toBeGreaterThan(0);
   });
 
+  it('paints the lines of a game on a schoolyard, over the tar of it', () => {
+    const { shapes } = asked([]);
+    const courts = shapes.filter(({ kind, detail }) => kind === 'pitch' && detail === 2);
+    expect(courts.length).toBeGreaterThan(20);
+    const tar = shapes.map(({ kind }) => kind).lastIndexOf('parking');
+    expect(shapes.indexOf(courts[0]!)).toBeGreaterThan(tar);
+    expect(AREAS['east']!.ground.every(({ within }) => within.length > 2)).toBe(true);
+  });
+
   it('covers a lawn where it asks to, and neither a car park nor the water', () => {
     const plain = (kind: LandShape['kind']): LandShape => ({ kind, detail: 0, rings: [] });
     const known = [plain('grass'), plain('parking'), plain('water')];

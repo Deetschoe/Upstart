@@ -16,6 +16,8 @@ export interface LevelGround {
 export interface CoveredGround {
   readonly within: Corners;
   readonly kind: LandKind;
+  /** Which lines a pitch has: see `SF_SPORT`. */
+  readonly detail?: number;
   /**
    * Over what the map says of a place, and not only where it says nothing. `growth`: over its lawns, woods and
    * sand, but its car parks and its water still go on top. `all`: over everything.
