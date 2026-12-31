@@ -72,7 +72,7 @@ const STYLE = `
 .gmk-about .gpf{width:42px;height:42px;grid-row:1/3}
 .gmk-about b{font-size:16px;font-weight:700;line-height:1.2}
 .gmk-about>span{grid-column:2;font-size:15px;line-height:1.3;color:${TEXT_SOFT}}
-.gmk-facts{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:14px;font-weight:600;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
+.gmk-about>.gmk-facts{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:14px;font-weight:600;color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
 .gmk-wear{display:flex;align-items:center;gap:3px}
 .gmk-wear .up-icon{margin-right:2px;line-height:0}
 .gmk-wear i{width:7px;height:7px;border-radius:50%;background:#d5d9e1}

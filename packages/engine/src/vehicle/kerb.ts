@@ -19,6 +19,8 @@ const RINGS_M = Object.freeze([0, 6, 12, 18, 25, 33, 42, 52, 64, 78, 95]);
 /** Further to the edge than this is a car park, or no edge at all. */
 const WIDEST_M = 16;
 const STEP_M = 0.5;
+/** Nobody parks on the crossing: the kerb has to go on for as long in front and behind. */
+const CLEAR_M = 9;
 
 function runM(ground: Ground, x: number, z: number, dx: number, dz: number, most: number): number {
   let m = 0;
@@ -42,7 +44,8 @@ function roadAlong(ground: Ground, x: number, z: number): { rad: number; lengthM
 
 /**
  * @param halfM Half the length of what is to stand there, and half its width.
- * @returns `null` where there is no road with an edge near enough.
+ * @returns Away from a corner if there is such a place, and `null` where there is no road with an
+ * edge near enough.
  */
 export function kerbNear(
   ground: Ground,
@@ -50,6 +53,7 @@ export function kerbNear(
   z: number,
   halfM: { readonly long: number; readonly wide: number },
 ): KerbSpot | null {
+  let atCorner: KerbSpot | null = null;
   for (const ringM of RINGS_M) {
     const turns = ringM === 0 ? 1 : 8;
     for (let i = 0; i < turns; i += 1) {
@@ -78,9 +82,16 @@ export function kerbNear(
             ground.isRoad(endX, endZ) === true && ground.isTaken?.(endX, endZ, halfM.wide) !== true
           );
         });
-        if (isFree) return spot;
+        if (!isFree) continue;
+        const goesOn = [-1, 1].every((end) => {
+          const onM = (halfM.long + CLEAR_M) * end;
+          const [onX, onZ] = [fromX + sin * onM, fromZ + cos * onM];
+          return Math.abs(runM(ground, onX, onZ, spot.outX, spot.outZ, WIDEST_M) - edgeM) < 1.5;
+        });
+        if (goesOn) return spot;
+        atCorner ??= spot;
       }
     }
   }
-  return null;
+  return atCorner;
 }
