@@ -26,7 +26,8 @@ const HOLE_HALF_M = 3;
 /** Trees and lamps as near as this to the steps are in the way. */
 const CLEAR_M = 1.5;
 
-export type Seen = 'street' | 'shafts' | 'all';
+/** `deep` is what a rider sees out of the window, and `none` what they see between two stations. */
+export type Seen = 'none' | 'street' | 'shafts' | 'deep' | 'all';
 
 export interface Site {
   readonly station: Station;
@@ -139,9 +140,10 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
     }
   }
   function show(): void {
-    if (street !== null) street.visible = isOpen;
-    for (const mesh of shafts) mesh.visible = isOpen && seen !== 'street';
-    for (const mesh of deep) mesh.visible = seen === 'all';
+    const isUp = isOpen && seen !== 'none' && seen !== 'deep';
+    if (street !== null) street.visible = isUp;
+    for (const mesh of shafts) mesh.visible = isUp && seen !== 'street';
+    for (const mesh of deep) mesh.visible = seen === 'all' || seen === 'deep';
   }
 
   return {

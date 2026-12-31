@@ -70,16 +70,16 @@ export const STATIONS: readonly Station[] = Object.freeze([
     index: 0, name: 'Embarcadero', sign: 'EMBARCADERO', style: 'embarcadero',
     x: 1961.5, z: -1556.5, yaw: MARKET, house: null,
     entrances: [
-      { id: 'a', street: 'Market & Main', x: -11.4, z: 8.5, turn: 0, y: 16, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
-      { id: 'b', street: 'Market & Spear', x: 11.4, z: -3.5, turn: Math.PI, y: 16, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
+      { id: 'a', street: 'Market & Main', x: -11.4, z: 8.5, turn: 0, y: 17.9, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
+      { id: 'b', street: 'Market & Spear', x: 11.4, z: -28.5, turn: 0, y: 16.9, via: 'right', door: door('x+', 0, 0), over: 'canopy' },
     ],
   },
   {
     index: 1, name: 'Montgomery St', sign: 'MONTGOMERY', style: 'montgomery',
     x: 1605.1, z: -1200.7, yaw: MARKET, house: null,
     entrances: [
-      { id: 'a', street: 'Market & Montgomery', x: -11.4, z: -36, turn: 0, y: 23, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
-      { id: 'b', street: 'Market & 2nd St', x: 11.4, z: 33, turn: Math.PI, y: 23, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
+      { id: 'a', street: 'Market & Montgomery', x: -11.4, z: -36, turn: 0, y: 15.4, via: 'left', door: door('x-', 0, 0), over: 'canopy' },
+      { id: 'b', street: 'Market & 2nd St', x: 11.4, z: 35.6, turn: Math.PI, y: 20.7, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
     ],
   },
   {
@@ -87,15 +87,15 @@ export const STATIONS: readonly Station[] = Object.freeze([
     x: 985.3, z: -580.3, yaw: MARKET, house: null,
     entrances: [
       { id: 'a', street: 'Market & Powell', x: 11.4, z: -56, turn: 0, y: 24, via: 'end', door: door('z-', 2, 7.6), over: 'canopy' },
-      { id: 'b', street: 'Hallidie Plaza', x: -20.3, z: 53.4, turn: Math.PI, y: 24, via: 'end', door: door('z+', -7.6, -2), over: 'rail' },
+      { id: 'b', street: 'Hallidie Plaza', x: -20.3, z: 53.4, turn: Math.PI, y: 22.1, via: 'end', door: door('z+', -7.6, -2), over: 'rail' },
     ],
   },
   {
     index: 3, name: 'Civic Center', sign: 'CIVIC CENTER', style: 'civic',
     x: 483.4, z: -79.4, yaw: MARKET, house: null,
     entrances: [
-      { id: 'a', street: 'UN Plaza', x: -47.4, z: 23.9, turn: 2.504, y: 19.5, via: 'end', door: door('x-', 12.5, 18), over: 'rail' },
-      { id: 'b', street: 'Market & 7th St', x: 11.4, z: -2.2, turn: Math.PI, y: 19.5, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
+      { id: 'a', street: 'UN Plaza', x: -47.4, z: 23.9, turn: 2.504, y: 20.6, via: 'end', door: door('x-', 12.5, 18), over: 'rail' },
+      { id: 'b', street: 'Market & 7th St', x: 14.4, z: -2.2, turn: Math.PI, y: 19.3, via: 'left', door: door('x+', 0, 0), over: 'canopy' },
     ],
   },
   {
@@ -126,8 +126,8 @@ export const STATIONS: readonly Station[] = Object.freeze([
   },
   {
     index: AIRPORT, name: 'SFO Airport', sign: 'SAN FRANCISCO INTL AIRPORT', style: 'airport',
-    x: 0, z: 0, yaw: 0, entrances: [],
-    house: { x: 0, z: 0, y: 0, headingRad: 0 },
+    x: 2553.5, z: 18200, yaw: 0, entrances: [],
+    house: { x: 2553.5, z: 18230.6, y: 4.26, headingRad: Math.PI },
   },
 ] satisfies readonly Station[]); // prettier-ignore
 

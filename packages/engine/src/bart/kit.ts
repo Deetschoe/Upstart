@@ -71,7 +71,12 @@ function leafShape(): Built {
   const b = new PlaceBuilder();
   b.shining(() => {
     const [w, t] = [LEAF_M - 0.02, 0.025];
-    const [a, c, e, g] = [[0, 0.2], [w, 0.42], [w, GATE.leaf - 0.06], [0, GATE.leaf]] as const;
+    const [a, c, e, g] = [
+      [0, 0.2],
+      [w, 0.42],
+      [w, GATE.leaf - 0.06],
+      [0, GATE.leaf],
+    ] as const;
     const hex = 0xe56a1f;
     b.quad([a[0], a[1], t], [c[0], c[1], t], [e[0], e[1], t], [g[0], g[1], t], { hex });
     b.quad([c[0], c[1], -t], [a[0], a[1], -t], [g[0], g[1], -t], [e[0], e[1], -t], { hex });

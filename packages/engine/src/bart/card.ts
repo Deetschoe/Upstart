@@ -54,7 +54,7 @@ export function createCard(purse: Purse, storage: CardStorage | null = browserSt
     key = `${KEY}.${next}`;
     dollars = null;
     inAt = null;
-    let text: string | null = null;
+    let text: string | null;
     try {
       text = storage?.getItem(key) ?? null;
     } catch {

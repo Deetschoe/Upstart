@@ -69,7 +69,13 @@ export function createGates(): Gates {
             if (!isOpen) jumped(lane, isIn);
             untilS[lane] = isOpen ? AFTER_S : 0;
             deafS[lane] = AGAIN_S;
-          } else if (!isOpen && deafS[lane] === 0 && Math.abs(is) < READ_M && Math.abs(is) < Math.abs(was) - 1e-4) { // prettier-ignore
+          } else if (
+            !isOpen &&
+            deafS[lane] === 0 &&
+            Math.abs(is) < READ_M &&
+            Math.abs(is) < Math.abs(was) - 1e-4
+          ) {
+            // prettier-ignore
             deafS[lane] = AGAIN_S;
             if (tap(lane, isIn)) untilS[lane] = OPEN_S;
           }

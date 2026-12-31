@@ -5,6 +5,7 @@ import { createSfFurnitureLayer } from '../world/sf-furniture-layer.js';
 import { createAirportLayer } from './airport-layer.js';
 import { createDistrictLayer } from './district-layer.js';
 import { createAlamoLayer } from './alamo-layer.js';
+import { createBartLayer } from './bart-layer.js';
 import { createBridgeLayer } from './bridge-layer.js';
 import { createCrossingLayer } from './crossing-layer.js';
 import { createFreewayLayer } from './freeway-layer.js';
@@ -31,6 +32,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   // Its ground lies in the middle of the peninsula's, so it is asked first.
   createDistrictLayer,
   createCivicLayer,
+  createBartLayer,
   createSightsLayer,
   createBridgeLayer,
   createCrossingLayer,
