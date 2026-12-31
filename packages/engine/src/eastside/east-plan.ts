@@ -55,6 +55,47 @@ export const LAKE = Object.freeze({
   shore: Object.freeze({ at: [436, 6374.2] as const, yaw: Math.PI }),
 });
 
+/** The yard between the station and the shed, `within` x, z to x, z. `lines` are its rails, all along z. */
+export const YARD = Object.freeze({
+  at: [-2432, 6290] as const,
+  within: [-2455, 6246, -2407, 6354] as const,
+  lines: [-2450, -2445, -2440, -2435, -2430, -2425] as const,
+  /** On which of them the boat lies. */
+  boat: 1,
+  board: [-2447, 66.2, 6346] as const,
+  /** Where somebody learns to drive, there and back. */
+  drill: Object.freeze({ x: -2418, from: 6259, to: 6322 }),
+});
+
+/** The Geneva Car Barn, on the corner of San Jose Avenue. */
+export const BARN = Object.freeze({
+  corners: [
+    [-2400.5, 6501.5],
+    [-2422, 6533.4],
+    [-2424, 6533.2],
+    [-2435, 6556],
+    [-2445.4, 6550.7],
+    [-2433.8, 6525],
+    [-2414.5, 6496.4],
+    [-2409.8, 6495.2],
+  ] as const,
+  turret: [-2412, 6497.4] as const,
+  yaw: 2.9,
+  high: 10.5,
+});
+
+/** Science Hall of City College, its front to the west and down the hill. */
+export const COLLEGE = Object.freeze({
+  at: [-2828, 5917.5] as const,
+  yaw: -Math.PI / 2,
+  wide: 151,
+  deep: 38,
+  floorY: 109.6,
+  high: 17,
+  king: [-2837.5, 5938] as const,
+  looks: -1.75,
+});
+
 export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
   {
     id: 'excelsior-mission',
@@ -82,5 +123,23 @@ export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: 215,
     z: 6484,
     stand: { x: 190, z: 6491, headingRad: 1.8 },
+  },
+  {
+    id: 'geneva-yard',
+    name: 'Geneva Yard',
+    also: ['Balboa Park Station', 'Streetcars', 'Car Barn'],
+    sign: 'bell',
+    x: -2432,
+    z: 6300,
+    stand: { x: -2449, z: 6349, headingRad: Math.PI },
+  },
+  {
+    id: 'city-college',
+    name: 'City College',
+    also: ['Science Hall'],
+    sign: 'steps',
+    x: -2828,
+    z: 5918,
+    stand: { x: -2843, z: 5930, headingRad: Math.PI / 2 },
   },
 ]);

@@ -31,6 +31,29 @@ const BOWL: Corners = [
   [171.2, 6419.2],
   [223.8, 6466.1],
 ];
+/** The yard, as far as the shed. */
+const TRACKS: Corners = [
+  [-2456, 6245],
+  [-2404, 6245],
+  [-2404, 6335],
+  [-2420, 6354],
+  [-2453, 6354],
+];
+const CAR_BARN: Corners = [
+  [-2396, 6500],
+  [-2412, 6489],
+  [-2420, 6497],
+  [-2449, 6550],
+  [-2434, 6560],
+];
+const SCIENCE_HALL: Corners = [
+  [-2841, 5900],
+  [-2841, 5946],
+  [-2829, 5996],
+  [-2785, 5996],
+  [-2785, 5839],
+  [-2829, 5839],
+];
 
 export const EAST: OuterArea = Object.freeze<OuterArea>({
   ...NOTHING,
@@ -45,7 +68,9 @@ export const EAST: OuterArea = Object.freeze<OuterArea>({
     BLUE_TOWER,
     GREEN_TANKS,
     BOWL,
+    CAR_BARN,
+    SCIENCE_HALL,
   ],
-  streets: [BOWL],
-  furniture: [BLUE_TOWER, GREEN_TANKS, BOWL],
+  streets: [BOWL, TRACKS],
+  furniture: [BLUE_TOWER, GREEN_TANKS, BOWL, TRACKS, CAR_BARN, SCIENCE_HALL],
 });

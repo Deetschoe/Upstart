@@ -4,7 +4,7 @@ import type { Post, Trail } from '../park/folk.js';
 import type { ExtraPlace } from '../people/extras.js';
 import { turned } from '../squares/kit.js';
 import type { Spot2 } from '../squares/squares-plan.js';
-import { AMPH, EXCELSIOR, LAKE, TOWER } from './east-plan.js';
+import { AMPH, COLLEGE, EXCELSIOR, LAKE, TOWER, YARD } from './east-plan.js';
 
 type Row = readonly [along: number, out: number, turn: number, doing: Post['doing'], y?: number];
 
@@ -83,6 +83,22 @@ export const POSTS: readonly Post[] = Object.freeze([
   ...at(LAKE.shore.at, LAKE.shore.yaw, 'mclaren', [
     [-3.4, -1.1, 0, 'sit'],
     [6, 0.4, 0.2, 'look'],
+  ]),
+  ...at(YARD.at, 0, 'balboa', [
+    // A mechanic who looks at a wheel, one who looks at him, and two who photograph everything.
+    [-10.6, 28, 1.6, 'look'],
+    [-9.4, 29.5, 2.6, 'stand'],
+    [-17, 53, 3, 'look'],
+    [-21, 52, 2.8, 'look'],
+    [9, 42, 2.4, 'stand'],
+  ]),
+  ...at(COLLEGE.at, COLLEGE.yaw, 'balboa', [
+    [-6, 5.6, 0.2, 'sit', COLLEGE.floorY],
+    [-4.8, 5.6, -0.1, 'sit', COLLEGE.floorY],
+    [5, 5.6, 0, 'sit', COLLEGE.floorY],
+    [2, 2.6, 1.4, 'stand', COLLEGE.floorY],
+    [3.2, 2.7, -1.5, 'stand', COLLEGE.floorY],
+    [22.5, 13.4, 2.8, 'look'],
   ]),
 ]);
 

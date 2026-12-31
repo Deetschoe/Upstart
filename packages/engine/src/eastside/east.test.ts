@@ -7,7 +7,7 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Step } from '../sights/scene.js';
 import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
-import { EAST_PLACES, EXCELSIOR } from './east-plan.js';
+import { EAST_PLACES, EXCELSIOR, YARD } from './east-plan.js';
 import { lifeOf } from './kit.js';
 import { skipsOf } from './mclaren.js';
 import { EAST } from './near-east.js';
@@ -205,4 +205,35 @@ describe('McLaren Park', () => {
     expect(stone.visible).toBe(false);
     expect(life.offer(step(x, z))?.prompt).toBe('Skip a stone');
   });
+});
+
+describe('Balboa Park', () => {
+  it('has a streetcar that goes there and back, takes its walls along and waits for people', () => {
+    const { life, meshes, site } = built(named('balboa-yard'));
+    const car = meshes.get('balboa-learner')!;
+    const { x, from, to } = YARD.drill;
+    const been: number[] = [];
+    for (let i = 0; i < 1000; i += 1) {
+      life.step(step(0, 0));
+      been.push(car.position.z);
+    }
+    expect(Math.max(...been)).toBeGreaterThan(to - 1);
+    expect(Math.max(...been)).toBeLessThan(to + 1);
+    expect(Math.min(...been)).toBeGreaterThan(from - 1);
+    const { z } = car.position;
+    expect(site.solids.some((wall) => wall.minX === x - 1.3 && wall.minZ < z && wall.maxZ > z)).toBe(true); // prettier-ignore
+    const way = Math.sign(been.at(-1)! - been.at(-2)!) || 1;
+    for (let i = 0; i < 50; i += 1) life.step(step(x, z + way * 9));
+    expect(car.position.z).toBe(z);
+  });
+
+  it('has a bell and a stone face, and both have more to say than one thing', () => {
+    for (const [name, prompt] of [['balboa-yard', 'Ring'], ['balboa-college', 'Stare']] as const) {
+      const { life, notes } = built(named(name));
+      const { offer } = find(named(name), life, prompt);
+      offer.run();
+      offer.run();
+      expect(new Set(notes).size).toBe(2);
+    }
+  }); // prettier-ignore
 });

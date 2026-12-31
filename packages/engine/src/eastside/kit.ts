@@ -3,7 +3,7 @@
 import type { Paint, PlaceBuilder, Point } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Spot } from '../sights/scene.js';
-import { lathe } from '../sights/shapes.js';
+import { facingOut, lathe } from '../sights/shapes.js';
 import type { SquareLife } from '../squares/near-squares.js';
 import type { Spot2 } from '../squares/squares-plan.js';
 import { write } from '../missionbay/letters.js';
@@ -149,4 +149,33 @@ export function counter(
       n += 1;
     },
   };
+}
+
+/** Walls round any plan, flat on top, and `each` for what hangs on a wall: put there with +x along it and +z out. */
+export function walls(
+  b: PlaceBuilder,
+  corners: readonly Spot2[],
+  y0: number,
+  high: number,
+  wears: Paint,
+  roof: Paint | null = TAR,
+  each?: (long: number, wall: number) => void,
+): void {
+  const ring = facingOut(corners);
+  for (const [i, a] of ring.entries()) {
+    const c = ring[(i + 1) % ring.length]!;
+    const long = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    // The open side is on the right of the way they go.
+    const yaw = Math.atan2(a[1] - c[1], c[0] - a[0]);
+    b.at((a[0] + c[0]) / 2, y0, (a[1] + c[1]) / 2, yaw, () => {
+      b.panel(0, 0, 0, long, high, wears);
+      each?.(long, i);
+    });
+  }
+  if (roof === null) return;
+  const middle = [0, 1].map((k) => ring.reduce((sum, p) => sum + p[k as 0 | 1], 0) / ring.length);
+  for (const [i, a] of ring.entries()) {
+    const c = ring[(i + 1) % ring.length]!;
+    b.triangle([middle[0]!, y0 + high, middle[1]!], [a[0], y0 + high, a[1]], [c[0], y0 + high, c[1]], roof); // prettier-ignore
+  }
 }
