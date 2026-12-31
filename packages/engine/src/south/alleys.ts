@@ -6,7 +6,7 @@
 import { paint, parkBuilder } from '../park/parts.js';
 import type { Point } from '../places/place-builder.js';
 import type { Building } from '../sights/scene.js';
-import { layOut, solid } from '../sights/shapes.js';
+import { layOut } from '../sights/shapes.js';
 import { under as groundUnder, type Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
 import { brushOn, MURALS, TAGS } from './murals.js';
@@ -138,8 +138,9 @@ function* paintAlley(site: Site, tools: SquareTools, alley: Alley): Building<Squ
       });
     });
     if (panel.fence) {
-      const at = { x: panel.x, y: panel.footY, z: panel.z, yaw: panel.yaw };
-      site.solids.push(solid(at, 0, -0.1, panel.wide, 0.3, panel.high));
+      const along = layOut({ x: panel.x, y: panel.footY, z: panel.z }, panel.yaw);
+      const half = panel.wide / 2;
+      site.solids.push(along.solid(-half, -0.25, half, 0.05, panel.high));
     }
     if (panel !== free) next += 1;
     yield;

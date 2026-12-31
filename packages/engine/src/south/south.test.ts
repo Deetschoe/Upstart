@@ -7,6 +7,7 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Step } from '../sights/scene.js';
 import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
+import { blockedBy } from '../world/sf-landing.js';
 import { panelsOf } from './alleys.js';
 import { CUTS, SHOW_S, stanceAt } from './calle.js';
 import { brushOn, MURALS, TAGS } from './murals.js';
@@ -191,6 +192,12 @@ describe('the murals', () => {
         life!.offer(step(alley.from[0] + (dx * i) / 200, GROUND_Y, alley.from[1] + (dz * i) / 200)),
       );
       expect(middle.some((one) => one?.prompt === 'Spray')).toBe(true);
+      // The fences stop whoever walks into them, and nobody who walks past them.
+      const isBlocked = blockedBy(site.solids);
+      for (const { x, z, fence } of panelsOf(site, alley))
+        if (fence) expect(isBlocked(x, z)).toBe(true);
+      for (let i = 0; i <= 200; i += 1)
+        expect(isBlocked(alley.from[0] + (dx * i) / 200, alley.from[1] + (dz * i) / 200)).toBe(false); // prettier-ignore
       const before = sprayed.drawRange.count;
       offer!.run();
       expect(sprayed.drawRange.count).toBeGreaterThan(before);
@@ -282,6 +289,9 @@ describe('24th Street', () => {
     const at = step(from[0] + ux * car.along - uz * (car.south + 2), GROUND_Y, from[1] + uz * car.along + ux * (car.south + 2)); // prettier-ignore
     const offer = life!.offer(at);
     expect(offer?.prompt).toBe('Hit the switches');
+    const [back, aside] = [car.along - 4.3, car.south + 1.9];
+    const behind = step(from[0] + ux * back - uz * aside, GROUND_Y, from[1] + uz * back + ux * aside); // prettier-ignore
+    expect(life!.offer(behind)?.prompt).toBe('Hit the switches');
     offer!.run();
     expect(life!.offer(at)).toBeNull();
     for (let i = 0; i <= SHOW_S * 10 + 1; i += 1) life!.step(at);

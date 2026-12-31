@@ -12,8 +12,8 @@ import type { Site } from '../squares/kit.js';
 import type { SquareLife, SquareTools } from '../squares/near-squares.js';
 import { CALLE } from './south-plan.js';
 
-/** From the middle of the car, so that it also counts behind the bumper. */
-const REACH_M = 4.6;
+/** From the bodywork, so that behind the bumper is as near as beside the door. */
+const REACH_M = 2.6;
 
 const PAPERS = [0xe5307c, 0x19a4c4, 0xf6c22d, 0x7b3fa0, 0x2fa35a, 0xf0702a].map(paint);
 const TWINE = paint(0xe9e2d2);
@@ -361,8 +361,12 @@ export function* calle(site: Site, { host, hang }: SquareTools): Building<Square
         stand(LOW);
       }
     },
-    offer: ({ onFoot, x, z }) =>
-      onFoot && sinceS < 0 && Math.hypot(x - carX, z - carZ) < REACH_M ? hop : null,
+    offer({ onFoot, x, z }) {
+      if (!onFoot || sinceS >= 0) return null;
+      const [aside, ahead] = laid.into(x, z).map(Math.abs) as [number, number];
+      const awayM = Math.hypot(Math.max(0, aside - CAR.half), Math.max(0, ahead - CAR.front));
+      return awayM < REACH_M ? hop : null;
+    },
     leave() {
       sinceS = -1;
       stand(LOW);
