@@ -206,9 +206,8 @@ function shaft(b: PlaceBuilder, at: Shaft, look: Palette, plan: Plan): void {
       for (let s = 0; s < till - 1e-3; s += pitch) {
         const to = Math.min(till, s + pitch);
         const n = Math.round(s / pitch);
-        const deep = n % 2 === 0 ? 0 : 0.02;
         const high = s < HOLE_M ? top + PARAPET_M : Math.max(roof(s), ROOM_M);
-        const x = side * (half - deep);
+        const x = side * half;
         const paint = flat(n % 2 === 0 ? look.concrete : shade(look.concrete, 0.9));
         const [p, q] = side > 0 ? [s, to] : [to, s];
         const low = Math.min(shaftFloor(at, to), shaftFloor(at, s)) - 0.3;
