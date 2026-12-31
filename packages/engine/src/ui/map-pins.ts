@@ -73,7 +73,8 @@ export type SightSign =
   | 'mug'
   | 'marquee'
   | 'steps'
-  | 'spray';
+  | 'spray'
+  | 'bell';
 
 export interface MapPin {
   readonly id: string;

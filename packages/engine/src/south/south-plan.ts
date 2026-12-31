@@ -37,6 +37,13 @@ export const CASTRO = Object.freeze({
   corner: { x: -1393.9, z: 2002.2, yaw: 0.0764 },
 });
 
+/** Mission Dolores: the middles of both fronts on Dolores Street, which look east. */
+export const DOLORES = Object.freeze({
+  yaw: 1.7105,
+  adobe: { x: -651.4, z: 1632.3 },
+  basilica: { x: -656.5, z: 1611.6 },
+});
+
 /** The tiled steps at 16th Avenue and Moraga: the foot of them, and the head. */
 export const TILED = Object.freeze({
   foot: [-4784, 2519.1] as const,
@@ -84,6 +91,13 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     sign: 'marquee',
     ...CASTRO.front,
     stand: { x: -1411.6, z: 1882.4, headingRad: 1.65 },
+  },
+  {
+    id: 'mission-dolores',
+    name: 'Mission Dolores',
+    sign: 'bell',
+    ...DOLORES.adobe,
+    stand: { x: -639.5, z: 1624.5, headingRad: -1.66 },
   },
   {
     id: 'tiled-steps',

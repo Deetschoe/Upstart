@@ -28,6 +28,9 @@ export const KNOWN_HOUSES: readonly {
   // The two restaurants of Rincon Park are low, so that the bridge is seen over them.
   { x: 2620, z: -1327, highM: 8.4 },
   { x: 2649, z: -1288, highM: 8.4 },
+  // Mission Dolores, the big church and the old one: `south/dolores.ts`.
+  { x: -685, z: 1618, highM: 0 },
+  { x: -675, z: 1636, highM: 0 },
 ]);
 
 /** How the streets north of Market Street are turned, and those south of it. */
