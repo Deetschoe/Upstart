@@ -145,6 +145,32 @@ export const OCEAN_SOUTH: readonly Spot2[] = Object.freeze<Spot2[]>([
   [-4061.3, 5846.8], [-4006.6, 5871.3], [-3952.4, 5896.4], [-3898.5, 5922.7], [-3844.4, 5948.8],
 ]); // prettier-ignore
 
+/** A place about the sundial, by eighths of the way round from the north. */
+const onDial = (eighths: number, r: number): Spot2 => {
+  const turn = (eighths * Math.PI) / 4;
+  return [-4362 + Math.sin(turn) * r, 6028.5 - Math.cos(turn) * r];
+};
+
+/** The sundial on Entrada Court: its round of concrete, and the walk about it. */
+export const DIAL = Object.freeze({
+  at: [-4362, 6028.5] as Spot2,
+  r: 5.2,
+  /** The top of it, and how far south of its middle the wedge begins. */
+  y: 61.36,
+  toe: 2.6,
+  walk: 7.9,
+  plaque: [-4354.1, 6031.6] as Spot2,
+  plaqueYaw: -1.95,
+  /** In by one walk, half round the dial, and out by the one across. */
+  round: [
+    onDial(3, 19.4),
+    onDial(3, 9.5),
+    ...Array.from({ length: 7 }, (_, i) => onDial(3 + (i * 2) / 3, 6.8)),
+    onDial(7, 9.5),
+    onDial(7, 19.4),
+  ],
+});
+
 /** Stonestown: the way in from the lot, the rows of cars, and where the farmers put up their tables. */
 export const MALL = Object.freeze({
   gate: [-5163, 5713] as Spot2,
@@ -201,5 +227,14 @@ export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: -3955.5,
     z: 5868.3,
     stand: { x: -3987, z: 5874.2, headingRad: 1.75 },
+  },
+  {
+    id: 'ingleside-sundial',
+    name: 'The Sundial',
+    also: ['Ingleside Terraces', 'Entrada Court'],
+    sign: 'sundial',
+    x: DIAL.at[0],
+    z: DIAL.at[1],
+    stand: { x: -4355.2, z: 6035.3, headingRad: -2.36 },
   },
 ]);

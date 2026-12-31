@@ -10,6 +10,8 @@ import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Step } from '../sights/scene.js';
 import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
+import { solarPosition } from '../render/solar.js';
+import { LEAN_RAD, readDial, shadowOf, shadowRad, sunHour } from './dial.js';
 import { createFetch } from './fetch.js';
 import { edgeAt, glide, LAP_S, liftAt, onLap, type Flight, type Lap } from './glide.js';
 import { alongLine } from './life.js';
@@ -364,5 +366,43 @@ describe('the K', () => {
     expect(life.inSeat).toBe(true);
     for (let i = 0; i < 1500 && life.inSeat; i += 1) life.step(by);
     expect(life.inSeat).toBe(false);
+  });
+});
+
+describe('the sundial', () => {
+  it('has the shadow of its edge lie on the hour, in winter and in summer', () => {
+    for (const month of [0, 3, 6, 10])
+      for (const hour of [17, 19, 21, 23]) {
+        const atMs = Date.UTC(2026, month, 14, hour);
+        const { altitudeRad, azimuthRad } = solarPosition(atMs);
+        // The end of the edge is north of its foot and up; the sun pushes its shadow away.
+        const high = Math.sin(LEAN_RAD);
+        const away = high / Math.tan(altitudeRad);
+        const east = -Math.sin(azimuthRad) * away;
+        const north = Math.cos(LEAN_RAD) - Math.cos(azimuthRad) * away;
+        expect(Math.atan2(east, north)).toBeCloseTo(shadowRad(sunHour(atMs)), 2);
+      }
+  });
+
+  it('draws it on the dial and nowhere else, and none by night', () => {
+    const wedge = { r: 5.2, toe: 2.6, long: 6.7, high: 5.2, wide: 0.42 };
+    for (const hour of [15, 20, 23, 25]) {
+      const shape = shadowOf(wedge, Date.UTC(2026, 6, 1, hour));
+      expect(shape.length).toBeGreaterThan(3);
+      expect(shape.length).toBeLessThan(38);
+      for (const [x, z] of shape) expect(Math.hypot(x, z)).toBeLessThan(5.24);
+    }
+    // At eight in the morning it lies to the west, at four in the afternoon to the east.
+    const east = (hour: number): number =>
+      Math.max(...shadowOf(wedge, Date.UTC(2026, 6, 1, hour)).map(([x]) => x));
+    expect(east(15)).toBeLessThan(0.3);
+    expect(east(23)).toBeGreaterThan(3);
+    expect(shadowOf(wedge, Date.UTC(2026, 6, 1, 7))).toEqual([]);
+  });
+
+  it('is an hour and a bit behind the phone in summer, and has no opinion at night', () => {
+    expect(readDial(Date.UTC(2026, 6, 1, 20, 30))).toContain('The sun says 12:1');
+    expect(readDial(Date.UTC(2026, 6, 1, 20, 30))).toContain('the phone 1:30 PM');
+    expect(readDial(Date.UTC(2026, 6, 1, 7))).toContain('Any time you like');
   });
 });

@@ -2,6 +2,7 @@
 
 import type { Post, Trail } from '../park/folk.js';
 import {
+  DIAL,
   DOCK,
   FUNSTON,
   LAKE_EAST,
@@ -68,6 +69,15 @@ export const WEST_POSTS: readonly Post[] = Object.freeze<Post[]>([
   { x: -3727.3, z: 5994.4, yaw: 0.3, doing: 'stand', when: 'day', place: 'ocean' },
   { x: -3672.1, z: 6002, yaw: 1.3, doing: 'look', place: 'ocean' },
   { x: -3456, z: 6068.8, yaw: -1.9, doing: 'look', when: 'day', place: 'ocean' },
+  // Round the dial, on time.
+  { x: -4351.2, z: 6022.3, yaw: -2.36, doing: 'sit', place: 'sundial' },
+  { x: -4351.2, z: 6034.7, yaw: -0.79, doing: 'sit', when: 'day', place: 'sundial' },
+  { x: -4372.8, z: 6034.7, yaw: -5.5, doing: 'sit', when: 'day', place: 'sundial' },
+  { x: -4368.2, z: 6017.7, yaw: -7.07, doing: 'sit', when: 'day', place: 'sundial' },
+  { x: -4355.8, z: 6030.6, yaw: -1.9, doing: 'look', when: 'day', place: 'sundial' },
+  { x: -4356.2, z: 6031.9, yaw: -1.7, doing: 'stand', when: 'day', place: 'sundial' },
+  { x: -4367.8, z: 6021.4, yaw: 2.4, doing: 'tai-chi', when: 'day', place: 'sundial' },
+  { x: -4373.0, z: 6040.1, yaw: 0.7, doing: 'lounge', when: 'day', place: 'sundial' },
 ]);
 
 export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
@@ -79,4 +89,5 @@ export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
   { line: [[-5150, 5592], [-5147, 5620], [-5146, 5650], [-5146, 5680], [-5150, 5698], [-5168, 5702], [-5179, 5705], [-5180, 5722]], isClosed: false, halfM: 1, hasWheels: false, place: 'mall' }, // prettier-ignore
   { line: OCEAN_NORTH, isClosed: false, halfM: 0.8, hasWheels: false, place: 'ocean' },
   { line: OCEAN_SOUTH, isClosed: false, halfM: 0.8, hasWheels: false, place: 'ocean' },
+  { line: DIAL.round, isClosed: false, halfM: 0.9, hasWheels: false, place: 'sundial' },
 ]);
