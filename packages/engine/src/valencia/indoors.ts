@@ -15,6 +15,7 @@ import { chilliDish, dumpling, sliceInPaper, steamer, STEAMER_M, steamerLid } fr
 import { DOORS } from '../places/doors.js';
 import { isEatery, type EateryId } from '../places/eateries.js';
 import { PlaceBuilder, type Point } from '../places/place-builder.js';
+import { pastRunway } from '../places/short-money.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createTasting, type Morsel } from '../sights/bite.js';
 import { ball, lathe, meshOf, strut } from '../sights/shapes.js';
@@ -192,6 +193,7 @@ export class Kitchen {
     const { host } = this;
     if (!host.wallet.spend(dollars)) {
       host.mixer.cue('refused');
+      host.note(pastRunway(dollars, host.wallet.dollars));
       host.haptics.play('menuMove');
       return false;
     }

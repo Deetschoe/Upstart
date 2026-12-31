@@ -7,6 +7,7 @@ import { ease, loose } from '../../places/eateries/pastime.js';
 import type { Restaurant } from '../../places/eateries/restaurant.js';
 import { css, fill, type ArtPainter } from '../../places/cafe-art.js';
 import type { PlaceBuilder } from '../../places/place-builder.js';
+import { pastRunway } from '../../places/short-money.js';
 import { CREAM, GOLD, lantern, RED, roundTable, signOf, slips } from '../inside.js';
 
 const [BAMBOO, PINK, JADE] = [0xc9a05a, 0xe7b4a4, 0x2f7a5e];
@@ -235,6 +236,7 @@ export const RESTAURANT: Restaurant = {
         if (state !== 'open') return;
         if (!host.wallet.spend(PRICE)) {
           host.mixer.cue('refused');
+          host.note(pastRunway(PRICE, host.wallet.dollars));
           return;
         }
         [state, sinceS] = ['taken', 0];
