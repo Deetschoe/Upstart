@@ -72,6 +72,20 @@ lab, from sample runner to research associate, and `work/lab-*.ts` has work, que
 rounds of its own. The shape of the save is as it was, with
 the same names for the steps, so what the summary in the menu calls the player is the ordinary name of the step.
 
+## What an office looks like
+
+The six templates give the plan of a floor. On top of it comes the look of the trade
+(`tradeOf`, `career/office-themes.ts`): colours, what stands at the back wall, along the sides and by the
+sofas, what hangs on the walls and is on the screens and desks, and who works there and how. The best known
+companies have a room of their own in `career/office-brands.ts`, in colours that remind of them. There is never a
+logo, and the sign that the office is made up stays. The directory in the lobby, the counter there and the
+front desk upstairs carry the same colour (`accentOf`).
+
+Companies of one building are counted, and each gets the next palette, furniture and pictures of its trade, so
+that no two of them look alike; `office-themes.test.ts` checks that for every company there is. Laboratories
+also differ in what stands beside the freezers (`career/lab-bays.ts`). To give a company a room of its own, add
+its id to `BRANDS`; what it leaves out comes from its trade.
+
 ## Story
 
 - **Act 1.** Arrival and the first weeks, different for each of the three first employers, up to the

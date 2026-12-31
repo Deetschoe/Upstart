@@ -584,6 +584,13 @@ offices, phone and work on the map, and asks a `CareerDirector` for every rule. 
 the one from `packages/game`. See `docs/CAREER.md`. A floor is one mesh; `CareerRoom.moving` is the one
 thing in it that may move, a second mesh in the same paint, such as the robot of a lab.
 
+What an office looks like comes from three tables, read by `career/offices.ts`: the plan (`office-templates.ts`),
+the trade (`office-themes.ts`) and the company (`office-brands.ts`). They only name furniture
+(`office-props.ts`), pictures (`office-art.ts`) and things for a desk (`office-desk.ts`), and
+`office-dressing.ts` puts them where they fit. It is all baked into the one mesh of the floor. Discord's
+tournament is the exception: `rally.ts` and `rally-cup.ts` are its rules, `rally-corner.ts` its screen on the wall,
+one draw call painted only from close by, and `rally-panel.ts` the same picture with a pad in the player's hands.
+
 A layer can ask for the player's own eyes with `WorldLayer.phoneOut`, and the runtime then owns the camera
 through `runtime/phone-in-hand.ts`; the layer gets `WorldHost.phone` for looking about, braking, the
 waypoint and a copy of the frame just drawn. The phone is a page over the canvas and adds no draw call.
