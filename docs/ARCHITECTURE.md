@@ -695,6 +695,8 @@ takes them all. The chase music in `local/wanted-music/` is never taken, except 
 checks the 8 MB limit, which it counts as 8 MiB, on `dist/`. The city files are not in `dist/`, because
 only Story Mode, Online Mode and the airport download them.
 
+`public/manifest.webmanifest` puts the game on a home screen; `node scripts/icon.mjs` draws its icon.
+
 The site is published on Cloudflare Pages, where being visited costs nothing, with
 `npx wrangler pages deploy deploy/site --project-name playupstart --branch main`. Only files that changed
 are sent. `_headers` says how long each kind may be kept, `404.html` keeps a missing file from being answered with
@@ -1068,6 +1070,22 @@ Built since Phase 0, and therefore no longer deferred:
   twelve calm seconds before giving any back, twice as long after each mistake, and returns to full
   sharpness where a softer picture was no faster. A browser saving the battery holds every page to
   30 (Chrome does below 20 %), which no resolution changes: the picture stays sharp there.
+- **A phone is told apart once, at the start.** `render/device-profile.ts` calls it one by its touch
+  screen and its short side, and says what it gets: pixels, shadow map, load and fog distances, how
+  many downloads at once, the size of painted canvases, and half the frames of a 120 Hz screen (16 a second while
+  paused). Everything else asks it; no other code looks at the device. Adaptive quality and the
+  Picture setting work below that. An iPhone closes a tab at 1 to 1.5 GB, and typed arrays, buffers
+  on the graphics card, canvases and decoded sound all count. So a phone lets go of vertices once
+  they are sent (`render/let-go.ts`), but for the squares in `world/sf-asked.ts` that a bridge, a
+  hole or a mirror reads later: **a layer that reads the city's vertices in play adds its square
+  there.** On every device `render/give-back.ts` frees an unpacked file at once, which is the
+  difference between the highest point while loading and what is kept.
+- **A page a phone puts away.** `src/page-life.ts` saves when the page is hidden and keeps the place
+  for this tab (`src/come-back.ts`), and the game goes on there if the browser threw the page away.
+  A lost graphics context gets a cover, never a black picture: a computer waits four seconds for
+  three to send everything again, a phone has let go of it and loads anew at the same place. After
+  three losses in a row the menu opens. `audio/awake.ts` rests the sound in the background.
+  `src/on-phone.ts` has full screen, landscape and the wake lock, where the browser allows them.
 - **Building collision.** `stream/tile-mesh.ts` emits one footprint per building and
   `world/blockers.ts` pushes movers out of them. `Runtime`'s `groundHeightAt` remains a
   _height_ query — it raycasts the resident tile so the player stands on the Mission's real
