@@ -28,6 +28,7 @@ import { createSites } from './sites.js';
 import { collectSolids, solidOf, type Solid } from './solid.js';
 import { createSounds } from './sounds.js';
 import { localX, localZ, STATIONS, worldX, worldZ } from './stations.js';
+import { COURT_U, houseAt } from './street-plan.js';
 import { CAR_HIGH_M, inX, inZ, isAboard, outX, outZ, SEATS, SIDE_M, trackOf, TRAIN_M, trainWalls, type Track } from './train-plan.js'; // prettier-ignore
 import { abs, atan2, clamp, cosOf, hypot, max, min, PI, signOf, sinOf } from './numbers.js'; // prettier-ignore
 
@@ -949,9 +950,15 @@ export function createNearBart(host: WorldHost): NearBart {
       }
     },
     landAt(x, z): number | null {
-      for (const { f, plan, isOpen } of sites.all.values()) {
+      for (const { station, f, plan, isOpen } of sites.all.values()) {
         if (!isOpen || abs(x - f.x) > 80 || abs(z - f.z) > 80) continue;
         const [lx, lz] = [localX(f, x, z), localZ(f, x, z)];
+        const court = station.house;
+        const door = court === null || court.ahead === 0 ? null : houseAt(plan);
+        if (court !== null && door !== null) {
+          const [s, u] = [alongShaft(door, lx, lz), acrossShaft(door, lx, lz)];
+          return s > -court.ahead && s < 0.5 && abs(u) < COURT_U ? court.y + 0.03 + u * court.lean : null; // prettier-ignore
+        }
         for (const at of plan.shafts) {
           const s = alongShaft(at, lx, lz);
           if (s < -APRON_M || s > HOLE_M || abs(acrossShaft(at, lx, lz)) > STAIR.half + 0.15) continue; // prettier-ignore

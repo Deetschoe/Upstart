@@ -55,6 +55,10 @@ export interface Station {
     readonly y: number;
     /** Out of the door. */
     readonly headingRad: number;
+    /** Metres paved before it, up to the pavement. The fences of the backyards ran across there. */
+    readonly ahead: number;
+    /** What the ground there rises by for every metre along the front, to the left coming out. */
+    readonly lean: number;
   } | null;
 }
 
@@ -118,17 +122,17 @@ export const STATIONS: readonly Station[] = Object.freeze([
   {
     index: 6, name: 'Glen Park', sign: 'GLEN PARK', style: 'glen',
     x: -1294, z: 5085, yaw: -0.88, entrances: [],
-    house: { x: -1304.5, z: 5072.5, y: 53.2, headingRad: -PI * 0.75 },
+    house: { x: -1304.5, z: 5072.5, y: 53.12, headingRad: -PI * 0.75, ahead: 9.5, lean: 0.118 },
   },
   {
     index: 7, name: 'Balboa Park', sign: 'BALBOA PARK', style: 'balboa',
     x: -2492, z: 6375, yaw: -0.35, entrances: [],
-    house: { x: -2525, z: 6382, y: 20.1, headingRad: -QUARTER },
+    house: { x: -2525, z: 6382, y: 20.07, headingRad: -QUARTER, ahead: 11, lean: 0.016 },
   },
   {
     index: AIRPORT, name: 'SFO Airport', sign: 'SAN FRANCISCO INTL AIRPORT', style: 'airport',
     x: 2530, z: 18200, yaw: 0, entrances: [],
-    house: { x: 2553.5, z: 18230.6, y: 4.26, headingRad: PI },
+    house: { x: 2553.5, z: 18230.6, y: 4.26, headingRad: PI, ahead: 0, lean: 0 },
   },
 ] satisfies readonly Station[]); // prettier-ignore
 

@@ -68,9 +68,9 @@ export interface Shaft {
 type Turn = Pick<Shaft, 'x' | 'z' | 'sin' | 'cos'>;
 export const shaftX = (at: Turn, s: number, u: number): number => at.x + s * at.sin - u * at.cos;
 export const shaftZ = (at: Turn, s: number, u: number): number => at.z + s * at.cos + u * at.sin;
-export const alongShaft = (at: Shaft, x: number, z: number): number =>
+export const alongShaft = (at: Turn, x: number, z: number): number =>
   (x - at.x) * at.sin + (z - at.z) * at.cos;
-export const acrossShaft = (at: Shaft, x: number, z: number): number =>
+export const acrossShaft = (at: Turn, x: number, z: number): number =>
   -(x - at.x) * at.cos + (z - at.z) * at.sin;
 /** The floor of a shaft that far down it. */
 export const shaftFloor = ({ top, foot, run }: Shaft, s: number): number =>

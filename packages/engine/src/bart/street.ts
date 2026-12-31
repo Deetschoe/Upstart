@@ -8,7 +8,7 @@ import { Steel, type Point, type SteelWork } from '../bridge/steel.js';
 import { paletteOf, partUv, type Palette } from './look.js';
 import { HOLE_M, PARAPET_M, shaftX, shaftZ, STAIR, type Plan, type Shaft } from './plan.js';
 import {
-  BENCH_M, BENCHES, DOMES, EDGE_U, hasBenches, hasTower, HOUSE, HOUSE_PYLON, houseAt,
+  BENCH_M, BENCHES, COURT_U, DOMES, EDGE_U, hasBenches, hasTower, HOUSE, HOUSE_PYLON, houseAt,
   PARAPET_WIDE_M, PYLON, PYLON_HIGH_M, ROOF_POSTS, TOWER, type Spot,
 } from './street-plan.js'; // prettier-ignore
 import { abs, atan2, cosOf, hypot, min, PI, roundOf, sinOf } from './numbers.js'; // prettier-ignore
@@ -235,7 +235,7 @@ function tower(way: Way): void {
  * A station with a house over it: rough concrete, glass, and at Glen Park the roof that opens like
  * a book. One goes in by the door.
  */
-function house(way: Way, look: Palette): void {
+function house(way: Way, look: Palette, ahead: number, lean: number): void {
   const { half, deep, high, door } = HOUSE;
   const { concrete, accent } = look;
   const dark = shade(concrete, 0.8);
@@ -282,13 +282,26 @@ function house(way: Way, look: Palette): void {
     }
   }
   pylon(way, HOUSE_PYLON);
+  // Slabs from the pavement to the door, as the hill lies.
+  const slab = COURT_U / 2;
+  for (let s = 0; s < ahead; s += slab) {
+    for (let n = -2; n < 2; n += 1) {
+      const at = (d: number, k: number, h: number): Point => {
+        const u = (n + k) * slab;
+        return way.p(-min(ahead, s + d * slab), u, h + u * lean);
+      };
+      const tone = shade(0xa39d94, (n + roundOf(s / slab)) % 2 === 0 ? 1 : 0.93);
+      way.steel.quad(at(1, 0, 0.03), at(0, 0, 0.03), at(0, 1, 0.03), at(1, 1, 0.03), tone);
+      if (s + slab >= ahead) way.steel.quad(at(1, 1, -0.4), at(1, 0, -0.4), at(1, 0, 0.03), at(1, 1, 0.03), tone); // prettier-ignore
+    }
+  }
 }
 
 export function raiseStreet(plan: Plan): SteelWork {
   const steel = new Steel();
   const look = paletteOf(plan.station);
   const at = houseAt(plan);
-  if (at !== null) house(new Way(steel, at), look);
+  if (at !== null) house(new Way(steel, at), look, plan.station.house?.ahead ?? 0, plan.station.house?.lean ?? 0); // prettier-ignore
   for (const at of plan.shafts) {
     const way = new Way(steel, at);
     const over = at.entrance?.over;

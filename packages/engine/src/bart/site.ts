@@ -17,7 +17,7 @@ import { solidOf, type Solid } from './solid.js';
 import { raiseInside } from './station-mesh.js';
 import { frameOf, localX, localZ, worldX, worldZ, type Station, type Turned } from './stations.js';
 import { raiseSigns, raiseStreet } from './street.js';
-import { houseAt, streetWalls } from './street-plan.js';
+import { COURT_U, houseAt, streetWalls } from './street-plan.js';
 import { abs, hypot } from './numbers.js'; // prettier-ignore
 
 const OPEN_MS = 1.6;
@@ -118,8 +118,18 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
         return [worldX(f, x, z), worldZ(f, x, z)];
       }),
   ); // prettier-ignore
+  const house = houseAt(plan);
+  const ahead = station.house?.ahead ?? 0;
+  if (house !== null) {
+    holes.push([[0, -COURT_U], [0, COURT_U], [-ahead, COURT_U], [-ahead, -COURT_U]].flatMap(([s = 0, u = 0]) => {
+      const [x, z] = [shaftX(house, s, u), shaftZ(house, s, u)];
+      return [worldX(f, x, z), worldZ(f, x, z)];
+    })); // prettier-ignore
+  }
   let squares: Squares | null = null;
-  let isOpen = plan.shafts.length === 0;
+  /** Behind a door there is always a way down, whatever has become of the garden before it. */
+  const isHouse = plan.shafts.length === 0;
+  let isOpen = isHouse;
   let lookS = 0;
   const gone: number[] = [];
   let seen: Seen = 'street';
@@ -171,6 +181,7 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
         if (isOpen) clear();
       }
       squares.work(performance.now() + OPEN_MS);
+      if (isHouse) return;
       const isNow = isOpen ? squares.isThere : squares.isOpen;
       if (isNow === isOpen) return;
       isOpen = isNow;
@@ -180,7 +191,7 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
     close(): void {
       squares?.close();
       for (const index of gone.splice(0)) putBack(index);
-      if (holes.length > 0) isOpen = false;
+      isOpen = isHouse;
       show();
     },
     see(what): void {

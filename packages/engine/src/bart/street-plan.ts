@@ -36,6 +36,8 @@ export const DOMES: readonly Spot[] = Object.freeze([
 /** The house over a station that has one: from its threshold in, and to both sides. */
 export const HOUSE = Object.freeze({ half: 6.4, deep: 9, high: 4.2, door: 1.6 });
 export const HOUSE_PYLON: Spot = [-1.2, 7.8];
+/** To both sides of the door, what is paved before a house. */
+export const COURT_U = 5.4;
 /** The airport put up its own. */
 export function houseAt({
   station,
