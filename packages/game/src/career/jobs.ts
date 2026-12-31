@@ -287,6 +287,10 @@ export function newlyOpen(before: CareerState, after: CareerState): readonly Rol
   return ROLE_IDS.filter((id) => !isMet(before, ROLES[id].needs) && isMet(after, ROLES[id].needs));
 }
 
+/** Something that can be said in the singular: "nine soups is there" is not how they talk. */
+const oneThing = (drops: readonly { readonly item: string }[]): string =>
+  drops.find(({ item }) => /^(an?|one) /.test(item))?.item.split(',')[0] ?? 'the parcel';
+
 /** Every other good shift is remembered the way they would in that trade. */
 function tradeSays(state: CareerState, job: WorkJob, trade: TradeText | null): string {
   const isOwn = trade?.[job.kind].some(({ id }) => id === templateIdOf(job)) === true;
@@ -295,7 +299,7 @@ function tradeSays(state: CareerState, job: WorkJob, trade: TradeText | null): s
   const asked =
     job.kind === 'support' ? pick(job.tickets, state.seed, 'ticket', job.shiftId) : null;
   const who = job.kind === 'review' ? job.client : (asked?.from.split(',')[0] ?? 'Somebody');
-  const what = job.kind === 'courier' ? (job.drops.at(0)?.item ?? 'the parcel') : job.title;
+  const what = job.kind === 'courier' ? oneThing(job.drops) : job.title;
   const count = job.kind === 'support' ? job.tickets.length : 1;
   return upper(
     line.replace('{who}', who).replace('{what}', what).replace('{count}', String(count)),
