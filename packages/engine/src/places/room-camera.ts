@@ -84,6 +84,14 @@ export function overShoulder(
   return behind(one) > behind(other) ? one : other;
 }
 
+/** At a table. Further off, the waiter and next door's lunch are in the picture and his is not. */
+const AT_TABLE_M = 2.3;
+
+/** The share of the way that is not too far from somebody who is eating. */
+export function armAtTable(from: Point, to: Point): number {
+  return Math.min(1, AT_TABLE_M / Math.max(1e-6, Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z))); // prettier-ignore
+}
+
 /** The share of the way that is clear of lampshades. For somebody in a chair, who keeps still. */
 export function armUnderLamps(
   hung: readonly Point[],

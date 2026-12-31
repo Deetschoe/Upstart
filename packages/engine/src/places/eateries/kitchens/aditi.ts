@@ -29,7 +29,7 @@ export const RESTAURANT: Restaurant = {
   },
   counter: { x: -1.3, z: 6.5 },
   pass: { x: 0.35, z: 6.3 },
-  waiter: { id: 'newcomer', says: ['The gobi is cauliflower. People apologise to it afterwards.', 'Sixty-five is not the price. Nobody agrees what it is.', 'He is not angry at the bread. That is the recipe.'] }, // prettier-ignore
+  waiter: { id: 'tailor', says: ['The gobi is cauliflower. People apologise to it afterwards.', 'Sixty-five is not the price. Nobody agrees what it is.', 'He is not angry at the bread. That is the recipe.'] }, // prettier-ignore
   staff: [{ id: 'office4', x: -1.3, z: 8.2, headingRad: Math.PI, says: ['Boneless biryani. The bones have been told.', 'The blades are there. Two, four, two, four. Not on the fingers.'] }], // prettier-ignore
   guests: [
     { id: 'promptPoet', x: -2.6 + 0.29, z: 2 - 0.67, headingRad: 0, seated: true, says: ['I asked for a poem about gobi manchurian. It said no. It was eating.'] }, // prettier-ignore

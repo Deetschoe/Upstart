@@ -29,7 +29,7 @@ export const RESTAURANT: Restaurant = {
   },
   counter: { x: -1.9, z: 6.7 },
   pass: { x: 0, z: 6.4 },
-  waiter: { id: 'skater', says: ['Biryani, biryani or biryani. There is also biryani.', 'Gongura is a leaf. A sour one. It holds grudges.', 'The raita is there for a reason. The reason is in the rice.'] }, // prettier-ignore
+  waiter: { id: 'vinylSeller', says: ['Biryani, biryani or biryani. There is also biryani.', 'Gongura is a leaf. A sour one. It holds grudges.', 'The raita is there for a reason. The reason is in the rice.'] }, // prettier-ignore
   staff: [{ id: 'growthHacker', x: -1.9, z: 8.4, headingRad: Math.PI, says: ['The dough keeps the steam in and the impatient out.', 'Knock the seal off that one. Stand back. No, further.'] }], // prettier-ignore
   guests: [
     { id: 'office7', x: -1.75 - 0.7, z: 3.1, headingRad: Math.PI / 2, seated: true, says: ['The single serving feeds three. We are one. We are winning.'] }, // prettier-ignore

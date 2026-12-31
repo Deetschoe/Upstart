@@ -33,7 +33,7 @@ export const RESTAURANT: Restaurant = {
   },
   counter: { x: -1.5, z: 5.9 },
   pass: { x: 0.25, z: 5.8 },
-  waiter: { id: 'dogWalker', says: ['With your hands. A fork here is a cry for help.', 'The cabbage goes on top. It is free. It is also mandatory.', 'Loroco is a flower. Yes, you are eating flowers now.'] }, // prettier-ignore
+  waiter: { id: 'muralist', says: ['With your hands. A fork here is a cry for help.', 'The cabbage goes on top. It is free. It is also mandatory.', 'Loroco is a flower. Yes, you are eating flowers now.'] }, // prettier-ignore
   staff: [{ id: 'office6', x: -1.5, z: 7.7, headingRad: Math.PI, says: ['My grandmother did forty a minute. She also raised nine of us. At once.', 'Pat, turn, pat, turn. It should sound like polite applause.'] }], // prettier-ignore
   guests: [
     { id: 'lab3', x: -2.15 + 0.29, z: 2 + 0.67, headingRad: Math.PI, seated: true, says: ['Fourth pupusa. Peer review is ongoing.'] }, // prettier-ignore

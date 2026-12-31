@@ -32,7 +32,7 @@ import {
   type Seat,
   type SelfService,
 } from '../places/room-kit.js';
-import { armInRoom, armUnderLamps, overShoulder } from '../places/room-camera.js';
+import { armAtTable, armInRoom, armUnderLamps, overShoulder } from '../places/room-camera.js';
 import { onFloor, roomWork, type BuiltRoom } from '../places/rooms.js';
 import { createShopPanel } from '../places/shop-panel.js';
 import { createStreetFronts } from '../places/street-fronts.js';
@@ -291,6 +291,7 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
           Math.min(
             armInRoom(plan.size, origin, from, to),
             sitting === null ? 1 : armUnderLamps(room.hung, origin, from, to),
+            sitting === null || plan.servesAtTable !== true ? 1 : armAtTable(from, to),
           ),
       },
       visit: plan.selfService?.(host, origin) ?? null,

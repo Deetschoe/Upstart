@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { armInRoom, armUnderLamps, overShoulder } from './room-camera.js';
+import { armAtTable, armInRoom, armUnderLamps, overShoulder } from './room-camera.js';
 
 const SIZE = { width: 8, depth: 10, height: 3.5 };
 const ORIGIN = { x: 100, y: -120, z: 50 };
@@ -67,6 +67,11 @@ describe('the camera indoors', () => {
 });
 
 describe('the camera behind somebody who eats', () => {
+  it('comes close to somebody who is eating, and no closer than it was', () => {
+    expect(armAtTable(at(0, 5), at(0, 0.4))).toBeCloseTo(0.5);
+    expect(armAtTable(at(0, 5), at(0, 4))).toBe(1);
+  });
+
   it('looks over the shoulder with more room behind it', () => {
     const beside = (x: number, headingRad: number): number =>
       Math.sin(overShoulder(SIZE, { x, z: 5, headingRad }) - headingRad);

@@ -33,7 +33,7 @@ export const RESTAURANT: Restaurant = {
   counter: { x: -1.1, z: 5.3 },
   pass: { x: 0.35, z: 5.2 },
   waiter: { id: 'fogWatcher', says: ['Kati roll, naan roll, super kati roll. It escalates.', 'Hold it by the paper. The paper is structural.', 'Two hands. One for the roll, one for the regrets.'] }, // prettier-ignore
-  staff: [{ id: 'dogWalker', x: -1.1, z: 7.1, headingRad: Math.PI, says: ['A burrito went on a gap year. This came back.', 'Flip one if you like. High. It knows the way down.'] }], // prettier-ignore
+  staff: [{ id: 'vinylSeller', x: -1.1, z: 7.1, headingRad: Math.PI, says: ['A burrito went on a gap year. This came back.', 'Flip one if you like. High. It knows the way down.'] }], // prettier-ignore
   guests: [
     { id: 'funemployed', x: -1.69, z: 2.37, headingRad: -Math.PI / 2, seated: true, says: ['This is a working lunch. I am working on it.'] }, // prettier-ignore
   ],
