@@ -59,13 +59,13 @@ function trace(path: Path2D, points: readonly number[], isClosed: boolean): void
 
 /** Where the curls lie: the coast to the south, Marin, over the East Bay. None on a street of the city. */
 export const CURLS: readonly (readonly [number, number, number])[] = Object.freeze([
-  [-5400, 7700, 1.1],
+  [-5400, 9000, 1.1],
   [-4900, 11800, 1.2], [-5600, 15600, 1.1], [-9500, -8200, 1.3], [-12800, -10800, 1.5],
   [-6900, -12900, 1.2], [17800, -7300, 1.3], [18600, -300, 1.2], [21500, -4000, 1.6],
   [25200, 3900, 1.5], [24600, -10800, 1.7], [30200, -3300, 1.8], [28800, 8600, 1.5],
-  [31500, 17000, 1.6], [4800, 5000, 0.7],
+  [31500, 17000, 1.6], [6600, 5000, 0.7],
   // And over the south of the game's own land, which is hills in fog on both sides of the road.
-  [-1900, 8000, 1.1], [-700, 12300, 1.2], [-1500, 15600, 1],
+  [-1900, 9000, 1.1], [-700, 12300, 1.2], [-1500, 15600, 1],
 ]); // prettier-ignore
 
 /** What a curl of size one is measured in, metres: it is three of these long. */

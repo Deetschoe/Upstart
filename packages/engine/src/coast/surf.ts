@@ -16,7 +16,7 @@ import {
   type Material,
 } from 'three';
 
-import { BEACH, FLAT_M, SAND_Y, shoreAt } from './coast-plan.js';
+import { BEACH, FLAT_M, SAND_Y, shoreAt, SURF_TO_Z } from './coast-plan.js';
 import { chance, mix, smooth } from './part.js';
 
 export const LINES = 7;
@@ -30,7 +30,7 @@ const SIDE = 36;
 const STATIONS = SIDE * 2 + 1;
 const STEP_M = 5;
 const AROUND_FROM_Z = -335;
-const AROUND_TO_Z = BEACH.toZ + 70;
+const AROUND_TO_Z = SURF_TO_Z;
 
 /** Across a wave, from behind its back to in front of its foot: metres from the crest, and height. */
 const SWELL = Object.freeze([

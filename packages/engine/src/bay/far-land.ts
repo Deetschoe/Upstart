@@ -14,7 +14,7 @@
 import { Group, Mesh } from 'three';
 
 import type { MaterialRegistry } from '../render/materials.js';
-import { OUTER_BOX } from '../outer/ground.js';
+import { FOOT_Z, OUTER_BOX } from '../outer/ground.js';
 import type { SkyState } from '../render/sky-state.js';
 import { isBayBridgeNear, isIslandNear } from '../freeway/over-bay.js';
 
@@ -44,10 +44,15 @@ const HOME_DROP_M = 26;
  */
 const SHORE = Object.freeze({ reachM: 650, lowM: 8 });
 /**
- * Where Ocean Beach ends. The next hill is a kilometre inland and its slope runs out over the surf,
+ * Where the beach ends, under the cliffs. The next hill is a kilometre inland and its slope runs out over the surf,
  * a roof over the head of whoever stands in it: its foot is laid down, the fog behind it stays.
  */
-const BEACH_END = Object.freeze({ minX: -10_000, maxX: -7000, minZ: 4100, maxZ: 5350 });
+const BEACH_END = Object.freeze({
+  minX: -10_000,
+  maxX: -6560,
+  minZ: FOOT_Z - 1012,
+  maxZ: FOOT_Z + 238,
+});
 /** What stands in the water within sight of the piers. */
 const ISLANDS = Object.freeze([
   { minX: 3950, maxX: 5450, minZ: -6100, maxZ: -3000 }, // Yerba Buena and Treasure Island
@@ -150,30 +155,18 @@ const SHEETS: readonly { readonly line: readonly Point[]; topM: number; swellM: 
       topM: 60,
       swellM: 30,
     },
-    // Over the hills behind the last streets of the Sunset, down to the ocean.
+    // Over the hills behind Lake Merced and Daly City, down to the ocean.
     {
-      line: [[-9400, 0, 5900], [-7600, 0, 5600], [-5600, 0, 5650], [-4000, 0, 5800], [-3900, 0, 6700], [-4200, 0, 8400]], // prettier-ignore
+      line: [[-9000, 0, 8400], [-7400, 0, 8200], [-5600, 0, 8250], [-4300, 0, 8350], [-4200, 0, 9000], [-4300, 0, 10400]], // prettier-ignore
       topM: 246,
       swellM: 58,
     },
     // The wave that breaks over them, higher than they are: what one sees of it from Twin Peaks and
-    // Mount Sutro, over the last hills.
+    // Mount Davidson, over the last hills.
     {
-      line: [[-3700, 0, 5400], [-3300, 0, 5550], [-2900, 0, 5800], [-2750, 0, 6300], [-2850, 0, 7100], [-2600, 0, 7900]], // prettier-ignore
+      line: [[-3700, 0, 8100], [-3300, 0, 8250], [-2900, 0, 8500], [-2750, 0, 9000], [-2850, 0, 9600]], // prettier-ignore
       topM: 330,
       swellM: 50,
-    },
-    // Behind Bernal Heights, right across to the Bay.
-    {
-      line: [[-3000, 0, 7300], [-1200, 0, 7000], [600, 0, 6900], [2100, 0, 7000], [3300, 0, 7400]], // prettier-ignore
-      topM: 104,
-      swellM: 34,
-    },
-    // And where it comes down past Mount Davidson, behind the last streets of the Excelsior.
-    {
-      line: [[-2700, 0, 6000], [-1900, 0, 5700], [-1000, 0, 5600], [-250, 0, 5650], [350, 0, 6050]], // prettier-ignore
-      topM: 160,
-      swellM: 34,
     },
   ]);
 

@@ -13,6 +13,7 @@ import {
   type Box,
 } from '../../coast/coast-plan.js';
 import { roadX } from '../../coast/park-road.js';
+import { FOOT_Z } from '../ground.js';
 import { NOTHING, type Corners, type OuterArea } from './area.js';
 
 const cornersOf = ({ x0, z0, x1, z1 }: Box): Corners =>
@@ -96,6 +97,7 @@ export const COAST: OuterArea = Object.freeze({
   level: Object.freeze([
     // The survey has the sand end in a step as high as a man. The sea runs up it and back.
     Object.freeze({ within: along(-8, 6, BEACH.fromZ, 5000), y: SAND_Y, fadeM: 40 }),
+    Object.freeze({ within: along(-8, 6, 5000, FOOT_Z), y: SAND_Y, fadeM: 12 }),
     // Points of the ground this far outside are still flat, so the outlines are drawn in by as much.
     Object.freeze({
       within: outline([-8400, -262], [-8330, -262], [-8330, -206], [-8306, -196], [-8306, -84], [-8360, -84]),

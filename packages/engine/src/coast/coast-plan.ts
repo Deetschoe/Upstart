@@ -4,6 +4,7 @@
  * that are fetched on the way there all have to agree about them.
  */
 
+import { FOOT_Z } from '../outer/ground.js';
 import type { Corners } from '../outer/areas/area.js';
 
 /** The first dry x at a z, from the survey: the line the sea washes at. */
@@ -16,11 +17,16 @@ const SHORE: Corners = Object.freeze([
   [2450, -8079], [2530, -8069], [2610, -8057], [2690, -8044], [2850, -8031], [2930, -8021],
   [3010, -8012], [3090, -8002], [3250, -7985], [3410, -7969], [3570, -7953], [3730, -7939],
   [3890, -7927], [3970, -7913], [4130, -7890], [4290, -7872], [4530, -7843], [4610, -7838],
-  [4850, -7830], [4930, -7808], [5010, -7794], [5112, -7785],
+  [4850, -7830], [4930, -7808], [5010, -7794], [5112, -7785], [5250, -7785], [5410, -7767],
+  [5570, -7755], [5730, -7753], [5890, -7724], [6050, -7704], [6210, -7676], [6370, -7644],
+  [6530, -7620], [6690, -7612], [6850, -7587], [7010, -7544], [7170, -7497], [7330, -7458],
+  [7490, -7434], [7650, -7390], [7810, -7347], [7872, -7336],
 ] as const); // prettier-ignore
 
 /** Ocean Beach, from the rocks under the Cliff House to where the haze lies at Sloat Boulevard. */
 export const BEACH = Object.freeze({ fromZ: 135, toZ: 4700 });
+/** The sea comes in on past it, under the cliffs, to where the city ends. */
+export const SURF_TO_Z = FOOT_Z;
 /** The sand at the water, and how far it stays nearly flat before it begins to rise. */
 export const SAND_Y = 0.15;
 export const FLAT_M = 22;

@@ -83,7 +83,7 @@ export const REACH: readonly number[] = Object.freeze([
 
 /** The side of it where land goes on, along the south: there it fades out. */
 export const REACH_FADES: readonly number[] = Object.freeze([
-  -7780, FOOT_Z, coastAt(WEST_COAST, FOOT_Z), FOOT_Z,
+  -7340, FOOT_Z, coastAt(WEST_COAST, FOOT_Z), FOOT_Z,
   ...WEST_COAST.filter(isSouth).flat(),
   coastAt(WEST_COAST), SOUTH_COAST_Z, coastAt(EAST_COAST), SOUTH_COAST_Z,
 ]); // prettier-ignore

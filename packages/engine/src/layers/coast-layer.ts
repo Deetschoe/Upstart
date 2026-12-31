@@ -10,6 +10,7 @@ import { farCoast } from '../coast/far-coast.js';
 import type { NearCoast } from '../coast/near-coast.js';
 import { coastStandIns } from '../coast/stand-ins.js';
 import { shoreAt } from '../coast/coast-plan.js';
+import { FOOT_Z } from '../outer/ground.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import { lightLevel } from '../render/light-level.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
@@ -21,7 +22,6 @@ const FORGOTTEN_M = 3200;
 /** The far one is seen from the Golden Gate Bridge, and from nowhere farther in. */
 const FAR_M = 4200;
 const NORTH_Z = -1500;
-const SOUTH_Z = 5112;
 const BUILD_MS = 1.6;
 const CHECK_S = 0.25;
 
@@ -42,7 +42,7 @@ export function createCoastLayer(host: WorldHost): WorldLayer {
   let isAsking = false;
 
   const awayFrom = (x: number, z: number): number => {
-    const along = Math.min(SOUTH_Z, Math.max(NORTH_Z, z));
+    const along = Math.min(FOOT_Z, Math.max(NORTH_Z, z));
     return Math.hypot(x - shoreAt(along), z - along);
   };
 

@@ -14,6 +14,7 @@ import {
   SrcAlphaFactor,
 } from 'three';
 
+import { FOOT_Z } from '../outer/ground.js';
 import { AIR_MOST, SKY_INK, SKY_OVER } from '../render/sky-paint.js';
 import { BAY_DRIFT, BAY_FOG_GLSL } from './fog.js';
 
@@ -25,10 +26,10 @@ const NEAR_TO_M = 1150;
  * wanders, and the triangles beside it are so long that one with a corner a kilometre off is a slope
  * right in front of whoever stands there: those go down sooner.
  */
-const WILD = Object.freeze({ fromX: -3150, toX: -3500, southZ: 5112, northZ: -4500, overM: 300 });
+const WILD = Object.freeze({ fromX: -3150, toX: -3500, southZ: FOOT_Z, northZ: -4500, overM: 300 });
 /** The headland at the north end of the bridge, which has a shore of its own (`../bridge/site.ts`). */
 const HEADLAND = Object.freeze({ minX: -6700, maxX: -4300, minZ: -7300, maxZ: -5100, lowM: 9 });
-const COAST = Object.freeze({ fromZ: 6100, minX: -3900, maxX: -2500, nearM: 1200, toM: 2300 });
+const COAST = Object.freeze({ fromZ: FOOT_Z + 988, minX: -3900, maxX: -2500, nearM: 1200, toM: 2300 });
 
 /**
  * How much of the camera's depth the far land takes, of what the world has at the same distance.
