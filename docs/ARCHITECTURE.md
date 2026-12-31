@@ -556,6 +556,8 @@ the first two scripts: after either changes, bake the model first and then the s
 hotels, blocks of flats. `scripts/yard-houses.mjs` compares it with OpenStreetMap and lists some 800 in
 `content/osm/yard-houses.txt`, and `optimise-sf.mjs` puts them up the same way. A new one is a wall like any other:
 bake the lanes, the cafes, the companies, the Victorians and the furniture again after it.
+The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` lists what was built since in
+`content/osm/new-houses.txt`, from an Overpass answer, and `scripts/outer/source.mjs` reads it with the rest.
 
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
 `coast` and `south`. It is lists of outlines in the game's metres:

@@ -46,6 +46,25 @@ describe('the surveyed houses', () => {
     const school = yard.find(({ centre }) => Math.hypot(centre.x + 863, centre.z - 1703) < 25);
     expect(school?.rings.length).toBeGreaterThan(1);
   });
+
+  it('has what was built after the survey, and none of it twice', () => {
+    const fresh = housesOf('new-houses.txt');
+    expect(fresh.length).toBeGreaterThan(250);
+    const old = new Set(
+      housesOf('outer-houses.txt').map(
+        ({ centre }) => `${Math.round(centre.x / 3)},${Math.round(centre.z / 3)}`,
+      ),
+    );
+    for (const { centre, heightM } of fresh) {
+      expect(isInBox(MODEL_BOX, centre.x, centre.z)).toBe(false);
+      expect(isInBox(DISTRICT_BOX, centre.x, centre.z)).toBe(false);
+      expect(heightM).toBeGreaterThan(2);
+      expect(old.has(`${Math.round(centre.x / 3)},${Math.round(centre.z / 3)}`)).toBe(false);
+    }
+    // The laboratories on what was the car park of the General Hospital.
+    const lab = fresh.find(({ centre }) => Math.hypot(centre.x - 1307, centre.z - 2681) < 25);
+    expect(lab?.heightM).toBeGreaterThan(15);
+  });
 });
 
 describe('a house on a hill', () => {
