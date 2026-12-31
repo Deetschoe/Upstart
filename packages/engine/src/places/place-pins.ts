@@ -14,12 +14,17 @@ const SHOPS: ReadonlySet<PlaceId> = new Set([
   'gus-market',
 ]);
 
+/** Not told to anybody: `bikekitchen/kitchen-layer.ts` pins it for whoever has been there. */
+const isSecret = (id: PlaceId): boolean => id === 'bike-kitchen';
+
 const pinsIn = (world: WorldKind): readonly MapPin[] =>
   Object.freeze(
-    DOORS.filter((door) => door.world === world).map(({ id, name, stand, headingRad }) => {
-      const kind = SHOPS.has(id) ? 'shop' : 'cafe';
-      return Object.freeze({ id, name, kind, x: stand.x, z: stand.z, headingRad });
-    }),
+    DOORS.filter(({ id, world: its }) => its === world && !isSecret(id)).map(
+      ({ id, name, stand, headingRad }) => {
+        const kind = SHOPS.has(id) ? 'shop' : 'cafe';
+        return Object.freeze({ id, name, kind, x: stand.x, z: stand.z, headingRad });
+      },
+    ),
   );
 
 /** Kept, because the map is told every frame. */

@@ -1,3 +1,4 @@
+import { createKitchenLayer } from '../bikekitchen/kitchen-layer.js';
 import { createNamesLayer } from '../names/names-layer.js';
 import type { WorldLayerFactory } from '../runtime/world-layer.js';
 import { createMarketLayer } from '../vehicle/market-layer.js';
@@ -47,6 +48,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   createAlamoLayer,
   // What is the player's or for sale, before what is only there to be taken.
   createMarketLayer,
+  createKitchenLayer,
   createTrafficLayer,
   createPoliceLayer,
   createSfFurnitureLayer,

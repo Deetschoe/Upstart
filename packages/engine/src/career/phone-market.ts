@@ -205,11 +205,11 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
   function band(title: string | undefined, back: Page | null): HTMLElement {
     const top = bandOf('market', title);
     if (back !== null) {
-      top.prepend(
-        roundButton('arrow', 'Back', () => {
-          goTo(back, 'back');
-        }),
-      );
+      const button = roundButton('arrow', 'Back', () => {
+        goTo(back, 'back');
+      });
+      button.style.rotate = '-90deg';
+      top.prepend(button);
     }
     return top;
   }
