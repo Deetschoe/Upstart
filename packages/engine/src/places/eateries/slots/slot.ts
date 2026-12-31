@@ -11,6 +11,8 @@ export interface Slot {
   readonly frontM: number;
   /** `valencia`: behind a front of `valencia/shops.ts`, which has a `room` of the same id. */
   readonly on?: 'valencia';
+  /** As its sign has it. The door is on this street and on no other, or it is a fault. */
+  readonly street?: string;
 }
 
 export const slot = <Id extends string>(
@@ -20,7 +22,7 @@ export const slot = <Id extends string>(
   x: number,
   z: number,
   frontM: number,
-  on?: 'valencia',
+  where: Pick<Slot, 'on' | 'street'> = {},
 ): Slot & { readonly id: Id } =>
   Object.freeze({
     id,
@@ -28,5 +30,5 @@ export const slot = <Id extends string>(
     cooks,
     near: Object.freeze({ x, z }),
     frontM,
-    ...(on === undefined ? {} : { on }),
+    ...where,
   });

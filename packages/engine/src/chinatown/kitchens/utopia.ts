@@ -53,7 +53,7 @@ export const RESTAURANT: Restaurant = {
     { name: 'Chicken & mushroom clay pot', line: 'The mushroom did the work. The chicken got the name.', price: 14, steams: true, parts: inPot(balls(0, 0, 2, 0.032, 0x4a2c1c, { ring: 0.05, y: 0.095, flat: 0.5 }), slab(0, 0, 0.09, 0.045, 0.02, 0xd9a86a, { n: 1, y: 0.095, yaw: 0.8 }), strewn(0, 0, 0.08, 0x5fa044, 0.115, 7)) }, // prettier-ignore
     { name: 'Eel clay pot', line: 'Slippery on Monday. Glazed by Friday.', price: 17, steams: true, parts: inPot(...[-0.03, 0.035].map((z) => roll(0, z, 0.13, 0.017, 0x5a2a18, { n: 1, y: 0.105, yaw: 0.2, stripe: 0x8a4a24, end: 0xe6cfa4 })), strewn(0, 0, 0.08, 0xfaf0d6, 0.12, 8)) }, // prettier-ignore
     { name: 'Greens with garlic', line: 'So that you can tell somebody you had them.', price: 9, steams: true, parts: [plate(0.14, CREAM, TEAL), ...[-0.045, 0, 0.045].map((z, i) => roll(0, z, 0.2, 0.015, 0x3f8a3c, { n: 1, yaw: i * 0.1 - 0.1, end: 0xd9ecc0 })), strewn(0, 0, 0.09, 0xfaf0d6, 0.045, 9)] }, // prettier-ignore
-    { name: 'Soup of the day', line: 'It has been the day since Tuesday.', price: 5, wide: 0.12, sips: true, steams: true, parts: [bowl(0.1, 0.07, CREAM, 0xe6ddca), soup(0.088, 0xc9a04a, { y: 0.055 }, 3), balls(0, 0, 3, 0.009, 0xb8322a, { ring: 0.04, y: 0.064 }), ...cup(0.13, 0, 0x2e1510, CLAY, 0.02)] }, // prettier-ignore
+    { name: 'Soup of the day', line: 'It has been the day since Tuesday.', price: 5, wide: 0.12, sips: true, isSoup: true, steams: true, parts: [bowl(0.1, 0.07, CREAM, 0xe6ddca), soup(0.088, 0xc9a04a, { y: 0.055 }, 3), balls(0, 0, 3, 0.009, 0xb8322a, { ring: 0.04, y: 0.064 }), ...cup(0.13, 0, 0x2e1510, CLAY, 0.02)] }, // prettier-ignore
   ],
   art: {
     fascia: signOf('仙境煲仔飯'),

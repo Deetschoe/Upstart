@@ -229,6 +229,7 @@ the case, the menu, the icons and the cones in the street are all coloured from 
 is the rest: front, room, people, lines and menu. `restaurants.ts` finds the kitchens by itself, one lazy chapter each.
 `node scripts/places/place-eateries.mjs` looks for the wall, clear of every other door, and writes the `*.doors.ts` next
 to the slots; `--check` says whether they still hang right, `--why` what was wrong with the walls near by. A slot with
+a `street` only takes a wall on that street, and `--check` complains when its door is no longer there. A slot with
 `on: 'valencia'` gets its door from the front of the same id in `valencia/shops.ts`.
 `dish.ts` draws a dish once and gives both the picture on the menu and the thing on the table. `table-service.ts` is the
 waiter, the plate and the bites, and `pastime.ts` the one thing to do in the room, in steps. `restaurants.test.ts` builds
