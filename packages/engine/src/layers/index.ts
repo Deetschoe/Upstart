@@ -6,6 +6,7 @@ import { createSfFurnitureLayer } from '../world/sf-furniture-layer.js';
 
 import { createAirportLayer } from './airport-layer.js';
 import { createDistrictLayer } from './district-layer.js';
+import { createEastLayer } from './east-layer.js';
 import { createAlamoLayer } from './alamo-layer.js';
 import { createBartLayer } from './bart-layer.js';
 import { createBridgeLayer } from './bridge-layer.js';
@@ -49,6 +50,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   createSquaresLayer,
   createChinatownLayer,
   createSouthLayer,
+  createEastLayer,
   createGreensLayer,
   createAirportLayer,
   createAlamoLayer,

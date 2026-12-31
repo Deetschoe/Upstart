@@ -28,7 +28,13 @@ export type ExtraPlace =
   | 'arena'
   | 'creek'
   | 'airport'
-  | 'ramp';
+  | 'ramp'
+  | 'excelsior'
+  | 'mclaren'
+  | 'balboa'
+  | 'valley'
+  | 'candlestick'
+  | 'rodeo';
 
 export type ExtraDoing =
   | 'walk'

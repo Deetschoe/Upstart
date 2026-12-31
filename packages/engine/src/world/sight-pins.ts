@@ -3,6 +3,7 @@
 import { mapArt } from '../airport/map-art.js';
 import { VIEW_TURN } from '../district/park-plan.js';
 import { PARK, toWorld } from '../district/plan.js';
+import { EAST_PLACES } from '../eastside/east-plan.js';
 import { AREAS } from '../outer/areas/index.js';
 import { ALL_PARKS } from '../outer/parks.js';
 import { SOUTH_PLACES } from '../south/south-plan.js';
@@ -143,7 +144,7 @@ export const SIGHT_PINS: readonly MapPin[] = Object.freeze([
   ),
   ...WATERFRONT,
   ...NORTH_PLACES,
-  ...SOUTH_PLACES.map((place) =>
+  ...[...SOUTH_PLACES, ...EAST_PLACES].map((place) =>
     Object.freeze({
       ...place,
       id: `landmark ${place.id}`,

@@ -13,6 +13,7 @@ import { squareAt, squareName } from '../ground.js';
 import type { Corners, CoveredGround, OuterArea } from './area.js';
 import { BRIDGE } from './bridge.js';
 import { COAST } from './coast.js';
+import { EAST } from './east.js';
 import { FORTMASON } from './fortmason.js';
 import { GROVE } from './grove.js';
 import { PARK } from './park.js';
@@ -28,6 +29,7 @@ export const AREAS: Readonly<Record<string, OuterArea>> = Object.freeze({
   park: PARK,
   coast: COAST,
   south: SOUTH,
+  east: EAST,
   grove: GROVE,
   quarters: QUARTERS,
   stations: STATION_YARDS,

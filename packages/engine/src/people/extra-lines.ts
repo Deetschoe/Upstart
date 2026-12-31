@@ -128,6 +128,42 @@ const PLACE: Readonly<Record<ExtraPlace, Lines>> = Object.freeze({
     'They raise the bridge for one mast. Three hundred cars. One mast.',
     'All of this was a rail yard. Now it is all rowing machines.',
   ],
+  excelsior: [
+    'Nobody comes here by accident. Except you, maybe.',
+    'My doctor said fewer doughnuts. I found another doctor.',
+    'The 52 is coming. It has been coming since 1978.',
+    'Three bakeries and one gym. We know who is winning.',
+  ],
+  mclaren: [
+    'Second largest park in the city. Do not tell anybody.',
+    'I told a friend I was in the park. He went to the wrong one.',
+    'The tower is blue so that you can find it. Nobody has.',
+    'We lose a dog a week here. They come back happier.',
+  ],
+  balboa: [
+    'Three lines stop here. I have been on all of them by mistake.',
+    'It is a station, a freeway and a college. Pick two.',
+    'That tram is on its break. So am I.',
+    'I am changing here. Not lines. As a person.',
+  ],
+  valley: [
+    'We call it Viz. You may call it Visitacion Valley.',
+    'Six blocks of garden, end to end. We counted them slowly.',
+    'The T comes all the way out here. Then it needs a rest.',
+    'My grandmother grew that chard. She is watching you.',
+  ],
+  candlestick: [
+    'There was a stadium here. The wind won.',
+    'I saw the last game. I found my car in the spring.',
+    'You do not come here for the weather. The weather comes for you.',
+    'Hold on to your hat. No, with both hands.',
+  ],
+  rodeo: [
+    'It says palace, it says cow. Neither is home.',
+    'One foot over there and you are in another county.',
+    'The horse paid less for parking than I did.',
+    'I came for the roller derby. I stayed because of the ankle.',
+  ],
 });
 
 const DOING: Readonly<Partial<Record<ExtraDoing, Lines>>> = Object.freeze({
