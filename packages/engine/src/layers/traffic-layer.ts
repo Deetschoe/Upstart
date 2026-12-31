@@ -10,7 +10,7 @@ import { FRIEND_ROOM_CAPACITY } from '@upstart/shared';
 import { minutesOfDay } from '../career/day-dial.js';
 import { clamp } from '../core/math.js';
 import { withoutFreeway } from '../crossing/plan.js';
-import { carHeight, isAloft, isUnderDeck } from '../freeway/aloft.js';
+import { carHeight, isAloft, isOffStreets, isUnderDeck } from '../freeway/aloft.js';
 import { reportTown } from '../freeway/let-out.js';
 import { isDeck, withoutDecks } from '../freeway/plan.js';
 import { spacesNear } from '../district/bays.js';
@@ -272,7 +272,7 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     obstacles.length = 0;
     const { player, car, bike } = frame;
     // Whoever is up on a freeway is in nobody's way down here.
-    isUp = isAloft(player.x, player.y, player.z);
+    isUp = isOffStreets(player.x, player.y, player.z);
     const ride = isUp ? null : frame.ride;
     const mayPush = host.mayLend === true;
     const seated =

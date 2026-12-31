@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { lookoutAt } from '../freeway/lookout.js';
 import { FOOT_Z } from '../outer/ground.js';
 import { mapScreenX, mapScreenY, mapViewFor } from '../ui/map-view.js';
 
@@ -63,10 +64,13 @@ describe('the land on the map', () => {
 
   it('sends a waypoint to the nearest place there is', () => {
     expect(reachableNear(100, 200)).toEqual({ x: 100, z: 200 });
-    for (const [x, z] of [[14_600, -9300], [-8000, 1000], [-6000, 9000], [9000, 15_000], [0, 40_000]] as const) {
+    for (const [x, z] of [[-8000, 1000], [-6000, 9000], [9000, 15_000], [0, 40_000]] as const) {
       const at = reachableNear(x, z);
       expect(isIn(REACH, at.x, at.z), `${String(x)} ${String(z)}`).toBe(true);
     } // prettier-ignore
+    // From over the bay that is not the water at the corner of the city, but the island before it.
+    const island = reachableNear(14_600, -9300);
+    expect(lookoutAt(island.x, island.z)).not.toBeNull();
   });
 });
 
@@ -74,6 +78,20 @@ const WIDE = 1400;
 const HIGH = 900;
 const view = mapViewFor({ minX: -9000, maxX: 19_000, minZ: -13_000, maxZ: 5000 }, WIDE, HIGH);
 const SPAN_M = WIDE / view.scale;
+
+describe('the island in the bay', () => {
+  it('sends whoever points at it, or at the water round it, to its lookout', () => {
+    const [fromHill, fromWater] = [reachableNear(4900, -3500), reachableNear(4300, -4000)];
+    expect(fromHill).toEqual(fromWater);
+    // The far side of the bay cannot be gone to, and this is the nearest to it that can.
+    expect(reachableNear(12_000, -6000)).toEqual(fromHill);
+    expect(lookoutAt(fromHill.x, fromHill.z)).toBeCloseTo(62.8, 1);
+  });
+
+  it('leaves alone what lies nearer to the city', () => {
+    expect(reachableNear(2300, -650)).toEqual({ x: 2300, z: -650 });
+  });
+});
 
 describe('the edge of what one can go to', () => {
   it('takes in the city down to its foot, and west of the airport land nothing south of that', () => {

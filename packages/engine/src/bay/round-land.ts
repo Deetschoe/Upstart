@@ -5,6 +5,7 @@
  */
 
 import { EAST_COAST, SOUTH_COAST_Z, WEST_COAST } from '../airport/land.js';
+import { bayLanding } from '../freeway/bay-landing.js';
 import { FOOT_Z, MODEL_BOX, OUTER_BOX } from '../outer/ground.js';
 import { bytesOf } from './relief.js';
 import { ROUND_SHAPES, ROUND_STEP_M } from './map-data.js';
@@ -67,9 +68,9 @@ type Coast = readonly (readonly [number, number])[];
 const isSouth = ([, z]: readonly [number, number]): boolean => z > FOOT_Z && z < SOUTH_COAST_Z;
 
 /**
- * The ground one can go to, as a ring of `x, z`: the city from the ocean to the Bay, and the land
- * down to the airport. In the north, the east and the west it runs over water, which is painted
- * alike on both sides of it.
+ * The ground one can go to, but for the island in the bay, as a ring of `x, z`: the city from the
+ * ocean to the Bay, and the land down to the airport. In the north, the east and the west it runs
+ * over water, which is painted alike on both sides of it.
  */
 export const REACH: readonly number[] = Object.freeze([
   OUTER_BOX.minX, OUTER_BOX.minZ, OUTER_BOX.maxX, OUTER_BOX.minZ, OUTER_BOX.maxX, FOOT_Z,
@@ -104,6 +105,8 @@ export function reachableNear(x: number, z: number): { readonly x: number; reado
     x: clamp(x, OUTER_BOX.minX + INSIDE_M, OUTER_BOX.maxX - INSIDE_M),
     z: clamp(z, OUTER_BOX.minZ + INSIDE_M, x < MODEL_BOX.minX ? WEST_EDGE_Z : FOOT_Z),
   };
+  const onIsland = bayLanding(inCity.x, inCity.z, () => false);
+  if (onIsland !== null) return { x: onIsland.x, z: onIsland.z };
   if (z <= FOOT_Z) return inCity;
   const southZ = Math.min(z, SOUTH_COAST_Z - INSIDE_M);
   return {

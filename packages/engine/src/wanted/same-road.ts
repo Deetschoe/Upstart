@@ -2,7 +2,8 @@
 
 import { pointAlong, type Lane, type LaneGraph } from '../traffic/lanes.js';
 
-const NEAR_M = 30;
+/** As far as the rail of the lookout is from the road it lies beside. */
+const NEAR_M = 60;
 /** A deck this far above or below is another one. */
 const LEVEL_M = 4;
 
