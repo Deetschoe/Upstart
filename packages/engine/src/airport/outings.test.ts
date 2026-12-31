@@ -10,7 +10,15 @@ import { HEIGHTS } from './heights.js';
 import { createOutings, hallOf, LIFT_SPOT, type OutingsHere } from './outings.js';
 import { pigAt, type Pig } from './pig.js';
 import { FLOOR_Y, type TerminalId } from './site.js';
-import { insideTerminal, localA, localB, terminalOf, TERMINALS, worldX, worldZ } from './terminals.js';
+import {
+  insideTerminal,
+  localA,
+  localB,
+  terminalOf,
+  TERMINALS,
+  worldX,
+  worldZ,
+} from './terminals.js';
 import { createTrain, GUIDE_Y, STATIONS } from './train.js';
 
 const noFigures = (): Figures => ({

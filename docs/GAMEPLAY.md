@@ -2654,7 +2654,7 @@ is near the player is drawn.
 
 **Besides flying** (`airport/outings.ts`, one table of counters in `airport/counters.ts`):
 
-- News, coffee, books, sandwiches, snow globes and a bar. Food is eaten there; keepsakes go home by themselves.
+- News, coffee, books, sandwiches, snow globes and a bar. Food is eaten there, drinks go into the bag, and a keepsake is a line and a lighter wallet.
 - Bags come round in the claim hall of Terminals 1, 2 and 3, under the flight they came on. There is a desk
   for the ones that did not.
 - **A car, $60** (`airport/rental.ts`), from the counter by the belts. It stands at the kerb, you are in it,
