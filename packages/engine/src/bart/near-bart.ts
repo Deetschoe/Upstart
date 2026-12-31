@@ -21,7 +21,7 @@ import { AIRPORT, DOORS_CLOSE_S, DOORS_SHUT_S, DWELL_S, FULL_MPS, isLast, LEAST_
 import { createOutdoors, LEVEL_BELOW } from './outdoors.js';
 import { openMachine, openStops, type PlacePanel } from './panels.js';
 import { isTaken, type Riders } from './people.js';
-import { acrossShaft, alongShaft, APRON_M, BOOTH, GATES_Z, HALL, HOLE_M, isAir, PLATFORM, PLATFORM_Y, shaftFloor, STAIR, zoneAt, type Shaft, type Wall, type Zone } from './plan.js'; // prettier-ignore
+import { acrossShaft, alongShaft, APRON_M, BOOTH, GATES_Z, HALL, HOLE_M, isAir, PLATFORM, PLATFORM_Y, shaftFloor, shaftX, shaftZ, STAIR, zoneAt, type Shaft, type Wall, type Zone } from './plan.js'; // prettier-ignore
 import { ridingAt } from './ride.js';
 import type { Site } from './site.js';
 import { createSites } from './sites.js';
@@ -81,6 +81,17 @@ export interface NearBart {
   vacate(): void;
   dispose(): void;
 }
+
+type Point = Readonly<Record<'x' | 'y' | 'z', number>>;
+const within = ({ f, plan }: Site, { x, y, z }: Point): readonly [number, number, number] => [
+  localX(f, x, z),
+  y - plan.y,
+  localZ(f, x, z),
+];
+const outside = ({ f }: Site, x: number, z: number): { x: number; z: number } => ({
+  x: worldX(f, x, z),
+  z: worldZ(f, x, z),
+});
 
 /** The nearest way into a station from the street, for whoever is up there. */
 export function awayFrom(station: number, x: number, z: number): number {
@@ -173,7 +184,7 @@ export function createNearBart(host: WorldHost): NearBart {
   /** A step of an escalator takes along who stands on it, by pushing from behind. */
   function belt(site: Site, x: number, z: number, out: Blocker[]): void {
     if (hypot(x - me.x, z - me.z) > 0.6) return;
-    const [lx, lz] = [localX(site.f, x, z), localZ(site.f, x, z)];
+    const [lx, , lz] = within(site, { x, y: 0, z });
     for (const at of [...site.plan.shafts, site.plan.well]) {
       const [s, u] = [alongShaft(at, lx, lz), acrossShaft(at, lx, lz)];
       const way = signOf(u);
@@ -187,14 +198,13 @@ export function createNearBart(host: WorldHost): NearBart {
     }
   }
   const across = (at: Shaft, s: number, a: number, b: number): Pick<Wall, 'ax' | 'az' | 'bx' | 'bz'> => ({
-    ax: at.x + s * at.sin - a * at.cos, az: at.z + s * at.cos + a * at.sin,
-    bx: at.x + s * at.sin - b * at.cos, bz: at.z + s * at.cos + b * at.sin,
+    ax: shaftX(at, s, a), az: shaftZ(at, s, a), bx: shaftX(at, s, b), bz: shaftZ(at, s, b),
   }); // prettier-ignore
 
   /** The low sides of an escalator, as far as they are at the height of whoever stands there. */
   function balustrades(site: Site, out: Blocker[]): void {
     const { plan, f } = site;
-    const [lx, lz] = [localX(f, me.x, me.z), localZ(f, me.x, me.z)];
+    const [lx, , lz] = within(site, me);
     for (const at of [...plan.shafts, plan.well]) {
       const s = alongShaft(at, lx, lz);
       if (s < -1 || s > at.run + 1 || abs(acrossShaft(at, lx, lz)) > STAIR.half) continue;
@@ -202,9 +212,11 @@ export function createNearBart(host: WorldHost): NearBart {
       if (to - from < 0.05) continue;
       const high = shaftFloor(at, s) + 0.9;
       for (const u of [-STAIR.rail, STAIR.rail]) {
-        const [ax, az] = [at.x + from * at.sin - u * at.cos, at.z + from * at.cos + u * at.sin];
-        const [bx, bz] = [at.x + to * at.sin - u * at.cos, at.z + to * at.cos + u * at.sin];
-        out.push(solidOf(f, { ax, az, bx, bz, low: at.foot - 1, high, half: 0.06 }, plan.y).blocker); // prettier-ignore
+        const wall = {
+          ax: shaftX(at, from, u), az: shaftZ(at, from, u), bx: shaftX(at, to, u), bz: shaftZ(at, to, u),
+          low: at.foot - 1, high, half: 0.06,
+        }; // prettier-ignore
+        out.push(solidOf(f, wall, plan.y).blocker);
       }
     }
   }
@@ -230,9 +242,9 @@ export function createNearBart(host: WorldHost): NearBart {
     floorAt(x, z): number | null {
       const site = siteHere();
       if (site === null) return null;
-      const { f, plan } = site;
+      const { plan } = site;
       if (ride !== null) return plan.y + RIDE_Y + PLATFORM_Y;
-      const [lx, ly, lz] = [localX(f, x, z), me.y - plan.y, localZ(f, x, z)];
+      const [lx, ly, lz] = within(site, { x, y: me.y, z });
       if (ly < PLATFORM_Y + 3 && ly > PLATFORM_Y - 0.7 && trainAt(lx, lz) !== null)
         return plan.y + PLATFORM_Y;
       const floor = zoneAt(plan, lx, ly, lz)?.floor(lx, lz) ?? null;
@@ -241,10 +253,10 @@ export function createNearBart(host: WorldHost): NearBart {
     armClear(from, to): number {
       const site = siteHere();
       if (site === null) return 1;
-      const { f, plan } = site;
-      const y = plan.y + deepY();
-      const [ax, ay, az] = [localX(f, from.x, from.z), from.y - y, localZ(f, from.x, from.z)];
-      const [bx, by, bz] = [localX(f, to.x, to.z), to.y - y, localZ(f, to.x, to.z)];
+      const { plan } = site;
+      const deep = deepY();
+      const [ax, ay, az] = within(site, { ...from, y: from.y - deep });
+      const [bx, by, bz] = within(site, { ...to, y: to.y - deep });
       const inside = ay < PLATFORM_Y + 3 ? trainAt(ax, az) : null;
       const standing = kit === null ? [] : WAYS.map((way) => kit?.trains[way]);
       const isClear = (t: number): boolean => {
@@ -284,14 +296,13 @@ export function createNearBart(host: WorldHost): NearBart {
 
   /** To the same spot of another station, with the camera, so that nothing can be seen of it. */
   function carry(frame: WorldFrame, from: Site, to: Site, dy: number): void {
-    const [lx, lz] = [localX(from.f, me.x, me.z), localZ(from.f, me.x, me.z)];
+    const [lx, , lz] = within(from, me);
     const turn = to.station.yaw - from.station.yaw;
     const by = to.plan.y - from.plan.y + dy;
     const look = atan2(frame.forwardX, frame.forwardZ);
     moveCamera(frame.camera, from, to, by, turn);
-    me.x = worldX(to.f, lx, lz);
+    Object.assign(me, outside(to, lx, lz));
     me.y += by;
-    me.z = worldZ(to.f, lx, lz);
     const pose = { x: me.x, z: me.z, headingRad: frame.player.headingRad + turn, lookRad: look + turn }; // prettier-ignore
     host.movePlayer(pose, me.y);
     if (isSeated) host.sit?.(true);
@@ -306,17 +317,15 @@ export function createNearBart(host: WorldHost): NearBart {
   ): void {
     // prettier-ignore
     const { position } = camera;
-    const [x, z] = [localX(from.f, position.x, position.z), localZ(from.f, position.x, position.z)];
-    position.set(worldX(to.f, x, z), position.y + by, worldZ(to.f, x, z));
+    const [x, , z] = within(from, position);
+    position.y += by;
+    Object.assign(position, outside(to, x, z));
     camera.rotation.reorder('YXZ');
     camera.rotation.y += turn;
     camera.updateMatrixWorld();
   }
 
-  interface Spot {
-    readonly x: number;
-    readonly y: number;
-    readonly z: number;
+  interface Spot extends Point {
     /** By the station's own north. */
     readonly turn: number;
   }
@@ -333,9 +342,8 @@ export function createNearBart(host: WorldHost): NearBart {
         stand();
         enter(station);
         const headingRad = (spot.turn + site.station.yaw) % TURN;
-        me.x = worldX(site.f, spot.x, spot.z);
+        Object.assign(me, outside(site, spot.x, spot.z));
         me.y = site.plan.y + spot.y;
-        me.z = worldZ(site.f, spot.x, spot.z);
         host.movePlayer({ x: me.x, z: me.z, headingRad, lookRad: headingRad }, me.y);
         then?.();
       },
@@ -398,8 +406,7 @@ export function createNearBart(host: WorldHost): NearBart {
     const x = (BOOTH.from + BOOTH.to) / 2;
     const z = -GATES_Z - 0.35;
     const pose = {
-      x: worldX(site.f, x, z),
-      z: worldZ(site.f, x, z),
+      ...outside(site, x, z),
       headingRad: PI + site.station.yaw,
     };
     return {
@@ -519,8 +526,7 @@ export function createNearBart(host: WorldHost): NearBart {
     const track = trackOf(way);
     const [lx, lz] = [outX(track, seat.x), outZ(track, seat.z, 0)];
     const headingRad = (track * seat.way > 0 ? PI : 0) + site.station.yaw;
-    me.x = worldX(site.f, lx, lz);
-    me.z = worldZ(site.f, lx, lz);
+    Object.assign(me, outside(site, lx, lz));
     host.movePlayer({ x: me.x, z: me.z, headingRad }, site.plan.y + deepY() + PLATFORM_Y);
     isSeated = host.sit?.(true) ?? false;
     mixer.play('placeItem', { rate: 0.8, gain: 0.6 });
@@ -536,7 +542,7 @@ export function createNearBart(host: WorldHost): NearBart {
       if (house === null || abs(player.y - house.y) > 2) return null;
       return hypot(house.x - player.x, house.z - player.z) < 2.6 ? { kind: 'down' } : null;
     }
-    const [lx, ly, lz] = [localX(site.f, me.x, me.z), me.y - site.plan.y, localZ(site.f, me.x, me.z)]; // prettier-ignore
+    const [lx, ly, lz] = within(site, me);
     if (ly < PLATFORM_Y + 2) {
       const now = trainAt(lx, lz);
       if (now === null || !isAboard(now.track, lx, lz, 0)) return null;
@@ -629,7 +635,7 @@ export function createNearBart(host: WorldHost): NearBart {
       if (!isUp || fade.busy || (host.room?.() ?? null) !== null) return;
       for (const [n, one] of sites.all) {
         if (!one.isOpen || one.plan.shafts.length === 0) continue;
-        const [lx, ly, lz] = [localX(one.f, me.x, me.z), me.y - one.plan.y, localZ(one.f, me.x, me.z)]; // prettier-ignore
+        const [lx, ly, lz] = within(one, me);
         for (const at of one.plan.shafts) {
           const s = alongShaft(at, lx, lz);
           if (s < 0.15 || s > HOLE_M || abs(acrossShaft(at, lx, lz)) > STAIR.half + 0.1) continue; // prettier-ignore
@@ -646,7 +652,7 @@ export function createNearBart(host: WorldHost): NearBart {
       if (player.alive) goUp();
       return;
     }
-    const [lx, ly, lz] = [localX(site.f, me.x, me.z), me.y - site.plan.y, localZ(site.f, me.x, me.z)]; // prettier-ignore
+    const [lx, ly, lz] = within(site, me);
     const inTrain = ly < PLATFORM_Y + 2 && trainAt(lx, lz) !== null;
     zone = zoneAt(site.plan, lx, ly, lz);
     if (inTrain) return;
@@ -672,7 +678,7 @@ export function createNearBart(host: WorldHost): NearBart {
     if (site === null) return null;
     if (ride === null) {
       if (frame.player.mode !== 'onFoot' || fade.busy) return null;
-      const [lx, ly, lz] = [localX(site.f, me.x, me.z), me.y - site.plan.y, localZ(site.f, me.x, me.z)]; // prettier-ignore
+      const [lx, ly, lz] = within(site, me);
       if (abs(ly - PLATFORM_Y) > 1) return null;
       for (const way of WAYS) {
         const { sinceS, track, run } = kit.trains[way];
@@ -743,8 +749,8 @@ export function createNearBart(host: WorldHost): NearBart {
       if (!isDown) fallS = 0;
       return;
     }
-    const lz = localZ(site.f, me.x, me.z);
-    const side: Track = localX(site.f, me.x, me.z) < 0 ? -1 : 1;
+    const [lx, , lz] = within(site, me);
+    const side: Track = lx < 0 ? -1 : 1;
     if (fallS === 0) announce('Somebody is on the track. Again.', true);
     fallS += deltaS;
     const now = kit.trains[side < 0 ? 'south' : 'north'];
@@ -763,9 +769,7 @@ export function createNearBart(host: WorldHost): NearBart {
     const { camera } = frame;
     let isHidden = false;
     if (site !== null) {
-      const { plan, f } = site;
-      const { x, y, z } = camera.position;
-      const at = zoneAt(plan, localX(f, x, z), y - plan.y, localZ(f, x, z));
+      const at = zoneAt(site.plan, ...within(site, camera.position));
       isHidden = ride !== null || (at !== null && at.kind !== 'shaft' && at.kind !== 'corridor');
     }
     outdoors.step(site === null ? null : frame, isHidden);
@@ -805,7 +809,7 @@ export function createNearBart(host: WorldHost): NearBart {
     if (riding?.isAlone === true) kit.between(riding.way, riding.offset, true);
     else kit.step(closest, nowS, site !== null, (lane) => max(gates.open(lane), folk?.openAt(lane) ?? 0)); // prettier-ignore
     if (site === null || folk === null) return;
-    const [lx, lz] = [localX(f, me.x, me.z), localZ(f, me.x, me.z)];
+    const [lx, , lz] = within(closest, me);
     const isPlaying = ride === null && sounds.busk(nowS, folk.busker === null ? 1 : clamp(hypot(folk.busker.x - lx, folk.busker.z - lz) / 34 + (zone?.kind === 'platform' ? 0.35 : 0), 0, 1)); // prettier-ignore
     folk.step(nowS, lx, lz - shift, isPlaying, riding);
   }
@@ -881,7 +885,8 @@ export function createNearBart(host: WorldHost): NearBart {
       if (site !== null && ride === null && player.mode === 'onFoot') {
         if (zone?.kind === 'hall') {
           const { index } = site.station;
-          gates.step(deltaS, localX(site.f, me.x, me.z), localZ(site.f, me.x, me.z), (_, isIn) => tap(index, isIn), jumped); // prettier-ignore
+          const [lx, , lz] = within(site, me);
+          gates.step(deltaS, lx, lz, (_, isIn) => tap(index, isIn), jumped);
         } else gates.forget();
         if (zone !== null && zone.kind !== 'shaft') peopleBooth(site);
         stepFall(site, deltaS);

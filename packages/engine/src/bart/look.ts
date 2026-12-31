@@ -13,7 +13,6 @@ import { STATIONS, type Station } from './stations.js';
 import { abs, cosOf, floorOf, max, min, PI, sinOf, sqrt } from './numbers.js'; // prettier-ignore
 
 type Box = readonly [x: number, y: number, w: number, h: number];
-const FONT = 'Helvetica, Arial, sans-serif';
 
 /** Where everything is on the canvas, in pixels. */
 export const BOXES = Object.freeze({
@@ -141,12 +140,40 @@ function write(
   weight = '700',
   align: CanvasTextAlign = 'left',
   most = 9999,
+  font = 'Helvetica, Arial, sans-serif',
 ): void {
-  c.font = `${weight} ${String(px)}px ${FONT}`;
+  c.font = `${weight} ${String(px)}px ${font}`;
   c.fillStyle = ink;
   c.textAlign = align;
   c.textBaseline = 'middle';
   c.fillText(text, x, y, most);
+}
+
+function fill(c: Brush, ink: string, x: number, y: number, w: number, h: number): void {
+  c.fillStyle = ink;
+  c.fillRect(x, y, w, h);
+}
+
+/** Filled, from corner to corner, and drawn round where there is a pen. */
+function area(c: Brush, ink: string | CanvasGradient, corners: Iterable<readonly [number, number]>): void {
+  c.fillStyle = ink;
+  c.beginPath();
+  for (const [x, y] of corners) c.lineTo(x, y);
+  c.closePath();
+  c.fill();
+} // prettier-ignore
+function disc(c: Brush, ink: string, x: number, y: number, r: number): void {
+  c.fillStyle = ink;
+  c.beginPath();
+  c.arc(x, y, r, 0, 7);
+  c.fill();
+}
+/** The joints of a wall of square tiles. */
+function joints(c: Brush, ink: string, thick: number, w: number, h: number, size: number): void {
+  c.strokeStyle = ink;
+  c.lineWidth = thick;
+  for (let x = 0; x <= w; x += size) c.strokeRect(x, -4, size, h + 8);
+  for (let y = 0; y <= h; y += size) c.strokeRect(-4, y, w + 8, size);
 }
 
 // -- Walls -----------------------------------------------------------------------------------------
@@ -159,8 +186,7 @@ function paintWall(c: Brush, w: number, h: number, look: Palette, seed: number):
     c.globalAlpha = 0.09;
     c.fillStyle = roll() < 0.5 ? '#000' : '#fff';
   };
-  c.fillStyle = css(look.concrete);
-  c.fillRect(0, 0, w, h);
+  fill(c, css(look.concrete), 0, 0, w, h);
   if (pattern === 'waves') {
     // Big tiles laid in bands that swell and lean like the crowns of trees in a wind.
     const size = 32;
@@ -171,51 +197,36 @@ function paintWall(c: Brush, w: number, h: number, look: Palette, seed: number):
         const crown = sinOf(at * 2 + row * 0.55) + 0.7 * sinOf(at * 5 - row * 0.8);
         const up = 1 - row / (h / size);
         const n = floorOf((crown + 2) * 1.7 + up * 3.2 + (roll() < 0.18 ? 1 : 0));
-        c.fillStyle = css(pick(n));
-        c.fillRect(column * size, row * size, size, size);
+        fill(c, css(pick(n)), column * size, row * size, size, size);
         shade();
         c.globalAlpha = roll() * 0.12;
         c.fillRect(column * size, row * size, size, size);
         c.globalAlpha = 1;
       }
     }
-    c.strokeStyle = 'rgba(60,54,46,.35)';
-    c.lineWidth = 1.4;
-    for (let x = 0; x <= w; x += size) c.strokeRect(x, -4, size, h + 8);
-    for (let y = 0; y <= h; y += size) c.strokeRect(-4, y, w + 8, size);
+    joints(c, 'rgba(60,54,46,.35)', 1.4, w, h, size);
     return;
   }
   if (pattern === 'hex') {
     // A white relief: every six-sided cup is lit from above and dark under its lip.
     const across = 1024 / 16;
     const r = across / sqrt(3);
-    c.fillStyle = css(pick(0));
-    c.fillRect(0, 0, w, h);
+    fill(c, css(pick(0)), 0, 0, w, h);
     for (let row = -1; row < h / (r * 1.5) + 1; row += 1) {
       for (let column = -1; column <= 16; column += 1) {
         const [x, y] = [column * across + (row % 2 === 0 ? 0 : across / 2), row * r * 1.5];
         const deep = 0.35 + 0.65 * abs(sinOf(column * 1.7 + row * 2.3 + seed));
-        const six = (size: number): void => {
-          c.beginPath();
-          for (let k = 0; k < 6; k += 1) {
-            const turn = (k / 6) * PI * 2 + PI / 6;
-            c.lineTo(x + cosOf(turn) * size, y + sinOf(turn) * size);
-          }
-          c.closePath();
-        };
-        six(r * 0.97);
-        c.fillStyle = css(pick(1));
-        c.fill();
+        const six = (ink: string | CanvasGradient, size: number): void => {
+          const turns = [1, 3, 5, 7, 9, 11].map((k) => (k * PI) / 6);
+          area(c, ink, turns.map((turn) => [x + cosOf(turn) * size, y + sinOf(turn) * size]));
+        }; // prettier-ignore
+        six(css(pick(1)), r * 0.97);
         const fall = c.createLinearGradient(x, y - r, x, y + r);
         fall.addColorStop(0, `rgba(60,50,40,${String(0.42 * deep)})`);
         fall.addColorStop(0.55, 'rgba(120,110,95,.05)');
         fall.addColorStop(1, 'rgba(255,255,255,.75)');
-        six(r * 0.78);
-        c.fillStyle = fall;
-        c.fill();
-        six(r * 0.3);
-        c.fillStyle = css(pick(2));
-        c.fill();
+        six(fall, r * 0.78);
+        six(css(pick(2)), r * 0.3);
       }
     }
     return;
@@ -226,42 +237,49 @@ function paintWall(c: Brush, w: number, h: number, look: Palette, seed: number):
     // One band in the station's colour, as high as a hand.
     const isBand = pattern === 'bricks' && (row === 6 || row === 7);
     for (let x = -shift; x < w; x += wide) {
-      c.fillStyle = css(isBand ? pick(tiles.length - 1) : pick(floorOf(roll() * min(4, tiles.length)))); // prettier-ignore
-      c.fillRect(x, row * high, wide - 1.6, high - 1.6);
+      fill(
+        c,
+        css(isBand ? pick(tiles.length - 1) : pick(floorOf(roll() * min(4, tiles.length)))),
+        x,
+        row * high,
+        wide - 1.6,
+        high - 1.6,
+      );
       if (pattern !== 'slabs') continue;
       // Grain, so that stone is not paper.
       for (let n = 0; n < 60; n += 1) {
         c.globalAlpha = 0.1 + roll() * 0.14;
-        c.fillStyle = roll() < 0.6 ? '#1a1210' : '#f3dfd2';
-        c.fillRect(x + roll() * wide, (row + roll()) * high, 1 + roll() * 3, 1 + roll() * 2);
+        fill(
+          c,
+          roll() < 0.6 ? '#1a1210' : '#f3dfd2',
+          x + roll() * wide,
+          (row + roll()) * high,
+          1 + roll() * 3,
+          1 + roll() * 2,
+        );
       }
       c.globalAlpha = 1;
     }
   }
 }
 
+const SKINS = [0x8a5a3c, 0xd9a07a, 0x5a3a28, 0xe8c3a0, 0xa8714e];
+
 /** Over the way down in the Mission: a frieze of people going somewhere, and the train among them. */
 function paintFrieze(c: Brush, w: number, h: number, look: Palette, seed: number): void {
   const roll = dice(seed + 11);
-  c.fillStyle = '#ece4d0';
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = css(look.accent, 0.22);
-  c.fillRect(0, h * 0.72, w, h);
+  fill(c, '#ece4d0', 0, 0, w, h);
+  fill(c, css(look.accent, 0.22), 0, h * 0.72, w, h);
   // The train.
   const [tx, ty, tw, th] = [w * 0.33, h * 0.3, w * 0.36, h * 0.46];
   c.fillStyle = '#c9cfd2';
   c.beginPath();
   c.roundRect(tx, ty, tw, th, [26, 8, 4, 4]);
   c.fill();
-  c.fillStyle = '#2c5f9a';
-  c.fillRect(tx, ty + th * 0.66, tw, th * 0.12);
+  fill(c, '#2c5f9a', tx, ty + th * 0.66, tw, th * 0.12);
   for (let n = 0; n < 5; n += 1) {
-    c.fillStyle = '#33444f';
-    c.fillRect(tx + 16 + n * (tw - 24) / 5, ty + th * 0.16, (tw - 24) / 5 - 8, th * 0.36); // prettier-ignore
-    c.fillStyle = css([0x8a5a3c, 0xd9a07a, 0x5a3a28, 0xe8c3a0, 0xa8714e][n] ?? 0);
-    c.beginPath();
-    c.arc(tx + 34 + (n * (tw - 24)) / 5, ty + th * 0.4, 9, 0, 7);
-    c.fill();
+    fill(c, '#33444f', tx + 16 + n * (tw - 24) / 5, ty + th * 0.16, (tw - 24) / 5 - 8, th * 0.36); // prettier-ignore
+    disc(c, css(SKINS[n] ?? 0), tx + 34 + (n * (tw - 24)) / 5, ty + th * 0.4, 9);
   }
   // Everybody walks one way, as on an old temple, with a bag, a child or a guitar.
   const coats = [look.accent, look.second, 0xb5462f, 0x2c4a6e, 0xd8a13a, 0x6a4a78, 0x3a3a3a];
@@ -270,45 +288,30 @@ function paintFrieze(c: Brush, w: number, h: number, look: Palette, seed: number
     const x = w * at + 14;
     const tall = h * (n === 2 ? 0.42 : 0.62 + roll() * 0.08);
     const foot = h * 0.94;
-    c.strokeStyle = c.fillStyle = css(coats[n % coats.length] ?? 0);
+    const coat = (c.strokeStyle = css(coats[n % coats.length] ?? 0));
     c.lineWidth = 9;
     c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(x - 9, foot);
-    c.lineTo(x, foot - tall * 0.42);
-    c.lineTo(x + 12, foot);
-    c.stroke();
-    c.beginPath();
-    c.moveTo(x - 11, foot - tall * 0.4);
-    c.lineTo(x + 11, foot - tall * 0.4);
-    c.lineTo(x + 9, foot - tall * 0.82);
-    c.lineTo(x - 9, foot - tall * 0.82);
-    c.fill();
+    const limb = (...ends: readonly [number, number][]): void => {
+      c.beginPath();
+      for (const [dx, up] of ends) c.lineTo(x + dx, foot - tall * up);
+      c.stroke();
+    };
+    limb([-9, 0], [0, 0.42], [12, 0]);
+    area(c, coat, ([[-11, 0.4], [11, 0.4], [9, 0.82], [-9, 0.82]] as const).map(([dx, up]) => [x + dx, foot - tall * up])); // prettier-ignore
     c.lineWidth = 6;
-    c.beginPath();
-    c.moveTo(x, foot - tall * 0.76);
-    c.lineTo(x + 17, foot - tall * 0.56);
-    c.stroke();
-    c.fillStyle = css([0x8a5a3c, 0xd9a07a, 0x5a3a28, 0xe8c3a0][n % 4] ?? 0);
-    c.beginPath();
-    c.arc(x + 2, foot - tall * 0.93, tall * 0.085, 0, 7);
-    c.fill();
+    limb([0, 0.76], [17, 0.56]);
+    disc(c, css(SKINS[n % 4] ?? 0), x + 2, foot - tall * 0.93, tall * 0.085);
     if (n % 3 === 0) {
-      c.fillStyle = '#7a4a2a';
-      c.fillRect(x + 12, foot - tall * 0.5, 15, 15);
+      fill(c, '#7a4a2a', x + 12, foot - tall * 0.5, 15, 15);
     }
   }
-  c.strokeStyle = 'rgba(70,60,45,.28)';
-  c.lineWidth = 1.2;
-  for (let x = 0; x < w; x += 28) c.strokeRect(x, -2, 28, h + 4);
-  for (let y = 0; y < h; y += 28) c.strokeRect(-2, y, w + 4, 28);
+  joints(c, 'rgba(70,60,45,.28)', 1.2, w, h, 28);
 }
 
 /** Marble in colours, and not one right angle in it. */
 function paintMarble(c: Brush, w: number, h: number, look: Palette, seed: number): void {
   const roll = dice(seed + 21);
-  c.fillStyle = '#e9e6de';
-  c.fillRect(0, 0, w, h);
+  fill(c, '#e9e6de', 0, 0, w, h);
   const stones = [0xe9e6de, 0x5c7a62, 0xa8432f, 0xd8d2c4, 0x7e8f7a, 0xc2714e, 0x39463e, look.accent, look.second]; // prettier-ignore
   const [columns, rows] = [11, 4];
   const corner = (i: number, k: number): readonly [number, number] => {
@@ -318,13 +321,8 @@ function paintMarble(c: Brush, w: number, h: number, look: Palette, seed: number
   };
   for (let i = -1; i <= columns; i += 1) {
     for (let k = -1; k <= rows; k += 1) {
-      c.beginPath();
-      for (const [di, dk] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
-        c.lineTo(...corner(i + di, k + dk));
-      } // prettier-ignore
-      c.closePath();
-      c.fillStyle = css(stones[floorOf(roll() * stones.length)] ?? 0);
-      c.fill();
+      const ink = css(stones[floorOf(roll() * stones.length)] ?? 0);
+      area(c, ink, [corner(i, k), corner(i + 1, k), corner(i + 1, k + 1), corner(i, k + 1)]);
       c.strokeStyle = 'rgba(240,236,226,.8)';
       c.lineWidth = 2;
       c.stroke();
@@ -336,8 +334,7 @@ function paintMarble(c: Brush, w: number, h: number, look: Palette, seed: number
 
 /** Ours, not theirs: how many lines share a stretch, and which stations are in this game. */
 function paintMap(c: Brush, w: number, h: number, here: number): void {
-  c.fillStyle = '#f6f4ee';
-  c.fillRect(0, 0, w, h);
+  fill(c, '#f6f4ee', 0, 0, w, h);
   c.fillStyle = '#cfe3ea';
   c.beginPath();
   c.moveTo(w * 0.47, 0);
@@ -345,8 +342,7 @@ function paintMap(c: Brush, w: number, h: number, here: number): void {
   c.lineTo(w * 0.8, h);
   c.bezierCurveTo(w * 0.78, h * 0.6, w * 0.66, h * 0.35, w * 0.68, 0);
   c.fill();
-  c.fillStyle = '#1b1b1d';
-  c.fillRect(0, 0, w, 30);
+  fill(c, '#1b1b1d', 0, 0, w, 30);
   write(c, 'BART', 10, 16, 19, '#fff', '800');
   write(c, 'SYSTEM MAP (the part that runs)', 66, 16, 12, '#cfd2d6', '600');
   const spots = STATIONS.map((_, n): readonly [number, number] =>
@@ -372,15 +368,11 @@ function paintMap(c: Brush, w: number, h: number, here: number): void {
   });
   STATIONS.forEach(({ name }, n) => {
     const [x, y] = spots[n] ?? [0, 0];
-    c.fillStyle = n === here ? '#e23b2e' : '#fff';
     c.strokeStyle = '#1b1b1d';
     c.lineWidth = 2;
-    c.beginPath();
-    c.arc(x, y, n === here ? 8 : 5.5, 0, 7);
-    c.fill();
+    disc(c, n === here ? '#e23b2e' : '#fff', x, y, n === here ? 8 : 5.5);
     c.stroke();
-    if (n < 8) write(c, name, x - 14, y, 11.5, '#1b1b1d', n === here ? '800' : '600', 'right');
-    else write(c, name, x - 14, y, 11.5, '#1b1b1d', '700', 'right');
+    write(c, name, x - 14, y, 11.5, '#1b1b1d', n === here ? '800' : '600', 'right');
   });
   write(c, 'YOU ARE HERE', w - 10, h - 12, 11, '#e23b2e', '800', 'right');
   write(c, 'Berkeley', w * 0.84, h * 0.13, 12, '#1b1b1d', '700', 'center');
@@ -397,50 +389,38 @@ function sign(
   ground = '#17181a',
   ink = '#fff',
 ): void {
-  c.fillStyle = ground;
-  c.fillRect(0, 0, w, h);
+  fill(c, ground, 0, 0, w, h);
   write(c, text, w / 2, h / 2 + 1, h * 0.52, ink, '700', 'center', w - 16);
 }
 
 function exitSign(c: Brush, w: number, h: number, street: string): void {
-  c.fillStyle = '#17181a';
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = '#f2c230';
-  c.fillRect(0, 0, 84, h);
+  fill(c, '#17181a', 0, 0, w, h);
+  fill(c, '#f2c230', 0, 0, 84, h);
   write(c, 'EXIT', 42, h / 2 + 1, 26, '#17181a', '800', 'center');
   write(c, street, 96, h / 2 + 1, 23, '#fff', '700', 'left', w - 106);
 }
 
 function paintMachine(c: Brush, w: number, h: number): void {
-  c.fillStyle = '#2b5fa3';
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = '#17181a';
-  c.fillRect(0, 0, w, 34);
+  fill(c, '#2b5fa3', 0, 0, w, h);
+  fill(c, '#17181a', 0, 0, w, 34);
   write(c, 'TICKETS', w / 2, 18, 20, '#fff', '800', 'center');
-  c.fillStyle = '#cdd2d6';
-  c.fillRect(14, 48, w - 28, 210);
-  c.fillStyle = '#0d1b2a';
-  c.fillRect(28, 62, 100, 74);
+  fill(c, '#cdd2d6', 14, 48, w - 28, 210);
+  fill(c, '#0d1b2a', 28, 62, 100, 74);
   write(c, 'Tap here.', 78, 84, 15, '#ffb52e', '700', 'center');
   write(c, 'No, here.', 78, 108, 15, '#ffb52e', '700', 'center');
   for (let n = 0; n < 4; n += 1) {
-    c.fillStyle = '#5b6268';
-    c.fillRect(138, 64 + n * 18, 24, 12);
+    fill(c, '#5b6268', 138, 64 + n * 18, 24, 12);
   }
   write(c, '1', 30, 152, 13, '#17181a', '800');
   write(c, '2', 30, 184, 13, '#17181a', '800');
   write(c, '3', 30, 216, 13, '#17181a', '800');
-  c.fillStyle = '#17181a';
-  c.fillRect(48, 148, 74, 9);
+  fill(c, '#17181a', 48, 148, 74, 9);
   c.fillRect(48, 180, 50, 9);
-  c.fillStyle = '#f2c230';
-  c.fillRect(110, 172, 52, 24);
+  fill(c, '#f2c230', 110, 172, 52, 24);
   write(c, 'CASH', 136, 185, 13, '#17181a', '800', 'center');
-  c.fillStyle = '#17181a';
-  c.fillRect(48, 206, 114, 34);
+  fill(c, '#17181a', 48, 206, 114, 34);
   write(c, 'change, in theory', 105, 224, 11, '#cdd2d6', '600', 'center');
-  c.fillStyle = '#1f4a82';
-  c.fillRect(0, 264, w, 24);
+  fill(c, '#1f4a82', 0, 264, w, 24);
 }
 
 const POSTERS: readonly { readonly ground: string; readonly ink: string; readonly lines: readonly string[]; readonly small: string }[] = [
@@ -453,10 +433,8 @@ const POSTERS: readonly { readonly ground: string; readonly ink: string; readonl
 function paintPoster(c: Brush, w: number, h: number, n: number): void {
   const poster = POSTERS[n];
   if (poster === undefined) return;
-  c.fillStyle = '#8b9094';
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = poster.ground;
-  c.fillRect(5, 5, w - 10, h - 10);
+  fill(c, '#8b9094', 0, 0, w, h);
+  fill(c, poster.ground, 5, 5, w - 10, h - 10);
   poster.lines.forEach((line, i) => {
     write(c, line, 16, 44 + i * 30, 27, poster.ink, '800', 'left', w - 32);
   });
@@ -464,13 +442,11 @@ function paintPoster(c: Brush, w: number, h: number, n: number): void {
 }
 
 function paintPlatformSign(c: Brush, w: number, h: number): void {
-  c.fillStyle = '#17181a';
-  c.fillRect(0, 0, w, h);
+  fill(c, '#17181a', 0, 0, w, h);
   write(c, '1', 30, h * 0.27, 60, '#f2c230', '800', 'center');
   write(c, 'SFO Airport', 62, h * 0.2, 25, '#fff', '700', 'left', w - 70);
   write(c, 'southbound', 62, h * 0.36, 18, '#b9bdc2', '600');
-  c.fillStyle = '#3a3d41';
-  c.fillRect(12, h / 2 - 1, w - 24, 2);
+  fill(c, '#3a3d41', 12, h / 2 - 1, w - 24, 2);
   write(c, '2', 30, h * 0.77, 60, '#2a9fd8', '800', 'center');
   write(c, 'Embarcadero', 62, h * 0.7, 25, '#fff', '700', 'left', w - 70);
   write(c, 'and East Bay, in theory', 62, h * 0.86, 16, '#b9bdc2', '600', 'left', w - 70);
@@ -481,15 +457,10 @@ export const LETTERS_FROM = 32;
 const PER_ROW = 32;
 const CELL = 32;
 function paintLetters(c: Brush, w: number, h: number): void {
-  c.fillStyle = '#000';
-  c.fillRect(0, 0, w, h);
+  fill(c, '#000', 0, 0, w, h);
   for (let n = 0; n < 96; n += 1) {
     const text = String.fromCharCode(LETTERS_FROM + n);
-    c.font = `700 27px Menlo, Consolas, monospace`;
-    c.fillStyle = '#fff';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(text, (n % PER_ROW) * CELL + CELL / 2, floorOf(n / PER_ROW) * 42 + 21);
+    write(c, text, (n % PER_ROW) * CELL + CELL / 2, floorOf(n / PER_ROW) * 42 + 21, 27, '#fff', '700', 'center', 99, 'Menlo, Consolas, monospace'); // prettier-ignore
   }
 }
 
@@ -506,8 +477,7 @@ export function* paintStation(picture: Picture, station: Station): Generator<und
   put('wall', (c, w, h) => { paintWall(c, w, h, look, index); }); // prettier-ignore
   yield;
   put('name', (c, w, h) => {
-    c.fillStyle = '#17181a';
-    c.fillRect(0, 0, w, h);
+    fill(c, '#17181a', 0, 0, w, h);
     for (const at of [0.25, 0.75]) write(c, name, w * at, h / 2 + 2, 38, '#fff', '700', 'center', w * 0.46); // prettier-ignore
   });
   put('map', (c, w, h) => { paintMap(c, w, h, index); }); // prettier-ignore
@@ -529,22 +499,15 @@ export function* paintStation(picture: Picture, station: Station): Generator<und
     put(`poster${String(n)}` as PieceName, (c, w, h) => { paintPoster(c, w, h, n); }); // prettier-ignore
   }
   put('gate', (c, w, h) => {
-    c.fillStyle = '#1d8f4e';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#fff';
-    c.beginPath();
-    for (const [x, y] of [[48, 12], [82, 48], [60, 48], [60, 84], [36, 84], [36, 48], [14, 48]] as const) c.lineTo(x, y); // prettier-ignore
-    c.fill();
+    fill(c, '#1d8f4e', 0, 0, w, h);
+    area(c, '#fff', [[48, 12], [82, 48], [60, 48], [60, 84], [36, 84], [36, 48], [14, 48]]); // prettier-ignore
   });
   put('stop', (c, w, h) => {
-    c.fillStyle = '#b5302a';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#fff';
-    c.fillRect(14, 38, w - 28, 20);
+    fill(c, '#b5302a', 0, 0, w, h);
+    fill(c, '#fff', 14, 38, w - 28, 20);
   });
   put('round', (c, w, h) => {
-    c.fillStyle = '#2c5f9a';
-    c.fillRect(0, 0, w, h);
+    fill(c, '#2c5f9a', 0, 0, w, h);
     write(c, 'BART', w / 2, h / 2 + 2, 34, '#fff', '800', 'center');
   });
   put('letters', paintLetters);
