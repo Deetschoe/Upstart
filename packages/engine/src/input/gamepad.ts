@@ -412,6 +412,7 @@ export function mapPad(
           vehicle: pressed(NORTH),
           // Circle is the boost, so the bag moves to the one part of the pad a driver has free.
           inventory: pressed(DPAD_DOWN) || pressed(HOME),
+          swapSeat: pressed(DPAD_RIGHT),
           map,
           phone,
         },

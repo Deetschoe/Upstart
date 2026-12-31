@@ -74,6 +74,7 @@ export const CONTROL_SECTIONS: readonly ControlSection[] = Object.freeze([
       row('Skip the rest of the freeway, when offered', 'Hold {leftShoulder}', 'Hold {G}'),
       row('Inventory', '{dpadDown}', '{Tab}'),
       row('Get out', '{north}', '{E}'),
+      row('Change seats, with friends', '{dpadRight}', '{V}'),
     ],
   },
   {
@@ -128,6 +129,7 @@ export function padButtonNames(labels: PadLabels): Readonly<Record<string, strin
     dpad: 'D-pad',
     dpadUp: 'D-pad up',
     dpadDown: 'D-pad down',
+    dpadRight: 'D-pad right',
     dpadSides: 'D-pad left, right',
   };
 }

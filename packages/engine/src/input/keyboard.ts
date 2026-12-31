@@ -75,6 +75,8 @@ export interface InputEdges {
   readonly tease: boolean;
   /** `F`, or both sticks of a pad pressed at once: slow time down, or let it go again. */
   readonly slowTime: boolean;
+  /** `V` or D-pad right in a car: over to the next seat that is free. */
+  readonly swapSeat: boolean;
 }
 
 export interface MoveIntent {
@@ -179,6 +181,7 @@ export const STILL_INTENT: MoveIntent = Object.freeze({
     greet: false,
     tease: false,
     slowTime: false,
+    swapSeat: false,
   }),
   slot: null,
 });
@@ -303,6 +306,8 @@ const CODE_GREET = 'KeyG';
 const CODE_TEASE = 'KeyH';
 /** Beside `D`, for the finger that is on it: one tap, walking or at the wheel. */
 const CODE_SLOW_TIME = 'KeyF';
+/** Next to nothing else a driver needs, and only heard in a car. */
+const CODE_SWAP_SEAT = 'KeyV';
 /** The same key as the cheeky word, which nobody can say from behind a windscreen. */
 const CODE_HORN = CODE_TEASE;
 /** Not a `code` any key has, so it can sit in the same set as those that do. */
@@ -466,6 +471,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
       const greet = pressedThisFrame.has(CODE_GREET);
       const tease = pressedThisFrame.has(CODE_TEASE);
       const slowTime = pressedThisFrame.has(CODE_SLOW_TIME);
+      const swapSeat = pressedThisFrame.has(CODE_SWAP_SEAT);
       const slot = readSlot();
       pressedThisFrame.clear();
 
@@ -523,6 +529,7 @@ export function createKeyboard(target: Window | HTMLElement = window): Keyboard 
           greet,
           tease,
           slowTime,
+          swapSeat,
         },
         slot,
       };

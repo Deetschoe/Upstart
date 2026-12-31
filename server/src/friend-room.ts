@@ -251,25 +251,28 @@ export function createFriendRoom(options: FriendRoomOptions): FriendRoom {
     return lastCarId;
   }
 
-  function setCars(next: readonly SharedCar[]): void {
+  function setCars(next: readonly SharedCar[], asker?: Guest): void {
     for (const { guest, friend } of inside()) {
       const car = next.find(({ keeper }) => keeper === friend.playerId) ?? null;
       if (car !== (friend.car ?? null)) remember(guest, { ...friend, car });
     }
     const seats = JSON.stringify({ type: 'seats', cars: next });
-    for (const { guest } of inside()) guest.socket.send(seats);
+    for (const { guest } of inside()) {
+      if (guest === asker) tell(guest, { type: 'seats', cars: next, answer: 'yes' });
+      else guest.socket.send(seats);
+    }
   }
 
   function onSeat(guest: Guest, friend: SavedFriend, ask: SeatAsk): void {
     const before = cars();
     const next = askSeat(before, friend.playerId, ask, newCarId, guest.wheel);
-    if (next === null) tell(guest, { type: 'seats', cars: before, refused: true });
-    else if (next === before) tell(guest, { type: 'seats', cars: before });
+    if (next === null) tell(guest, { type: 'seats', cars: before, answer: 'no' });
+    else if (next === before) tell(guest, { type: 'seats', cars: before, answer: 'yes' });
     else {
       // Gone again before the first step at this wheel, they were last seen at another one.
       const taken = next.find(({ seats }) => seats[0] === friend.playerId);
       if (taken !== undefined) guest.wheel = taken.at ?? undefined;
-      setCars(next);
+      setCars(next, guest);
     }
   }
 

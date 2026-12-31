@@ -63,7 +63,9 @@ export type SeatAsk =
   | { readonly do: 'in'; readonly car: number }
   /** This seat, or the next free one after it. */
   | { readonly do: 'swap'; readonly to: number; readonly at?: WheelPose }
-  | { readonly do: 'out'; readonly at?: WheelPose };
+  | { readonly do: 'out'; readonly at?: WheelPose }
+  /** What they left standing is not there any more: it was called to them, or went with them. */
+  | { readonly do: 'gone' };
 
 /** C → S. */
 export type SeatMessage = { readonly type: 'seat' } & SeatAsk;
@@ -72,8 +74,8 @@ export type SeatMessage = { readonly type: 'seat' } & SeatAsk;
 export interface SeatsMessage {
   readonly type: 'seats';
   readonly cars: readonly SharedCar[];
-  /** Only to the one who asked: that seat was not to be had. */
-  readonly refused?: true;
+  /** Only to the one who asked: whether they got it. Every question has one answer, in order. */
+  readonly answer?: 'yes' | 'no';
 }
 
 /** The city is a fraction of this across. */
@@ -122,6 +124,7 @@ export function isSeatMessage(value: unknown): value is SeatMessage {
     case 'swap':
       return isSeat(value['to']);
     case 'out':
+    case 'gone':
       return true;
     default:
       return false;
@@ -144,12 +147,12 @@ export function isSharedCar(value: unknown): value is SharedCar {
 
 export function isSeatsMessage(value: unknown): value is SeatsMessage {
   if (!isRecord(value) || value['type'] !== 'seats') return false;
-  const { cars, refused } = value;
+  const { cars, answer } = value;
   return (
     Array.isArray(cars) &&
     cars.length <= MOST_CARS &&
     cars.every(isSharedCar) &&
-    (refused === undefined || refused === true)
+    (answer === undefined || answer === 'yes' || answer === 'no')
   );
 }
 
@@ -220,7 +223,10 @@ export function askSeat(
   const mine = seatOf(cars, who);
   switch (ask.do) {
     case 'bring': {
-      const known = ask.car === undefined ? undefined : cars.find(({ id }) => id === ask.car);
+      const known = cars.find(
+        ({ id, ride }) =>
+          id === ask.car && ride.kind === ask.ride.kind && ride.paint === ask.ride.paint,
+      );
       if (known !== undefined) {
         if (known.seats[ask.seat] === who) return cars;
         // Somebody was quicker, and has the wheel. There may be room beside them.
@@ -246,6 +252,8 @@ export function askSeat(
     }
     case 'out':
       return mine === null ? cars : cars.map((car) => without(car, who, ask.at ?? last));
+    case 'gone':
+      return cars.filter((car) => car.keeper !== who || car.seats.some((other) => other !== null));
   }
 }
 

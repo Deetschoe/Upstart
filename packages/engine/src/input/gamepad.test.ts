@@ -385,6 +385,18 @@ describe('createGamepad', () => {
       expect(step(1300).sprint).toBe(true);
     });
 
+    it('changes seats on D-pad right in a car, and nowhere else', () => {
+      const { at, pad } = rig();
+      pad.sample('driving');
+      at.held = { 15: 1 };
+      expect(pad.sample('driving').intent.edges.swapSeat).toBe(true);
+      expect(pad.sample('driving').intent.edges.swapSeat).toBe(false);
+      at.held = {};
+      pad.sample('onFoot');
+      at.held = { 15: 1 };
+      expect(pad.sample('onFoot').intent.edges.swapSeat).toBe(false);
+    });
+
     it('does not count sticks still down from something that has ended', () => {
       const { at, pad } = rig();
       at.held = { [L3]: 1 };

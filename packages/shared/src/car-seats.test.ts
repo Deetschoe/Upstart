@@ -56,6 +56,19 @@ describe('the seats of a shared car', () => {
     expect(room.cars[0]?.seats).toEqual([2, 1, null, null]);
   });
 
+  it('is gone when whoever left it says so, but not from under anybody', () => {
+    const room = street();
+    room.bring(1);
+    room.ask(2, { do: 'in', car: 1 });
+    room.ask(2, { do: 'gone' });
+    room.ask(1, { do: 'gone' });
+    expect(room.cars).toHaveLength(1);
+    room.ask(2, { do: 'out' });
+    room.ask(1, { do: 'out', at });
+    room.ask(1, { do: 'gone' });
+    expect(room.cars).toEqual([]);
+  });
+
   it('goes around the free seats', () => {
     const room = street();
     room.bring(1);

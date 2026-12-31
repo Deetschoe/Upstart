@@ -412,8 +412,8 @@ describe('the seats of a car in a room', () => {
     for (const friend of [bo, cy, di]) friend.say(into(id));
     expect(carsOf(ana)[0]?.seats).toEqual([0, 1, 2, 3]);
     eve.say(into(id));
-    expect(eve.last('seats')?.['refused']).toBe(true);
-    expect(ana.last('seats')?.['refused']).toBeUndefined();
+    expect(eve.last('seats')?.['answer']).toBe('no');
+    expect(ana.last('seats')?.['answer']).toBeUndefined();
 
     // Two of them reach for the wheel at once.
     ana.say({ type: 'seat', do: 'out', at: { ...at, speedMps: 9 } });
@@ -494,7 +494,7 @@ describe('the seats of a car in a room', () => {
       ana.say(wrong);
     expect(bo.heard).toHaveLength(before);
     ana.say(into(77));
-    expect(ana.last('seats')?.['refused']).toBe(true);
+    expect(ana.last('seats')?.['answer']).toBe('no');
     // A car nobody can place must not reach anybody either.
     ana.say(bring());
     ana.guest.message(driving(Number.NaN, 0));

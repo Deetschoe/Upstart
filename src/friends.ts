@@ -315,6 +315,16 @@ export function startFriends(
         ...(ride === undefined ? {} : { ride }),
       });
     });
+    runtime.setSeatRoom({
+      me: connected.playerId,
+      ask: (ask) => {
+        connected.sendSeat(ask);
+      },
+      nameOf: (playerId) => friends.get(playerId) ?? '',
+    });
+    connected.onSeats((message) => {
+      runtime.hearSeats(message);
+    });
     connected.onSnapshot((snapshot) => {
       // From the room's clock to this computer's, which is what friends are drawn by. The two
       // are on different machines here, and a second apart would be a friend who never moves.
@@ -372,6 +382,7 @@ export function startFriends(
     friends = new Map();
     company.setFriends(friends);
     remotePlayers.setRoster([]);
+    runtime.setSeatRoom(null);
     runtime.setChatDelivery(null);
     company.setTelling(null);
     if (microphone !== null) stopTalking();

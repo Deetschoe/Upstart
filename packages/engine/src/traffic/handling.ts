@@ -168,7 +168,7 @@ export const STREET_SADDLE: Saddle = Object.freeze({
 /** Everything the player needs to drive this one off. The caller says where the pose goes. */
 export function rideOf(
   car: Car,
-  hooks: Pick<LoanedRide, 'follow' | 'giveBack' | 'isOpen'>,
+  hooks: Pick<LoanedRide, 'follow' | 'giveBack' | 'forget' | 'isOpen'>,
 ): LoanedRide | null {
   const { kind, spec } = car;
   if (!isTakeable(kind)) return null;

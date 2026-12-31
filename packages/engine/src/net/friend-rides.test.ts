@@ -1,5 +1,5 @@
-import type { FriendRide, PlayerId } from '@upstart/shared';
-import { Euler, Quaternion, Scene, Vector3 } from 'three';
+import type { FriendRide, PlayerId, SharedCar, WheelPose } from '@upstart/shared';
+import { Euler, Group, Quaternion, Scene, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { createMaterialRegistry } from '../render/materials.js';
@@ -13,12 +13,13 @@ const VAN: FriendRide = { kind: 'van', paint: 7 };
 const OWN: FriendRide = { kind: 'car', paint: 0 };
 const STEP_S = 1 / 60;
 
-function harness(): { readonly rides: FriendRides; readonly scene: Scene } {
+function harness(wallAtZ = Infinity): { readonly rides: FriendRides; readonly scene: Scene } {
   const scene = new Scene();
   const rides = createFriendRides({
     scene,
     budget: new SceneBudget(scene),
     materials: createMaterialRegistry(),
+    ground: { heightAt: () => 0, isClear: () => (_from, to) => to.z < wallAtZ },
   });
   return { rides, scene };
 }
@@ -100,5 +101,111 @@ describe('createFriendRides', () => {
     }
     expect(scene.children).toHaveLength(1);
     expect(scene.children.some(({ visible }) => visible)).toBe(false);
+  });
+});
+
+describe('a car friends share', () => {
+  const BO = 5 as PlayerId;
+  const at = (z: number, speedMps: number): WheelPose => ({
+    x: 0,
+    y: 1,
+    z,
+    headingRad: 0,
+    speedMps,
+  });
+  const car = (seats: SharedCar['seats'], pose: WheelPose | null, id = 9): SharedCar => ({
+    id,
+    ride: VAN,
+    keeper: seats.find((who) => who !== null) ?? ADA,
+    seats,
+    at: pose,
+  });
+  const idle = new Quaternion();
+
+  /** Ada at the wheel, straight on, with the messages early and late. */
+  function driveOn(rides: FriendRides, speedMps: number, frames: number, noiseM = 0): number[] {
+    const steps: number[] = [];
+    for (let frame = 1; frame <= frames; frame += 1) {
+      const before = rides.bodyOf(9)?.frame.position.z ?? 0;
+      const z = speedMps * STEP_S * frame + (frame % 7 < 3 ? noiseM : -noiseM);
+      rides.follow(ADA, { x: 0, y: 1, z }, idle, STEP_S, { x: 0, y: 0, z: speedMps });
+      rides.roll(STEP_S);
+      steps.push((rides.bodyOf(9)?.frame.position.z ?? 0) - before);
+    }
+    return steps;
+  }
+
+  it('is one car with everybody in their own seat of it', () => {
+    const { rides } = harness();
+    rides.setRide(ADA, VAN);
+    rides.setCars([car([ADA, BO, null, null], at(0, 0))], null);
+    // What Ada's presence says as well is the same van, and not a second one.
+    rides.setRide(ADA, VAN);
+    driveOn(rides, 10, 60);
+    expect(rides.solid).toHaveLength(1);
+    const ada = rides.placeOf(ADA)?.position.clone();
+    const bo = rides.placeOf(BO)?.position.clone();
+    expect(ada?.x).toBeCloseTo(0, 5);
+    expect(bo?.x).toBeCloseTo(-0.76, 5);
+    expect(bo?.z).toBeCloseTo(ada?.z ?? NaN, 5);
+  });
+
+  it('runs smoothly over messages that do not', () => {
+    const { rides } = harness();
+    rides.setCars([car([ADA, BO, null, null], null)], null);
+    const steps = driveOn(rides, 20, 240, 0.15).slice(60);
+    // Thirty centimetres to and fro in the stream, and a couple in the car.
+    for (const step of steps) expect(Math.abs(step - 20 * STEP_S)).toBeLessThan(0.04);
+  });
+
+  it('rolls out from where it was let go of, for everybody to the same place', () => {
+    const [near, slow, late] = [harness(), harness(), harness()].map(({ rides }) => rides) as [
+      FriendRides,
+      FriendRides,
+      FriendRides,
+    ];
+    const left = car([null, BO, null, null], at(20, 14));
+    for (const rides of [near, slow]) {
+      rides.setCars([car([ADA, BO, null, null], null)], null);
+      driveOn(rides, 14, 86);
+      rides.setCars([left], null);
+    }
+    for (let i = 0; i < 300; i += 1) near.roll(STEP_S);
+    for (let i = 0; i < 100; i += 1) slow.roll(STEP_S * 3);
+    late.setCars([left], null);
+    late.roll(STEP_S);
+    const endZ = near.bodyOf(9)?.frame.position.z ?? NaN;
+    expect(endZ).toBeGreaterThan(30);
+    expect(slow.bodyOf(9)?.frame.position.z).toBeCloseTo(endZ, 1);
+    expect(late.bodyOf(9)?.frame.position.z).toBeCloseTo(endZ, 1);
+  });
+
+  it('stops at a wall', () => {
+    const { rides } = harness(22);
+    rides.setCars([car([null, BO, null, null], at(20, 14))], null);
+    rides.roll(STEP_S);
+    expect(rides.bodyOf(9)?.frame.position.z).toBeLessThan(22);
+  });
+
+  it('is where the player has it while they drive it, and goes on from there without them', () => {
+    const { rides } = harness();
+    const frame = new Group();
+    frame.position.set(0, 0, 50);
+    rides.setCars([car([BO, ADA, null, null], null)], { id: 9, frame });
+    expect(rides.solid).toHaveLength(0);
+    expect(rides.placeOf(ADA)?.position.x).toBeCloseTo(-0.38, 5);
+    rides.setCars([car([null, ADA, null, null], at(50, 0))], null);
+    expect(rides.solid).toHaveLength(1);
+    expect(rides.bodyOf(9)?.frame.position.z).toBeCloseTo(50, 5);
+  });
+
+  it('goes with the last who had it', () => {
+    const { rides } = harness();
+    rides.setCars([car([null, null, null, null], at(0, 0))], null);
+    rides.roll(STEP_S);
+    expect(rides.solid).toHaveLength(1);
+    rides.setCars([], null);
+    expect(rides.solid).toHaveLength(0);
+    expect(rides.placeOf(ADA)).toBeNull();
   });
 });

@@ -226,6 +226,10 @@ export function createTaking(hooks: TakingHooks): Taking {
         if (driven === car) driven = null;
         if (cars.includes(car) && !left.includes(car)) left.push(car);
       },
+      forget: () => {
+        drop(car);
+        if (driven === car) driven = null;
+      },
     });
     if (ride === null || !hooks.lend(ride)) return;
     // Whatever was still rolling has just been given back, so this has to come after.
@@ -365,7 +369,7 @@ export function createTaking(hooks: TakingHooks): Taking {
 }
 
 /** Standing, nobody's foot on anything. */
-function settle(car: Car): void {
+export function settle(car: Car): void {
   car.isTaken = true;
   car.speedMps = 0;
   car.accelMps2 = 0;
@@ -377,7 +381,8 @@ function settle(car: Car): void {
   car.passingM = 0;
 }
 
-function follow(car: Car, pose: LoanedPose): void {
+/** A car of the street, where whoever drives it has it. */
+export function follow(car: Car, pose: LoanedPose): void {
   car.x = pose.x;
   car.y = pose.y;
   car.z = pose.z;
