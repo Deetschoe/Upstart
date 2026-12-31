@@ -169,7 +169,7 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     sign: 'spray',
     x: 594.4,
     z: 3013,
-    stand: { x: 588.6, z: 2934, headingRad: 0.07 },
+    stand: { x: 589, z: 2930, headingRad: 0.05 },
   },
   {
     id: 'haight-ashbury',
@@ -185,7 +185,7 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     sign: 'papers',
     x: 374.9,
     z: 2945.1,
-    stand: { x: 368.5, z: 2949.4, headingRad: 1.65 },
+    stand: { x: 367.5, z: 2946, headingRad: 1.7 },
   },
   {
     id: 'seward-slides',

@@ -125,7 +125,9 @@ export function* seward(site: Site, { host, moveTo, hang }: SquareTools): Buildi
     line[i]![1] + toward[i]![0] * right,
   ];
   // It lies on the hill, and a slide goes down all the way: first the hill, then no step up.
-  const hill = line.map((_, i) => Math.max(...[-0.92, -0.45, 0, 0.45, 0.92].map((r) => ground(...beside(i, r)))));
+  const hill = line.map((_, i) =>
+    Math.max(...[-0.92, -0.45, 0, 0.45, 0.92].map((r) => ground(...beside(i, r)))),
+  );
   const floor = [...hill].map((y) => y + LIFT_M);
   for (let i = PIECES - 1; i >= 0; i -= 1) floor[i] = Math.max(floor[i]!, floor[i + 1]! + 0.02);
   for (let turn = 0; turn < 6; turn += 1)
