@@ -6,9 +6,10 @@ import type { Room, WorldFrame, WorldHost, WorldPose } from '../runtime/world-la
 import { reportCrime, wantedStars } from '../wanted/bus.js';
 import type { Blocker } from '../world/blockers.js';
 
+import { createAirportClock } from './clock.js';
 import { createCrowd, NOBODY } from './crowd.js';
 import { openEscape, type Escape } from './escape.js';
-import { boardOf, flightsFrom, type Flight } from './flights.js';
+import { boardOf, departureOf, serviceAt, servicesFrom, type Flight } from './flights.js';
 import {
   ARCH, BART_SPOT, CHECK, DESK_A, gateDoor, KIOSKS, RIDE_SPOT, SHUT, SOLID, TAXI_STAND, TRAY_SPOT,
 } from './hall-plan.js'; // prettier-ignore
@@ -64,6 +65,10 @@ const solidOf = (t: Terminal): readonly Blocker[] =>
 /** People are about only once somebody could be coming in, and stay until they are well away. */
 const CROWD_M = 60;
 const CROWD_GONE_M = 90;
+/** Far enough from a gate that its queue may be one at another gate by the next look. */
+const NOT_SEEN_M = 40;
+/** The planes are in sight from here, and keep their hours while they are. */
+const CLOCK_M = 3600;
 /** From here the way there is worth a sign on the compass. */
 const SIGN_M = 900;
 /** Beside the aircraft door. */
@@ -112,7 +117,9 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
   const mode = host.isCareer === true ? 'career' : host.isFreeRoam === true ? 'free' : 'story';
   const journey = createJourney(shelf, mode);
   const crowd = createCrowd();
-  const card = createPassCard(host);
+  const clock = createAirportClock(() => host.skyMs?.() ?? Date.now());
+  const skyMs = (): number => clock.nowMs;
+  const card = createPassCard(host, skyMs);
   const shut: Record<BarId, boolean> = { check: true, arch: true, exit: true };
   let t: Terminal = terminalOf('t2');
   let doorOf: string | null = null;
@@ -161,7 +168,6 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
   let room: Room = roomOf();
   rebuild();
 
-  const skyMs = (): number => host.skyMs?.() ?? Date.now();
   const holdsPass = (): boolean => host.inventory.slots.includes('boardingPass');
 
   function close(): void {
@@ -421,7 +427,7 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
   let shownFor = '';
 
   /** The gate with the queue: the player's own, or whichever leaves next from here. */
-  function setCrowd(away: number): void {
+  function setCrowd(away: number, a: number, b: number): void {
     const wanted = away < CROWD_M || (isStaged && away < CROWD_GONE_M);
     if (!wanted) {
       if (isStaged) host.stage('airport', NOBODY);
@@ -431,9 +437,15 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
     const { flight } = journey;
     const own = flight !== null && flight.terminal === t.id ? flight.gate : null;
     const word = `${t.id} ${own ?? ''}`;
-    if (word !== shownFor || shownGate === null) {
+    // Their plane has gone, and so have they, unless somebody is watching them stand there.
+    const shown = shownGate === null || own !== null ? null : serviceAt(shownGate.id);
+    const isGone =
+      shown !== null &&
+      departureOf(shown, skyMs()).inMin <= 0 &&
+      Math.hypot(a - (shownGate?.a ?? 0), b - (shownGate?.b ?? 0)) > NOT_SEEN_M;
+    if (word !== shownFor || shownGate === null || isGone) {
       shownFor = word;
-      const [next] = boardOf(flightsFrom(t.id), skyMs(), null).filter((one) => one.inMin > 0);
+      const [next] = boardOf(servicesFrom(t.id), skyMs(), null).filter((one) => one.inMin > 2);
       const id = own ?? next?.flight.gate ?? '';
       shownGate = t.gates.find((g) => g.id === id) ?? t.gates[0] ?? null;
     }
@@ -535,6 +547,7 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
       detached = frame.detached;
       const here = frame.world === 'city';
       card.update(frame.deltaS);
+      if (!frame.held) clock.update(frame.deltaS, here && Math.hypot(x - t.x, z - t.z) < CLOCK_M);
       stepHoming(frame);
       let away = Infinity;
       if (here) {
@@ -584,7 +597,7 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
       }
       near = null;
       journey.carrying(holdsPass());
-      setCrowd(away);
+      setCrowd(away, a, b);
       setMarks(away, a);
       if (away > 120) return;
       if (isStaged && !frame.held) crowd.update(Math.min(frame.deltaS, 0.1), a, b);

@@ -59,7 +59,7 @@ export interface PassCard {
   hide(): void;
 }
 
-export function createPassCard(host: WorldHost): PassCard {
+export function createPassCard(host: WorldHost, skyMs: () => number): PassCard {
   let card: HTMLElement | null = null;
   let leftS = 0;
 
@@ -70,7 +70,7 @@ export function createPassCard(host: WorldHost): PassCard {
 
   function face(flight: Flight): string {
     const { airline, to, gate } = flight;
-    const at = clockOf(departureOf(flight, host.skyMs?.() ?? Date.now(), true).atMin);
+    const at = clockOf(departureOf(flight, skyMs(), true).atMin);
     return (
       `<div class="upbp-top" style="background:${hexOf(airline.main)}"><span>${airline.name}</span><span>${flight.code}</span></div>` +
       `<div class="upbp-main"><div><b>SFO</b><small>San Francisco</small></div><i>${PLANE}</i><div><b>${to.code}</b><small>${to.name}</small></div><div class="upbp-art">${postcard(to.id, 'pass')}</div></div>` +

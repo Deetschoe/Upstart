@@ -59,17 +59,23 @@ export const CITIES: readonly City[] = Object.freeze([
   city('singapore', 'Singapore', 'SIN', true),
 ]);
 
-export interface Flight {
+/** A line on the board: a plane that keeps its hours at a gate, whoever may fly on it. */
+export interface Service {
   /** `RW 118`. */
   readonly code: string;
   readonly airline: Airline;
-  readonly to: City;
+  readonly to: { readonly name: string };
   readonly terminal: TerminalId;
   readonly gate: string;
-  readonly dollars: number;
   /** Minutes between one and the next, and the minute of the day the first one goes. */
   readonly everyMin: number;
   readonly firstMin: number;
+}
+
+/** One with a seat to sell. */
+export interface Flight extends Service {
+  readonly to: City;
+  readonly dollars: number;
 }
 
 function flight(
@@ -115,6 +121,54 @@ export const FLIGHTS: readonly Flight[] = Object.freeze([
   flight('straits', 35, 'singapore', 'intlG', 'G4', 780, 480, 170),
 ]);
 
+/** `gate: [airline, number, where, everyMin, firstMin]`. */
+const FULL: Readonly<
+  Record<string, readonly [AirlineId, number, string, everyMin: number, firstMin: number]>
+> = {
+  B2: ['redwood', 131, 'San Diego', 60, 5],
+  B4: ['redwood', 157, 'Portland', 80, 30],
+  C1: ['redwood', 266, 'Las Vegas', 60, 45],
+  C3: ['redwood', 281, 'Denver', 80, 70],
+  D2: ['larkspur', 33, 'Burbank', 60, 10],
+  D3: ['larkspur', 52, 'Phoenix', 80, 40],
+  D6: ['larkspur', 74, 'Las Vegas', 60, 50],
+  E1: ['farallon', 603, 'Chicago', 60, 15],
+  E3: ['farallon', 618, 'Denver', 80, 60],
+  F2: ['farallon', 644, 'Honolulu', 120, 80],
+  F3: ['farallon', 659, 'Reno', 60, 35],
+  F4: ['farallon', 672, 'Houston', 80, 20],
+  A3: ['farallon', 27, 'Vancouver', 120, 100],
+  A5: ['nanling', 988, 'Beijing', 240, 185],
+  G2: ['straits', 41, 'Taipei', 240, 90],
+  G3: ['tsubame', 15, 'Osaka', 240, 210],
+  G5: ['farallon', 39, 'Mexico City', 120, 115],
+};
+const TERMINAL_OF: Readonly<Record<string, TerminalId>> = {
+  A: 'intlA', B: 't1', C: 't1', D: 't2', E: 't3', F: 't3', G: 'intlG',
+}; // prettier-ignore
+
+/** Those with every seat sold, so that no gate stands idle and no plane is there for nothing. */
+export const SOLD_OUT: readonly Service[] = Object.freeze(
+  Object.entries(FULL).map(([gate, [by, number, name, everyMin, firstMin]]) =>
+    Object.freeze({
+      code: `${AIRLINES[by].code} ${number}`,
+      airline: AIRLINES[by],
+      to: { name },
+      terminal: TERMINAL_OF[gate.charAt(0)] ?? 't2',
+      gate,
+      everyMin,
+      firstMin,
+    }),
+  ),
+);
+
+/** Everything on the board. One to a gate. */
+export const SERVICES: readonly Service[] = Object.freeze([...FLIGHTS, ...SOLD_OUT]);
+const AT_GATE = new Map(SERVICES.map((one) => [one.gate, one] as const));
+export const serviceAt = (gate: string): Service | null => AT_GATE.get(gate) ?? null;
+export const servicesFrom = (terminal: TerminalId): readonly Service[] =>
+  SERVICES.filter((one) => one.terminal === terminal);
+
 /** What nobody pays for: a seat on the cheapest plane there is, if one is left. One always is. */
 export const STANDBY: Flight = FLIGHTS.reduce((best, one) =>
   one.dollars < best.dollars ? one : best,
@@ -132,7 +186,7 @@ export const airlinesOf = (terminal: TerminalId): readonly Airline[] => [
 
 const DAY = 1440;
 /** Boarding begins, the last call goes out, and the door shuts: minutes before leaving. */
-const BOARDING_MIN = 45;
+const BOARDING_MIN = 30;
 const FINAL_MIN = 12;
 /** Stays on the board for a while after it has gone. */
 const GONE_MIN = 10;
@@ -140,7 +194,7 @@ const GONE_MIN = 10;
 export type FlightStatus = 'ON TIME' | 'BOARDING' | 'FINAL CALL' | 'DEPARTED';
 
 export interface Departure {
-  readonly flight: Flight;
+  readonly flight: Service;
   /** The minute of the day it leaves. */
   readonly atMin: number;
   /** Minutes from now; below nothing once it has gone. */
@@ -153,7 +207,7 @@ export interface Departure {
  *
  * @param held The player has a seat on it. It waits for them, or a slow walker would be stranded.
  */
-export function departureOf(one: Flight, skyMs: number, held = false): Departure {
+export function departureOf(one: Service, skyMs: number, held = false): Departure {
   const now = utcMsToClockMinutes(skyMs);
   const past = (((now - one.firstMin) % one.everyMin) + one.everyMin) % one.everyMin;
   const inMin = past < GONE_MIN ? -past : one.everyMin - past;
@@ -172,7 +226,7 @@ export function departureOf(one: Flight, skyMs: number, held = false): Departure
 
 /** A board, soonest first. */
 export function boardOf(
-  flights: readonly Flight[],
+  flights: readonly Service[],
   skyMs: number,
   held: string | null,
 ): readonly Departure[] {
@@ -187,3 +241,7 @@ export function clockOf(minute: number): string {
   const past = String(minute % 60).padStart(2, '0');
   return `${((hour + 11) % 12) + 1}:${past} ${hour < 12 ? 'AM' : 'PM'}`;
 }
+
+/** The minute of the day with what has gone of it, which is what planes and trucks move by. */
+export const minuteOf = (skyMs: number): number =>
+  utcMsToClockMinutes(skyMs) + (((skyMs % 60_000) + 60_000) % 60_000) / 60_000;

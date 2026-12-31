@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOOP_S, planeAfter } from './planes.js';
 import { RUNWAYS } from './site.js';
 import { createTrain, LOOP_M, STOPS_M, trackAt } from './train.js';
 
@@ -18,21 +17,6 @@ describe('the runways', () => {
     expect(groups).toEqual([2, 2, 2, 2]);
     const names = RUNWAYS.flatMap((one) => one.names);
     expect([...names].sort()).toEqual(['01L', '01R', '10L', '10R', '19L', '19R', '28L', '28R']);
-  });
-});
-
-describe('a plane', () => {
-  it('comes down, rolls, taxis and goes again without a jump or a dive', () => {
-    let last = planeAfter(0);
-    for (let s = 0.1; s < LOOP_S - 0.1; s += 0.1) {
-      const now = planeAfter(s);
-      expect(now.up).toBeGreaterThanOrEqual(0);
-      expect(Math.hypot(now.x - last.x, now.z - last.z)).toBeLessThan(14);
-      expect(Math.abs(now.up - last.up)).toBeLessThan(3);
-      const turn = Math.abs(Math.atan2(Math.sin(now.headingRad - last.headingRad), Math.cos(now.headingRad - last.headingRad))); // prettier-ignore
-      expect(turn).toBeLessThan(0.2);
-      last = now;
-    }
   });
 });
 

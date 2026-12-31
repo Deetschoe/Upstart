@@ -6,10 +6,12 @@ import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import type { Crowd } from '../wharf/crowd.js';
 
+import { minuteOf, SERVICES } from './flights.js';
 import { boardsKey, drawBoards, drawInside } from './hall-mesh.js';
 import { SHUT } from './hall-plan.js';
+import { turnAt } from './movements.js';
 import { peopleOf } from './passengers.js';
-import { createPlanes, drawParked, type Planes } from './planes.js';
+import { createPlanes, type Planes } from './planes.js';
 import { Shape, SKIN } from './shape.js';
 import { drawLeaf, drawShell } from './shell-mesh.js';
 import { DOOR_Z, FLOOR_Y, FRONT_X, type TerminalId } from './site.js';
@@ -122,9 +124,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
     yield;
     for (const terminal of TERMINALS) {
       const { solid, glass } = yield* drawShell(terminal);
-      drawParked(solid, terminal);
-      yield;
-      const shell = still(`airport-shell-${terminal.id}`, solid, `${terminal.name} and its planes`, terminal);
+      const shell = still(`airport-shell-${terminal.id}`, solid, terminal.name, terminal);
       shell.receiveShadow = true;
       shell.castShadow = true;
       const panes = still(`airport-glass-${terminal.id}`, glass, `${terminal.name}, glazing`, terminal, 'car-glass');
@@ -271,7 +271,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
   }
 
   function hide(): void {
-    for (const mesh of [yard, leaves, bars, doors, cars, boards, planes?.mesh ?? null]) {
+    for (const mesh of [yard, leaves, bars, doors, cars, boards, ...(planes?.meshes ?? [])]) {
       if (mesh !== null) mesh.visible = false;
     }
     for (const one of built) {
@@ -291,7 +291,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
         if (shown) {
           shown = false;
           hide();
-          planes?.update(deltaS, x, z, false);
+          planes?.update([], 0, x, z, false);
         }
         return;
       }
@@ -333,8 +333,9 @@ export function createTerminalView(host: WorldHost): TerminalView {
       if (cars !== null) cars.visible = far < 900;
       moveTrain(deltaS);
       if (planes !== null) {
-        planes.mesh.visible = far < SEEN_M;
-        planes.update(deltaS, x, z, far < SEEN_M);
+        const minute = minuteOf(state.skyMs);
+        const turns = SERVICES.map((one) => turnAt(one, minute, one.code === state.held));
+        planes.update(turns, frame.elapsedS, x, z, far < SEEN_M);
       }
       if (current === null || !isNear) return;
       const { terminal: t } = current;

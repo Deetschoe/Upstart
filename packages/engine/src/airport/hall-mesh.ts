@@ -7,13 +7,20 @@ import {
   board, BOARD, DARK, FACES_DOOR, FACES_IN, FACES_LEFT, FACES_RIGHT, label, lineLong, planShape, put, stand, STEEL,
   WALL, WHITE, YELLOW,
 } from './draw.js'; // prettier-ignore
-import { airlinesOf, boardOf, clockOf, FLIGHTS, flightsFrom, type Departure } from './flights.js';
+import {
+  airlinesOf,
+  boardOf,
+  clockOf,
+  serviceAt,
+  SERVICES,
+  servicesFrom,
+  type Departure,
+} from './flights.js';
 import {
   ARCH, BACK_ROOMS, BELT, benchesOf, CAFE, CHECK, DESK_A, DESKS, gateDesk, KIOSKS, OPEN_DESK, pierShops, PODIUM,
   RIDE_STAND, ropesOf, SHOP_FRONTS, TUNNEL, type Rope,
 } from './hall-plan.js'; // prettier-ignore
 import { passengersOf } from './passengers.js';
-import { planeOf } from './planes.js';
 import { SKIN, type Shape } from './shape.js';
 import type { TerminalId } from './site.js';
 import {
@@ -388,7 +395,7 @@ export function drawBoards(t: Terminal, skyMs: number, held: string | null): Sha
   const cell = (text: string, from: number, y: number, size: number, ink: number): void =>
     label(shape, text, a, y, left + from + lineLong(text, size) / 2, size, FACES_DOOR, ink);
   cell('DEPARTURES', 0, 8.2, 0.46, YELLOW);
-  const all = boardOf(FLIGHTS, skyMs, held);
+  const all = boardOf(SERVICES, skyMs, held);
   const mine = all.find((one) => one.flight.code === held);
   const rows = all.slice(0, BOARD_ROWS);
   // A traveller looks for their own line first, so it is always there, and at the top.
@@ -408,14 +415,14 @@ export function drawBoards(t: Terminal, skyMs: number, held: string | null): Sha
     cell(row.status, 10.2, y, 0.25, ink);
   });
   const here = new Map(
-    boardOf(flightsFrom(t.id), skyMs, held).map((one) => [one.flight.gate, one] as const),
+    boardOf(servicesFrom(t.id), skyMs, held).map((one) => [one.flight.gate, one] as const),
   );
   for (const g of t.gates) {
     const one = here.get(g.id);
     const back = headingOut(g) + Math.PI;
     const [sa, sb] = atGate(g, -0.4, SCREEN_SIDE);
     if (one === undefined) {
-      const whose = planeOf(t, g) ?? airlinesOf(t.id)[0];
+      const whose = serviceAt(g.id)?.airline ?? airlinesOf(t.id)[0];
       if (whose !== undefined) label(shape, whose.name.toUpperCase(), sa, SCREEN_Y + 0.95, sb, 0.26, back);
       label(shape, 'NO DEPARTURES', sa, SCREEN_Y + 0.45, sb, 0.22, back, 0x7d868c);
       continue;
@@ -429,7 +436,7 @@ export function drawBoards(t: Terminal, skyMs: number, held: string | null): Sha
 
 /** Whether the boards would say something else now, as a word to compare. */
 export const boardsKey = (skyMs: number, held: string | null): string =>
-  boardOf(FLIGHTS, skyMs, held)
+  boardOf(SERVICES, skyMs, held)
     .map((one) => `${one.flight.code}${String(one.atMin)}${one.status}`)
     .join();
 

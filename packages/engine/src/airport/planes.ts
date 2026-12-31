@@ -1,6 +1,6 @@
 /**
- * What stands at the gates, and the four that keep the runways busy: in over the bay on to 28L,
- * round by the taxiways, and out to the north on 01L. One loop, so none is ever seen to vanish.
+ * The planes themselves: one drawing in the colours of each airline, set down wherever the
+ * timetable has it, at a gate, behind a tug, on a taxiway or over the bay.
  */
 
 import { InstancedMesh, Object3D, type Mesh } from 'three';
@@ -9,12 +9,12 @@ import type { Mixer, Sound } from '../audio/mixer.js';
 import type { MaterialRegistry } from '../render/materials.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 
-import { AIRLINES, FLIGHTS, type Airline } from './flights.js';
+import { AIRLINES, SERVICES, type Airline, type AirlineId } from './flights.js';
 import { AIRPORT_Y } from './land.js';
+import { planeNow, type OnTheWay, type Turn } from './movements.js';
 import { Shape, SKIN } from './shape.js';
 import { writeOn } from './signs.js';
-import { APRON_LIFT, FLOOR_LIFT, RUNWAYS } from './site.js';
-import { headingOut, planeAt, type Gate, type Terminal } from './terminals.js';
+import { APRON_LIFT } from './site.js';
 
 /** From the middle of a plane forward to its front door, where the bridge ends. */
 const DOOR_FORWARD_M = 10.2;
@@ -136,7 +136,7 @@ export function drawPlane(shape: Shape, by: Airline): void {
 }
 
 /** Hands every corner on to another shape, turned and moved. */
-class Placed extends Shape {
+export class Placed extends Shape {
   private readonly c: number;
   private readonly s: number;
 
@@ -163,180 +163,14 @@ class Placed extends Shape {
   }
 }
 
-/** Whose plane is at a gate, or `null` when it is out flying. The booked ones never are. */
-export function planeOf(t: Terminal, g: Gate): Airline | null {
-  const booked = FLIGHTS.find((one) => one.gate === g.id);
-  if (booked !== undefined) return booked.airline;
-  const n = t.gates.indexOf(g);
-  if (n % 3 === 2) return null;
-  const own = FLIGHTS.filter((one) => one.terminal === t.id).map((one) => one.airline);
-  return own[n % own.length] ?? null;
-}
-
-/** All the planes at one terminal, in its own plan. */
-export function drawParked(shape: Shape, t: Terminal): void {
-  for (const g of t.gates) {
-    const by = planeOf(t, g);
-    if (by === null) continue;
-    const [a, b] = planeAt(g);
-    drawPlane(new Placed(shape, a, APRON_LIFT - FLOOR_LIFT, b, headingOut(g) + Math.PI), by);
-  }
-}
-
-// --- The runways at work ----------------------------------------------------------------------------
-
-interface Spot {
-  readonly x: number;
-  readonly z: number;
-}
-
-export interface OnTheWay {
-  readonly x: number;
-  /** Above the tarmac. */
-  readonly up: number;
-  readonly z: number;
-  readonly headingRad: number;
-  readonly pitchRad: number;
-  /** 0 to 1: how hard the engines are working. */
-  readonly loud: number;
-}
-
-const [, LAND_ON, LEAVE_BY] = RUNWAYS;
-if (LAND_ON === undefined || LEAVE_BY === undefined) throw new Error('The airport has no runways');
-const unit = (x: number, z: number): Spot => {
-  const long = Math.hypot(x, z);
-  return { x: x / long, z: z / long };
-};
-/** Down 28L, from its far end; and up 01L, from its near one. */
-const IN = unit(LAND_ON.ax - LAND_ON.bx, LAND_ON.az - LAND_ON.bz);
-const OUT = unit(LEAVE_BY.bx - LEAVE_BY.ax, LEAVE_BY.bz - LEAVE_BY.az);
-const LAND_LONG = Math.hypot(LAND_ON.ax - LAND_ON.bx, LAND_ON.az - LAND_ON.bz);
-
-const LAND_MPS = 70;
-const TAXI_MPS = 16;
-const APPROACH_S = 42;
-const GLIDE = 0.055;
-const TOUCH_M = 350;
-/** How far from the end of the runway it turns off, and from where the other one lines up. */
-const LEAVE_M = 80;
-const LINE_UP_M = 90;
-const ROLL_M = LAND_LONG - TOUCH_M - LEAVE_M;
-const BRAKE = (LAND_MPS ** 2 - TAXI_MPS ** 2) / (2 * ROLL_M);
-const ROLL_S = (LAND_MPS - TAXI_MPS) / BRAKE;
-
-const TOUCH: Spot = { x: LAND_ON.bx + IN.x * TOUCH_M, z: LAND_ON.bz + IN.z * TOUCH_M };
-const HOLD: Spot = { x: LEAVE_BY.ax + OUT.x * LINE_UP_M, z: LEAVE_BY.az + OUT.z * LINE_UP_M };
-/** Straight on for this much at either end of the taxiways, so that no nose swings on the spot. */
-const STRAIGHT_M = 45;
-/** Along the taxiways: off one runway, past the terminals, on to the other. */
-const TAXI: readonly Spot[] = [
-  { x: LAND_ON.ax - IN.x * LEAVE_M, z: LAND_ON.az - IN.z * LEAVE_M },
-  { x: LAND_ON.ax - IN.x * (LEAVE_M - STRAIGHT_M), z: LAND_ON.az - IN.z * (LEAVE_M - STRAIGHT_M) },
-  { x: 2211, z: 17363 },
-  { x: 3194, z: 17886 },
-  { x: 2641, z: 18926 },
-  { x: HOLD.x - OUT.x * STRAIGHT_M, z: HOLD.z - OUT.z * STRAIGHT_M },
-  HOLD,
-];
-const LEGS = TAXI.slice(1).map((to, n) => {
-  const from = TAXI[n] ?? to;
-  return { from, to, long: Math.hypot(to.x - from.x, to.z - from.z) };
-});
-const TAXI_M = LEGS.reduce((sum, leg) => sum + leg.long, 0);
-const TAXI_S = TAXI_M / TAXI_MPS;
-
-const PUSH = 3.2;
-const LIFT_MPS = 76;
-const RUN_S = LIFT_MPS / PUSH;
-const CLIMB = 0.14;
-const AWAY_S = 44;
-
-export const LOOP_S = APPROACH_S + ROLL_S + TAXI_S + RUN_S + AWAY_S;
-
-function onTaxi(along: number): Spot {
-  let left = Math.min(TAXI_M, Math.max(0, along));
-  for (const { from, to, long } of LEGS) {
-    if (left <= long) {
-      const t = left / long;
-      return { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
-    }
-    left -= long;
-  }
-  return HOLD;
-}
-
-/** Where a plane is, so many seconds into the loop. */
-export function planeAfter(seconds: number): OnTheWay {
-  let t = ((seconds % LOOP_S) + LOOP_S) % LOOP_S;
-  const inHeading = Math.atan2(IN.x, IN.z);
-  if (t < APPROACH_S) {
-    const left = (APPROACH_S - t) * LAND_MPS;
-    // The nose comes up in the last few seconds, and the sink stops with it.
-    const flare = Math.min(1, left / 420);
-    return {
-      x: TOUCH.x - IN.x * left,
-      z: TOUCH.z - IN.z * left,
-      up: left * GLIDE * (0.55 + flare * 0.45),
-      headingRad: inHeading,
-      pitchRad: 0.03 + (1 - flare) * 0.06,
-      loud: 0.55,
-    };
-  }
-  t -= APPROACH_S;
-  if (t < ROLL_S) {
-    const gone = LAND_MPS * t - (BRAKE * t * t) / 2;
-    return {
-      x: TOUCH.x + IN.x * gone,
-      z: TOUCH.z + IN.z * gone,
-      up: 0,
-      headingRad: inHeading,
-      pitchRad: Math.max(0, 0.09 - t * 0.03),
-      loud: t < 9 ? 0.8 : 0.35,
-    };
-  }
-  t -= ROLL_S;
-  if (t < TAXI_S) {
-    const along = t * TAXI_MPS;
-    // The mean of a stretch rounds the corners off, as the nose wheel does.
-    const ends = [onTaxi(along - 26), onTaxi(along - 9), onTaxi(along + 9), onTaxi(along + 26)];
-    const [first, , , last] = ends;
-    const fade = Math.min(1, Math.min(along, TAXI_M - along) / 26);
-    const here = onTaxi(along);
-    const mean = {
-      x: ends.reduce((sum, p) => sum + p.x, 0) / 4,
-      z: ends.reduce((sum, p) => sum + p.z, 0) / 4,
-    };
-    const way = unit((last?.x ?? 0) - (first?.x ?? 0), (last?.z ?? 0) - (first?.z ?? 0));
-    return {
-      x: here.x + (mean.x - here.x) * fade,
-      z: here.z + (mean.z - here.z) * fade,
-      up: 0,
-      headingRad: Math.atan2(way.x, way.z),
-      pitchRad: 0,
-      loud: 0.25,
-    };
-  }
-  t -= TAXI_S;
-  const run = Math.min(t, RUN_S);
-  const air = Math.max(0, t - RUN_S);
-  const gone = (PUSH * run * run) / 2 + air * LIFT_MPS;
-  const climb = Math.min(1, air / 5);
-  return {
-    x: HOLD.x + OUT.x * gone,
-    z: HOLD.z + OUT.z * gone,
-    up: air * LIFT_MPS * CLIMB * (0.5 + climb / 2),
-    headingRad: Math.atan2(OUT.x, OUT.z),
-    pitchRad: CLIMB * 1.35 * climb,
-    loud: 1,
-  };
-}
-
-const FLYING = 4;
+const LIGHT_RED = 0xff4a3c;
+/** On for a tenth of a second in every one and a half. */
+const FLASH_S = 1.4;
 
 export interface Planes {
-  readonly mesh: Mesh;
+  readonly meshes: readonly Mesh[];
   /** They only fly while somebody is near enough to see or hear it. */
-  update(deltaS: number, x: number, z: number, mayFly: boolean): void;
+  update(turns: readonly Turn[], elapsedS: number, x: number, z: number, isSeen: boolean): void;
   dispose(): void;
 }
 
@@ -345,18 +179,50 @@ export function createPlanes(
   materials: MaterialRegistry,
   mixer: Mixer,
 ): Planes {
-  const shape = new Shape(0, 0, 0);
-  drawPlane(shape, AIRLINES.farallon);
-  const geometry = shape.geometry();
-  const mesh = new InstancedMesh(geometry, materials.get('buildings'), FLYING);
-  mesh.receiveShadow = true;
-  mesh.castShadow = true;
-  // They leave any fixed bounds.
-  mesh.frustumCulled = false;
-  budget.addInstanced('airport-planes', mesh, 'the planes that come and go');
+  const fleets = new Map<AirlineId, InstancedMesh>();
+  const add = (id: string, shape: Shape, count: number, note: string): InstancedMesh => {
+    const mesh = new InstancedMesh(shape.geometry(), materials.get('buildings'), count);
+    mesh.name = id;
+    // They leave any fixed bounds.
+    mesh.frustumCulled = false;
+    return budget.addInstanced(id, mesh, note);
+  };
+  for (const by of Object.values(AIRLINES)) {
+    const count = SERVICES.filter((one) => one.airline === by).length;
+    const shape = new Shape(0, 0, 0);
+    drawPlane(shape, by);
+    const mesh = add(`airport-planes-${by.id}`, shape, count, `the planes of ${by.name}`);
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    fleets.set(by.id, mesh);
+  }
+  // Whoever has engines running shows it, on the back and under the belly.
+  const lamps = new Shape(0, 0, 0);
+  lamps.box(0, 5.5, -1, 0.3, 0.26, 0.3, LIGHT_RED, SKIN.sign, 0, true);
+  lamps.box(0, 1.3, -1, 0.3, 0.26, 0.3, LIGHT_RED, SKIN.sign, 0, true);
+  for (const side of [-1, 1]) {
+    lamps.box(
+      side * 15.6,
+      3.7,
+      -6,
+      0.3,
+      0.2,
+      0.5,
+      side > 0 ? LIGHT_RED : 0x3ce07a,
+      SKIN.sign,
+      0,
+      true,
+    );
+  }
+  const beacons = add(
+    'airport-plane-lights',
+    lamps,
+    SERVICES.length,
+    'the lights on moving planes',
+  );
+  const meshes = Object.freeze([...fleets.values(), beacons]);
   const pose = new Object3D();
   pose.rotation.order = 'YXZ';
-  let clock = 20;
   let sound: Sound | null = null;
 
   function hush(): void {
@@ -364,27 +230,37 @@ export function createPlanes(
     sound = null;
   }
 
+  function put(mesh: InstancedMesh, at: OnTheWay): void {
+    pose.position.set(at.x, AIRPORT_Y + APRON_LIFT + (at.loud > 0.2 ? 0.08 : 0) + at.up, at.z);
+    pose.rotation.set(-at.pitchRad, at.headingRad, 0);
+    pose.updateMatrix();
+    mesh.setMatrixAt(mesh.count, pose.matrix);
+    mesh.count += 1;
+  }
+
   return {
-    mesh,
-    update(deltaS, x, z, mayFly) {
-      if (!mayFly) {
+    meshes,
+    update(turns, elapsedS, x, z, isSeen) {
+      for (const mesh of meshes) mesh.visible = isSeen;
+      if (!isSeen) {
         hush();
         return;
       }
-      clock += deltaS;
+      for (const mesh of meshes) mesh.count = 0;
       let loudest = 0;
       let effort = 0;
-      for (let n = 0; n < FLYING; n += 1) {
-        const at = planeAfter(clock + (n * LOOP_S) / FLYING);
-        pose.position.set(at.x, AIRPORT_Y + 0.13 + at.up, at.z);
-        pose.rotation.set(-at.pitchRad, at.headingRad, 0);
-        pose.updateMatrix();
-        mesh.setMatrixAt(n, pose.matrix);
+      turns.forEach((turn, n) => {
+        const at = planeNow(turn);
+        const mesh = fleets.get(turn.service.airline.id);
+        if (at === null || mesh === undefined) return;
+        put(mesh, at);
+        if (turn.stage === 'stand') return;
+        if ((elapsedS + n * 0.31) % FLASH_S < FLASH_S / 2) put(beacons, at);
         const away = Math.hypot(at.x - x, at.z - z, at.up);
         const loud = Math.max(0, 1 - away / HEAR_M) ** 2 * at.loud * 0.5;
         if (loud > loudest) [loudest, effort] = [loud, at.loud];
-      }
-      mesh.instanceMatrix.needsUpdate = true;
+      });
+      for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
       if (loudest > 0.004) {
         sound ??= mixer.cueLoop('planeRumble', { strength: 0 });
         sound?.setGain(Math.min(1, loudest * 2));
@@ -393,9 +269,11 @@ export function createPlanes(
     },
     dispose() {
       hush();
-      budget.remove('airport-planes');
-      mesh.dispose();
-      geometry.dispose();
+      for (const mesh of [...fleets.values(), beacons]) {
+        budget.remove(mesh.name);
+        mesh.dispose();
+        mesh.geometry.dispose();
+      }
     },
   };
 }
