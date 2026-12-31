@@ -117,6 +117,7 @@ const ICONS: Readonly<Record<MapIcon, IconName>> = Object.freeze({
   slide: 'slide',
   hydrant: 'hydrant',
   flower: 'flower',
+  dachshund: 'dachshund',
   airport: 'plane',
   home: 'rent',
   spot: 'pin',

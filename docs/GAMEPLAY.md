@@ -1658,6 +1658,8 @@ something to do.
 - **The Seward Street slides.** `E` at the top takes a piece of cardboard from the pile. Stick forward tucks in and is
   faster. One lands in the sand and reads the time, and the best one.
 - **The golden hydrant** above Dolores Park, that had water when the others had none. There is a tin of paint and a brush.
+- **The Doggie of Sloat Boulevard.** The big dachshund with the cook's hat on his pole. `E` whistles: he turns once, as
+  he did when he had a motor, and then does not take his eyes off you.
 - **Haight and Ashbury.** The clock says 4:20. `E` under it sets it right, and it stays right for four seconds. A dollar
   in the guitar case buys one of three tunes, the legs kick out of the window of the boutique, and the van stays.
 

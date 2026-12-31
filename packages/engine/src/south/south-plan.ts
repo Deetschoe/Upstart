@@ -64,6 +64,9 @@ export const SEWARD = Object.freeze({
   ] as readonly Spot2[],
 });
 
+/** The big dachshund on his pole, in the middle of Sloat Boulevard at 45th Avenue. */
+export const DOGGIE = Object.freeze({ x: -7374, z: 4829.2, yaw: Math.PI / 2 });
+
 /** The golden hydrant, at the upper corner of Dolores Park. */
 export const HYDRANT = Object.freeze({ x: -774, z: 2324.2, yaw: -1.5 });
 
@@ -96,7 +99,7 @@ export const CALLE = Object.freeze({
     [168, 8.38, 9.76],
     [176, 9.39, 9.6],
   ] as readonly (readonly [along: number, south: number, north: number])[],
-  car: { along: 121, south: 4.6 },
+  car: { along: 121, south: 3.3 },
 });
 
 /** An alley of murals: from one end of its line to the other, and the walls on both sides. */
@@ -202,5 +205,13 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     x: HYDRANT.x,
     z: HYDRANT.z,
     stand: { x: -775.9, z: 2323.9, headingRad: 1.42 },
+  },
+  {
+    id: 'doggie',
+    name: 'The Doggie of Sloat',
+    sign: 'dachshund',
+    x: DOGGIE.x,
+    z: DOGGIE.z,
+    stand: { x: -7370.8, z: 4829.2, headingRad: -Math.PI / 2 },
   },
 ]);

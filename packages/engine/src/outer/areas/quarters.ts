@@ -1,6 +1,6 @@
 /** What the places of `south/` want out of the way in the squares round the model. */
 
-import { ALLEYS, CASTRO, TILED } from '../../south/south-plan.js';
+import { ALLEYS, CASTRO, DOGGIE, TILED } from '../../south/south-plan.js';
 import { NOTHING, type Corners, type OuterArea } from './area.js';
 
 type Spot = readonly [x: number, z: number];
@@ -25,11 +25,14 @@ const PAVED = ALLEYS.map(({ from, to }) => strip(from, to, 5.2, -6));
 /** The foyer of the theatre is open to the pavement, and no tree stands before its sign. */
 const PAVEMENT = strip([-1399, 1864], [-1401, 1894], 7, 0);
 
+/** Nothing stands before the big dog's nose. */
+const BED = strip([DOGGIE.x - 6, DOGGIE.z], [DOGGIE.x + 9, DOGGIE.z], 3.5, 0);
+
 export const QUARTERS: OuterArea = Object.freeze<OuterArea>({
   ...NOTHING,
   // The Castro Theatre is built by `south/castro.ts`.
   houses: [CASTRO.outline],
-  furniture: [SLOPE, PAVEMENT, CASTRO.outline, ...PAVED],
+  furniture: [SLOPE, PAVEMENT, CASTRO.outline, BED, ...PAVED],
   ground: [
     { within: SLOPE, kind: 'grass' },
     { within: CASTRO.outline, kind: 'paving', over: 'all' },

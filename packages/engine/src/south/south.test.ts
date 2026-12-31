@@ -10,10 +10,20 @@ import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js
 import { panelsOf } from './alleys.js';
 import { CUTS, SHOW_S, stanceAt } from './calle.js';
 import { brushOn, MURALS, TAGS } from './murals.js';
+import { TURN_S } from './doggie.js';
 import { SOUTH } from './near-south.js';
 import { ALWAYS, windOn } from './haight.js';
 import { evenly, faster } from './seward.js';
-import { ALLEYS, CALLE, HAIGHT, HYDRANT, SEWARD, SOUTH_PLACES, TILED } from './south-plan.js';
+import {
+  ALLEYS,
+  CALLE,
+  DOGGIE,
+  HAIGHT,
+  HYDRANT,
+  SEWARD,
+  SOUTH_PLACES,
+  TILED,
+} from './south-plan.js';
 
 const GROUND_Y = 11;
 const HILL_M = 34;
@@ -272,6 +282,31 @@ describe('24th Street', () => {
     for (let i = 0; i <= SHOW_S * 10 + 1; i += 1) life!.step(at);
     expect(heard.filter((name) => name === 'stepMetal').length).toBe(5);
     expect(life!.offer(at)?.prompt).toBe('Hit the switches');
+  });
+});
+
+describe('the Doggie of Sloat Boulevard', () => {
+  it('turns once at a whistle, then looks at whoever that was, and forgets who walks off', () => {
+    const { life, meshes } = built(named('doggie-pole'));
+    const head = [...meshes.values()][0]!;
+    const by = (x: number, z: number): Step => step(DOGGIE.x + x, GROUND_Y, DOGGIE.z + z);
+    const wait = (at: Step, seconds: number): void => {
+      for (let i = 0; i < seconds * 10; i += 1) life!.step(at);
+    };
+    const looksAt = (x: number, z: number): number => Math.cos(head.rotation.y - Math.atan2(x, z));
+
+    wait(by(0, 3), 5);
+    expect(looksAt(1, 0)).toBeCloseTo(1, 2);
+    life!.offer(by(0, 3))!.run();
+    expect(life!.offer(by(0, 3))).toBeNull();
+    wait(by(0, 3), TURN_S / 2);
+    expect(looksAt(1, 0)).toBeLessThan(-0.9);
+    wait(by(0, 3), 10);
+    expect(looksAt(0, 1)).toBeGreaterThan(0.99);
+    wait(by(-20, 0), 10);
+    expect(looksAt(-1, 0)).toBeGreaterThan(0.99);
+    wait(by(-80, 0), 10);
+    expect(looksAt(1, 0)).toBeGreaterThan(0.99);
   });
 });
 
