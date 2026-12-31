@@ -4,7 +4,7 @@ import type { Post, Trail } from '../park/folk.js';
 import type { ExtraPlace } from '../people/extras.js';
 import { turned } from '../squares/kit.js';
 import type { Spot2 } from '../squares/squares-plan.js';
-import { EXCELSIOR } from './east-plan.js';
+import { AMPH, EXCELSIOR, LAKE, TOWER } from './east-plan.js';
 
 type Row = readonly [along: number, out: number, turn: number, doing: Post['doing'], y?: number];
 
@@ -14,14 +14,31 @@ const at = (
   yaw: number,
   place: ExtraPlace,
   rows: readonly Row[],
-  floorY = 0,
+  when?: Post['when'],
 ): readonly Post[] =>
   rows.map(([along, out, turn, doing, y]) => {
     const [x, z] = turned(home, yaw, along, out);
-    return { x, z, yaw: yaw + turn, doing, place, ...(y === undefined ? {} : { y: floorY + y }) };
+    return {
+      x,
+      z,
+      yaw: yaw + turn,
+      doing,
+      place,
+      ...(when && { when }),
+      ...(y !== undefined && { y }),
+    };
   });
 
 const { hall, metapan, royal, tita, donut } = EXCELSIOR;
+
+/** On the benches of the bowl, in twos and threes, all of them looking down at the band. */
+function seated(): readonly Row[] {
+  const { from, every } = AMPH.rows;
+  return [[0, -0.1], [0, -0.04], [0, 0.5], [1, 0.2], [1, 0.16], [1, -0.55], [2, 0.02], [2, -0.45], [3, 0.42], [3, -0.12], [3, -0.16], [5, 0.1], [7, -0.05]].map(([row, turn]) => {
+    const r = from + row! * every;
+    return [Math.sin(turn!) * r, Math.cos(turn!) * r, Math.PI + turn!, 'sit'];
+  }); // prettier-ignore
+}
 
 export const POSTS: readonly Post[] = Object.freeze([
   ...at(EXCELSIOR.at, EXCELSIOR.yaw, 'excelsior', [
@@ -38,6 +55,34 @@ export const POSTS: readonly Post[] = Object.freeze([
     [donut + 2.4, 2, -0.4, 'stand'],
     [hall + 4.6, 0.7, 0.1, 'stand'],
     [hall + 5.6, 0.75, 0.2, 'look'],
+  ]),
+  // Tai chi at the foot of the tower. The tower does not move either.
+  ...at(TOWER.at, TOWER.door, 'mclaren', [
+    [-2.4, 11.5, 3.1, 'tai-chi'],
+    [0, 12.6, 3.1, 'tai-chi'],
+    [2.4, 11.4, 3.1, 'tai-chi'],
+    [4.6, 9.6, 2.6, 'look'],
+  ]),
+  ...at(
+    AMPH.stage,
+    AMPH.yaw,
+    'mclaren',
+    [
+      [-2, 1.2, 0, 'play', AMPH.deckY],
+      [0.2, 1.5, 0.1, 'play', AMPH.deckY],
+      [2.4, 1.1, -0.1, 'play', AMPH.deckY],
+      [0, -2.35, 0, 'dance', AMPH.deckY + 0.25],
+      [-3.4, 8.4, 2.9, 'dance'],
+      [-1.2, 9.8, 3.3, 'dance'],
+      [3, 9.2, 3, 'dance'],
+      [5.4, 11, 2.7, 'stand'],
+      ...seated(),
+    ],
+    'day',
+  ),
+  ...at(LAKE.shore.at, LAKE.shore.yaw, 'mclaren', [
+    [-3.4, -1.1, 0, 'sit'],
+    [6, 0.4, 0.2, 'look'],
   ]),
 ]);
 

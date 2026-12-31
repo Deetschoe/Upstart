@@ -9,6 +9,7 @@ import type { Site } from '../squares/kit.js';
 import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js';
 import { EAST_PLACES, EXCELSIOR } from './east-plan.js';
 import { lifeOf } from './kit.js';
+import { skipsOf } from './mclaren.js';
 import { EAST } from './near-east.js';
 import { POSTS, TRAILS } from './people.js';
 
@@ -168,5 +169,40 @@ describe('Mission Street', () => {
     for (let k = 0; k < 300; k += 1) life.step(step(x, z));
     expect(Math.abs(bag.rotation.x) + Math.abs(bag.rotation.z)).toBeLessThan(0.02);
     expect(EXCELSIOR.hall).toBeLessThan(0);
+  });
+});
+
+describe('McLaren Park', () => {
+  it('has a tower that answers when somebody knocks, and never twice the same', () => {
+    const square = named('mclaren-tower');
+    const { life, notes } = built(square);
+    const { offer } = find(square, life, 'Knock');
+    offer.run();
+    offer.run();
+    expect(notes[0]).not.toBe(notes[1]);
+  });
+
+  it('has a band by day only', () => {
+    const square = named('mclaren-amphitheater');
+    const { life } = built(square);
+    const { x, z } = find(square, life, 'Shout');
+    life.step(step(x, z, { night: true }));
+    expect(life.offer(step(x, z))).toBeNull();
+    life.leave();
+  });
+
+  it('skips a stone as often as it says, over the water, one at a time', () => {
+    const square = named('mclaren-lake');
+    const { heard, life, meshes, notes } = built(square);
+    const { offer, x, z } = find(square, life, 'Skip');
+    offer.run();
+    expect(life.offer(step(x, z))).toBeNull();
+    const stone = meshes.get('mclaren-stone')!;
+    for (let i = 0; i < 60; i += 1) life.step(step(x, z));
+    expect(notes).toEqual([String(skipsOf(0))]);
+    expect(heard.filter((sound) => sound === 'wade')).toHaveLength(skipsOf(0));
+    expect(heard.filter((sound) => sound === 'splash')).toHaveLength(1);
+    expect(stone.visible).toBe(false);
+    expect(life.offer(step(x, z))?.prompt).toBe('Skip a stone');
   });
 });

@@ -4,12 +4,17 @@ import { createFolk, type Folk } from '../park/folk.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import { nearSquares, type NearSquares, type Square } from '../squares/near-squares.js';
-import { EXCELSIOR } from './east-plan.js';
+import { AMPH, EXCELSIOR, LAKE, TOWER } from './east-plan.js';
 import { excelsior } from './excelsior.js';
+import { amphitheater, lake, tanks, tower } from './mclaren.js';
 import { POSTS, TRAILS } from './people.js';
 
 export const EAST: readonly Square[] = Object.freeze([
   { name: 'excelsior-row', note: 'the shops, bulbs and boxing hall of Mission Street in the Excelsior', x: EXCELSIOR.at[0], z: EXCELSIOR.at[1], seenM: 420, landY: 1, build: excelsior },
+  { name: 'mclaren-tower', note: 'the blue water tower of McLaren Park', x: TOWER.at[0], z: TOWER.at[1], seenM: 1300, landY: 1, build: tower },
+  { name: 'mclaren-tanks', note: 'the two green tanks of McLaren Park', x: 5, z: 6764, seenM: 700, landY: 1, build: tanks },
+  { name: 'mclaren-amphitheater', note: 'the stage and the benches of the Jerry Garcia Amphitheater', x: AMPH.stage[0], z: AMPH.stage[1], seenM: 420, landY: 1, build: amphitheater },
+  { name: 'mclaren-lake', note: 'the benches and ducks of McNab Lake', x: LAKE.at[0], z: LAKE.at[1], seenM: 220, landY: 1, build: lake },
 ]); // prettier-ignore
 
 export function nearEast(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): NearSquares {
