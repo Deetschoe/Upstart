@@ -95,6 +95,11 @@ describe('a prompt that is one press', () => {
     expect(lineLeft(prompt)).toBeNull();
   });
 
+  it('tells a screen reader what a drawing without words is', () => {
+    const offer = offerOf(`${key('touch:use')}${picture('eye', 'Look')}`);
+    expect(offer).toMatchObject({ icon: 'eye', words: '', says: 'Look' });
+  });
+
   it('stays a line when it says more than that', () => {
     const two = `${key('touch:use')}Sit ${key('touch:item')}Eat`;
     expect(offerOf(two)).toBeNull();

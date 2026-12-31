@@ -64,6 +64,8 @@ export interface TouchSpot {
   readonly icon: IconName;
   /** For a screen reader, and on the glass where {@link told} says so. */
   readonly says: string;
+  /** For the screen reader alone, where the glass says less. */
+  readonly label?: string;
   readonly told?: 'inside' | 'beside';
   /** Up from the corner and in from the side, to the near edges, in CSS pixels. */
   readonly right: number;
@@ -90,6 +92,8 @@ const OUTSIDE_UPRIGHT = { right: 28, bottom: 241, size: 46 };
 export interface Offer {
   readonly icon: IconName;
   readonly words: string;
+  /** The same with the drawing put into words, for whoever cannot see it. */
+  readonly says: string;
 }
 
 /** A prompt that is one press of the use button becomes that button, with its words beside it. */
@@ -98,6 +102,7 @@ export function offerOf(prompt: string | null): Offer | null {
   let isUse = false;
   let icon: IconName = 'touch';
   const words: string[] = [];
+  const says: string[] = [];
   for (const part of promptParts(prompt)) {
     if (part.kind === 'key') {
       if (isUse || words.length > 0 || touchKey(part.name)?.button !== 'use') return null;
@@ -106,11 +111,13 @@ export function offerOf(prompt: string | null): Offer | null {
       return null;
     } else if (part.kind === 'icon') {
       icon = part.name;
+      says.push(part.says);
     } else {
       words.push(part.text);
+      says.push(part.text);
     }
   }
-  return isUse ? { icon, words: words.join(' ') } : null;
+  return isUse ? { icon, words: words.join(' '), says: says.join(' ') } : null;
 }
 
 /** What is left for the HUD's own line once the button says it. */
@@ -190,6 +197,7 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
       name: 'use',
       icon: offer.icon,
       says: offer.words,
+      label: offer.says,
       told: 'beside',
       ...ABOVE,
     });
