@@ -4,7 +4,7 @@
  */
 
 export type End = 'chain' | 'clunk' | 'egg';
-const ENDS: readonly End[] = Object.freeze(['chain', 'clunk', 'egg']);
+const ENDS: readonly End[] = ['chain', 'clunk', 'egg'];
 
 const SHORTEST_S = 180;
 const LONGEST_S = 300;

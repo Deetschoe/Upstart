@@ -15,7 +15,7 @@ export interface KerbSpot {
   readonly outZ: number;
 }
 
-const RINGS_M = Object.freeze([0, 6, 12, 18, 25, 33, 42, 52, 64, 78, 95]);
+const RINGS_M = [0, 6, 12, 18, 25, 33, 42, 52, 64, 78, 95];
 /** Further to the edge than this is a car park, or no edge at all. */
 const WIDEST_M = 16;
 const STEP_M = 0.5;

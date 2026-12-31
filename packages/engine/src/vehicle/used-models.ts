@@ -216,15 +216,14 @@ const ENTRIES: readonly Entry[] = [
   wreck('rust-three', 0x54718c, 0.68, 0.82, 0.5),
 ];
 
-export const USED_MODELS: readonly UsedModel[] = Object.freeze(
-  ENTRIES.map((entry, i) => Object.freeze({ ...entry, look: USED_LOOK_FROM + i })),
-);
+export const USED_MODELS: readonly UsedModel[] = ENTRIES.map((entry, i) => ({
+  ...entry,
+  look: USED_LOOK_FROM + i,
+}));
 
-export const FOR_SALE: readonly UsedModel[] = Object.freeze(
-  USED_MODELS.filter(({ isFree }) => isFree !== true),
-);
-export const FREE_BICYCLES: readonly UsedModel[] = Object.freeze(
-  USED_MODELS.filter(({ isFree }) => isFree === true),
+export const FOR_SALE: readonly UsedModel[] = USED_MODELS.filter(({ isFree }) => isFree !== true);
+export const FREE_BICYCLES: readonly UsedModel[] = USED_MODELS.filter(
+  ({ isFree }) => isFree === true,
 );
 
 const byId = new Map(USED_MODELS.map((model) => [model.id, model]));

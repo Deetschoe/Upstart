@@ -98,7 +98,7 @@ const OVERTONES: Readonly<Record<'wood' | 'bell', readonly (readonly [number, nu
 
 /** One noise for the whole visit, a third of a second long. */
 let breath: AudioBuffer | null = null;
-function breathFor(context: BaseAudioContext): AudioBuffer {
+export function breathFor(context: BaseAudioContext): AudioBuffer {
   if (breath?.sampleRate === context.sampleRate) return breath;
   breath = context.createBuffer(1, Math.ceil(context.sampleRate / 3), context.sampleRate);
   const samples = breath.getChannelData(0);
@@ -106,7 +106,7 @@ function breathFor(context: BaseAudioContext): AudioBuffer {
   return breath;
 }
 
-function envelope(
+export function envelope(
   context: BaseAudioContext,
   out: AudioNode,
   startS: number,

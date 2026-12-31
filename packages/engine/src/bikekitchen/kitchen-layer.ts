@@ -9,7 +9,7 @@ import { createDoorFade } from '../places/door-fade.js';
 import { beside } from '../places/wall-foot.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import type { Car } from '../traffic/driving.js';
-import { getIn, isTakenAt, keptCar, nearest, standAt } from '../vehicle/kept.js';
+import { getIn, isTakenAt, keptCar, mayTake, nearest, standAt } from '../vehicle/kept.js';
 import { MOST_OF, reportFleet, reportMarketPins } from '../vehicle/market-bus.js';
 import { FREE_BICYCLES } from '../vehicle/used-models.js';
 import { createRust, type Rust } from './rust.js';
@@ -312,8 +312,7 @@ export function createKitchenLayer(host: WorldHost): WorldLayer {
         near = null;
         return;
       }
-      const mayTake = player.mode === 'onFoot' && player.alive && !player.flying && !frame.held;
-      if (!mayTake || host.mayLend !== true) {
+      if (!mayTake(host, frame)) {
         near = null;
         return;
       }

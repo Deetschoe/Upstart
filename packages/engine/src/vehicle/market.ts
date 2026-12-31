@@ -16,18 +16,23 @@ export interface Seller {
   readonly temper: 'soft' | 'fair' | 'proud';
 }
 
-const SELLERS: readonly Seller[] = Object.freeze([
-  { person: 'skater', name: 'Roo', temper: 'soft' },
-  { person: 'fogWatcher', name: 'Agnes', temper: 'fair' },
-  { person: 'nimby', name: 'Barbara', temper: 'proud' },
-  { person: 'muralist', name: 'Xochi', temper: 'fair' },
-  { person: 'dogWalker', name: 'Wes', temper: 'soft' },
-  { person: 'vinylSeller', name: 'Cornelius', temper: 'proud' },
-  { person: 'robotaxiHater', name: 'Frank', temper: 'proud' },
-  { person: 'plantDealer', name: 'Fern', temper: 'soft' },
-  { person: 'newcomer', name: 'Hana', temper: 'fair' },
-  { person: 'tourist', name: 'Lars', temper: 'fair' },
-]);
+const seller = (temper: Seller['temper'], person: PersonId, name: string): Seller => ({
+  person,
+  name,
+  temper,
+});
+const SELLERS: readonly Seller[] = [
+  seller('soft', 'skater', 'Roo'),
+  seller('fair', 'fogWatcher', 'Agnes'),
+  seller('proud', 'nimby', 'Barbara'),
+  seller('fair', 'muralist', 'Xochi'),
+  seller('soft', 'dogWalker', 'Wes'),
+  seller('proud', 'vinylSeller', 'Cornelius'),
+  seller('proud', 'robotaxiHater', 'Frank'),
+  seller('soft', 'plantDealer', 'Fern'),
+  seller('fair', 'newcomer', 'Hana'),
+  seller('fair', 'tourist', 'Lars'),
+];
 
 /** Near a kerb where somebody might sell a car. The exact place is found once they are met. */
 export interface Corner {
@@ -36,26 +41,27 @@ export interface Corner {
   readonly z: number;
 }
 
-export const CORNERS: readonly Corner[] = Object.freeze([
-  { name: 'SoMa', x: 1123, z: 187 },
-  { name: 'Mission', x: 252, z: 1745 },
-  { name: 'South Park', x: 1906, z: -69 },
-  { name: 'Potrero Hill', x: 1818, z: 2101 },
-  { name: 'Dogpatch', x: 2636, z: 2346 },
-  { name: 'Inner Mission', x: 393, z: 2413 },
-  { name: 'Hayes Valley', x: -619, z: 354 },
-  { name: 'Nob Hill', x: 314, z: -1427 },
-  { name: 'Castro', x: -1498, z: 2168 },
-  { name: 'Lower Haight', x: -1120, z: 911 },
-  { name: 'Russian Hill', x: 331, z: -2139 },
-  { name: 'Alamo Square', x: -1507, z: 243 },
-  { name: 'North Beach', x: 1026, z: -2584 },
-  { name: 'Noe Valley', x: -953, z: 3047 },
-  { name: 'Pacific Heights', x: -1973, z: -1104 },
-  { name: 'Bernal Heights', x: 279, z: 4426 },
-  { name: 'Marina', x: -1657, z: -2751 },
-  { name: 'Haight', x: -2739, z: 1167 },
-]);
+const corner = (name: string, x: number, z: number): Corner => ({ name, x, z });
+export const CORNERS: readonly Corner[] = [
+  corner('SoMa', 1123, 187),
+  corner('Mission', 252, 1745),
+  corner('South Park', 1906, -69),
+  corner('Potrero Hill', 1818, 2101),
+  corner('Dogpatch', 2636, 2346),
+  corner('Inner Mission', 393, 2413),
+  corner('Hayes Valley', -619, 354),
+  corner('Nob Hill', 314, -1427),
+  corner('Castro', -1498, 2168),
+  corner('Lower Haight', -1120, 911),
+  corner('Russian Hill', 331, -2139),
+  corner('Alamo Square', -1507, 243),
+  corner('North Beach', 1026, -2584),
+  corner('Noe Valley', -953, 3047),
+  corner('Pacific Heights', -1973, -1104),
+  corner('Bernal Heights', 279, 4426),
+  corner('Marina', -1657, -2751),
+  corner('Haight', -2739, 1167),
+];
 /** The cheap ones are sold in the middle of town, where whoever needs one gets to on foot. */
 const NEAR_CORNERS = 7;
 const CHEAP_DOLLARS = 300;
@@ -96,7 +102,7 @@ const pick = <T>(list: readonly T[], at: number): T => {
 };
 
 const toFive = (dollars: number): number => Math.max(5, Math.round(dollars / 5) * 5);
-const WILL_DROP = Object.freeze({ soft: 0.72, fair: 0.82, proud: 0.92 });
+const WILL_DROP = { soft: 0.72, fair: 0.82, proud: 0.92 };
 
 function listingOf(model: UsedModel, index: number, day: number, seed: number): Listing | null {
   const phase = Math.floor(dice(seed, index, 7) * ROUND_DAYS);
@@ -158,21 +164,21 @@ export interface Answer {
   readonly says: string;
 }
 
-const YES = Object.freeze({
+const YES = {
   soft: ['ok sure', 'yes. please. today'],
   fair: ['Deal.', 'Fine. Bring cash.'],
   proud: ['Acceptable.', 'Very well. Clean shoes, please.'],
-});
-const COUNTER = Object.freeze({
+};
+const COUNTER = {
   soft: ['could you do $? my roommate is reading this', 'hmm. $ and i throw in the mats'],
   fair: ['Meet me at $.', '$ and we never speak of the smell.'],
   proud: ['$. That is me being kind.', 'I will hear $.'],
-});
-const NO = Object.freeze({
+};
+const NO = {
   soft: ['aw. no', 'that is what i paid for the air freshener'],
   fair: ['No.', 'The tyres alone are worth that. Two of them.'],
   proud: ['I am going to pretend I did not read that.', 'No. And I told my wife.'],
-});
+};
 
 /** One offer each. After that it is what they said, or the price on the card. */
 export function answerTo(listing: Listing, offer: number, roll = 0.5): Answer {

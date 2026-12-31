@@ -3,7 +3,7 @@
  * drawn on a sheet of the phone by hand, so the game's own renderer has nothing to do with it.
  */
 
-import { Color, Vector4, type BufferGeometry } from 'three';
+import { Vector4, type BufferGeometry } from 'three';
 
 import { coatOf } from '../traffic/fleet-view.js';
 import { STREET_SADDLE } from '../traffic/handling.js';
@@ -103,23 +103,21 @@ function trianglesOf(model: UsedModel, shapes: TrafficShapes): Float32Array {
   return Float32Array.from(list);
 }
 
-/** Linear light to what a canvas is painted in. */
-const SRGB = Uint8ClampedArray.from({ length: 1024 }, (_, i) =>
-  Math.round(new Color().setRGB(i / 1023, 0, 0).convertLinearToSRGB().r * 255),
-);
-const toByte = (light: number): number => SRGB[Math.min(1023, Math.floor(light * 1023))] ?? 0;
+/** Linear light to what a canvas is painted in, near enough. */
+const toByte = (light: number): number => 255 * Math.min(1, light) ** 0.4545;
 
 export function createTurntable(model: UsedModel, shapes: TrafficShapes): Turntable {
   const triangles = trianglesOf(model, shapes);
   const { lengthM, heightM } = VEHICLES[model.kind];
+  const on = (i: number): number => triangles[i] ?? 0;
   const count = triangles.length / EACH;
   let tall = heightM;
   let wide = 0;
   for (let i = 0; i < count; i += 1) {
     for (let k = 0; k < 9; k += 3) {
-      const x = triangles[i * EACH + k] ?? 0;
-      const y = triangles[i * EACH + k + 1] ?? 0;
-      const z = triangles[i * EACH + k + 2] ?? 0;
+      const x = on(i * EACH + k);
+      const y = on(i * EACH + k + 1);
+      const z = on(i * EACH + k + 2);
       tall = Math.max(tall, y);
       wide = Math.max(wide, Math.hypot(x, z));
     }
@@ -143,18 +141,6 @@ export function createTurntable(model: UsedModel, shapes: TrafficShapes): Turnta
       const middleY = tall * 0.44;
       const [midX, midY] = [width / 2, height * 0.52];
 
-      // Its shade on the floor, the same from everywhere.
-      const groundY = midY + middleY * cosL * scale;
-      context.save();
-      context.translate(midX, groundY);
-      context.scale(1, 0.3);
-      const shade = context.createRadialGradient(0, 0, wide * scale * 0.2, 0, 0, wide * scale);
-      shade.addColorStop(0, 'rgba(20,23,31,.38)');
-      shade.addColorStop(1, 'rgba(20,23,31,0)');
-      context.fillStyle = shade;
-      context.fillRect(-width, -height * 2, width * 2, height * 4);
-      context.restore();
-
       const image = context.getImageData(0, 0, width, height);
       const pixels = image.data;
       if (depth.length !== width * height) depth = new Float32Array(width * height);
@@ -166,9 +152,9 @@ export function createTurntable(model: UsedModel, shapes: TrafficShapes): Turnta
       for (let i = 0; i < count; i += 1) {
         const from = i * EACH;
         for (let k = 0; k < 3; k += 1) {
-          const x = triangles[from + k * 3] ?? 0;
-          const y = (triangles[from + k * 3 + 1] ?? 0) - middleY;
-          const z = triangles[from + k * 3 + 2] ?? 0;
+          const x = on(from + k * 3);
+          const y = on(from + k * 3 + 1) - middleY;
+          const z = on(from + k * 3 + 2);
           // Before the camera, which turns round it: right, up and towards.
           const right = x * cosT - z * sinT;
           const near = x * sinT + z * cosT;
@@ -185,9 +171,9 @@ export function createTurntable(model: UsedModel, shapes: TrafficShapes): Turnta
         const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         if (Math.abs(area) < 1e-6) continue;
 
-        const nx = triangles[from + 9] ?? 0;
-        const ny = triangles[from + 10] ?? 0;
-        const nz = triangles[from + 11] ?? 0;
+        const nx = on(from + 9);
+        const ny = on(from + 10);
+        const nz = on(from + 11);
         let light = LAMP_LIT;
         if (nx !== 0 || ny !== 0 || nz !== 0) {
           // The sun is over the shoulder of whoever looks, and the sky is everywhere.
@@ -195,9 +181,9 @@ export function createTurntable(model: UsedModel, shapes: TrafficShapes): Turnta
           const side = nx * cosT - nz * sinT;
           light = 0.5 + ny * 0.24 + Math.max(0, facing * 0.52 + ny * 0.5 - side * 0.38) * 0.72;
         }
-        const red = toByte(light * (triangles[from + 12] ?? 0));
-        const green = toByte(light * (triangles[from + 13] ?? 0));
-        const blue = toByte(light * (triangles[from + 14] ?? 0));
+        const red = toByte(light * on(from + 12));
+        const green = toByte(light * on(from + 13));
+        const blue = toByte(light * on(from + 14));
 
         const left = Math.max(0, Math.floor(Math.min(ax, bx, cx)));
         const last = Math.min(width - 1, Math.ceil(Math.max(ax, bx, cx)));

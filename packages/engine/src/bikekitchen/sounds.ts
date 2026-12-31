@@ -3,36 +3,10 @@
  * that has stopped caring which tooth it is on.
  */
 
+import { breathFor, envelope } from '../audio/phone-sound.js';
 import { uiSound } from '../audio/ui-sound.js';
 
 type Make = (context: BaseAudioContext, out: AudioNode, atS: number) => void;
-
-const hisses = new WeakMap<BaseAudioContext, AudioBuffer>();
-
-function hissOf(context: BaseAudioContext): AudioBuffer {
-  const made = hisses.get(context);
-  if (made !== undefined) return made;
-  const buffer = context.createBuffer(1, Math.floor(context.sampleRate * 0.5), context.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
-  hisses.set(context, buffer);
-  return buffer;
-}
-
-function fade(
-  context: BaseAudioContext,
-  out: AudioNode,
-  atS: number,
-  gain: number,
-  longS: number,
-): GainNode {
-  const node = context.createGain();
-  node.gain.setValueAtTime(0.0001, atS);
-  node.gain.exponentialRampToValueAtTime(gain, atS + Math.min(0.02, longS * 0.2));
-  node.gain.exponentialRampToValueAtTime(0.0001, atS + longS);
-  node.connect(out);
-  return node;
-}
 
 function band(
   context: BaseAudioContext,
@@ -53,16 +27,16 @@ const knock =
   (hz: number, longS: number, gain: number, sharp = 6): Make =>
   (context, out, atS) => {
     const source = context.createBufferSource();
-    source.buffer = hissOf(context);
-    source.connect(band(context, fade(context, out, atS, gain, longS), hz, sharp));
-    source.start(atS, Math.random() * 0.3, longS + 0.02);
+    source.buffer = breathFor(context);
+    source.connect(band(context, envelope(context, out, atS, longS, gain), hz, sharp));
+    source.start(atS, Math.random() * 0.1, longS + 0.02);
   };
 
 /** Dry metal on dry metal: it sticks and slips so fast that it is nearly a note. */
 const creak =
   (fromHz: number, toHz: number, longS: number, gain: number): Make =>
   (context, out, atS) => {
-    const to = fade(context, out, atS, gain, longS);
+    const to = envelope(context, out, atS, longS, gain);
     const source = context.createOscillator();
     source.type = 'sawtooth';
     source.frequency.setValueAtTime(fromHz * 0.11, atS);
@@ -96,7 +70,7 @@ const squeal =
     depth.gain.value = fromHz * 0.035;
     shake.connect(depth);
     depth.connect(source.frequency);
-    source.connect(fade(context, out, atS, gain, longS));
+    source.connect(envelope(context, out, atS, longS, gain));
     for (const one of [source, shake]) {
       one.start(atS);
       one.stop(atS + longS + 0.03);
@@ -170,7 +144,7 @@ const falls = (from: number, count: number, hz: number): readonly (readonly [num
     knock(about(hz, 0.3), 0.05, 0.6 * 0.86 ** i, 9),
   ]);
 
-const LAST = Object.freeze({
+const LAST = {
   /** Off, round the hub, and along the street behind. */
   chain: () => {
     play(
@@ -187,7 +161,7 @@ const LAST = Object.freeze({
   egg: () => {
     play([0, knock(110, 0.16, 1.4, 2)], ...falls(0.05, 7, 5200), [0.2, squeal(2600, 700, 0.6, 0.12)], [0.42, knock(100, 0.16, 1.2, 2)], [0.72, knock(90, 0.2, 1, 2)]); // prettier-ignore
   },
-});
+};
 
 export function dies(how: keyof typeof LAST): void {
   LAST[how]();

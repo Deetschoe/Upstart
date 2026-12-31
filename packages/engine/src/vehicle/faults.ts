@@ -11,7 +11,7 @@ import type { UsedFault } from './used-models.js';
 /** To the left, for as long as it rolls. */
 const PULL_RAD_PER_S = 0.055;
 const PULL_FROM_MPS = 3;
-const COUGH_EVERY_S = Object.freeze([7, 19] as const);
+const COUGH_EVERY_S = [7, 19] as const;
 const COUGH_S = 0.55;
 /** What is left of the speed after a second of it. */
 const COUGH_KEEPS = 0.35;

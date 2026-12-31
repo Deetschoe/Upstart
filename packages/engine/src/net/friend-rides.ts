@@ -62,7 +62,7 @@ const TURN = 18;
 
 const NONE = new Float32Array(0);
 /** They drive on no lane of ours, and a car has to be on something. */
-const NOWHERE: Lane = Object.freeze({
+export const NOWHERE: Lane = Object.freeze({
   kind: 'lane',
   id: -1,
   street: -1,

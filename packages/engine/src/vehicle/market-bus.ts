@@ -19,13 +19,13 @@ export interface MarketFleet {
 export type FleetOwner = 'market' | 'kitchen';
 
 /** How many of each can be drawn at once, the nearest to the player. */
-export const MOST_OF: Readonly<Record<FleetOwner, number>> = Object.freeze({
+export const MOST_OF: Readonly<Record<FleetOwner, number>> = {
   market: 8,
   kitchen: 5,
-});
+};
 export const MOST_MARKET_CARS = MOST_OF.market + MOST_OF.kitchen;
 
-const NOTHING: MarketFleet = Object.freeze({ cars: Object.freeze([]), driven: null });
+const NOTHING: MarketFleet = { cars: [], driven: null };
 const fleets = new Map<FleetOwner, MarketFleet>();
 let fleet = NOTHING;
 
@@ -43,7 +43,7 @@ export function reportFleet(owner: FleetOwner, now: MarketFleet | null): void {
   };
 }
 
-const NO_PINS: readonly MapPin[] = Object.freeze([]);
+const NO_PINS: readonly MapPin[] = [];
 const pinsOf = new Map<FleetOwner, readonly MapPin[]>();
 let pins = NO_PINS;
 

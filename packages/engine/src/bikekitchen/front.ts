@@ -8,16 +8,16 @@ import type { Paint, PlaceBuilder } from '../places/place-builder.js';
 import type { OwnFront } from '../places/shopfronts.js';
 import { strut } from '../sights/shapes.js';
 import { CREAM, ORANGE, TEAL } from './art.js';
-import { bicycle, wheel } from './bicycle.js';
+import { bicycle, slab, wheel } from './bicycle.js';
 import { KITCHEN_FRONT_M, KITCHEN_RACK } from './site.js';
 
-export const FRONT_COLOURS = Object.freeze({ body: 0xa65f45, trim: TEAL, door: ORANGE });
+export const FRONT_COLOURS = { body: 0xa65f45, trim: TEAL, door: ORANGE };
 
 const W = KITCHEN_FRONT_M;
 const FOOTING = 0.7;
 const DEEP = 0.24;
 const TOP = 4.35;
-const GATE = Object.freeze({ low: 0.08, high: 2.86, from: 0.95, to: 3.95, rows: 5, across: 4 });
+const GATE = { low: 0.08, high: 2.86, from: 0.95, to: 3.95, rows: 5, across: 4 };
 
 const STEEL: Paint = { hex: 0x33383c };
 
@@ -28,9 +28,9 @@ function gate(b: PlaceBuilder, side: 1 | -1): void {
   const wide = to - from;
   const row = (high - low) / rows;
   const face = DEEP / 2 + 0.03;
-  b.box(x, -FOOTING, DEEP, wide, FOOTING + low + 0.02, 0.1, { hex: 0x8c877d });
-  b.box(x, low, face, wide, row, 0.06, { hex: TEAL });
-  b.box(x, low + row * 0.42, face + 0.03, wide - 0.3, 0.05, 0.03, { hex: 0x2c747c });
+  slab(b, 0x8c877d, x, -FOOTING, DEEP, wide, FOOTING + low + 0.02, 0.1);
+  slab(b, TEAL, x, low, face, wide, row, 0.06);
+  slab(b, 0x2c747c, x, low + row * 0.42, face + 0.03, wide - 0.3, 0.05, 0.03);
   b.shining(() => {
     const y = low + row;
     b.quad(
@@ -43,10 +43,10 @@ function gate(b: PlaceBuilder, side: 1 | -1): void {
     );
   });
   for (let i = 1; i <= rows; i += 1) {
-    b.box(x, low + row * i - 0.03, face + 0.025, wide, 0.06, 0.05, { hex: TEAL });
+    slab(b, TEAL, x, low + row * i - 0.03, face + 0.025, wide, 0.06, 0.05);
   }
   for (let i = 1; i < across; i += 1) {
-    b.box(x - wide / 2 + (wide * i) / across, low + row, face + 0.02, 0.05, high - low - row, 0.04, { hex: TEAL }); // prettier-ignore
+    slab(b, TEAL, x - wide / 2 + (wide * i) / across, low + row, face + 0.02, 0.05, high - low - row, 0.04); // prettier-ignore
   }
   // The rails it runs in, and the drum it goes round.
   for (const edge of [from - 0.04, to + 0.04]) {
@@ -58,7 +58,7 @@ function gate(b: PlaceBuilder, side: 1 | -1): void {
 function front(b: PlaceBuilder, doorway: () => void): void {
   b.flush = true;
   const brick: Paint = { region: 'brick', hex: 0xe0b49c };
-  b.box(0, -FOOTING, 0, W, TOP + FOOTING, DEEP, { hex: FRONT_COLOURS.body });
+  slab(b, FRONT_COLOURS.body, 0, -FOOTING, 0, W, TOP + FOOTING, DEEP);
   // The brick is only where brick can be seen: over the doors, between them and at the ends.
   b.tiledPanel(0, 3.16, DEEP / 2 + 0.01, W, TOP - 3.16, 1, brick);
   for (const side of [-1, 1]) {
@@ -70,14 +70,14 @@ function front(b: PlaceBuilder, doorway: () => void): void {
 
   doorway();
   for (const side of [-1, 1]) {
-    b.box(side * (DOOR_W / 2 + 0.07), -FOOTING, DEEP, 0.14, DOOR_H + FOOTING, 0.16, { hex: TEAL });
+    slab(b, TEAL, side * (DOOR_W / 2 + 0.07), -FOOTING, DEEP, 0.14, DOOR_H + FOOTING, 0.16);
   }
-  b.box(0, DOOR_H, DEEP, DOOR_W + 0.28, 0.16, 0.18, { hex: TEAL });
+  slab(b, TEAL, 0, DOOR_H, DEEP, DOOR_W + 0.28, 0.16, 0.18);
   b.tiledPanel(0, DOOR_H + 0.16, DEEP / 2 + 0.012, DOOR_W + 0.3, 3.16 - DOOR_H - 0.16, 1, brick);
-  b.box(0, -FOOTING, 1, W, FOOTING + 0.015, 1.8, { hex: 0xa39d92 });
-  b.box(0, TOP, DEEP * 0.6, W + 0.1, 0.12, 0.36, { hex: 0x8c877d });
+  slab(b, 0xa39d92, 0, -FOOTING, 1, W, FOOTING + 0.015, 1.8);
+  slab(b, 0x8c877d, 0, TOP, DEEP * 0.6, W + 0.1, 0.12, 0.36);
 
-  b.box(0, 3.3, DEEP, 5.62, 0.94, 0.08, { hex: 0x2f2a26 });
+  slab(b, 0x2f2a26, 0, 3.3, DEEP, 5.62, 0.94, 0.08);
   b.shining(() => {
     b.panel(0, 3.34, DEEP + 0.05, 5.5, 0.86, { art: 'fascia', glow: 1 });
     for (const x of [-1.9, 1.9]) b.box(x, 4.3, DEEP + 0.36, 0.26, 0.05, 0.16, { hex: 0xffe9b8, glow: 1.2 }); // prettier-ignore
@@ -106,7 +106,7 @@ function front(b: PlaceBuilder, doorway: () => void): void {
   }
 }
 
-export const KITCHEN_OWN_FRONT: OwnFront = Object.freeze({
+export const KITCHEN_OWN_FRONT: OwnFront = {
   build: front,
-  standing: Object.freeze([]),
-});
+  standing: [],
+};

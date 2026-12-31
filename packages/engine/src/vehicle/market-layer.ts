@@ -15,7 +15,7 @@ import { VEHICLES } from '../traffic/vehicles.js';
 import type { MapPin } from '../ui/map-pins.js';
 import { createFaults } from './faults.js';
 import { GARAGE_KEYS, type OwnedVehicle } from './garage-save.js';
-import { getIn, isTakenAt, keptCar, nearest, standAt, type Spot } from './kept.js';
+import { getIn, isTakenAt, keptCar, mayTake, nearest, standAt, type Spot } from './kept.js';
 import { kerbNear, type KerbSpot } from './kerb.js';
 import {
   dealPin,
@@ -58,6 +58,12 @@ interface Sold {
   readonly offer: OnOffer;
   readonly name: string;
 }
+
+interface Point {
+  readonly x: number;
+  readonly z: number;
+}
+const apartM = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createMarketLayer(host: WorldHost): WorldLayer {
   const isStory = host.isCareer === true;
@@ -109,7 +115,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
       {
         isRoad: (px, pz) => host.isRoad(px, pz),
         isTaken: (px, pz, radiusM) =>
-          (player !== null && Math.hypot(px - player.x, pz - player.z) < TOWED_AWAY_M) ||
+          (player !== null && apartM({ x: px, z: pz }, player) < TOWED_AWAY_M) ||
           isTakenAt(host, px, pz, radiusM),
       },
       x,
@@ -153,12 +159,12 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     const books = ledger.garage.owned;
     for (const [id, car] of owned) {
       const isMine = books.some(({ model }) => model === id);
-      const awayM = Math.hypot(car.x - player.x, car.z - player.z);
+      const awayM = apartM(car, player);
       if (!isMine || (awayM > GONE_BEYOND_M && driven?.car !== car)) owned.delete(id);
     }
     for (const one of books) {
       if (owned.has(one.model) || away.has(one.model) || truck?.model === one.model) continue;
-      if (Math.hypot(one.x - player.x, one.z - player.z) > STANDS_WITHIN_M) continue;
+      if (apartM(one, player) > STANDS_WITHIN_M) continue;
       const car = standOwned(one, frame);
       if (car !== null) owned.set(one.model, car);
     }
@@ -221,13 +227,13 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     const list = ledger.listings();
     for (const [key, { listing, car }] of onOffer) {
       const isUp = list.some((one) => one.key === key);
-      const awayM = Math.hypot(car.x - player.x, car.z - player.z);
+      const awayM = apartM(car, player);
       if (awayM > GONE_BEYOND_M || !isUp || owned.has(listing.model.id)) onOffer.delete(key);
     }
     for (const listing of list) {
       if (onOffer.has(listing.key)) continue;
       const { x, z } = listing.corner;
-      if (Math.hypot(x - player.x, z - player.z) > STANDS_WITHIN_M) continue;
+      if (apartM(listing.corner, player) > STANDS_WITHIN_M) continue;
       const spot = kerbFor(listing.model, x, z, player);
       if (spot === null) continue;
       const car = keptCar(listing.model);
@@ -236,6 +242,8 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     }
   }
 
+  const isAgreedOn = ({ key }: Listing): boolean => ledger.garage.deal?.key === key;
+
   function pay(offer: OnOffer): void {
     const { listing, spot, car } = offer;
     const price = ledger.priceOf(listing);
@@ -243,7 +251,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
       host.note(pictured('coin', `${listing.seller.name} wants $${String(price)}`));
       return;
     }
-    const isAgreed = ledger.garage.deal?.key === listing.key;
+    const isAgreed = isAgreedOn(listing);
     ledger.bought(listing, price, poseOf(car));
     onOffer.delete(listing.key);
     owned.set(listing.model.id, car);
@@ -270,7 +278,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     const who = { id: seller.person, at, name: seller.name, role: '' };
     if (isSold) return { ...who, says: ['No refunds. I have already deleted the app.'] };
     const isShort = host.wallet.dollars < price;
-    const isAgreed = ledger.garage.deal?.key === listing.key;
+    const isAgreed = isAgreedOn(listing);
     return {
       ...who,
       says: [isAgreed ? 'You are the one from the app.' : model.says, `$${String(price)}.`],
@@ -289,25 +297,16 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
   }
 
   function stageSellers({ player }: WorldFrame): void {
-    const isClose = ({ car }: OnOffer): boolean =>
-      Math.hypot(car.x - player.x, car.z - player.z) < SELLER_WITHIN_M;
+    const isClose = ({ car }: OnOffer): boolean => apartM(car, player) < SELLER_WITHIN_M;
     const list = [...onOffer.values()].filter(isClose);
-    if (sold !== null && !isClose({ ...sold.offer, car: sold.offer.car })) sold = null;
-    const { dollars } = host.wallet;
-    const next = [
-      ...list.map(({ listing }) => {
-        const price = ledger.priceOf(listing);
-        const isAgreed = ledger.garage.deal?.key === listing.key;
-        return `${listing.key} ${String(price)} ${String(isAgreed)} ${String(dollars < price)}`;
-      }),
-      sold === null ? '' : `sold ${sold.offer.listing.key}`,
-    ].join('|');
+    if (sold !== null && !isClose(sold.offer)) sold = null;
+    const people = list.map((one) => personOf(one, false));
+    if (sold !== null) people.push(personOf(sold.offer, true));
+    // Only when somebody has come or gone, or has something else to say.
+    const next = JSON.stringify(people);
     if (next === staged) return;
     staged = next;
-    host.stage('market', [
-      ...list.map((one) => personOf(one, false)),
-      ...(sold === null ? [] : [personOf(sold.offer, true)]),
-    ]);
+    host.stage('market', people);
   }
 
   // --- For the traffic, the map and the phone ---------------------------------------------------
@@ -317,9 +316,8 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     const next = `${all.map(({ id }) => id).join()} ${String(driven?.car.id ?? 0)}`;
     if (next === shown) return;
     shown = next;
-    const { x, z } = frameNow?.player ?? { x: 0, z: 0 };
-    const awayM = (car: Car): number =>
-      car === driven?.car ? -1 : Math.hypot(car.x - x, car.z - z);
+    const from = frameNow?.player ?? { x: 0, z: 0 };
+    const awayM = (car: Car): number => (car === driven?.car ? -1 : apartM(car, from));
     const cars = all.sort((a, b) => awayM(a) - awayM(b)).slice(0, MOST_OF.market);
     reportFleet('market', { cars, driven: driven?.car ?? null });
   }
@@ -345,27 +343,19 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
     const marked = host.phone?.waypoint;
     const moved = pins.find(({ id }) => id === marked?.id);
     if (moved === undefined || marked == null) return;
-    if (Math.hypot(moved.x - marked.x, moved.z - marked.z) < SAME_PLACE_M) return;
+    if (apartM(moved, marked) < SAME_PLACE_M) return;
     host.phone?.clearWaypoint();
     host.phone?.toggleWaypoint(moved);
   }
 
   const desk: MarketDesk = {
+    ...ledger,
+    // Copied, these two would never change.
     get version() {
       return ledger.version;
     },
     get garage() {
       return ledger.garage;
-    },
-    listings: () => ledger.listings(),
-    haggleOf: (listing) => ledger.haggleOf(listing),
-    priceOf: (listing) => ledger.priceOf(listing),
-    offer: (listing, dollars) => ledger.offer(listing, dollars),
-    agree: (listing) => {
-      ledger.agree(listing);
-    },
-    callOff: () => {
-      ledger.callOff();
     },
     placeOf,
     isDriven: (model) => driven?.model.id === model || away.has(model),
@@ -440,8 +430,7 @@ export function createMarketLayer(host: WorldHost): WorldLayer {
           ledger.moved(model.id, poseOf(car));
         }
       }
-      const mayTake = player.mode === 'onFoot' && player.alive && !player.flying && !frame.held;
-      if (!mayTake || host.mayLend !== true) {
+      if (!mayTake(host, frame)) {
         near = null;
         return;
       }

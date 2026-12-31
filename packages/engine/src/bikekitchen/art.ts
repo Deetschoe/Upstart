@@ -284,7 +284,7 @@ const mural: ArtPainter = (c, w, h) => {
   say(c, 'EVERYBODY GETS A BIKE', w / 2, 17, `800 17px ${HAND}`, css(CREAM), w - 16, 'center');
 };
 
-export const KITCHEN_ART: Partial<Readonly<Record<ArtName, ArtPainter>>> = Object.freeze({
+export const KITCHEN_ART: Partial<Readonly<Record<ArtName, ArtPainter>>> = {
   fascia,
   menu: whiteboard,
   window: workshop,
@@ -295,4 +295,4 @@ export const KITCHEN_ART: Partial<Readonly<Record<ArtName, ArtPainter>>> = Objec
   posterTwo: anatomy,
   strip: bins(4),
   stripTwo: bins(17),
-});
+};

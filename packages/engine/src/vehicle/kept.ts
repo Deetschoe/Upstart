@@ -3,37 +3,14 @@
  * they are put on their wheels, got into and handed back.
  */
 
+import { NOWHERE } from '../net/friend-rides.js';
 import { createCar, type Car } from '../traffic/driving.js';
 import { rideOf } from '../traffic/handling.js';
-import type { Lane } from '../traffic/lanes.js';
 import { doorsOf, follow, isOwnNearer, settle } from '../traffic/taking.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
 import { createStance } from './stance.js';
 import type { UsedModel } from './used-models.js';
-
-const NONE = new Float32Array(0);
-/** They keep to no lane, and a car has to be on something. */
-const NOWHERE: Lane = Object.freeze({
-  kind: 'lane',
-  id: -1,
-  street: -1,
-  from: -1,
-  to: -1,
-  speedMps: 0,
-  kerbM: 0,
-  passM: 0,
-  index: 0,
-  control: 'free',
-  isHighway: false,
-  phase: 0,
-  xs: NONE,
-  ys: NONE,
-  zs: NONE,
-  at: NONE,
-  lengthM: 0,
-  limits: NONE,
-});
 
 const DOOR_REACH_M = 2.2;
 const SADDLE_REACH_M = 1.9;
@@ -87,6 +64,12 @@ export function isTakenAt(host: WorldHost, x: number, z: number, radiusM: number
       z > one.minZ - radiusM &&
       z < one.maxZ + radiusM,
   );
+}
+
+/** Whether the player is on their feet, and free to get into something. */
+export function mayTake(host: WorldHost, { player, held }: WorldFrame): boolean {
+  const isFree = player.mode === 'onFoot' && player.alive && !player.flying && !held;
+  return isFree && host.mayLend === true;
 }
 
 /** How far the player is from its door or saddle, `Infinity` where they could not get in. */

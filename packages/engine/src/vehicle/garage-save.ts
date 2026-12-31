@@ -5,10 +5,10 @@
 
 import { usedModel } from './used-models.js';
 
-export const GARAGE_KEYS = Object.freeze({
+export const GARAGE_KEYS = {
   story: 'upstart.garage.story',
   online: 'upstart.garage',
-});
+};
 
 export interface OwnedVehicle {
   /** Which one, see `used-models.ts`. There is one of each in the city. */
@@ -56,41 +56,35 @@ export interface Garage {
 const MOST_HAGGLES = 24;
 const MOST_TAKEN = 24;
 
-export const emptyGarage = (seed: number, day = 0): Garage =>
-  Object.freeze({ seed, since: day, day, owned: [], deal: null, haggles: [], taken: [] });
+export const emptyGarage = (seed: number, day = 0): Garage => ({
+  seed,
+  since: day,
+  day,
+  owned: [],
+  deal: null,
+  haggles: [],
+  taken: [],
+});
 
 type Raw = Readonly<Record<string, unknown>>;
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
-const isPrice = (value: unknown): value is number => isNumber(value) && value >= 0;
 const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 
-function ownedFrom(value: unknown): OwnedVehicle | null {
-  if (!isRaw(value)) return null;
-  const { model, paid, x, y, z, headingRad, isRough } = value;
-  if (typeof model !== 'string' || usedModel(model) === null || !isPrice(paid)) return null;
-  if (!isNumber(x) || !isNumber(y) || !isNumber(z) || !isNumber(headingRad)) return null;
-  const owned = { model, paid, x, y, z, headingRad };
-  return isRough === true ? { ...owned, isRough } : owned;
-}
+/** Whether it has all of these words, all of these numbers, and nothing owed to the player. */
+const has = (value: unknown, words: readonly string[], numbers: readonly string[]): boolean =>
+  isRaw(value) &&
+  words.every((key) => typeof value[key] === 'string') &&
+  numbers.every((key) => isNumber(value[key])) &&
+  !['paid', 'dollars', 'offer'].some((key) => Number(value[key]) < 0) &&
+  (typeof value['model'] !== 'string' || usedModel(value['model']) !== null);
 
-function dealFrom(value: unknown): Deal | null {
-  if (!isRaw(value)) return null;
-  const { key, model, dollars, day } = value;
-  if (typeof key !== 'string' || typeof model !== 'string') return null;
-  if (!isPrice(dollars) || !isNumber(day)) return null;
-  return usedModel(model) === null ? null : { key, model, dollars, day };
-}
-
-function haggleFrom(value: unknown): Haggle | null {
-  if (!isRaw(value)) return null;
-  const { key, offer, kind, dollars, says } = value;
-  if (typeof key !== 'string' || typeof says !== 'string') return null;
-  if (!isPrice(offer) || !isPrice(dollars)) return null;
-  if (kind !== 'yes' && kind !== 'no' && kind !== 'counter') return null;
-  return { key, offer, kind, dollars, says };
-}
+const isOwned = (value: unknown): value is OwnedVehicle =>
+  has(value, ['model'], ['paid', 'x', 'y', 'z', 'headingRad']);
+const isDeal = (value: unknown): value is Deal => has(value, ['key', 'model'], ['dollars', 'day']);
+const isHaggle = (value: unknown): value is Haggle =>
+  has(value, ['key', 'says', 'kind'], ['offer', 'dollars']);
 
 /** One broken entry costs that entry and not the garage. */
 export function parseGarage(text: string | null): Garage | null {
@@ -104,14 +98,7 @@ export function parseGarage(text: string | null): Garage | null {
   if (!isRaw(raw)) return null;
   const { seed, since, day } = raw;
   if (!isNumber(seed) || !isNumber(since) || !isNumber(day)) return null;
-  const seen = new Set<string>();
-  const owned = listOf(raw['owned'])
-    .map(ownedFrom)
-    .filter((one): one is OwnedVehicle => {
-      if (one === null || seen.has(one.model)) return false;
-      seen.add(one.model);
-      return true;
-    });
+  const owned = listOf(raw['owned']).filter(isOwned);
   return {
     seed,
     since,
@@ -119,12 +106,10 @@ export function parseGarage(text: string | null): Garage | null {
     taken: listOf(raw['taken'])
       .filter((key) => typeof key === 'string')
       .slice(-MOST_TAKEN),
-    owned,
-    deal: dealFrom(raw['deal']),
-    haggles: listOf(raw['haggles'])
-      .map(haggleFrom)
-      .filter((one) => one !== null)
-      .slice(-MOST_HAGGLES),
+    // There is one of each.
+    owned: owned.filter(({ model }, i) => owned.findIndex((one) => one.model === model) === i),
+    deal: isDeal(raw['deal']) ? raw['deal'] : null,
+    haggles: listOf(raw['haggles']).filter(isHaggle).slice(-MOST_HAGGLES),
   };
 }
 

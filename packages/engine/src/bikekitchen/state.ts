@@ -4,8 +4,9 @@
  */
 
 import { defaultStoryStorage, type StoryStorage } from '../gameplay/story-save.js';
+import { attempt } from '../vehicle/market-desk.js';
 
-const KEYS = Object.freeze({ story: 'upstart.kitchen.story', online: 'upstart.kitchen' });
+const KEYS = { story: 'upstart.kitchen.story', online: 'upstart.kitchen' };
 const MOST = 999;
 
 export interface KitchenBook {
@@ -15,18 +16,12 @@ export interface KitchenBook {
   readonly worn: number;
 }
 
-const NEW: KitchenBook = Object.freeze({ found: false, worn: 0 });
+const NEW: KitchenBook = { found: false, worn: 0 };
 
 export function parseBook(text: string | null): KitchenBook {
-  if (text === null) return NEW;
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return NEW;
-  }
+  const raw: unknown = attempt(() => JSON.parse(text ?? 'null'));
   if (typeof raw !== 'object' || raw === null) return NEW;
-  const worn = 'worn' in raw && typeof raw.worn === 'number' ? raw.worn : 0;
+  const worn = 'worn' in raw ? Number(raw.worn) : 0;
   return {
     found: 'found' in raw && raw.found === true,
     worn: Number.isFinite(worn) ? Math.min(MOST, Math.max(0, Math.floor(worn))) : 0,
@@ -48,22 +43,14 @@ export function openBook(
   key = isStory ? KEYS.story : KEYS.online;
   isBack = false;
   isWanted = false;
-  try {
-    book = parseBook(storage?.getItem(key) ?? null);
-  } catch {
-    book = NEW;
-  }
+  book = parseBook(attempt(() => storage?.getItem(key) ?? null));
 }
 
 export const kitchenBook = (): KitchenBook => book;
 
 function write(next: KitchenBook): void {
   book = next;
-  try {
-    storage?.setItem(key, JSON.stringify(next));
-  } catch {
-    // Full or forbidden: it is remembered until the page is closed.
-  }
+  attempt(() => storage?.setItem(key, JSON.stringify(next)));
 }
 
 export function foundKitchen(): void {

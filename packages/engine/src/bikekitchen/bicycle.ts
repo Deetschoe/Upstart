@@ -23,6 +23,12 @@ export interface Bicycle {
   readonly sides?: number;
 }
 
+type Six = readonly [x: number, y: number, z: number, w: number, h: number, d: number];
+/** A box in one colour, which is most of what is at the Kitchen. */
+export function slab(b: PlaceBuilder, hex: number, ...at: Six): void {
+  b.box(...at, { hex });
+}
+
 /** A wheel standing in the plane of local y and z. */
 export function wheel(
   b: PlaceBuilder,
@@ -48,22 +54,26 @@ export function bicycle(b: PlaceBuilder, how: Bicycle): void {
   const { hex, front = true, back = true, bars = true, saddle = true, pitchRad = 0 } = how;
   const [sin, cos] = [Math.sin(pitchRad), Math.cos(pitchRad)];
   const p = (x: number, y: number, z: number): Point => [x, y * cos + z * sin, z * cos - y * sin];
-  const paint = { hex };
   const seat = p(0, 0.46, -0.17);
   const head = p(0, 0.5, 0.33);
   const neck = p(0, 0.34, 0.39);
   const axle = p(0, 0.02, -REACH + 0.09);
   const crank = p(0, 0, 0);
-  strut(b, crank, seat, 0.035, paint);
-  strut(b, seat, head, 0.035, paint);
-  strut(b, crank, neck, 0.042, paint);
-  strut(b, head, neck, 0.05, paint);
-  strut(b, crank, axle, 0.022, paint, 3);
-  strut(b, seat, axle, 0.02, paint, 3);
-  strut(b, neck, p(0, 0.02, 0.54), 0.03, paint, 3);
+  const hub = p(0, 0.02, 0.54);
+  for (const [from, to, thick, sides] of [
+    [crank, seat, 0.035, 4],
+    [seat, head, 0.035, 4],
+    [crank, neck, 0.042, 4],
+    [head, neck, 0.05, 4],
+    [crank, axle, 0.022, 3],
+    [seat, axle, 0.02, 3],
+    [neck, hub, 0.03, 3],
+  ] as const) {
+    strut(b, from, to, thick, { hex }, sides);
+  }
   strut(b, p(0.04, 0.16, 0.03), p(0.06, -0.16, -0.03), 0.022, { hex: STEEL }, 3);
   if (back) wheel(b, axle, WHEEL_R, RUBBER, how.sides);
-  if (front) wheel(b, p(0, 0.02, 0.54), WHEEL_R, RUBBER, how.sides);
+  if (front) wheel(b, hub, WHEEL_R, RUBBER, how.sides);
   if (saddle) {
     strut(b, seat, p(0, 0.6, -0.22), 0.022, { hex: STEEL }, 3);
     strut(b, p(0, 0.62, -0.34), p(0, 0.62, -0.1), 0.08, { hex: 0x2c2422 });

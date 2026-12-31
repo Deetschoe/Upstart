@@ -18,7 +18,7 @@ const bell = (atS: number, hz: number, longS: number, gain: number): PhoneNote =
   gain,
 });
 
-const SOUNDS = Object.freeze({
+const SOUNDS = {
   /** Keys, thrown and caught. */
   keys: [
     bell(0, 3120, 0.12, 0.05),
@@ -35,7 +35,7 @@ const SOUNDS = Object.freeze({
   ],
   /** Hydraulics nobody has oiled either. */
   hop: [{ ...wood(0, 700, 0.2, 0.1, 2300), of: 'air' }, wood(0.2, 78, 0.14, 0.4, 44)],
-} satisfies Record<string, readonly PhoneNote[]>);
+} satisfies Record<string, readonly PhoneNote[]>;
 
 export function playMarketSound(name: keyof typeof SOUNDS): void {
   playNotes(SOUNDS[name]);

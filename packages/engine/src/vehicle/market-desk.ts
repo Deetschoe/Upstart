@@ -66,15 +66,16 @@ export interface Ledger {
   setDay(day: number): void;
 }
 
+/** Storage that is full or forbidden costs the player what was in it on a reload, not the game. */
+export function attempt<T>(what: () => T): T | null {
+  try {
+    return what();
+  } catch {
+    return null;
+  }
+}
+
 export function createLedger(storage: StoryStorage | null, key: string, seed: number): Ledger {
-  const attempt = <T>(what: () => T): T | null => {
-    try {
-      return what();
-    } catch {
-      // Storage that is full or forbidden costs the player the garage on a reload, not the game.
-      return null;
-    }
-  };
   let garage = parseGarage(attempt(() => storage?.getItem(key) ?? null));
   let version = 0;
   let listed: { readonly version: number; readonly list: readonly Listing[] } | null = null;

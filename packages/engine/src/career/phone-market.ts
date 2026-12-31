@@ -19,8 +19,9 @@ import { createTurntable, type Turntable } from '../vehicle/turntable.js';
 import { usedModel, type UsedModel } from '../vehicle/used-models.js';
 import { bandOf, roundButton, type PhoneAppView } from './phone-app.js';
 import { faceOf } from './phone-faces.js';
+import { addMessagesStyle } from './phone-messages.js';
 import { isCalm, popIn } from './phone-motion.js';
-import { ALERT, FIELD, GO, SCREEN, TEXT, TEXT_SOFT, TINT } from './phone-paint.js';
+import { ALERT, GO, SCREEN, TEXT, TEXT_SOFT, TINT } from './phone-paint.js';
 
 const STYLE_ID = 'upstart-phone-market-style';
 /** What the app is painted in, light enough for near-black letters on it. */
@@ -38,23 +39,23 @@ const TYPING_S = 1.3;
 const DISTANCE_S = 1;
 /** Twice as fine as the page, for the screens that are. */
 const FINE = 2;
-const CARD_PX = Object.freeze([152, 104] as const);
-const STAGE_PX = Object.freeze([320, 196] as const);
+const CARD_PX = [152, 104] as const;
+const STAGE_PX = [320, 196] as const;
 const PIPS = 5;
 
 const STYLE = `
-.gmk{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column;background:${SCREEN};color:${TEXT_SOFT};font-variant-numeric:tabular-nums}
+.gmk{position:absolute;inset:0;padding:var(--gph-top) 0 var(--gph-foot);display:flex;flex-direction:column;background:${SCREEN};color:${TEXT};font-variant-numeric:tabular-nums}
 .gmk b{color:${TEXT};font-weight:700;line-height:1.2}
 .gmk .up-icon{line-height:0}
 .gph .gmk .gfc-top{gap:8px}
 .gmk-wall,.gmk-one{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
 .gmk-wall{padding:4px 12px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-content:start}
-.gfp .gmk-card{display:grid;gap:1px;padding:0 0 6px;border-radius:15px;background:none;text-align:left;scroll-margin:14px;font-size:14px;color:inherit}
+.gfp .gmk-card{display:grid;gap:1px;padding:0 0 6px;border-radius:15px;background:none;text-align:left;scroll-margin:14px;font-size:14px;color:${TEXT_SOFT}}
 .gmk-shot{position:relative;display:block;height:104px;border-radius:15px;overflow:hidden;line-height:0;--sky:#c9dfec;--wall:#d8c6a6;--floor:#a7a59d;background:linear-gradient(var(--sky) 0 30%,var(--wall) 30% 56%,var(--floor) 56%)}
 .gmk [data-yard='1']{--sky:#b9765a;--wall:#a9674e}
 .gmk [data-yard='2']{--sky:#d5e4e8;--wall:#7f9d6d}
 .gmk [data-yard='3']{--sky:#e9d9c0;--wall:#8fb0b8;--floor:#8f9094}
-.gmk canvas{width:100%;height:100%}
+.gmk canvas{width:100%;height:100%;background:radial-gradient(50% 16% at 50% 80%,rgba(20,23,31,.42) 25%,transparent)}
 .gmk-new{position:absolute;left:9px;top:9px;width:12px;height:12px;border-radius:50%;background:${TINT};box-shadow:0 0 0 2.5px ${SCREEN}}
 .gmk-shot[data-deal]::after{content:'';position:absolute;inset:0;border-radius:15px;box-shadow:inset 0 0 0 4px ${GO}}
 .gmk-price{position:absolute;left:0;bottom:9px;padding:0 .8em 0 .55em;background:${TAG};color:${TEXT};font-size:17px;line-height:1.6;font-weight:800;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
@@ -71,24 +72,13 @@ const STYLE = `
 .gmk-about b{display:block;font-size:16px}
 .gmk-facts{margin-left:auto;display:grid;justify-items:end;gap:5px;font-size:14px;font-weight:600}
 .gmk-wear{display:flex;align-items:center;gap:3px}
-.gmk-wear i{width:7px;height:7px;border-radius:50%;background:#d5d9e1}
+.gmk-wear i{width:8px;height:8px;border-radius:50%;background:#d5d9e1}
 .gmk-wear i[data-on]{background:${ALERT}}
-.gmk-talk{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:5px;padding:4px 14px 8px}
-.gmk-line{max-width:84%;padding:8px 14px 9px;border-radius:20px 20px 20px 6px;background:${FIELD};color:${TEXT};font-size:16px;line-height:1.3;transform-origin:0 100%}
-.gmk-line[data-mine]{align-self:flex-end;border-radius:20px 20px 6px;background:${TINT};color:#fff;font-weight:650}
-.gmk-typing{display:flex;gap:5px;padding:14px 16px}
-.gmk-typing i{width:8px;height:8px;border-radius:50%;background:${TEXT_SOFT}}
 .gmk-do{display:flex;flex-wrap:wrap;gap:7px;padding:4px 12px 10px}
-.gfp .gmk-do button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 6px;border-radius:23px;background:${FIELD};color:${TINT};font-size:16.5px;font-weight:700;white-space:nowrap}
-.gfp .gmk-do button:hover{filter:brightness(.93)}
-.gfp .gmk-do [data-main]{background:${GO};color:#fff}
-.gfp .gmk-do [data-sure]{background:${ALERT};color:#fff}
+.gfp .gmk-do .gfc-do{flex:1 1 0;padding:0 6px;font-size:16.5px;font-weight:700;white-space:nowrap}
+.gfp.gph .gmk-do [data-sure]{background:${ALERT};color:#fff}
 .gfp .gmk-do [data-wide]{flex-basis:100%}
-.gfp .gmk-do :disabled{color:${TEXT_SOFT};opacity:.6}
-.gmk-do small{font-size:14px}
 @media (max-height:640px){.gmk-stage{height:150px}}
-@media (prefers-reduced-motion:no-preference){.gmk-typing i{animation:gmk-type .9s infinite}.gmk-typing i:nth-child(2){animation-delay:.14s}.gmk-typing i:nth-child(3){animation-delay:.28s}}
-@keyframes gmk-type{0%,60%,100%{opacity:.45}30%{transform:translateY(-5px)}}
 `;
 
 /** Which page it was left at, and the pictures taken so far. */
@@ -105,8 +95,8 @@ type Page =
   | { readonly at: 'advert'; readonly key: string }
   | { readonly at: 'own'; readonly model: string };
 
-const WALL: Page = Object.freeze({ at: 'wall' });
-const MINE: Page = Object.freeze({ at: 'mine' });
+const WALL: Page = { at: 'wall' };
+const MINE: Page = { at: 'mine' };
 
 export const createMarketMemory = (): MarketMemory => ({ page: WALL, shots: new Map() });
 
@@ -117,10 +107,18 @@ export interface PhoneMarketOptions {
   readonly focus: (node: HTMLElement) => void;
 }
 
+/** For whoever hears the page instead of seeing it. */
+function called(node: Element, name: string, isPicture = false): void {
+  node.setAttribute('aria-label', name);
+  if (isPicture) node.setAttribute('role', 'img');
+}
+
 const money = (dollars: number): string => `$${String(dollars)}`;
 
 export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
   const { lens, player, memory, focus } = options;
+  // They talk as everybody else on this phone does.
+  addMessagesStyle();
   addStyle(STYLE_ID, STYLE);
   const root = el('div', 'gmk');
   /** What the page says is of this state of the books. */
@@ -208,7 +206,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     press: () => void,
     look: 'main' | 'sure' | '' = '',
   ): HTMLButtonElement {
-    const one = el('button');
+    const one = el('button', 'gfc-do');
     one.type = 'button';
     if (picture !== null) one.append(icon(picture, 20));
     one.append(text);
@@ -236,7 +234,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
     if (cards.length === 0) {
       const none = el('div', 'gmk-none');
       none.append(icon('car', 90));
-      none.setAttribute('aria-label', 'Nothing here');
+      called(none, 'Nothing here', true);
       wall.append(none);
     }
     root.replaceChildren(top, wall);
@@ -281,8 +279,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
 
   function stageOf(model: UsedModel, price: Node | null): HTMLElement {
     const sheet = sheetOf(STAGE_PX);
-    sheet.setAttribute('role', 'img');
-    sheet.setAttribute('aria-label', model.name);
+    called(sheet, model.name, true);
     const stage = yard('gmk-stage', model, sheet);
     const shapes = vehicleShapes();
     if (shapes !== null) table = { turntable: createTurntable(model, shapes), sheet };
@@ -291,7 +288,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
       turnBy(QUARTER_RAD);
     });
     quarter.className = 'gmk-turn';
-    quarter.setAttribute('aria-label', 'Turn it');
+    called(quarter, 'Turn it');
     stage.append(quarter);
     let fromX: number | null = null;
     stage.addEventListener('pointerdown', (event) => {
@@ -322,8 +319,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
   function wearOf({ wear }: UsedModel): HTMLElement {
     const node = el('span', 'gmk-wear');
     const on = Math.max(1, Math.round(wear * PIPS));
-    node.setAttribute('role', 'img');
-    node.setAttribute('aria-label', `Worn ${String(on)} of ${String(PIPS)}`);
+    called(node, `Worn ${String(on)} of ${String(PIPS)}`, true);
     node.append(icon('wrench', 16));
     for (let i = 0; i < PIPS; i += 1) {
       const pip = el('i');
@@ -383,17 +379,17 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
       says,
     ]);
 
-    const talk = el('div', 'gmk-talk');
+    const talk = el('div', 'gms-said');
     talk.setAttribute('aria-live', 'polite');
     if (said !== null) {
-      const mine = el('p', 'gmk-line', `${money(said.offer)}?`);
+      const mine = el('p', 'gms-line', `${money(said.offer)}?`);
       mine.dataset['mine'] = '';
       talk.append(mine);
       if (isTyping) {
-        const typing = el('p', 'gmk-line gmk-typing');
+        const typing = el('p', 'gms-line gms-typing');
         typing.append(el('i'), el('i'), el('i'));
         talk.append(typing);
-      } else talk.append(el('p', 'gmk-line', said.says));
+      } else talk.append(el('p', 'gms-line', said.says));
     }
 
     const does = el('div', 'gmk-do');
@@ -418,7 +414,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
             playPhoneSound('send');
             remake();
           });
-          one.setAttribute('aria-label', `Offer ${money(dollars)}`);
+          called(one, `Offer ${money(dollars)}`);
           does.append(one);
         }
       }
@@ -494,6 +490,7 @@ export function createPhoneMarket(options: PhoneMarketOptions): PhoneAppView {
       // It cannot be towed, or sold, from under whoever is in it.
       for (const node of does.querySelectorAll('button')) {
         node.disabled = true;
+        node.setAttribute('aria-disabled', 'true');
       }
       first = null;
     }
