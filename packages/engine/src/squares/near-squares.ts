@@ -5,6 +5,7 @@
 
 import type { Mesh } from 'three';
 
+import { layOver } from '../missionbay/over-street.js';
 import { parkBuilder, putUp } from '../park/parts.js';
 import { dice } from '../places/sheet.js';
 import type { Built } from '../places/place-builder.js';
@@ -52,6 +53,8 @@ export interface Square {
   readonly landY?: number;
   /** For what must lie on the ground as it is drawn, which is fetched after its heights. */
   isReady?(host: WorldHost): boolean;
+  /** Paint on a street, which would cover it from a little higher up. */
+  readonly isOnRoad?: true;
   build(site: Site, tools: SquareTools): Building<SquareLife | void>;
 }
 
@@ -132,6 +135,7 @@ export function nearSquares(
     };
     const life = (yield* square.build(site, { host, moveTo, hang })) ?? null;
     const { mesh, light } = putUp(host, square.name, b.finish(), HERE);
+    if (square.isOnRoad) layOver(mesh);
     return { mesh, note: square.note, hung, solids, life, light };
   }
 

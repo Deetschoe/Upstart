@@ -482,8 +482,18 @@ export function* castroFlag(site: Site, { hang }: SquareTools): Building<SquareL
   };
 }
 
-/** Half of the road on Castro Street, half of it on 18th, and how wide a crossing is. */
-const ROAD = Object.freeze({ castro: 7.2, eighteenth: 6, gap: 0.7, wide: 3.6 });
+/**
+ * The four arms as `render/street-shader.ts` paints them: which way out, half of the road there, and
+ * how far from the middle of the corner the road begins. Its own white bars lie 0.6 to 3.4 m further
+ * out, up to 0.55 m from the kerb, and the colours cover them.
+ */
+const ARMS = Object.freeze([
+  { turn: 0, half: 6.6, mouth: 4.7 },
+  { turn: Math.PI, half: 6.95, mouth: 4.87 },
+  { turn: Math.PI / 2, half: 4.2, mouth: 7.07 },
+  { turn: -Math.PI / 2, half: 4.8, mouth: 7 },
+]);
+const STRIPES = Object.freeze({ from: 0.55, to: 3.45, kerbM: 0.5, edgeM: 0.18, many: 12 });
 
 /** Whether the road is drawn already: until then wheels are told the steps that feet go by. */
 export function isRoadDrawn({ wheelAt, streetAt }: SquareTools['host']): boolean {
@@ -500,32 +510,27 @@ export function* crossings(town: Site, { host }: SquareTools): Building<void> {
   const ground = (x: number, z: number): number => host.wheelAt?.(x, z) ?? host.streetAt(x, z);
   const site: Site = { ...town, ground };
   const { corner } = CASTRO;
-  const { castro, eighteenth, gap, wide } = ROAD;
-  const arms = [
-    { half: castro, from: eighteenth + gap, turn: 0 },
-    { half: castro, from: eighteenth + gap, turn: Math.PI },
-    { half: eighteenth, from: castro + gap, turn: Math.PI / 2 },
-    { half: eighteenth, from: castro + gap, turn: -Math.PI / 2 },
-  ];
-  for (const { half, from, turn } of arms) {
-    const bars = 12;
-    const bar = (half * 2) / bars;
+  const { from, to, kerbM, edgeM, many } = STRIPES;
+  for (const { turn, half, mouth } of ARMS) {
+    const side = half - kerbM;
+    const wide = (side * 2) / many;
+    const [near, far] = [mouth + from, mouth + to];
     court(
       site,
       [corner.x, corner.z],
       corner.yaw + turn,
       [
-        [[-half - 0.2, from - 0.2, half + 0.2, from + wide + 0.2], WHITE],
+        [[-side, near - edgeM, side, far + edgeM], WHITE],
         ...Array.from(
-          { length: bars },
+          { length: many },
           (_, i) =>
             [
-              [-half + bar * i, from, -half + bar * (i + 1), from + wide] as const,
+              [-side + wide * i, near, -side + wide * (i + 1), far] as const,
               RAINBOW[i % RAINBOW.length]!,
             ] as const,
         ),
       ],
-      0.05,
+      0.02,
       1.2,
     );
     yield;
