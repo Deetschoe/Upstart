@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { resolveWalkerCollision, type Blocker } from '../world/blockers.js';
-import { acrossShaft, alongShaft, HALL, isAir, isInside, planOf, PLATFORM_Y, shaftX, shaftZ, TRACK_Y, zoneAt, type Plan } from './plan.js'; // prettier-ignore
+import { acrossShaft, alongShaft, HALL, isAir, isInside, laneX, planOf, PLATFORM_Y, shaftX, shaftZ, TRACK_Y, zoneAt, type Plan } from './plan.js'; // prettier-ignore
 import { collectSolids, solidOf } from './solid.js';
 import { frameOf, hallY, localX, localZ, STATIONS, worldX, worldZ } from './stations.js';
 
@@ -69,7 +69,7 @@ describe.each(
       const [mx, mz] = [(cx + dx) / 2, (cz + dz) / 2];
       expect(towards(who, mx * 0.9, mz * 0.96)).toBe(0);
       expect(who.at.zone?.kind).toBe('hall');
-      for (const [x, z] of [[5.5, mz > 0 ? 9 : -9], [5.5, -8], [0, -8], [0, 5.5], [3.6, 5.6], [3.6, -20]] as const) {
+      for (const [x, z] of [[laneX(2), mz > 0 ? 12 : -12], [laneX(2), -8], [0, -8], [0, 5.5], [3.6, 5.6], [3.6, -20]] as const) {
           expect(towards(who, x, z)).toBe(0);
         } // prettier-ignore
       expect(who.at.y).toBeCloseTo(PLATFORM_Y);

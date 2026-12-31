@@ -34,9 +34,19 @@ export const LANDING_M = 3.6;
 /** Level ground before the first step, for whoever comes in from the street. */
 export const APRON_M = 0.5;
 export const PARAPET_M = 1.05;
-const SOFFIT_M = 0.45;
-const ROOM_M = 2.9;
+export const SOFFIT_M = 0.45;
+export const ROOM_M = 2.9;
 const THICK_M = 0.2;
+
+/** Seven ways through and a booth, across the hall. A leaf is low enough to jump. */
+export const GATE = Object.freeze({
+  x: -7.6, pitch: 1.05, lanes: 7, half: 0.125, long: 1.6, high: 1.02, leaf: 0.8,
+}); // prettier-ignore
+export const BOOTH = Object.freeze({ from: 0.4, to: 3.6, half: 1.2, high: 2.5 });
+export const laneX = (lane: number): number => GATE.x + GATE.pitch * (lane + 0.5);
+/** Posts and benches down the middle of the platform. */
+export const POSTS_Z = Object.freeze([-36, -26, -16, 14, 24, 34]);
+export const BENCHES_Z = Object.freeze([-31, -21, 19, 29]);
 
 export interface Shaft {
   readonly x: number;
@@ -98,7 +108,16 @@ export interface Corridor {
   readonly entrance: Entrance;
 }
 
+/** What hangs or stands at a side wall of the hall: `side` 1 is at `x` = {@link HALL}. */
+export interface Fitting {
+  readonly side: -1 | 1;
+  readonly z: number;
+}
+
 export interface Plan {
+  readonly machines: readonly Fitting[];
+  /** The way out to a house over the station, in the wall at the low end. */
+  readonly hasDoor: boolean;
   readonly station: Station;
   readonly y: number;
   readonly shafts: readonly Shaft[];
@@ -259,14 +278,13 @@ export function planOf(station: Station): Plan {
       const isOpen = via !== 'end' && (via === 'right' ? 1 : -1) === side;
       const u = side * (STAIR.half + THICK_M);
       const to = isOpen ? at.run : end;
-      walls.push(
-        wall(
-          [shaftX(at, 0, u), shaftZ(at, 0, u), shaftX(at, to, u), shaftZ(at, to, u)],
-          0,
-          at.top + PARAPET_M,
-        ),
-      );
+      // Past the hole there is a street over it, where nobody may run into it.
+      for (const [from, till, high] of [[0, HOLE_M + 0.2, PARAPET_M], [HOLE_M, to, -SOFFIT_M]] as const) {
+        walls.push(wall([shaftX(at, from, u), shaftZ(at, from, u), shaftX(at, till, u), shaftZ(at, till, u)], 0, at.top + high)); // prettier-ignore
+      } // prettier-ignore
     }
+    const [l, r, s] = [-STAIR.half, STAIR.half, HOLE_M + 0.1];
+    walls.push(wall([shaftX(at, s, l), shaftZ(at, s, l), shaftX(at, s, r), shaftZ(at, s, r)], at.top - SOFFIT_M, at.top + PARAPET_M, 0.1)); // prettier-ignore
     if (via !== 'end') {
       const s = end + THICK_M;
       const [a, b] = [-STAIR.half, STAIR.half];
@@ -333,7 +351,29 @@ export function planOf(station: Station): Plan {
       ceil: () => PLATFORM.ceil,
     });
   }
-  return { station, y, shafts, well, corridors, openings, zones, walls };
+  for (const side of [-1, 1] as const) {
+    const z = side * GATES_Z;
+    for (let n = 0; n <= GATE.lanes; n += 1) {
+      const x = GATE.x + n * GATE.pitch;
+      walls.push(wall([x, z - GATE.long / 2, x, z + GATE.long / 2], 0, GATE.high, GATE.half));
+    }
+    for (const [from, to] of [[-HALL.x, GATE.x], [GATE.x + GATE.lanes * GATE.pitch, BOOTH.from], [BOOTH.to, HALL.x]] as const) {
+      walls.push(wall([from, z, to, z], 0, 1.3, 0.05));
+    } // prettier-ignore
+    walls.push(wall([BOOTH.from, z, BOOTH.to, z], 0, BOOTH.high, BOOTH.half));
+  }
+  for (const z of POSTS_Z) walls.push(wall([-0.45, z, 0.45, z], PLATFORM_Y, PLATFORM.ceil, 0.45));
+  for (const z of BENCHES_Z) walls.push(wall([0, z - 1.3, 0, z + 1.3], PLATFORM_Y, PLATFORM_Y + 0.46, 0.3)); // prettier-ignore
+  const machines = ([-1, 1] as const).flatMap((end) => {
+    // Across from the way in, so that they are what one sees first.
+    const side = openings.some((o) => o.side === 'x-' && Math.sign(o.from + o.to) === end) ? 1 : -1;
+    return [13, 14.3, 15.6].map((z): Fitting => ({ side, z: end * z }));
+  });
+  for (const { side, z } of machines) {
+    walls.push(wall([side * (HALL.x - 0.3), z - 0.5, side * (HALL.x - 0.3), z + 0.5], 0, 2, 0.3));
+  }
+  const hasDoor = station.house !== null;
+  return { station, y, shafts, well, corridors, openings, zones, walls, machines, hasDoor };
 }
 
 /** How far somebody may step up, or stand over a floor and still be on it. */

@@ -102,16 +102,16 @@ export const STATIONS: readonly Station[] = Object.freeze([
     index: 4, name: '16th St Mission', sign: '16TH ST MISSION', style: 'mission',
     x: -47.5, z: 1537, yaw: MISSION, house: null,
     entrances: [
-      { id: 'a', street: '16th & Mission NE', x: 34, z: -18.2, turn: -QUARTER, y: 12, via: 'end', door: door('x+', -21, -15.4), over: 'plaza' },
-      { id: 'b', street: '16th & Mission SW', x: -35.1, z: 32.4, turn: 2.349, y: 13, via: 'end', door: door('x-', 15, 22), over: 'plaza' },
+      { id: 'a', street: '16th & Mission NE', x: 34, z: -18.2, turn: -QUARTER, y: 11.35, via: 'end', door: door('x+', -21, -15.4), over: 'plaza' },
+      { id: 'b', street: '16th & Mission SW', x: -35.1, z: 32.4, turn: 2.349, y: 13.03, via: 'end', door: door('x-', 15, 22), over: 'plaza' },
     ],
   },
   {
     index: 5, name: '24th St Mission', sign: '24TH ST MISSION', style: 'mission',
     x: 61.5, z: 2968, yaw: MISSION, house: null,
     entrances: [
-      { id: 'a', street: '24th & Mission NE', x: 34.7, z: -22, turn: -QUARTER, y: 24, via: 'end', door: door('x+', -24.8, -19.2), over: 'plaza' },
-      { id: 'b', street: '24th & Mission SW', x: -34.7, z: 22, turn: QUARTER, y: 24, via: 'end', door: door('x-', 19.2, 24.8), over: 'plaza' },
+      { id: 'a', street: '24th & Mission NE', x: 34.7, z: -22, turn: -QUARTER, y: 23.31, via: 'end', door: door('x+', -24.8, -19.2), over: 'plaza' },
+      { id: 'b', street: '24th & Mission SW', x: -34.7, z: 22, turn: QUARTER, y: 24.31, via: 'end', door: door('x-', 19.2, 24.8), over: 'plaza' },
     ],
   },
   {
