@@ -42,6 +42,9 @@ export {
   isCompanyRecord,
 } from './company.js';
 
+export type { CompanyTrade } from './company-trade.js';
+export { COMPANY_TRADES, hasTrade, tradeOf } from './company-trade.js';
+
 export type {
   GeodeticCoordinate,
   LocalPosition,
