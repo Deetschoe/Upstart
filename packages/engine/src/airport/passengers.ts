@@ -197,5 +197,6 @@ export function* peopleOf(host: WorldHost, t: Terminal): Building<Crowd> {
       const sits = benches.some((s) => a > s.a0 && a < s.a1 && b > s.b0 && b < s.b1);
       return FLOOR_Y - (sits ? SINK_M : 0);
     },
+    'airport',
   );
 }

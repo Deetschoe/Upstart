@@ -374,15 +374,6 @@ export function* drawYard(shape: Shape): Generator<void> {
       line(9, middle, 58, middle, 0.2, YELLOW);
       line(14.6, middle - 2.4, 14.6, middle + 2.4, 0.2, WHITE);
       for (const side of [-17.4, 17.4]) line(9, middle + side, 46, middle + side, 0.14, 0xd8503c);
-      // A tug, a belt loader and a train of bags, parked where they are used.
-      const cart = (out: number, side: number, wide: number, long: number, hex: number): void => {
-        const [x, z] = on(out, side);
-        const turn = Math.abs(g.outA * t.inX + (g.outB * -t.inZ)) > 0.5 ? Math.PI / 2 : 0;
-        shape.box(x, AIRPORT_Y + 0.35, z, wide, 0.9, long, hex, SKIN.plain, turn);
-        shape.box(x, AIRPORT_Y + 0.05, z, wide + 0.1, 0.35, long * 0.7, DARK, SKIN.plain, turn);
-      };
-      cart(7.4, middle, 2, 3.4, YELLOW);
-      for (let n = 0; n < 3; n += 1) cart(24 + n * 3, middle - 6.2, 1.6, 2.4, n === 0 ? 0xe0702a : 0xd8d5cc);
     }
     yield;
   }

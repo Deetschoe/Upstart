@@ -108,6 +108,20 @@ const PLACE: Readonly<Record<ExtraPlace, Lines>> = Object.freeze({
     'I do not know the rules. I know the songs.',
     'My seat is in row Z. There is weather up there.',
   ],
+  airport: [
+    'I got here five hours early. My wife says that is late.',
+    'They took my yogurt. We had plans.',
+    'Which belt is Seattle? They all look like Seattle.',
+    'I am not lost. I am pre-boarding.',
+    'I paid eleven dollars for a banana and now we are a couple.',
+    'My bag is in Portland. I have never been to Portland.',
+  ],
+  ramp: [
+    'Fragile means it goes on top. Usually.',
+    'If you wave these at a pilot, he comes. It is the best part.',
+    'You cannot stand here. I cannot stand here either, but I am paid.',
+    'That one ticks. We are told it is a toothbrush.',
+  ],
   creek: [
     'He lives on a boat. His rent goes up with the tide.',
     'I fell in once. I glowed until Thursday.',

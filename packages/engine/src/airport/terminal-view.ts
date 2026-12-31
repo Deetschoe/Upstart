@@ -5,7 +5,9 @@ import { InstancedMesh, Mesh, Object3D } from 'three';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Building } from '../sights/scene.js';
 import type { Crowd } from '../wharf/crowd.js';
+import type { Blocker } from '../world/blockers.js';
 
+import { createApron, type Apron } from './apron.js';
 import { minuteOf, SERVICES } from './flights.js';
 import { boardsKey, drawBoards, drawInside } from './hall-mesh.js';
 import { SHUT } from './hall-plan.js';
@@ -29,6 +31,8 @@ const SEEN_M = 2600;
 const LOOK_IN_M = 75;
 const PUT_AWAY_M = 110;
 const GLASS_M = 500;
+/** From the city side there is nothing of the work on the stands to be seen. */
+const WORK_M = 700;
 /** How close somebody has to be for the doors to notice, which is how it is everywhere. */
 const DOOR_NEAR_M = 6;
 const DOOR_MPS = 3.4;
@@ -54,6 +58,7 @@ export interface ViewState {
 
 export interface TerminalView {
   update(frame: WorldFrame, state: ViewState): void;
+  collectBlockers(x: number, z: number, radiusM: number, out: Blocker[]): void;
   dispose(): void;
 }
 
@@ -72,6 +77,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
   let work: Generator<void> | null = null;
   let yard: Mesh | null = null;
   let planes: Planes | null = null;
+  let apron: Apron | null = null;
   let leaves: InstancedMesh | null = null;
   let bars: InstancedMesh | null = null;
   let doors: InstancedMesh | null = null;
@@ -142,6 +148,8 @@ export function createTerminalView(host: WorldHost): TerminalView {
       for (const side of [-0.7, 0.7]) door.box(side, 1.2, 0, 0.5, 1.1, 0.16, 0xa9c4cb, SKIN.sign, 0, true);
     }, 8, 'the doors to the planes');
     cars = many('airport-train', drawCar, CARS, 'the AirTrain');
+    apron = createApron(host);
+    yield;
     planes = createPlanes(budget, materials, mixer);
   } // prettier-ignore
 
@@ -271,7 +279,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
   }
 
   function hide(): void {
-    for (const mesh of [yard, leaves, bars, doors, cars, boards, ...(planes?.meshes ?? [])]) {
+    for (const mesh of [yard, leaves, bars, doors, cars, boards, ...(planes?.meshes ?? []), ...(apron?.meshes ?? [])]) {
       if (mesh !== null) mesh.visible = false;
     }
     for (const one of built) {
@@ -292,6 +300,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
           shown = false;
           hide();
           planes?.update([], 0, x, z, false);
+          apron?.update([], x, z, 0, false);
         }
         return;
       }
@@ -336,6 +345,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
         const minute = minuteOf(state.skyMs);
         const turns = SERVICES.map((one) => turnAt(one, minute, one.code === state.held));
         planes.update(turns, frame.elapsedS, x, z, far < SEEN_M);
+        apron?.update(turns, x, z, frame.elapsedS, far < WORK_M);
       }
       if (current === null || !isNear) return;
       const { terminal: t } = current;
@@ -347,6 +357,9 @@ export function createTerminalView(host: WorldHost): TerminalView {
       } else if (!wanted && open === 0) chimed = false;
       open = Math.min(1, Math.max(0, open + (wanted ? 1 : -1) * (DOOR_MPS / DOOR_HALF) * deltaS));
       setDoors(state);
+    },
+    collectBlockers(x, z, radiusM, out) {
+      apron?.collectBlockers(x, z, radiusM, out);
     },
     dispose() {
       work = null;
@@ -368,6 +381,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
         mesh?.dispose();
       }
       planes?.dispose();
+      apron?.dispose();
     },
   };
 } // prettier-ignore

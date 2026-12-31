@@ -26,7 +26,9 @@ export type ExtraPlace =
   | 'shore'
   | 'lab'
   | 'arena'
-  | 'creek';
+  | 'creek'
+  | 'airport'
+  | 'ramp';
 
 export type ExtraDoing =
   | 'walk'
