@@ -54,7 +54,13 @@ export function addStreetDoor(
   b.box(0, 0, 0.7, 1.5, 0.015, 1, { hex: 0x4a4038 });
 }
 
-export function buildLobby(building: CompanyBuilding, origin: Origin, night: boolean): CareerRoom {
+/** In the colour of whoever the building is known for, if it is known for anybody. */
+export function buildLobby(
+  building: CompanyBuilding,
+  origin: Origin,
+  night: boolean,
+  colour?: number,
+): CareerRoom {
   const random = dice(seedOf(building.id));
   const choose = (list: readonly number[]): number =>
     list[Math.floor(random() * list.length)] ?? 0xffffff;
@@ -68,7 +74,8 @@ export function buildLobby(building: CompanyBuilding, origin: Origin, night: boo
   );
   const { b } = kit;
   const stone = choose(STONES);
-  const accent = choose([0x3f6f6a, 0x8a4b3c, 0x4a5a86, 0x7a6a3a]);
+  const plain = choose([0x3f6f6a, 0x8a4b3c, 0x4a5a86, 0x7a6a3a]);
+  const accent = colour ?? plain;
   addShell(b, SIZE.depth / 2);
   plainWalls(kit, { hex: stone }, ['back', 'front', 'west', 'east']);
   kit.onWall('front', () => {

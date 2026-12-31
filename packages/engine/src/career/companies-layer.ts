@@ -36,7 +36,8 @@ import { buildLobby, LOBBY_ARRIVAL, LOBBY_ELEVATOR } from './lobby.js';
 import { staffLobby, staffOffice, stagePerson } from './office-people.js';
 import { FROM_ELEVATOR, type CareerRoom, type Origin } from './office-room.js';
 import { createSigns } from './office-signs.js';
-import { buildOffice, type Office } from './offices.js';
+import { accentOf } from './office-themes.js';
+import { buildOffice, hexOf, type Office } from './offices.js';
 
 const OWNER = 'companies';
 /** As far down as the shops, which are never open at the same time. */
@@ -154,8 +155,11 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   function colourOf(buildingId: string): string {
     const there = tenants.get(buildingId) ?? [];
     const known = there.find(({ tier }) => tier === 'landmark') ?? there[0];
-    return known?.colour ?? '#3f6f8f';
+    return known === undefined ? '#3f6f8f' : accentOf(known, there.indexOf(known));
   }
+  /** Which of the building's companies it is, so that the one upstairs gets another room. */
+  const neighbourOf = (company: CompanyRecord): number =>
+    Math.max(0, (tenants.get(company.buildingId) ?? []).indexOf(company));
 
   function setEntrances(): void {
     const entrances: Entrance[] = [...buildings.values()].map(({ id, name, door }) => ({
@@ -215,11 +219,14 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
     let office: Office | null = null;
     let built: CareerRoom;
     if (where.kind === 'lobby') {
-      signs.directory(where.building.name, tenants.get(where.building.id) ?? []);
-      built = buildLobby(where.building, origin, night);
+      const { id, name } = where.building;
+      const colour = colourOf(id);
+      signs.directory(name, tenants.get(id) ?? [], colour);
+      built = buildLobby(where.building, origin, night, hexOf(colour));
     } else {
-      signs.office(where.company);
-      built = office = buildOffice(where.company, origin, night);
+      const neighbour = neighbourOf(where.company);
+      signs.office(where.company, accentOf(where.company, neighbour));
+      built = office = buildOffice(where.company, origin, night, neighbour);
     }
     const paint = materials.get('interiors');
     const body = new Mesh(built.body, paint);
