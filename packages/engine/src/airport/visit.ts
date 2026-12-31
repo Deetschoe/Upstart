@@ -6,10 +6,11 @@ import type { Room, WorldFrame, WorldHost, WorldPose } from '../runtime/world-la
 import { reportCrime, wantedStars } from '../wanted/bus.js';
 import type { Blocker } from '../world/blockers.js';
 
+import { arrivalsAt, isAnybodyBy } from './arrivals.js';
 import { createAirportClock } from './clock.js';
 import { createCrowd, NOBODY } from './crowd.js';
 import { openEscape, type Escape } from './escape.js';
-import { boardOf, departureOf, serviceAt, servicesFrom, type Flight } from './flights.js';
+import { boardOf, departureOf, minuteOf, serviceAt, servicesFrom, type Flight } from './flights.js';
 import {
   ARCH, BART_SPOT, CHECK, DESK_A, gateDoor, KIOSKS, RIDE_SPOT, SHUT, SOLID, TAXI_STAND, TRAY_SPOT,
 } from './hall-plan.js'; // prettier-ignore
@@ -71,6 +72,8 @@ const NOT_SEEN_M = 40;
 const CLOCK_M = 3600;
 /** From here the way there is worth a sign on the compass. */
 const SIGN_M = 900;
+/** The door to a bridge stands open for this long after a plane is in. */
+const OFF_MIN = 2.6;
 /** Beside the aircraft door. */
 const ABOARD_M = 14.6;
 /** In the dark for longer than this, somebody is put down at the kerb instead. */
@@ -295,11 +298,13 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
   }
 
   /** Past somebody else's back while the bar was open for them, or over it. */
-  function notice(a: number): void {
+  function notice(a: number, b: number): void {
     // Whoever was put there by a respawn or a net correction never went past anybody.
     if (a - wasA > 3) return;
+    // On this side of the building there is only the way out, and it is guarded at its far end.
+    const isWayOut = b > SHUT.exit.b0;
     if (journey.stage === 'none' || journey.stage === 'ticketed') {
-      if (wasA <= CHECK.a && a > CHECK.a && !isTold) {
+      if (!isWayOut && wasA <= CHECK.a && a > CHECK.a && !isTold) {
         isTold = true;
         beep(2);
         card.show(journey.flight);
@@ -307,7 +312,8 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
       }
     }
     if (journey.stage === 'cleared' || journey.stage === 'searched') return;
-    if (wasA <= ARCH.a && a > ARCH.a && a < ARCH.a + 2 && !isKnownToPolice) {
+    const line = isWayOut ? SHUT.exit.a1 : ARCH.a;
+    if (wasA <= line && a > line && a < line + 2 && !isKnownToPolice) {
       isKnownToPolice = true;
       beep(6, 2.9);
       host.haptics.play('hurt');
@@ -408,15 +414,20 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
    */
   function setBars(a: number, on: { gate: Gate; out: number } | null): void {
     const { stage } = journey;
+    const minute = minuteOf(skyMs());
+    const isOut = isAnybodyBy(t, minute, [SHUT.exit.a0, 24], 2.4);
     const wanted: Record<BarId, boolean> = {
       check: a < CHECK.a && (stage === 'none' || stage === 'ticketed') && !crowd.atCheck,
       arch: a < ARCH.a && stage !== 'searched' && stage !== 'cleared' && !crowd.atArch,
-      exit: a < SHUT.exit.a1 && stage !== 'cleared',
+      exit: a < SHUT.exit.a1 && stage !== 'cleared' && !isOut,
     };
     const door =
       on !== null
         ? on.gate.id
-        : (journey.boarding ?? (crowd.atGate ? (shownGate?.id ?? null) : null));
+        : (journey.boarding ??
+          (crowd.atGate
+            ? (shownGate?.id ?? null)
+            : (arrivalsAt(t, minute).find(({ sinceMin }) => sinceMin < OFF_MIN)?.gate.id ?? null)));
     if (door === doorOf && BARS.every((id) => shut[id] === wanted[id])) return;
     Object.assign(shut, wanted);
     doorOf = door;
@@ -602,9 +613,9 @@ export function createVisit(host: WorldHost, shelf: TicketShelf | null = browser
       if (away > 120) return;
       if (isStaged && !frame.held) crowd.update(Math.min(frame.deltaS, 0.1), a, b);
       if (inside) {
-        notice(a);
+        notice(a, b);
         wasA = a;
-        if (a > ARCH.a + 0.4 && journey.passArch()) throughArch();
+        if (a > ARCH.a + 0.4 && b < SHUT.exit.b0 && journey.passArch()) throughArch();
       }
       setBars(a, on);
       if (how !== 'onFoot' || flying || !alive || detached || panel !== null || escape !== null) {

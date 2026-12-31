@@ -79,7 +79,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
       collect(inParks, x, z, radiusM, out);
       if (Math.hypot(x - FRONT_X, z - DOOR_Z) > AIRPORT_M) return;
       collect(visit.solid, x, z, radiusM, out);
-      if (visit.view.terminal === null) terminal.collectBlockers(x, z, radiusM, out);
+      if (visit.room === null) terminal.collectBlockers(x, z, radiusM, out);
       for (const { terminal: each, blockers } of SOLID) {
         if (each.id !== visit.view.terminal) collect(blockers, x, z, radiusM, out);
       }

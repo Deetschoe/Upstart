@@ -8,6 +8,7 @@ import type { Crowd } from '../wharf/crowd.js';
 import type { Blocker } from '../world/blockers.js';
 
 import { createApron, type Apron } from './apron.js';
+import { createClaimHall, type ClaimHall } from './claim.js';
 import { minuteOf, SERVICES } from './flights.js';
 import { boardsKey, drawBoards, drawInside } from './hall-mesh.js';
 import { SHUT } from './hall-plan.js';
@@ -78,6 +79,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
   let yard: Mesh | null = null;
   let planes: Planes | null = null;
   let apron: Apron | null = null;
+  let landed: ClaimHall | null = null;
   let leaves: InstancedMesh | null = null;
   let bars: InstancedMesh | null = null;
   let doors: InstancedMesh | null = null;
@@ -150,6 +152,8 @@ export function createTerminalView(host: WorldHost): TerminalView {
     cars = many('airport-train', drawCar, CARS, 'the AirTrain');
     apron = createApron(host);
     yield;
+    landed = createClaimHall(host);
+    yield;
     planes = createPlanes(budget, materials, mixer);
   } // prettier-ignore
 
@@ -208,7 +212,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
     boardsIn -= deltaS;
     if (current?.inside == null || boardsIn > 0) return;
     boardsIn = BOARDS_S;
-    const word = `${current.terminal.id} ${state.held ?? ''} ${boardsKey(state.skyMs, state.held)}`;
+    const word = `${current.terminal.id} ${state.held ?? ''} ${boardsKey(current.terminal, state.skyMs, state.held)}`;
     if (word === boardsOf) return;
     boardsOf = word;
     drop('airport-boards', boards);
@@ -301,6 +305,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
           hide();
           planes?.update([], 0, x, z, false);
           apron?.update([], x, z, 0, false);
+          landed?.hide();
         }
         return;
       }
@@ -346,6 +351,8 @@ export function createTerminalView(host: WorldHost): TerminalView {
         const turns = SERVICES.map((one) => turnAt(one, minute, one.code === state.held));
         planes.update(turns, frame.elapsedS, x, z, far < SEEN_M);
         apron?.update(turns, x, z, frame.elapsedS, far < WORK_M);
+        if (current !== null && isNear && current.inside !== null) landed?.update(current.terminal, minute, x, z, frame.elapsedS);
+        else landed?.hide();
       }
       if (current === null || !isNear) return;
       const { terminal: t } = current;
@@ -382,6 +389,7 @@ export function createTerminalView(host: WorldHost): TerminalView {
       }
       planes?.dispose();
       apron?.dispose();
+      landed?.dispose();
     },
   };
 } // prettier-ignore

@@ -27,6 +27,8 @@ export interface Stance {
   readonly walkedM: number | null;
   readonly bearing?: Bearing;
   readonly mps?: number;
+  /** Whether the suitcase of whoever has one is with them. It is unless this says otherwise. */
+  readonly hasCase?: boolean;
 }
 
 export interface FigureLooks {
@@ -194,6 +196,11 @@ export function createFigures(
         const by = part < PARTS ? (turns[part] ?? 0) : 0;
         const [ps, pc] = [Math.sin(by), Math.cos(by)];
         const isCarried = part > 0 && part < 4;
+        // Left at home: every corner of it in one place.
+        if (part === PARTS && stance.hasCase === false) {
+          for (; k < end; k += 1) out.set([ox, oy, oz], k * 3);
+          break;
+        }
         for (; k < end; k += 1) {
           const x = flat[k * 3] ?? 0;
           const y0 = (flat[k * 3 + 1] ?? 0) - jy;

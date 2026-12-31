@@ -66,7 +66,13 @@ export interface Terminal extends Placing {
   readonly gates: readonly Gate[];
   /** Offices either side of the hall, which nobody is let into. */
   readonly wings: readonly Box[];
+  /** Whether bags come back here, in the wing on the right. */
+  readonly hasClaim: boolean;
 }
+
+/** The hall the bags come back in, and the way to it off the way out from the gates. */
+export const CLAIM = box(30, 58, 33, 74, 4.6);
+export const CLAIM_WAY = box(46, 52, 28, 33, 3.4);
 
 const gate = (id: string, a: number, b: number, outA: number, outB: number): Gate =>
   Object.freeze({ id, a, b, outA, outB });
@@ -105,6 +111,7 @@ function forked(
     ]),
     gates: Object.freeze([...gates(left, -1), ...gates(right, 1)]),
     wings: Object.freeze([box(0, 60, -80, -32.6, 9.5), box(0, 60, 32.6, 80, 9.5)]),
+    hasClaim: true,
   });
 }
 
@@ -125,6 +132,7 @@ function alongside(id: TerminalId, letter: string, side: 1 | -1): Terminal {
       gate(`${letter}5`, 62, side * 146, -1, 0),
     ]),
     wings: Object.freeze([]),
+    hasClaim: false,
   });
 }
 
@@ -148,6 +156,7 @@ export const TERMINALS: readonly Terminal[] = Object.freeze([
       gate('D6', 184, 13, 0, 1),
     ]),
     wings: Object.freeze([box(0, 86, -80, -32.6, 9.5), box(0, 86, 32.6, 80, 9.5)]),
+    hasClaim: true,
   }),
   forked('t3', 'Terminal 3', '3', 'F', 'E'),
   alongside('intlG', 'G', 1),
@@ -251,6 +260,9 @@ export function wallsOf(t: Terminal): readonly Wall[] {
         ...t.gates
           .filter((one) => one.outB === side && Math.abs(one.b - b) < NEAR)
           .map((one) => [one.a - GATE_HALF, one.a + GATE_HALF] as const),
+        ...(t.hasClaim && room === HALL_FLOOR && side > 0
+          ? [[CLAIM_WAY.a0, CLAIM_WAY.a1] as const]
+          : []),
       ];
       for (const [a0, a1] of without(room.a0, room.a1, holes)) {
         const [b0, b1] = side < 0 ? [b - WALL_THICK, b] : [b, b + WALL_THICK];
@@ -304,6 +316,11 @@ export function onBridge(t: Terminal, a: number, b: number): { gate: Gate; out: 
 /** Whether a point is on a floor of this terminal, the bridges not counted. */
 export function insideTerminal(t: Terminal, a: number, b: number): boolean {
   if (a > 0.4 && a <= HALL.gates && Math.abs(b) < HALL.half) return true;
+  if (
+    t.hasClaim &&
+    [CLAIM, CLAIM_WAY].some((f) => a >= f.a0 && a <= f.a1 && b >= f.b0 && b <= f.b1)
+  )
+    return true;
   return t.floors.some((f) => a >= f.a0 && a <= f.a1 && b >= f.b0 && b <= f.b1);
 }
 

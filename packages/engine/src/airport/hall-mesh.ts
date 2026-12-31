@@ -3,6 +3,7 @@
  * that the halls are as bright at three in the morning as they are at noon.
  */
 
+import { arrivalsAt } from './arrivals.js';
 import {
   board, BOARD, DARK, FACES_DOOR, FACES_IN, FACES_LEFT, FACES_RIGHT, label, lineLong, planShape, put, stand, STEEL,
   WALL, WHITE, YELLOW,
@@ -11,15 +12,17 @@ import {
   airlinesOf,
   boardOf,
   clockOf,
+  minuteOf,
   serviceAt,
   SERVICES,
   servicesFrom,
   type Departure,
 } from './flights.js';
 import {
-  ARCH, BACK_ROOMS, BELT, benchesOf, CAFE, CHECK, DESK_A, DESKS, gateDesk, KIOSKS, OPEN_DESK, pierShops, PODIUM,
+  ARCH, backRoomsOf, BELT, benchesOf, CAFE, CHECK, DESK_A, DESKS, gateDesk, KIOSKS, OPEN_DESK, pierShops, PODIUM,
   RIDE_STAND, ropesOf, SHOP_FRONTS, TUNNEL, type Rope,
 } from './hall-plan.js'; // prettier-ignore
+import { drawClaim, drawClaimBoards, drawCrewDoor } from './claim-mesh.js';
 import { passengersOf } from './passengers.js';
 import { SKIN, type Shape } from './shape.js';
 import type { TerminalId } from './site.js';
@@ -77,7 +80,7 @@ function hallWalls(shape: Shape, t: Terminal, manner: Manner): void {
     put(shape, a, 0, b, alongA ? long : 0.16, w.high, alongA ? 0.16 : long, WALL);
     put(shape, a, 0, b, alongA ? long : 0.24, 0.35, alongA ? 0.24 : long, 0x6b7378);
   }
-  for (const room of BACK_ROOMS) {
+  for (const room of backRoomsOf(t)) {
     stand(shape, room, WALL);
     // Stands a little proud of the wall, or the two flicker against each other.
     const { a0, a1, b0, b1 } = room;
@@ -374,6 +377,9 @@ export function* drawInside(t: Terminal): Generator<void, Shape> {
   board(shape, ['RIDES HOME', 'WAYMORE / BART'], RIDE_STAND.a1 + 0.1, 0.9, 16, 2.5, 1.1, FACES_IN, 0x9fdbe2, 0x14323d);
   yield;
   for (const g of t.gates) gateRoom(shape, g, manner);
+  yield;
+  drawCrewDoor(shape);
+  if (t.hasClaim) drawClaim(shape, manner.main);
   return shape;
 } // prettier-ignore
 
@@ -431,14 +437,18 @@ export function drawBoards(t: Terminal, skyMs: number, held: string | null): Sha
     label(shape, `${one.flight.code}  ${clockOf(one.atMin)}`, sa, SCREEN_Y + 0.75, sb, 0.26, back, 0xb9c4c8);
     label(shape, one.status, sa, SCREEN_Y + 0.2, sb, 0.32, back, INKS[one.status]);
   }
+  if (t.hasClaim) drawClaimBoards(shape, t, minuteOf(skyMs));
   return shape;
 } // prettier-ignore
 
 /** Whether the boards would say something else now, as a word to compare. */
-export const boardsKey = (skyMs: number, held: string | null): string =>
-  boardOf(SERVICES, skyMs, held)
-    .map((one) => `${one.flight.code}${String(one.atMin)}${one.status}`)
-    .join();
+export const boardsKey = (t: Terminal, skyMs: number, held: string | null): string =>
+  [
+    ...boardOf(SERVICES, skyMs, held).map(
+      (one) => `${one.flight.code}${String(one.atMin)}${one.status}`,
+    ),
+    ...arrivalsAt(t, minuteOf(skyMs)).map((one) => `${one.service.code}${String(one.belt)}`),
+  ].join();
 
 /** A lumpy stone of fog: an octahedron, cut once. */
 function blob(shape: Shape, x: number, y: number, z: number, size: number, hex: number): void {

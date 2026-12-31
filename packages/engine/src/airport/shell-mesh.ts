@@ -1,11 +1,11 @@
 /** A terminal from outside, in its own plan: roofs, glass, name, kerb, and a bridge to every plane. */
 
 import { DARK, FACES_DOOR, label, planShape, put, stand, STEEL, WHITE, YELLOW } from './draw.js';
-import { BOLLARD_A, BOLLARDS, COLUMN_A, COLUMNS, GLASS_WALLS } from './hall-plan.js';
+import { BOLLARD_A, BOLLARDS, COLUMN_A, COLUMNS, GLASS_WALLS, wingsOf } from './hall-plan.js';
 import { SKIN, type Shape } from './shape.js';
 import { panel } from './signs.js';
 import {
-  atGate, BRIDGE, DOOR_HALF, HALL, headingOut, PIER_HIGH, roofAt, wallsOf, type Gate, type Terminal,
+  atGate, BRIDGE, CLAIM_WAY, DOOR_HALF, HALL, headingOut, PIER_HIGH, roofAt, wallsOf, type Gate, type Terminal,
 } from './terminals.js'; // prettier-ignore
 
 const WINDOW = 0x5d7f8c;
@@ -19,7 +19,11 @@ const PANE_M = 4;
 
 function wings(shape: Shape, t: Terminal): void {
   for (const w of t.wings) {
-    stand(shape, w, WHITE, SKIN.plain);
+    if (!t.hasClaim || w.b0 < 0) stand(shape, w, WHITE, SKIN.plain);
+    // There is a hall in this one, so it has no wall of its own on the side of the way in.
+    else
+      for (const part of wingsOf(t).filter(({ b1 }) => b1 === w.b1))
+        stand(shape, part, WHITE, SKIN.plain);
     const [long, wide] = [w.a1 - w.a0, w.b1 - w.b0];
     const [midA, midB] = [(w.a0 + w.a1) / 2, (w.b0 + w.b1) / 2];
     const outer = midB < 0 ? w.b0 : w.b1;
@@ -98,6 +102,10 @@ function lowRoofs(shape: Shape, t: Terminal): void {
 
 /** Solid round the hall; past security a sill, bars, and glass between them. */
 function walls(shape: Shape, glass: Shape, t: Terminal): void {
+  if (t.hasClaim) {
+    const { a0, a1, high } = CLAIM_WAY;
+    stand(shape, { a0, a1, b0: HALL.half, b1: HALL.half + 0.6, high: HALL.eaves }, WHITE, SKIN.plain, high);
+  }
   for (const w of wallsOf(t)) {
     if (w.high > PIER_HIGH) {
       stand(shape, w, WHITE, SKIN.plain);

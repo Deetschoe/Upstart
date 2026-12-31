@@ -55,8 +55,9 @@ describe('the work on a stand', () => {
           const was = last.get(name);
           if (was === undefined) continue;
           const word = `${name} at ${when}`;
-          expect(Math.hypot(rig.x - was.x, rig.z - was.z), word).toBeLessThan(4.6);
-          expect(Math.cos(rig.headingRad - was.headingRad), word).toBeGreaterThan(0.6);
+          // `expect` costs more than all the rest here, so it is only asked for what is wrong.
+          if (Math.hypot(rig.x - was.x, rig.z - was.z) >= 4.6) expect.fail(`${word} jumps`);
+          if (Math.cos(rig.headingRad - was.headingRad) <= 0.6) expect.fail(`${word} spins`);
         }
         const solid = [...now.values()].filter(({ kind }) => HALF[kind] !== undefined);
         solid.forEach((one, n) => {
@@ -64,7 +65,9 @@ describe('the work on a stand', () => {
             // A train is coupled, and leans into its corners.
             if ([one.kind, other.kind].every((kind) => kind === 'cart' || kind === 'tractor'))
               continue;
-            expect(touch(one, other), `${one.kind} and ${other.kind} at ${when}`).toBe(false);
+            // Far apart is far apart, whichever way they face.
+            if (Math.hypot(one.x - other.x, one.z - other.z) > 8.1) continue;
+            if (touch(one, other)) expect.fail(`${one.kind} meets ${other.kind} at ${when}`);
           }
         });
         last = now;

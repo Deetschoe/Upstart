@@ -7,18 +7,73 @@ import type { Blocker } from '../world/blockers.js';
 
 import { FLOOR_Y, GARAGE, TOWER } from './site.js';
 import {
-  box, DOOR_HALF, gateBox, HALL, TERMINALS, toBlocker, wallsOf, BRIDGE, WALL_THICK, type Box, type Gate, type Terminal,
+  box, CLAIM, CLAIM_WAY, DOOR_HALF, gateBox, HALL, TERMINALS, toBlocker, wallsOf, BRIDGE, WALL_THICK, type Box, type Gate, type Terminal,
 } from './terminals.js'; // prettier-ignore
 
 /** Glass either side of the doors that never moves. */
 const FRONT_THICK = 0.3;
 
 /** The rooms nobody is let into, which is most of an airport. */
-export const BACK_ROOMS: readonly Box[] = Object.freeze([
+export const backRoomsOf = (t: Terminal): readonly Box[] => [
   box(40, 62, -32, -13, HALL.partition),
   box(40, 62, 9, 20, HALL.partition),
-  box(40, 62, 28, 32, HALL.partition),
+  ...(t.hasClaim
+    ? [box(40, CLAIM_WAY.a0, 28, 32, HALL.partition), box(CLAIM_WAY.a1, 62, 28, 32, HALL.partition)]
+    : [box(40, 62, 28, 32, HALL.partition)]),
+];
+
+/** What of a wing nobody can walk into, which is all of it but the hall the bags come back in. */
+export const wingsOf = (t: Terminal): readonly Box[] =>
+  t.wings.flatMap((w) => {
+    if (!t.hasClaim || w.b0 < 0) return [w];
+    const { a0, a1, b0, b1 } = CLAIM;
+    return [
+      box(w.a0, a0, w.b0, w.b1, w.high),
+      box(a1, w.a1, w.b0, w.b1, w.high),
+      box(a0, a1, b1, w.b1, w.high),
+      box(a0, CLAIM_WAY.a0, w.b0, b0, w.high),
+      box(CLAIM_WAY.a1, a1, w.b0, b0, w.high),
+    ];
+  });
+
+/** Two belts that go round and round: straight for `half` either side of the middle, then a bend. */
+export interface Belt {
+  readonly a: number;
+  readonly b: number;
+}
+export const BELTS: readonly [Belt, Belt] = Object.freeze([
+  Object.freeze({ a: 44, b: 46 }),
+  Object.freeze({ a: 44, b: 62 }),
 ]);
+/** `bend` to the middle of the belt, `outer` to its edge. */
+export const BELT_ROUND = Object.freeze({ half: 5.4, bend: 1.25, outer: 1.7 });
+/** For whoever's bag has gone to Denver, and for whoever wants a car. */
+export const LOST_DESK = box(55.4, 56.2, 65, 71, 1.1);
+export const LOST_SPOT = Object.freeze({ a: 54.2, b: 68 });
+export const RENTAL_DESK = box(32, 32.8, 50, 58, 1.1);
+export const RENTAL_SPOT = Object.freeze({ a: 34, b: 54 });
+export const CLAIM_COLUMNS = Object.freeze([
+  Object.freeze({ a: 38, b: 54 }),
+  Object.freeze({ a: 50, b: 54 }),
+]);
+export const CLAIM_BENCHES: readonly Box[] = Object.freeze([
+  box(56.8, 57.6, 41, 46, 0.95),
+  box(56.8, 57.6, 48, 53, 0.95),
+]);
+/** Where crews come from and go to. */
+export const CREW_DOOR = Object.freeze({ a: 62, b: -16 });
+
+const claimThings = (): readonly Box[] => [
+  ...BELTS.map(({ a, b }) => {
+    const [long, wide] = [BELT_ROUND.half + BELT_ROUND.outer, BELT_ROUND.outer];
+    return box(a - long, a + long, b - wide, b + wide, 1.2);
+  }),
+  ...CLAIM_COLUMNS.map(({ a, b }) => box(a - 0.35, a + 0.35, b - 0.35, b + 0.35, 4)),
+  ...CLAIM_BENCHES,
+  box(33, 33.8, 34.6, 38, 1),
+  LOST_DESK,
+  RENTAL_DESK,
+];
 
 /** The desks, from the far left to the one beside security. */
 export const DESKS: readonly number[] = Object.freeze([-29, -25, -21, -17, -13]);
@@ -156,8 +211,9 @@ function furniture(t: Terminal): Box[] {
     box(-FRONT_THICK, 0.3, -HALL.half, -DOOR_HALF, HALL.eaves),
     box(-FRONT_THICK, 0.3, DOOR_HALF, HALL.half, HALL.eaves),
     ...wallsOf(t),
-    ...t.wings,
-    ...BACK_ROOMS,
+    ...wingsOf(t),
+    ...backRoomsOf(t),
+    ...(t.hasClaim ? claimThings() : []),
     ...DESKS.map((b) => box(DESK_A, DESK_A + 1, b - 1.6, b + 1.6, 1.12)),
     // The wall behind the desks, and the end that keeps you out from behind them.
     box(35, 35.6, -32, -10.5, 5.5),
