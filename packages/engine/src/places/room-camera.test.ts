@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { armInRoom, armUnderLamps } from './room-camera.js';
+import { armInRoom, armUnderLamps, overShoulder } from './room-camera.js';
 
 const SIZE = { width: 8, depth: 10, height: 3.5 };
 const ORIGIN = { x: 100, y: -120, z: 50 };
@@ -63,5 +63,15 @@ describe('the camera indoors', () => {
     expect(under(1, 5)).toBe(1);
     expect(under(0, 8.2)).toBe(1);
     expect(under(0, 7.6)).toBe(1);
+  });
+});
+
+describe('the camera behind somebody who eats', () => {
+  it('looks over the shoulder with more room behind it', () => {
+    const beside = (x: number, headingRad: number): number =>
+      Math.sin(overShoulder(SIZE, { x, z: 5, headingRad }) - headingRad);
+    // Facing the back wall, the camera swings out to the middle of the room.
+    expect(beside(3.2, 0)).toBeGreaterThan(0.5);
+    expect(beside(-3.2, 0)).toBeLessThan(-0.5);
   });
 });

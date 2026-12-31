@@ -1,6 +1,6 @@
 /** La Taqueria, 2889 Mission: white arches, no rice in anything, and burritos finished on the iron. */
 
-import { bowl, fold, glass, heap, plate, roll, soup, strewn, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
+import { bowl, fold, glass, heap, plate, roll, soup, strewn, tile, tray, wedge, wood, type Part } from '../dish.js'; // prettier-ignore
 import { arch, condiments, counterAt, framed, garland, griddle, hood, jars, pot, range } from '../fittings.js'; // prettier-ignore
 import { chop, sizzle } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -79,22 +79,15 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        -1.4,
-        6.7,
-        4.2,
-        { front: { region: 'tile', hex: 0x3d6fa8 }, top: 0xe9dcc2, till: 1.2 },
-        (y) => {
-          // prettier-ignore
-          // Everything that goes into it, in a row, and where the rice would be: nothing.
-          [0x7a3d20, 0x9a5a30, 0x3a2420, 0x86b049, 0xfaf6ea, 0xc21f2a].forEach((hex, i) => {
+      counterAt(kit, -1.4, 6.7, 4.2, { front: tile(0x3d6fa8), top: 0xe9dcc2, till: 1.2 }, (y) => {
+        // prettier-ignore
+        // Everything that goes into it, in a row, and where the rice would be: nothing.
+        [0x7a3d20, 0x9a5a30, 0x3a2420, 0x86b049, 0xfaf6ea, 0xc21f2a].forEach((hex, i) => {
           b.box(-1.85 + i * 0.36, y, 0.04, 0.33, 0.06, 0.4, { hex: 0xb4bcc0 });
           if (i !== 2) b.box(-1.85 + i * 0.36, y + 0.055, 0.04, 0.28, 0.014, 0.35, { hex });
         });
-        },
-      );
-      const y = griddle(kit, IRON.x, IRON.z, 2.2, { region: 'tile', hex: 0x3d6fa8 });
+      });
+      const y = griddle(kit, IRON.x, IRON.z, 2.2, tile(0x3d6fa8));
       for (let i = 0; i < 4; i += 1) b.tin(IRON.x - 0.8 + (i % 2) * 0.24, y, IRON.z + 0.16 - Math.floor(i / 2) * 0.25, 0.1, 0.1, 0.006, { hex: PALE }, { sides: 11 }); // prettier-ignore
       range(kit, -1.2, 8.45, 3, Math.PI, (h) => {
         pot(b, -1, h, 0, 0.26, 0.34, 0x9aa2a6, 0x9a5a30);
@@ -139,7 +132,7 @@ export const RESTAURANT: Restaurant = {
     const y = 0.985;
     const burrito = (name: string, hex: number, stripe: number) => loose(stage, name, [x + 0.1, y, z - 0.1], (b) => { roll(0, 0, 0.27, 0.05, hex, { n: 1, end: 0x8a5a34, stripe }).build(b, 0); }); // prettier-ignore
     const [pale, gold] = [burrito('pale', PALE, 0xd9bd8a), burrito('gold', GOLDEN, 0x9a6226)];
-    const iron = loose(stage, 'iron', [x + 0.1, y + 0.12, z - 0.1], (b) => { b.box(0, 0, 0, 0.36, 0.03, 0.18, { hex: 0x3a3634 }); b.box(0, 0.03, 0, 0.03, 0.06, 0.03, { hex: 0x3a3634 }); b.box(0, 0.09, 0, 0.16, 0.03, 0.035, { region: 'wood', hex: BROWN }); }); // prettier-ignore
+    const iron = loose(stage, 'iron', [x + 0.1, y + 0.12, z - 0.1], (b) => { b.box(0, 0, 0, 0.36, 0.03, 0.18, { hex: 0x3a3634 }); b.box(0, 0.03, 0, 0.03, 0.06, 0.03, { hex: 0x3a3634 }); b.box(0, 0.09, 0, 0.16, 0.03, 0.035, wood(BROWN)); }); // prettier-ignore
     return pastime(stage, {
       x: x - 0.1,
       z: z - 0.85,

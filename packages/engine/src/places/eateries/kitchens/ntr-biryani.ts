@@ -1,6 +1,6 @@
 /** NTR Biryani, 1142 Valencia: rice sealed into its pot with dough, in a room like a film poster. */
 
-import { balls, bowl, cup, glass, heap, leaf, plate, roll, STEEL, strewn, tray, wedge } from '../dish.js'; // prettier-ignore
+import { STEEL, balls, bowl, cup, glass, heap, leaf, plate, roll, strewn, tray, wedge } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, garland, hood, pot } from '../fittings.js';
 import { chop, clang } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';

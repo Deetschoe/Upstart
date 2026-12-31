@@ -1,6 +1,6 @@
 /** Shalimar, Jones Street in the Tenderloin: clay ovens, steel trays and no ceremony at all. */
 
-import { fold, glass, heap, plate, roll, round, slab, soup, bowl, STEEL, stick, strewn, tray, wedge } from '../dish.js'; // prettier-ignore
+import { STEEL, bowl, fold, glass, heap, plate, roll, round, slab, soup, stick, strewn, tile, tray, wedge } from '../dish.js'; // prettier-ignore
 import { condiments, counterAt, framed, hood, isNear, jars, pot, range, shelf, STEEL_PAINT, tube } from '../fittings.js'; // prettier-ignore
 import { clang, slap } from '../kitchen-sounds.js';
 import type { Restaurant } from '../restaurant.js';
@@ -40,7 +40,7 @@ export const RESTAURANT: Restaurant = {
     size: [7.2, 9.4, 3.2],
     walls: { hex: 0xf2ecdb },
     dado: { region: 'tile', hex: 0x6fae98, h: 1.35 },
-    back: { region: 'tile', hex: 0xe9e4d6 },
+    back: tile(0xe9e4d6),
     floor: { region: 'tile', hex: 0xb98d72, tile: 1.1 },
     ceiling: 0xe9e6dc,
     ambient: [0.62, 0.63, 0.6],
@@ -67,21 +67,14 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        1.2,
-        6.45,
-        3.2,
-        { front: { region: 'tile', hex: 0x3f8a74 }, top: 0xd5d8d6, till: -0.6 },
-        (y) => {
-          // prettier-ignore
-          // What there is today, in trays: point at it.
-          [0xd9701f, 0x5b7d2c, 0x9a3b1c, 0xe0b64a].forEach((hex, i) => {
+      counterAt(kit, 1.2, 6.45, 3.2, { front: tile(0x3f8a74), top: 0xd5d8d6, till: -0.6 }, (y) => {
+        // prettier-ignore
+        // What there is today, in trays: point at it.
+        [0xd9701f, 0x5b7d2c, 0x9a3b1c, 0xe0b64a].forEach((hex, i) => {
           b.box(0.1 + i * 0.32, y, 0, 0.29, 0.07, 0.42, STEEL_PAINT);
           b.box(0.1 + i * 0.32, y + 0.06, 0, 0.25, 0.015, 0.37, { hex });
         });
-        },
-      );
+      });
       range(kit, 1.9, 8.75, 2.6, Math.PI, (y) => {
         pot(b, -0.85, y, 0, 0.24, 0.3, 0x9aa2a6, 0xf0cf74);
         pot(b, -0.2, y, 0.02, 0.2, 0.14, 0x3a3532, 0xc9551f);

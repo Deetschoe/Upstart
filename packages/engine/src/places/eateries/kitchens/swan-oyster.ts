@@ -1,6 +1,6 @@
 /** Swan Oyster Depot, 1517 Polk: one marble counter, eighteen stools, and no other plans. */
 
-import { balls, bowl, glass, heap, leaf, plate, round, soup, strewn, wedge, type Part } from '../dish.js'; // prettier-ignore
+import { balls, bowl, glass, heap, leaf, plate, round, soup, strewn, tile, wedge, wood, type Part } from '../dish.js'; // prettier-ignore
 import { framed, globe, shelf } from '../fittings.js';
 import { clang, chop, pour } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -64,10 +64,10 @@ export const RESTAURANT: Restaurant = {
     (kit) => {
       const { b } = kit;
       // The counter. That is the restaurant.
-      bar(kit, { x: -0.6, z: 4.5, long: 6.4, along: 'z', side: -1, front: { region: 'tile', hex: WHITE }, top: { hex: MARBLE }, stool: NAVY, seats: 8, deep: 0.7 }); // prettier-ignore
+      bar(kit, { x: -0.6, z: 4.5, long: 6.4, along: 'z', side: -1, front: tile(WHITE), top: { hex: MARBLE }, stool: NAVY, seats: 8, deep: 0.7 }); // prettier-ignore
       for (let i = 0; i < 14; i += 1) b.box(-0.6 + Math.sin(i * 2.7) * 0.2, 0.756, 1.6 + i * 0.44, 0.3, 0.002, 0.02, { hex: 0xc4c6c8 }); // prettier-ignore
       // Behind it the ice, and everything that lay in the sea this morning.
-      b.box(2.05, 0, 3.4, 0.75, 0.8, 3.9, { region: 'tile', hex: WHITE });
+      b.box(2.05, 0, 3.4, 0.75, 0.8, 3.9, tile(WHITE));
       b.box(2.05, 0.8, 3.4, 0.7, 0.07, 3.8, { hex: ICE });
       for (let i = 0; i < 9; i += 1) {
         const z = 1.75 + i * 0.41;
@@ -80,10 +80,10 @@ export const RESTAURANT: Restaurant = {
     (kit) => {
       const { b } = kit;
       // Where one pays, at the far end, on more marble.
-      kit.b.at(-0.75, 0, 9.35, Math.PI, () => { kit.counter(1.9, 0.6, 1.05, { region: 'tile', hex: WHITE }, MARBLE); kit.till(-0.4, 1.06, 0, 0); b.tin(0.45, 1.06, 0, 0.12, 0.16, 0.16, { hex: 0xc7ced2 }, { sides: 10, top: { hex: ICE } }); }); // prettier-ignore
+      kit.b.at(-0.75, 0, 9.35, Math.PI, () => { kit.counter(1.9, 0.6, 1.05, tile(WHITE), MARBLE); kit.till(-0.4, 1.06, 0, 0); b.tin(0.45, 1.06, 0, 0.12, 0.16, 0.16, { hex: 0xc7ced2 }, { sides: 10, top: { hex: ICE } }); }); // prettier-ignore
       kit.solid(-1.7, 9.05, 0.2, 9.65, 1.06);
       const { x, y, z } = BED;
-      b.box(x + 0.25, 0, z + 0.15, 1.5, y - 0.09, 0.85, { region: 'tile', hex: WHITE });
+      b.box(x + 0.25, 0, z + 0.15, 1.5, y - 0.09, 0.85, tile(WHITE));
       b.box(x + 0.25, y - 0.09, z + 0.15, 1.56, 0.05, 0.91, { hex: MARBLE });
       b.box(x + 0.25, y - 0.04, z + 0.2, 1.4, 0.04, 0.72, { hex: ICE });
       for (let i = 0; i < 14; i += 1) b.tin(x + 0.3 + (i % 5) * 0.15, y, z + 0.2 + Math.floor(i / 5) * 0.14, 0.045, 0.06, 0.03, { hex: SHELL }, { sides: 7 }); // prettier-ignore
@@ -113,7 +113,7 @@ export const RESTAURANT: Restaurant = {
     const spot = [x, y + 0.03, z - 0.02] as const;
     const base = loose(stage, 'shell', [...spot], (b) => { b.tin(0, 0, 0, 0.09, 0.13, 0.04, { hex: SHELL }, { sides: 11, top: { hex: 0xefe6da } }); b.tin(0.01, 0.041, 0, 0.09, 0.05, 0.016, { hex: 0xcfc3b0 }, { sides: 9 }); b.tin(0.05, 0.043, 0.01, 0.03, 0.02, 0.012, { hex: 0x6f6a66 }, { sides: 7 }); }); // prettier-ignore
     const lid = loose(stage, 'lid', [...spot], (b) => { b.tin(0, 0.042, 0, 0.13, 0.06, 0.035, { hex: 0x9c988e }, { sides: 11 }); for (const r of [0.1, 0.075]) b.tin(0, 0.05 + (0.1 - r) * 0.5, 0, r + 0.012, r, 0.012, { hex: 0x77736c }, { sides: 11 }); }); // prettier-ignore
-    const knife = loose(stage, 'knife', [...spot], (b) => { b.box(0, 0.035, -0.17, 0.018, 0.006, 0.12, { hex: 0xc7ced2 }); b.box(0, 0.025, -0.28, 0.035, 0.03, 0.12, { region: 'wood', hex: 0x8a5a3a }); }); // prettier-ignore
+    const knife = loose(stage, 'knife', [...spot], (b) => { b.box(0, 0.035, -0.17, 0.018, 0.006, 0.12, { hex: 0xc7ced2 }); b.box(0, 0.025, -0.28, 0.035, 0.03, 0.12, wood(0x8a5a3a)); }); // prettier-ignore
     const lemon = loose(stage, 'lemon', [...spot], (b) => { b.tin(0, 0, 0, 0.035, 0.012, 0.03, { hex: 0xf0d23c }, { sides: 9 }); }); // prettier-ignore
     const pearl = loose(stage, 'pearl', [...spot], (b) => { b.tin(-0.04, 0.055, 0.02, 0.012, 0.018, 0.014, { hex: 0xffffff, glow: 0.6 }, { sides: 8 }); b.tin(-0.04, 0.069, 0.02, 0.018, 0.008, 0.012, { hex: 0xffffff, glow: 0.6 }, { sides: 8 }); }); // prettier-ignore
     let count = 0;

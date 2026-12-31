@@ -1,6 +1,6 @@
 /** Boudin at the Wharf: sourdough from a mother of 1849, soup in a loaf, and a crocodile. */
 
-import { balls, bowl, cup, fold, heap, plate, roll, round, soup, strewn, tray, type Part } from '../dish.js'; // prettier-ignore
+import { balls, bowl, cup, fold, heap, plate, roll, round, soup, strewn, tile, tray, wood, type Part } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, globe, shelf } from '../fittings.js';
 import { pour, slap } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -63,7 +63,7 @@ export const RESTAURANT: Restaurant = {
     size: [9.4, 9.6, 4],
     walls: { region: 'brick', hex: 0xb96a4a },
     dado: { hex: CREAM, h: 1 },
-    back: { region: 'tile', hex: CREAM },
+    back: tile(CREAM),
     floor: { region: 'wood', hex: 0xb98a5a, tile: 1.6 },
     ceiling: 0x2c2a2b,
     ambient: [0.6, 0.55, 0.48],
@@ -109,27 +109,20 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        1.4,
-        6.8,
-        5,
-        { front: { region: 'wood', hex: 0x8a5a3a }, top: CREAM, till: -1.3 },
-        (y) => {
-          // prettier-ignore
-          // The whole zoo, warm.
-          beast(b, 'crocodile', 1.6, y + 0.06, -0.05, 1.1);
-          beast(b, 'turtle', 0.75, y + 0.06, -0.05);
-          beast(b, 'crab', 0.2, y + 0.06, -0.05, 0.95);
-          beast(b, 'bear', -0.4, y + 0.06, -0.05);
-          b.box(0.85, y, -0.04, 3, 0.06, 0.56, { region: 'wood', hex: 0xe9c48a });
-        },
-      );
+      counterAt(kit, 1.4, 6.8, 5, { front: wood(0x8a5a3a), top: CREAM, till: -1.3 }, (y) => {
+        // prettier-ignore
+        // The whole zoo, warm.
+        beast(b, 'crocodile', 1.6, y + 0.06, -0.05, 1.1);
+        beast(b, 'turtle', 0.75, y + 0.06, -0.05);
+        beast(b, 'crab', 0.2, y + 0.06, -0.05, 0.95);
+        beast(b, 'bear', -0.4, y + 0.06, -0.05);
+        b.box(0.85, y, -0.04, 3, 0.06, 0.56, wood(0xe9c48a));
+      });
       kit.onWall('back', () => {
         // Behind the glass they bake, all day long, and pretend not to be looked at.
         b.box(-0.6, 0.55, 0.05, 6, 1.95, 0.02, { hex: 0xf3e2b8 });
         for (const x of [-2.4, 0.4]) { b.box(x, 0.7, 0.1, 1.5, 1.2, 0.1, { hex: 0x4a4e52 }); for (const y of [0.85, 1.2, 1.55]) { b.box(x, y, 0.16, 1.3, 0.24, 0.01, { hex: 0xff9a44, glow: 0.95 }); for (let i = 0; i < 4; i += 1) b.tin(x - 0.45 + i * 0.3, y, 0.2, 0.1, 0.06, 0.1, { hex: CRUST }, { sides: 8 }); } } // prettier-ignore
-        b.box(-1, 0.55, 0.45, 0.9, 0.35, 0.6, { region: 'wood', hex: 0xe9c48a });
+        b.box(-1, 0.55, 0.45, 0.9, 0.35, 0.6, wood(0xe9c48a));
         for (let i = 0; i < 6; i += 1) b.tin(-1.28 + (i % 3) * 0.28, 0.9, 0.32 + Math.floor(i / 3) * 0.25, 0.1, 0.06, 0.09, { hex: CREAM }, { sides: 9 }); // prettier-ignore
         for (let i = 0; i < 5; i += 1)
           b.box(-3.6 + i * 1.5, 0.55, 0.78, 0.07, 1.95, 0.07, { hex: NAVY });
@@ -175,7 +168,7 @@ export const RESTAURANT: Restaurant = {
     const flour = loose(stage, 'flour', [x, y + 0.1, z], (b) => { for (let i = 0; i < 24; i += 1) b.box(Math.sin(i * 2.4) * 0.05 * Math.sqrt(i), (i % 5) * 0.09, Math.cos(i * 2.4) * 0.05 * Math.sqrt(i), 0.022, 0.022, 0.022, { hex: 0xffffff }); }); // prettier-ignore
     // Four baskets, one after the other, round and round under the ceiling.
     const [wide, deep, all] = [2.4, 8.2, 21.2];
-    const baskets = [0, 1, 2, 3].map((i) => loose(stage, `basket${String(i)}`, [-1.5, 2.85, 0.5], (b) => { b.box(0, 0.1, 0, 0.42, 0.13, 0.42, { region: 'wood', hex: 0xb98a5a }); for (const [dx, dz] of [[-0.1, -0.1], [0.1, -0.06], [0, 0.11]] as const) b.tin(dx, 0.2, dz, 0.11, 0.06, 0.1, { hex: CRUST }, { sides: 8 }); for (const side of [-1, 1]) b.box(side * 0.2, 0.2, 0, 0.012, 0.27, 0.012, { hex: GOLD }); b.box(0, 0.45, 0, 0.42, 0.012, 0.03, { hex: GOLD }); })); // prettier-ignore
+    const baskets = [0, 1, 2, 3].map((i) => loose(stage, `basket${String(i)}`, [-1.5, 2.85, 0.5], (b) => { b.box(0, 0.1, 0, 0.42, 0.13, 0.42, wood(0xb98a5a)); for (const [dx, dz] of [[-0.1, -0.1], [0.1, -0.06], [0, 0.11]] as const) b.tin(dx, 0.2, dz, 0.11, 0.06, 0.1, { hex: CRUST }, { sides: 8 }); for (const side of [-1, 1]) b.box(side * 0.2, 0.2, 0, 0.012, 0.27, 0.012, { hex: GOLD }); b.box(0, 0.45, 0, 0.42, 0.012, 0.03, { hex: GOLD }); })); // prettier-ignore
     let pushed = 0;
     return pastime(stage, {
       x: x + 0.1,

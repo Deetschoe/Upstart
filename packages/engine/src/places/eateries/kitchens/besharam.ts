@@ -1,6 +1,6 @@
 /** Besharam, Minnesota Street in Dogpatch: Gujarati, shamelessly pink, and served in a circle. */
 
-import { balls, cup, fold, glass, heap, plate, round, STEEL, strewn, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
+import { STEEL, balls, cup, fold, glass, heap, plate, round, strewn, tile, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, globe, hatch, jars, shelf } from '../fittings.js';
 import { clang, pour } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -77,6 +77,7 @@ export const RESTAURANT: Restaurant = {
       ['#a8643c', `${dot(61, 74, 22)}M54 92h14v12H54z`],
       ['#24140c', 'M38 82Q30 44 62 44Q94 46 86 88Q104 120 88 132Q92 70 60 58Q42 62 38 82z'],
       ['#ffffff', `${dot(53, 76, 4.5)}${dot(70, 76, 4.5)}`],
+      ['#24140c', `${dot(54, 77, 2.4)}${dot(71, 77, 2.4)}`],
       ['#e0457b', `${dot(61, 65, 3)}M54 86q8 7 15 0-7 2-15 0z`],
       ['#f6c945', `${dot(40, 92, 4)}${dot(84, 92, 4)}M96 112h12v20H96z`],
     ]),
@@ -89,7 +90,7 @@ export const RESTAURANT: Restaurant = {
       });
       // Where the bowls stand to be filled from, sunk into a long tiled block.
       const { x, y, z } = SPREAD;
-      b.box(x, 0, z + 0.1, 2.9, y - 0.05, 1, { region: 'tile', hex: ORANGE });
+      b.box(x, 0, z + 0.1, 2.9, y - 0.05, 1, tile(ORANGE));
       b.box(x, y - 0.05, z + 0.1, 3, 0.05, 1.06, { hex: 0xf6ead8 });
       BOWLS.forEach((hex, i) => b.tin(x - 1.15 + i * 0.46, y, z + 0.32, 0.17, 0.2, 0.13, { hex: 0xc8963a }, { sides: 12, top: { hex } })); // prettier-ignore
       kit.solid(x - 1.45, z - 0.4, x + 1.45, z + 0.6, 1);

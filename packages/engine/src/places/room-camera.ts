@@ -68,6 +68,22 @@ export function armInRoom(
   return Math.min(sides, back, under, front + (1 - front) * ajar);
 }
 
+/** How far round from right behind him: far enough for the plate to come out from behind his head. */
+const ROUND_RAD = 0.95;
+
+/** Which way to look at somebody who sits down to eat: over the shoulder that has more room behind. */
+export function overShoulder(
+  size: RoomSize,
+  seat: { x: number; z: number; headingRad: number },
+): number {
+  // prettier-ignore
+  const at = { x: seat.x, y: 1.4, z: seat.z };
+  const behind = (lookRad: number): number =>
+    armInRoom(size, { x: 0, y: 0, z: 0 }, at, { x: seat.x - Math.sin(lookRad) * 3, y: 2.2, z: seat.z - Math.cos(lookRad) * 3 }, null); // prettier-ignore
+  const [one, other] = [seat.headingRad + ROUND_RAD, seat.headingRad - ROUND_RAD];
+  return behind(one) > behind(other) ? one : other;
+}
+
 /** The share of the way that is clear of lampshades. For somebody in a chair, who keeps still. */
 export function armUnderLamps(
   hung: readonly Point[],

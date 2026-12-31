@@ -1,6 +1,6 @@
 /** Udupi Palace, 1007 Valencia: South Indian and vegetarian, and dosas longer than the table. */
 
-import { round as disc, balls, cup, glass, heap, leaf, plate, roll, STEEL, strewn, tray } from '../dish.js'; // prettier-ignore
+import { STEEL, balls, cup, glass, heap, leaf, plate, roll, round as disc, strewn, tile, tray } from '../dish.js'; // prettier-ignore
 import { condiments, counterAt, framed, garland, hatch, hood, isNear, jars, pot, shelf } from '../fittings.js'; // prettier-ignore
 import { sizzle } from '../kitchen-sounds.js';
 import type { Restaurant } from '../restaurant.js';
@@ -21,7 +21,7 @@ export const RESTAURANT: Restaurant = {
     size: [6.6, 9.6, 3],
     walls: { hex: 0xf3b83f },
     dado: { hex: GREEN, h: 0.95 },
-    back: { region: 'tile', hex: 0xfaf3df },
+    back: tile(0xfaf3df),
     floor: { region: 'checker', hex: 0xf6e7cb, tile: 1.4 },
     ceiling: 0xfdf3dc,
     ambient: [0.6, 0.54, 0.45],
@@ -51,7 +51,7 @@ export const RESTAURANT: Restaurant = {
         b.tin(-0.1, y, 0.12, 0.1, 0.13, 0.05, { hex: 0xb8862f }, { sides: 10, top: { hex: MARIGOLD } }); // prettier-ignore
       });
       // The stone, long enough for two at once, in front of everybody.
-      b.box(1.2, 0, 8.15, 3, 0.9, 0.8, { region: 'tile', hex: 0xe9ded0 });
+      b.box(1.2, 0, 8.15, 3, 0.9, 0.8, tile(0xe9ded0));
       b.box(1.2, 0.9, 8.15, 2.9, 0.07, 0.76, { hex: 0x33373a });
       kit.solid(-0.3, 7.75, 2.7, 8.55, 1);
       pot(b, 2.35, 0.97, 8.2, 0.14, 0.16, STEEL, 0xf6efd9);

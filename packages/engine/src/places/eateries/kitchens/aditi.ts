@@ -1,6 +1,6 @@
 /** Aditi, 1101 Valencia: Andhra cooking under gold arches, and a griddle played like a drum. */
 
-import { balls, bowl, cup, fold, glass, heap, plate, roll, slab, STEEL, strewn, tray, wedge } from '../dish.js'; // prettier-ignore
+import { STEEL, balls, bowl, cup, fold, glass, heap, plate, roll, slab, strewn, tile, tray, wedge, wood } from '../dish.js'; // prettier-ignore
 import { arch, counterAt, framed, griddle, hatch, jars, shelf } from '../fittings.js';
 import { clang } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -66,7 +66,7 @@ export const RESTAURANT: Restaurant = {
         b.box(-0.83, y + 0.03, 0.02, 0.03, 0.15, 0.03, brass);
         b.box(-0.6, y + 0.23, 0.02, 0.13, 0.02, 0.15, { hex: 0xb8352a });
       });
-      griddle(kit, IRON.x, IRON.z, 2.3, { region: 'tile', hex: 0x8a3a64 });
+      griddle(kit, IRON.x, IRON.z, 2.3, tile(0x8a3a64));
       hatch(kit, -1.3, 1.5, GOLD, 1.15);
       kit.onWall('east', () => {
         for (const y of [1.45, 1.9]) shelf(b, 3.1, y, 2, 0x5a2c3e);
@@ -110,7 +110,7 @@ export const RESTAURANT: Restaurant = {
     const y = 0.97;
     const whole = loose(stage, 'parotta', [x, y, z], (b) => { for (const [dx, dz] of [[-0.12, 0], [0.12, 0.03]] as const) b.tin(dx, 0, dz, 0.15, 0.15, 0.02, { hex: PAROTTA }, { sides: 14, top: { hex: 0xeac98a } }); }); // prettier-ignore
     const bits = loose(stage, 'bits', [x, y, z], (b) => { for (let i = 0; i < 60; i += 1) { const [turn, out] = [i * 2.4, 0.3 * Math.sqrt(i / 60)]; b.at(Math.cos(turn) * out, 0, Math.sin(turn) * out * 0.8, i, () => { b.box(0, 0, 0, 0.055, 0.014 + (0.3 - out) * 0.16, 0.04, { hex: [PAROTTA, 0xc98a44, 0xa8542a, 0x6fa03c][i % 4] ?? PAROTTA }); }); } }); // prettier-ignore
-    const blades = [-1, 1].map((side) => loose(stage, `blade${String(side)}`, [x + side * 0.17, y + 0.02, z - 0.1], (b) => { b.box(0, 0, 0, 0.13, 0.1, 0.008, { hex: STEEL }); b.box(0, 0.1, 0, 0.13, 0.03, 0.03, { region: 'wood', hex: 0x8a5a34 }); })); // prettier-ignore
+    const blades = [-1, 1].map((side) => loose(stage, `blade${String(side)}`, [x + side * 0.17, y + 0.02, z - 0.1], (b) => { b.box(0, 0, 0, 0.13, 0.1, 0.008, { hex: STEEL }); b.box(0, 0.1, 0, 0.13, 0.03, 0.03, wood(0x8a5a34)); })); // prettier-ignore
     const hits = Array.from({ length: 6 }, (_, i) => ({ prompt: 'to chop', sound: strike(i % 2 === 0 ? 760 : 1020), gain: 0.5, lastsS: 0.12 })); // prettier-ignore
     return pastime(stage, {
       x,

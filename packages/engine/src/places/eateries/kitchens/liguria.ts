@@ -1,6 +1,6 @@
 /** Liguria Bakery, Stockton and Filbert: focaccia since 1911, and nothing at all besides. */
 
-import { cup, glass, heap, slab, strewn, tray, type Part } from '../dish.js';
+import { cup, glass, heap, slab, strewn, tray, wood, type Part } from '../dish.js';
 import { counterAt, framed, shelf, tube } from '../fittings.js';
 import { chop, clang, slap } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -64,26 +64,19 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        -1,
-        4.25,
-        2.8,
-        { front: { region: 'wood', hex: 0xc9b08a }, top: 0xe9e6df, till: 0.95 },
-        (y) => {
-          // prettier-ignore
-          // Sheets of it as they came out of the oven, and there are fewer every minute.
-          [[-0.95, CRUMB], [-0.35, 0xc23b22], [0.25, 0xe9c27a]].forEach(([x = 0, hex = 0], i) => {
+      counterAt(kit, -1, 4.25, 2.8, { front: wood(0xc9b08a), top: 0xe9e6df, till: 0.95 }, (y) => {
+        // prettier-ignore
+        // Sheets of it as they came out of the oven, and there are fewer every minute.
+        [[-0.95, CRUMB], [-0.35, 0xc23b22], [0.25, 0xe9c27a]].forEach(([x = 0, hex = 0], i) => {
           for (let k = 0; k < 3 - i; k += 1) b.box(x, y + k * 0.055, 0, 0.52, 0.045, 0.42, { hex: CRUST });
           b.box(x, y + (2 - i) * 0.055 + 0.045, 0, 0.48, 0.006, 0.38, { hex });
           for (let k = 0; k < 12; k += 1) b.tin(x - 0.18 + (k % 4) * 0.12, y + (2 - i) * 0.055 + 0.05, -0.12 + Math.floor(k / 4) * 0.12, 0.016, 0.02, 0.003, { hex: CRUST }, { sides: 6 }); // prettier-ignore
         });
-        },
-      );
+      });
       // The block it is cut and wrapped on, a roll of white paper, and the string overhead.
       const { x, y, z } = BLOCK;
-      b.box(x, 0, z, 1.5, y - 0.05, 0.8, { region: 'wood', hex: 0xc9b08a });
-      b.box(x, y - 0.05, z, 1.56, 0.05, 0.86, { region: 'wood', hex: 0xf0d8ac });
+      b.box(x, 0, z, 1.5, y - 0.05, 0.8, wood(0xc9b08a));
+      b.box(x, y - 0.05, z, 1.56, 0.05, 0.86, wood(0xf0d8ac));
       kit.solid(x - 0.78, z - 0.43, x + 0.78, z + 0.43, 1);
       b.at(x, y + 0.02, z + 0.3, 0, () => { b.box(0, 0, 0, 0.7, 0.13, 0.13, { hex: PAPER }); b.box(0, 0.04, 0, 0.84, 0.05, 0.05, { hex: 0x3a3634 }); }); // prettier-ignore
       b.tin(x + 0.55, 1.85, z, 0.05, 0.12, 0.16, { hex: 0xf3ead6 }, { sides: 10 });
@@ -96,12 +89,12 @@ export const RESTAURANT: Restaurant = {
         b.box(-0.5, 1.5, 0.17, 0.9, 0.035, 0.035, { hex: 0xb4bcc0 });
         shelf(b, 1.55, 1.3, 1.7, 0xc9b08a);
         for (let i = 0; i < 4; i += 1) b.box(1 + i * 0.36, 1.3, 0.13, 0.31, 0.12 + (i % 2) * 0.08, 0.2, { hex: PAPER }); // prettier-ignore
-        for (const x2 of [0.6, 0.72]) b.box(x2, 0.3, 0.06, 0.035, 2.4, 0.03, { region: 'wood', hex: 0xf0d8ac }); // prettier-ignore
+        for (const x2 of [0.6, 0.72]) b.box(x2, 0.3, 0.06, 0.035, 2.4, 0.03, wood(0xf0d8ac)); // prettier-ignore
       });
     },
     (kit) => {
       const { b } = kit;
-      for (const side of [-1, 1] as const) bar(kit, { x: side * 2.48, z: 1.45, long: 2, along: 'z', side: side === 1 ? -1 : 1, front: { hex: WHITE }, top: { region: 'wood', hex: 0xf0d8ac }, stool: GREEN, seats: 3, deep: 0.56 }); // prettier-ignore
+      for (const side of [-1, 1] as const) bar(kit, { x: side * 2.48, z: 1.45, long: 2, along: 'z', side: side === 1 ? -1 : 1, front: { hex: WHITE }, top: wood(0xf0d8ac), stool: GREEN, seats: 3, deep: 0.56 }); // prettier-ignore
       tube(kit, 0, 2.2, 2.2);
       kit.onWall('west', () => {
         framed(kit, 1.75, 1.35, 'mural', 1.7, 1.06, 0x3a2a20);

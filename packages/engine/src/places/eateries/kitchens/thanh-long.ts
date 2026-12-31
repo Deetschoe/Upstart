@@ -1,6 +1,6 @@
 /** Thanh Long, 4101 Judah: roasted crab with garlic, a bib, and no dignity whatsoever. */
 
-import { balls, bowl, fold, glass, heap, plate, roll, slab, strands, strewn, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
+import { balls, bowl, fold, glass, heap, plate, roll, slab, strands, strewn, tray, wedge, wood, type Part } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, hatch, jars, shelf } from '../fittings.js';
 import { chop, clang } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -78,24 +78,17 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        -1.6,
-        7.45,
-        3,
-        { front: { region: 'wood', hex: WOOD }, top: GOLD, till: 1.1 },
-        (y) => {
-          // prettier-ignore
-          for (let i = 0; i < 5; i += 1) b.tin(-1.1 + i * 0.16, y, 0.05, 0.035, 0.05, 0.13, { hex: 0xe6f0f2 }, { sides: 8 }); // prettier-ignore
-          b.box(0.1, y, 0, 0.5, 0.16, 0.34, { hex: CLOTH });
-          for (const dx of [-0.1, 0.12])
-            b.box(0.1 + dx, y + 0.04, 0.173, 0.12, 0.09, 0.006, { hex: CRAB });
-        },
-      );
+      counterAt(kit, -1.6, 7.45, 3, { front: wood(WOOD), top: GOLD, till: 1.1 }, (y) => {
+        // prettier-ignore
+        for (let i = 0; i < 5; i += 1) b.tin(-1.1 + i * 0.16, y, 0.05, 0.035, 0.05, 0.13, { hex: 0xe6f0f2 }, { sides: 8 }); // prettier-ignore
+        b.box(0.1, y, 0, 0.5, 0.16, 0.34, { hex: CLOTH });
+        for (const dx of [-0.1, 0.12])
+          b.box(0.1 + dx, y + 0.04, 0.173, 0.12, 0.09, 0.006, { hex: CRAB });
+      });
       // The kitchen, locked, with a window for the plates and a bolt for the curious.
       hatch(kit, -1.7, 1.5, GOLD, 1.15);
       kit.onWall('back', () => {
-        b.box(-1.9, 0, 0.03, 1, 2.1, 0.06, { region: 'wood', hex: 0x6b3a26 });
+        b.box(-1.9, 0, 0.03, 1, 2.1, 0.06, wood(0x6b3a26));
         b.box(-1.9, 0.95, 0.08, 0.95, 0.09, 0.05, { hex: 0x8d9698 });
         b.box(-1.55, 0.84, 0.13, 0.16, 0.2, 0.07, { hex: GOLD });
         b.box(-1.9, 1.5, 0.065, 0.55, 0.26, 0.012, { hex: 0xb5342a });
@@ -104,9 +97,9 @@ export const RESTAURANT: Restaurant = {
         jars(b, 0.2, 1.7, 0.13, 1.1, 5, [0x3a1a10, 0xb5342a, JADE], { h: 0.22, neck: 0.12 });
       });
       const { x, y, z } = BLOCK;
-      b.box(x, 0, z + 0.1, 1.7, y - 0.05, 0.9, { region: 'wood', hex: WOOD });
+      b.box(x, 0, z + 0.1, 1.7, y - 0.05, 0.9, wood(WOOD));
       b.box(x, y - 0.05, z + 0.1, 1.76, 0.05, 0.96, { hex: 0xd9cfbd });
-      b.box(x, y, z, 0.62, 0.035, 0.44, { region: 'wood', hex: 0xb98a5a });
+      b.box(x, y, z, 0.62, 0.035, 0.44, wood(0xb98a5a));
       for (const dx of [-0.6, 0.6]) whole(b, x + dx, y, z + 0.28, 0.85);
       kit.solid(x - 0.88, z - 0.38, x + 0.88, z + 0.58, 1);
     },
@@ -117,12 +110,12 @@ export const RESTAURANT: Restaurant = {
       for (const z of [1.7, 3.2, 4.7]) if (z !== 1.7) tableFor(kit, 0, z, 'ns', { w: 0.84, d: 0.7, chair: WOOD, cloth: CLOTH, top: CLOTH }); // prettier-ignore
       tableFor(kit, 2.1, 1.8, 'nw', { w: 0.8, d: 0.8, chair: WOOD, cloth: CLOTH, top: CLOTH });
       // The tank, lit from below, and those in it who know what kind of place this is.
-      b.box(3.45, 0, 3.4, 0.9, 0.62, 2, { region: 'wood', hex: WOOD });
+      b.box(3.45, 0, 3.4, 0.9, 0.62, 2, wood(WOOD));
       b.box(3.45, 0.62, 3.4, 0.86, 0.03, 1.94, { hex: 0xe6d29a });
       b.box(3.86, 0.65, 3.4, 0.03, 0.95, 1.94, { hex: 0x4fc0d8, glow: 0.95 });
       for (const z of [2.45, 4.35]) for (const x of [3.05, 3.85]) b.box(x, 0.62, z, 0.05, 1, 0.05, { hex: GOLD }); // prettier-ignore
       for (const y of [0.62, 1.6]) for (const x of [3.05, 3.85]) b.box(x, y, 3.4, 0.05, 0.05, 1.95, { hex: GOLD }); // prettier-ignore
-      b.box(3.45, 1.63, 3.4, 0.9, 0.05, 2, { region: 'wood', hex: WOOD });
+      b.box(3.45, 1.63, 3.4, 0.9, 0.05, 2, wood(WOOD));
       for (const [i, z] of [2.7, 3.15, 3.65, 4.1].entries()) whole(b, 3.35 + (i % 2) * 0.2, 0.65 + (i === 2 ? 0.12 : 0), z, 0.9); // prettier-ignore
       b.tin(3.55, 0.65, 3.65, 0.2, 0.12, 0.12, { hex: 0x8d8a84 }, { sides: 7 });
       kit.solid(3, 2.4, 3.95, 4.4, 1.7);
@@ -138,7 +131,7 @@ export const RESTAURANT: Restaurant = {
       whole(b, 0, 0, 0, 1.05);
     });
     const bits = loose(stage, 'bits', [...at], (b) => { for (let i = 0; i < 14; i += 1) b.at(Math.sin(i * 2.4) * 0.045 * Math.sqrt(i), 0, Math.cos(i * 2.4) * 0.035 * Math.sqrt(i), i, () => { b.box(0, 0, 0, 0.06, 0.022, 0.035, { hex: i % 3 === 0 ? 0xfdf0e4 : i % 2 === 0 ? CRAB : LEG }); }); b.tin(0, 0, 0, 0.09, 0.05, 0.04, { hex: 0xfdf0e4 }, { sides: 9 }); }); // prettier-ignore
-    const mallet = loose(stage, 'mallet', [...at], (b) => { b.box(0, 0.06, 0, 0.075, 0.09, 0.14, { region: 'wood', hex: 0xd9a566 }); b.box(0.2, 0.09, 0, 0.36, 0.024, 0.024, { region: 'wood', hex: 0xb98a5a }); }); // prettier-ignore
+    const mallet = loose(stage, 'mallet', [...at], (b) => { b.box(0, 0.06, 0, 0.075, 0.09, 0.14, wood(0xd9a566)); b.box(0.2, 0.09, 0, 0.36, 0.024, 0.024, wood(0xb98a5a)); }); // prettier-ignore
     const hit = (hz: number, lastsS: number, prompt: string) => ({ prompt, sound: () => { const [one, two] = [chop(), clang(hz, 0.12)]; return one.map((s, i) => s + (two[i] ?? 0) * 0.4); }, gain: 0.9, lastsS }); // prettier-ignore
     return pastime(stage, {
       x,

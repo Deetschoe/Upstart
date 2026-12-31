@@ -1,6 +1,6 @@
 /** Burma Superstar, 309 Clement: salads that are mixed in front of you, and parasols overhead. */
 
-import { balls, bowl, cup, fold, glass, heap, plate, round, soup, strands, strewn, type Part } from '../dish.js'; // prettier-ignore
+import { balls, bowl, cup, fold, glass, heap, plate, round, soup, strands, strewn, wood, type Part } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, garland, hatch, jars, shelf } from '../fittings.js';
 import { chop, clang, pour } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -84,24 +84,17 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        -1.5,
-        7.05,
-        2.9,
-        { front: { region: 'wood', hex: TEAK }, top: GOLD, till: 0.95 },
-        (y) => {
-          // prettier-ignore
-          jars(b, -0.75, y, 0, 1.1, 5, [0x2f4a24, 0xd9a05a, 0xe0c23c, 0x8a5a30, 0xc8321f], { r: 0.08, h: 0.17, lid: GOLD }); // prettier-ignore
-          // The list, on a clipboard, with a pencil on a string. It is long.
-          b.box(0.35, y, 0.1, 0.24, 0.02, 0.32, { hex: TEAK });
-          b.box(0.35, y + 0.02, 0.1, 0.2, 0.006, 0.27, { hex: 0xfdfaf0 });
-          for (let i = 0; i < 9; i += 1) b.box(0.34, y + 0.026, -0.01 + i * 0.026, 0.14 - (i % 3) * 0.02, 0.002, 0.008, { hex: 0x3a4a6a }); // prettier-ignore
-        },
-      );
+      counterAt(kit, -1.5, 7.05, 2.9, { front: wood(TEAK), top: GOLD, till: 0.95 }, (y) => {
+        // prettier-ignore
+        jars(b, -0.75, y, 0, 1.1, 5, [0x2f4a24, 0xd9a05a, 0xe0c23c, 0x8a5a30, 0xc8321f], { r: 0.08, h: 0.17, lid: GOLD }); // prettier-ignore
+        // The list, on a clipboard, with a pencil on a string. It is long.
+        b.box(0.35, y, 0.1, 0.24, 0.02, 0.32, { hex: TEAK });
+        b.box(0.35, y + 0.02, 0.1, 0.2, 0.006, 0.27, { hex: 0xfdfaf0 });
+        for (let i = 0; i < 9; i += 1) b.box(0.34, y + 0.026, -0.01 + i * 0.026, 0.14 - (i % 3) * 0.02, 0.002, 0.008, { hex: 0x3a4a6a }); // prettier-ignore
+      });
       hatch(kit, -1.6, 1.5, GOLD, 1.15);
       const { x, y, z } = BOWL;
-      b.box(x, 0, z + 0.15, 1.7, y - 0.05, 0.95, { region: 'wood', hex: TEAK });
+      b.box(x, 0, z + 0.15, 1.7, y - 0.05, 0.95, wood(TEAK));
       b.box(x, y - 0.05, z + 0.15, 1.76, 0.05, 1.01, { hex: GOLD });
       HEAPS.slice(1).forEach((hex, i) => { b.tin(x - 0.68 + i * 0.27, y, z + 0.42, 0.08, 0.115, 0.07, { hex: CREAM }, { sides: 10, top: { hex } }); }); // prettier-ignore
       kit.solid(x - 0.88, z - 0.36, x + 0.88, z + 0.66, 1);
@@ -124,7 +117,7 @@ export const RESTAURANT: Restaurant = {
         // Puppets on their strings, who have watched the queue since the beginning.
         [3.3, 1.9, 0.5].forEach((x, i) => {
           const hex = [RED, JADE, 0x3f5fa8][i] ?? RED;
-          b.box(x, 2.6, 0.12, 0.34, 0.03, 0.03, { region: 'wood', hex: TEAK });
+          b.box(x, 2.6, 0.12, 0.34, 0.03, 0.03, wood(TEAK));
           for (const dx of [-0.14, 0, 0.14])
             b.box(x + dx, 2.15, 0.12, 0.006, 0.46, 0.006, { hex: 0xf6ead0 });
           b.tin(x, 1.5, 0.12, 0.15, 0.06, 0.34, { hex }, { sides: 8 });

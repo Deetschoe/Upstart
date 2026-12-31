@@ -224,6 +224,15 @@ outside is a scene with `isOn: () => true`, in the crowd's own mesh, seen from V
 is never in the bag: it goes to the hand (`places/eateries/cone.ts`). The flavours are one list, `flavours.ts`;
 the case, the menu, the icons and the cones in the street are all coloured from it.
 
+**A restaurant is one file.** `eateries/slots/city.ts` says its name and where it wants to be, `eateries/kitchens/<id>.ts`
+is the rest: front, room, people, lines and menu. `restaurants.ts` finds the kitchens by itself, one lazy chapter each.
+`node scripts/places/place-eateries.mjs` looks for the wall, clear of every other door, and writes the `*.doors.ts` next
+to the slots; `--check` says whether they still hang right, `--why` what was wrong with the walls near by. A slot with
+`on: 'valencia'` gets its door from the front of the same id in `valencia/shops.ts`.
+`dish.ts` draws a dish once and gives both the picture on the menu and the thing on the table. `table-service.ts` is the
+waiter, the plate and the bites, and `pastime.ts` the one thing to do in the room, in steps. `restaurants.test.ts` builds
+every room and walks it: every seat, the counter, the pastime and the way out must be reachable past the waiter.
+
 **Gus's Community Market is `gus/`.** It is a place like the others, with two things of its own. `FrontLook.own`
 is a front that builds itself, here fourteen metres of it with a dog whose head turns (`gus/front.ts`).
 `RoomPlan.selfService` is a visit (`gus/visit.ts`): it offers the shelf or the till near by, and
@@ -485,8 +494,8 @@ trees and benches over a cliff or the water are left out (`FLOATS_M` in `world/s
 Run `optimise-sf.mjs` again after changing any of the files its header lists, the street or land file, or the fit in
 `content/georef/`. After it, in this order: `scripts/traffic/bake-lanes.mjs`,
 `scripts/places/place-cafes.mjs`, `node pipeline/tools/run.mjs companies build`,
-`scripts/places/place-companies.mjs`, `scripts/sf-victorians.mjs` and `scripts/sf-furniture.mjs`. Trees
-come last, because they keep clear of every door and stair. The same inputs give the same bytes,
+`scripts/places/place-companies.mjs`, `scripts/sf-victorians.mjs`, `scripts/sf-furniture.mjs` and
+`scripts/places/place-eateries.mjs`. Trees come last, because they keep clear of every door and stair. The same inputs give the same bytes,
 and `--check` says whether the files on disk are what the code would write. `render/sf-shader.ts`
 runs in the game and needs no new files.
 
@@ -1017,7 +1026,8 @@ vehicle, and the F3 overlay with the scripted benchmark behind it. See
 - No texture atlasing. Tiles ship vertex colour only, which is what the flat look wants
   and what keeps a tile inside its 400 KB payload.
 - Detailed coverage is nine tiles of the Mission. The rest of San Francisco is the simpler city model
-  above, which has no tiles, and no interiors except the cafés in `places/cafes/`. `pipeline/` bakes what it is
+  above, which has no tiles, and no interiors except the cafés in `places/cafes/` and the restaurants in
+  `places/eateries/`. `pipeline/` bakes what it is
   pointed at; pointing it at the rest of the city is a running cost, not a missing feature.
 
 **Network and server**

@@ -1,6 +1,6 @@
 /** Brenda's French Soul Food, 652 Polk: New Orleans in the Tenderloin, under a cloud of sugar. */
 
-import { balls, bowl, glass, heap, plate, round, soup, strewn, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
+import { balls, bowl, glass, heap, plate, round, soup, strewn, tray, wedge, wood, type Part } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, globe, hatch, jars, shelf } from '../fittings.js';
 import { slap } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -68,24 +68,17 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        -1.5,
-        7.35,
-        3,
-        { front: { region: 'wood', hex: BLACK }, top: CREAM, till: 1.1 },
-        (y) => {
-          // prettier-ignore
-          // Hot sauces, in the order of regret.
-          [OLIVE, BRASS, 0xd9502e, 0x9a1f1c].forEach((hex, i) => { b.tin(-1.05 + i * 0.13, y, 0.05, 0.03, 0.03, 0.12, { hex }, { sides: 7 }); b.tin(-1.05 + i * 0.13, y + 0.12, 0.05, 0.03, 0.012, 0.07, { hex }, { sides: 7 }); }); // prettier-ignore
-          // Biscuits under glass that nobody ever has to dust.
-          b.tin(0.1, y, 0, 0.05, 0.15, 0.09, { hex: BRASS }, { sides: 10 });
-          for (let i = 0; i < 6; i += 1) b.tin(0.1 + Math.sin(i * 1.05) * 0.08, y + 0.09, Math.cos(i * 1.05) * 0.08, 0.045, 0.04, 0.06, { hex: 0xe9bf78 }, { sides: 8, top: { hex: DOUGH } }); // prettier-ignore
-        },
-      );
+      counterAt(kit, -1.5, 7.35, 3, { front: wood(BLACK), top: CREAM, till: 1.1 }, (y) => {
+        // prettier-ignore
+        // Hot sauces, in the order of regret.
+        [OLIVE, BRASS, 0xd9502e, 0x9a1f1c].forEach((hex, i) => { b.tin(-1.05 + i * 0.13, y, 0.05, 0.03, 0.03, 0.12, { hex }, { sides: 7 }); b.tin(-1.05 + i * 0.13, y + 0.12, 0.05, 0.03, 0.012, 0.07, { hex }, { sides: 7 }); }); // prettier-ignore
+        // Biscuits under glass that nobody ever has to dust.
+        b.tin(0.1, y, 0, 0.05, 0.15, 0.09, { hex: BRASS }, { sides: 10 });
+        for (let i = 0; i < 6; i += 1) b.tin(0.1 + Math.sin(i * 1.05) * 0.08, y + 0.09, Math.cos(i * 1.05) * 0.08, 0.045, 0.04, 0.06, { hex: 0xe9bf78 }, { sides: 8, top: { hex: DOUGH } }); // prettier-ignore
+      });
       hatch(kit, -1.7, 1.5, BRASS, 1.2);
       const { x, y, z } = PLATTER;
-      b.box(x, 0, z + 0.12, 1.7, y - 0.05, 0.92, { region: 'wood', hex: BLACK });
+      b.box(x, 0, z + 0.12, 1.7, y - 0.05, 0.92, wood(BLACK));
       b.box(x, y - 0.05, z + 0.12, 1.76, 0.05, 0.98, { hex: CREAM });
       for (let i = 0; i < 3; i += 1) b.tin(x + 0.62, y + i * 0.05, z + 0.3, 0.12, 0.17, 0.045, { hex: CREAM }, { sides: 12 }); // prettier-ignore
       kit.solid(x - 0.88, z - 0.38, x + 0.88, z + 0.62, 1);
@@ -104,7 +97,7 @@ export const RESTAURANT: Restaurant = {
         b.tin(x + 0.26, 0.757, z - 0.2, 0.03, 0.035, 0.12, { hex: 0x9a1f1c }, { sides: 7 });
       }
       // The wall bar, for those who came alone and want to watch the street for the rest of it.
-      bar(kit, { x: 2.95, z: 3.4, long: 3.6, along: 'z', side: -1, front: { region: 'wood', hex: BLACK }, top: { hex: CREAM }, stool: 0x7a2a20, seats: 4, deep: 0.5 }); // prettier-ignore
+      bar(kit, { x: 2.95, z: 3.4, long: 3.6, along: 'z', side: -1, front: wood(BLACK), top: { hex: CREAM }, stool: 0x7a2a20, seats: 4, deep: 0.5 }); // prettier-ignore
       kit.onWall('west', () => {
         // One mirror as long as the wall, so that the queue can see itself waiting.
         b.box(1.2, 1.5, 0.03, 4.2, 1.25, 0.05, { hex: BLACK });

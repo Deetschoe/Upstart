@@ -1,6 +1,6 @@
 /** Marufuku, on the upper floor of Japan Center: one bar bent round one cook and four tall pots. */
 
-import { balls, bowl, cup, fold, glass, heap, plate, roll, round, soup, strands, strewn, type Part } from '../dish.js'; // prettier-ignore
+import { balls, bowl, cup, fold, glass, heap, plate, roll, round, soup, strands, strewn, wood, type Part } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, garland, pot, shelf } from '../fittings.js';
 import { pour } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -44,7 +44,7 @@ export const RESTAURANT: Restaurant = {
   },
   room: {
     size: [6.6, 8.8, 2.9],
-    walls: { region: 'wood', hex: 0x8a5a3a },
+    walls: wood(0x8a5a3a),
     back: { hex: INK },
     floor: { region: 'tile', hex: 0x4a4c50, tile: 2.6 },
     ceiling: 0x1c1a1a,
@@ -86,20 +86,13 @@ export const RESTAURANT: Restaurant = {
     (kit) => {
       const { b } = kit;
       // The bar, bent twice, and the only light that matters above it.
-      const how = { side: -1, front: { region: 'wood', hex: 0x5a3a26 }, top: { region: 'wood', hex: 0xf0c48a }, stool: RED } as const; // prettier-ignore
+      const how = { side: -1, front: wood(0x5a3a26), top: wood(0xf0c48a), stool: RED } as const; // prettier-ignore
       bar(kit, { ...how, x: -0.7, z: 4, long: 3.2, along: 'z', seats: 4 });
       bar(kit, { ...how, x: 0.55, z: 2.1, long: 3.1, along: 'x', seats: 4, deep: 0.62 });
-      counterAt(
-        kit,
-        -0.7,
-        7,
-        2.6,
-        { front: { region: 'wood', hex: 0x5a3a26 }, top: 0xf0c48a, till: 0.9 },
-        (y) => {
-          // prettier-ignore
-          for (let i = 0; i < 12; i += 1) b.tin(-1.05 + (i % 4) * 0.2, y + Math.floor(i / 4) * 0.06, 0, 0.05, 0.09, 0.06, { hex: i % 2 === 0 ? INK : RED }, { sides: 9 }); // prettier-ignore
-        },
-      );
+      counterAt(kit, -0.7, 7, 2.6, { front: wood(0x5a3a26), top: 0xf0c48a, till: 0.9 }, (y) => {
+        // prettier-ignore
+        for (let i = 0; i < 12; i += 1) b.tin(-1.05 + (i % 4) * 0.2, y + Math.floor(i / 4) * 0.06, 0, 0.05, 0.09, 0.06, { hex: i % 2 === 0 ? INK : RED }, { sides: 9 }); // prettier-ignore
+      });
       // Four pots, taller than some of the guests, never off.
       b.box(-0.7, 0, 8.4, 3.8, 0.6, 0.7, { hex: 0x8d9698 });
       kit.solid(-2.6, 8, 1.2, 8.8, 1);
@@ -116,10 +109,9 @@ export const RESTAURANT: Restaurant = {
       const { b } = kit;
       tableFor(kit, 2.55, 3.95, 'ns', { w: 0.9, d: 0.76, chair: INK, top: 0xf0c48a });
       // Slats along the walls, close together, with the light behind them.
-      for (const side of [-1, 1]) for (let i = 0; i < 17; i += 1) b.box(side * 3.24, 0, 0.5 + i * 0.32, 0.07, 2.9, 0.06, { region: 'wood', hex: CEDAR }); // prettier-ignore
+      for (const side of [-1, 1]) for (let i = 0; i < 17; i += 1) b.box(side * 3.24, 0, 0.5 + i * 0.32, 0.07, 2.9, 0.06, wood(CEDAR)); // prettier-ignore
       // Beams, lanterns in a row, and one curtain between the guests and the pots.
-      for (const z of [1.2, 3.1, 5])
-        b.box(0, 2.66, z, 6.6, 0.14, 0.12, { region: 'wood', hex: 0x4a2e20 });
+      for (const z of [1.2, 3.1, 5]) b.box(0, 2.66, z, 6.6, 0.14, 0.12, wood(0x4a2e20));
       for (const [x, z, k] of [
         [-0.7, 2.6, 1],
         [-0.7, 3.7, 1],

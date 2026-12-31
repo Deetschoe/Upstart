@@ -1,6 +1,6 @@
 /** Pinecrest Diner, 401 Geary: open until it is tomorrow, with a jukebox that takes a coin and sides. */
 
-import { balls, cup, fold, glass, heap, plate, round, slab, strewn, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
+import { balls, cup, fold, glass, heap, plate, round, slab, strewn, tray, wedge, wood, type Part } from '../dish.js'; // prettier-ignore
 import { condiments, counterAt, framed, griddle, hood, STEEL_PAINT, tube } from '../fittings.js';
 import { jukebox, sizzle } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -109,9 +109,9 @@ export const RESTAURANT: Restaurant = {
       kit.onWall('west', () => { b.at(-2.2, 1.9, 0.04, 0, () => { for (let i = 0; i < 12; i += 1) { const [s, c] = [Math.sin(i * 0.5236), Math.cos(i * 0.5236)]; b.box(s * 0.3, c * 0.3 - 0.035, 0, 0.13, 0.07, 0.04, { hex: 0xff4f6a, glow: 1 }); b.box(s * 0.2, c * 0.2 - 0.02, 0.012, 0.03, 0.04, 0.01, { hex: 0x2a2430 }); } b.box(0, -0.2, -0.01, 0.4, 0.4, 0.02, { hex: CREAM }); b.box(0, 0, 0.02, 0.02, 0.17, 0.01, { hex: 0x2a2430 }); b.box(0.05, -0.01, 0.02, 0.12, 0.02, 0.01, { hex: 0x2a2430 }); }); }); // prettier-ignore
       // The jukebox itself.
       b.at(BOX.x + 0.4, 0, BOX.z, -Math.PI / 2, () => {
-        b.box(0, 0, 0, 1, 0.95, 0.55, { region: 'wood', hex: 0x8a3a24 });
-        b.box(0, 0.95, 0, 0.92, 0.22, 0.52, { region: 'wood', hex: 0x8a3a24 });
-        b.box(0, 1.17, 0, 0.72, 0.17, 0.5, { region: 'wood', hex: 0x8a3a24 });
+        b.box(0, 0, 0, 1, 0.95, 0.55, wood(0x8a3a24));
+        b.box(0, 0.95, 0, 0.92, 0.22, 0.52, wood(0x8a3a24));
+        b.box(0, 1.17, 0, 0.72, 0.17, 0.5, wood(0x8a3a24));
         b.box(0, 0.12, 0.28, 0.62, 0.42, 0.02, { hex: BUN });
         for (let i = 0; i < 5; i += 1)
           b.box(-0.24 + i * 0.12, 0.12, 0.295, 0.025, 0.42, 0.015, { hex: CHROME });

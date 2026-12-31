@@ -1,6 +1,6 @@
 /** Kevin's Noodle House, Irving Street: mint walls, wipeable tables, and a bowl for fourteen hours. */
 
-import { balls, bowl, cup, glass, heap, leaf, plate, roll, round, soup, strands, strewn, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
+import { balls, bowl, cup, glass, heap, leaf, plate, roll, round, soup, strands, strewn, tile, tray, wedge, wood, type Part } from '../dish.js'; // prettier-ignore
 import { condiments, counterAt, framed, jars, pot, shelf, tube } from '../fittings.js';
 import { pour } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -68,28 +68,21 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        -1.3,
-        6.35,
-        2.8,
-        { front: { region: 'tile', hex: 0x4fa88a }, top: 0xf4f1e6, till: 0.95 },
-        (y) => {
-          // prettier-ignore
-          // The cat that waves everybody in and has never once been tipped.
-          b.tin(-0.2, y, 0.05, 0.08, 0.1, 0.16, { hex: YELLOW }, { sides: 10 });
-          b.tin(-0.2, y + 0.16, 0.05, 0.07, 0.08, 0.11, { hex: YELLOW }, { sides: 10 });
-          for (const side of [-1, 1]) { b.tin(-0.2 + side * 0.05, y + 0.26, 0.05, 0.025, 0.004, 0.045, { hex: YELLOW }, { sides: 4 }); b.box(-0.2 + side * 0.03, y + 0.21, 0.126, 0.016, 0.016, 0.006, { hex: 0x24140c }); } // prettier-ignore
-          b.box(-0.2, y + 0.14, 0.12, 0.1, 0.03, 0.03, { hex: RED });
-          for (let i = 0; i < 8; i += 1) b.tin(-1.2 + (i % 4) * 0.16, y + Math.floor(i / 4) * 0.05, -0.05, 0.05, 0.075, 0.05, { hex: 0xfafaf6 }, { sides: 9 }); // prettier-ignore
-        },
-      );
+      counterAt(kit, -1.3, 6.35, 2.8, { front: tile(0x4fa88a), top: 0xf4f1e6, till: 0.95 }, (y) => {
+        // prettier-ignore
+        // The cat that waves everybody in and has never once been tipped.
+        b.tin(-0.2, y, 0.05, 0.08, 0.1, 0.16, { hex: YELLOW }, { sides: 10 });
+        b.tin(-0.2, y + 0.16, 0.05, 0.07, 0.08, 0.11, { hex: YELLOW }, { sides: 10 });
+        for (const side of [-1, 1]) { b.tin(-0.2 + side * 0.05, y + 0.26, 0.05, 0.025, 0.004, 0.045, { hex: YELLOW }, { sides: 4 }); b.box(-0.2 + side * 0.03, y + 0.21, 0.126, 0.016, 0.016, 0.006, { hex: 0x24140c }); } // prettier-ignore
+        b.box(-0.2, y + 0.14, 0.12, 0.1, 0.03, 0.03, { hex: RED });
+        for (let i = 0; i < 8; i += 1) b.tin(-1.2 + (i % 4) * 0.16, y + Math.floor(i / 4) * 0.05, -0.05, 0.05, 0.075, 0.05, { hex: 0xfafaf6 }, { sides: 9 }); // prettier-ignore
+      });
       // Pots a person could move into.
       b.box(-0.2, 0, 8.3, 4.6, 0.75, 0.8, { hex: 0xb4bcc0 });
       kit.solid(-2.5, 7.9, 2.1, 8.7, 1);
       for (const [x, hex] of [[-1.9, 0xb9863f], [-0.9, 0xc49348], [0.1, 0xc4401f], [1.1, 0xb9863f]] as const) { pot(b, x, 0.75, 8.3, 0.36, 0.6, 0xaeb8bd, hex); b.tin(x, 0.73, 8.3, 0.22, 0.16, 0.025, { hex: 0x5fa8ff, glow: 1.3 }, { sides: 9 }); } // prettier-ignore
       const { x, y, z } = BOWL;
-      b.box(x, 0, z + 0.1, 1.5, y - 0.05, 0.9, { region: 'tile', hex: 0x4fa88a });
+      b.box(x, 0, z + 0.1, 1.5, y - 0.05, 0.9, tile(0x4fa88a));
       b.box(x, y - 0.05, z + 0.1, 1.56, 0.05, 0.96, { hex: 0xf4f1e6 });
       pot(b, x + 0.45, y, z + 0.12, 0.23, 0.3, 0xaeb8bd, 0xb9863f);
       for (const [dx, hex] of [[-0.55, 0x7fb84a], [-0.32, 0xf3ead6]] as const) { b.tin(x + dx, y, z + 0.35, 0.09, 0.12, 0.06, { hex: STEEL_BLUE }, { sides: 10, top: { hex } }); } // prettier-ignore
@@ -108,7 +101,7 @@ export const RESTAURANT: Restaurant = {
         tableFor(kit, x, z, x === 0 ? 'ns' : 'nse'.replace('e', x < 0 ? 'e' : 'w'), { w: 0.82, d: 0.76, chair: i % 2 === 0 ? RED : 0x3f8a74, top: tops[i % 3] ?? YELLOW }); // prettier-ignore
         condiments(b, x, z, [0x5a1a10, RED, 0x4f8a34, 0xb4bcc0]);
         b.tin(x - 0.18, 0.757, z - 0.12, 0.045, 0.045, 0.13, { hex: 0x3f8a74 }, { sides: 8 });
-        for (const dx of [-0.02, 0.01, 0.03]) b.box(x - 0.18 + dx, 0.8, z - 0.12, 0.008, 0.2, 0.008, { region: 'wood', hex: 0xd9a566 }); // prettier-ignore
+        for (const dx of [-0.02, 0.01, 0.03]) b.box(x - 0.18 + dx, 0.8, z - 0.12, 0.008, 0.2, 0.008, wood(0xd9a566)); // prettier-ignore
       });
       for (const z of [2.2, 4.4]) for (const x of [-1.2, 1.2]) tube(kit, x, z, 1.4);
       // The altar on the floor by the wall, with oranges, and a light that is never out.

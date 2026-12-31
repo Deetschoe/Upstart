@@ -11,7 +11,7 @@ import { createCrowd } from '../wharf/crowd.js';
 import { turnedBy } from '../wharf/decking.js';
 import { createLively } from '../wharf/lively.js';
 import { inPieces } from '../wharf/pieces.js';
-import { wayOut } from '../wharf/shore.js';
+import { isInWater, wayOut } from '../wharf/shore.js';
 import type { Blocker } from '../world/blockers.js';
 import { flagsOverPort, PORT_GULLS, PORT_ROLES } from './company.js';
 import { foundersHall } from './founders-hall.js';
@@ -172,7 +172,7 @@ function* yard({ host }: SightHost, night: boolean): Building<Yard> {
       climbS -= now.deltaS;
       if (climbS <= 0) {
         climbS = 0.25;
-        climb = now.y < WET_Y ? wayOut(dryAt, now.x, now.z) : null;
+        climb = isInWater(now.y, WET_Y) ? wayOut(dryAt, now.x, now.z) : null;
         const [px, pz] = laid.into(now.x, now.z);
         if (isOnQuay(px, pz) && pz > 40) water ??= host.mixer.cueLoop('ambWater', { fadeInS: 1 });
         else hush();

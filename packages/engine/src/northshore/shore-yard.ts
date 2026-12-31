@@ -16,7 +16,7 @@ import { type Crowd, createCrowd, type Role } from '../wharf/crowd.js';
 import { turnedBy } from '../wharf/decking.js';
 import { createLively, type Flag, type Hung, type Pot } from '../wharf/lively.js';
 import { inPieces } from '../wharf/pieces.js';
-import { wayOut } from '../wharf/shore.js';
+import { isInWater, wayOut } from '../wharf/shore.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import { WATER_Y } from './shore-plan.js';
@@ -171,7 +171,7 @@ export function* shoreYard(host: WorldHost, plan: ShorePlan): Building<Yard> {
       lookS -= now.deltaS;
       if (lookS <= 0) {
         lookS = LOOK_S;
-        climb = now.y < WET_Y ? wayOut(dryAt, now.x, now.z) : null;
+        climb = isInWater(now.y, WET_Y) ? wayOut(dryAt, now.x, now.z) : null;
         hear(plan.hears(now.x, now.z));
       }
       for (const one of crowds) one.step(now);

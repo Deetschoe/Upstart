@@ -30,7 +30,7 @@ import {
   type Seat,
   type SelfService,
 } from '../places/room-kit.js';
-import { armInRoom, armUnderLamps } from '../places/room-camera.js';
+import { armInRoom, armUnderLamps, overShoulder } from '../places/room-camera.js';
 import { onFloor, roomWork, type BuiltRoom } from '../places/rooms.js';
 import { createShopPanel } from '../places/shop-panel.js';
 import { createStreetFronts } from '../places/street-fronts.js';
@@ -523,7 +523,13 @@ export function createPlacesLayer(host: WorldHost): WorldLayer {
     const { x, z, headingRad } = frame.player;
     sitting = { seat, from: { x, z, headingRad }, settled: false };
     host.movePlayer(
-      { x: at.origin.x + seat.x, z: at.origin.z + seat.z, headingRad: seat.headingRad },
+      {
+        x: at.origin.x + seat.x,
+        z: at.origin.z + seat.z,
+        headingRad: seat.headingRad,
+        // From right behind him his own head is in front of whatever he is brought.
+        ...(at.plan.servesAtTable === true ? { lookRad: overShoulder(at.plan.size, seat) } : {}),
+      },
       at.origin.y,
     );
     host.sit?.(true);

@@ -37,6 +37,10 @@ const INK = '#1a2130';
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 const TURN = Math.PI * 2;
 
+/** What a room is mostly made of. */
+export const wood = (hex: number): Paint => ({ region: 'wood', hex });
+export const tile = (hex: number): Paint => ({ region: 'tile', hex });
+
 /** A colour nearer to black (`by` under 1) or to white. */
 export function tone(hex: number, by: number): number {
   const part = (shift: number): number => {

@@ -881,8 +881,8 @@ resting near an edge moves the map that way, the nearer the faster, and not over
 With keys or a pad, the place in the ring in the middle is the one that is meant. While driving the
 triggers stay pedals; D-pad left and right zoom.
 
-**Filters** (`ui/map-filter.ts`) are Companies, Cafes, Shops, Parks, Sights and Home, with how many
-there are of each. A kind the world has none of is not shown. None pressed is everything. Companies opens
+**Filters** (`ui/map-filter.ts`) are Companies, Cafes, Restaurants, Shops, Parks, Sights and Home, with how
+many there are of each. A kind the world has none of is not shown. None pressed is everything. Companies opens
 a second row with nine types of them, labs among them, which `career/company-types.ts` sorts every `industry` in the
 company list into; a new one fails its test until it has a type. What was chosen is kept in
 `upstart.map`. If none of it is in view, the map goes out as far as the nearest. Signs that would
@@ -2235,7 +2235,16 @@ night. The line goes out of the door and round the corner, and it moves. You do 
 the door and whoever is next waves you in. Pick one of 21 flavours, in a cone or a cup, and eat it as you walk.
 From Home it is left along Valencia to 20th and then right.
 
-Three Indian restaurants are on Valencia too, for looking at: Udupi Palace, Aditi and NTR Biryani.
+**Eighteen restaurants** are open in both modes, in the streets their real namesakes are in, each with a room of its
+own. On Valencia are Udupi Palace, Aditi, NTR Biryani and Cafe Ethiopia, and Panchita's Pupuseria is near 16th. La
+Taqueria is in the Mission, Kasa in the Castro, Besharam in Dogpatch, Shalimar and Brenda's in the Tenderloin,
+Pinecrest Diner by Union Square, Swan Oyster Depot on Polk Street, Liguria in North Beach, Boudin at Fisherman's Wharf,
+Marufuku in Japantown, Burma Superstar in the Richmond, Kevin's Noodle House and Thanh Long in the Sunset.
+Sit down at a table and order there, or order at the counter: the menu is drawn, the waiter carries the dish over, and
+`E` or triangle eats it bite by bite. Food fills as food from a shop does. In every room there is one thing to do
+that costs nothing: spread a dosa, shuck an oyster, feed the sourdough, play the jukebox. They keep hours. A few
+only open in the evening, and one closes at one o'clock. The front stays where it is, with the lights down.
+Restaurants have a filter of their own on the map and are found by name or by what they cook.
 
 **Gus's Community Market** is at 1101 4th Street in Mission Bay, in Online Mode and Story Mode, and it is dear. You serve
 yourself: walk up to a shelf, look at the chalk sign while the price climbs, and `E` or triangle puts one in

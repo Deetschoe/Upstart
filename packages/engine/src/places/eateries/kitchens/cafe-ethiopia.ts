@@ -1,6 +1,18 @@
 /** Cafe Ethiopia, 878 Valencia: one tray for everybody, no forks, and coffee as an event. */
 
-import { cup, glass, heap, leaf, plate, roll, round, strewn, tray, type Part } from '../dish.js';
+import {
+  cup,
+  glass,
+  heap,
+  leaf,
+  plate,
+  roll,
+  round,
+  strewn,
+  tray,
+  wood,
+  type Part,
+} from '../dish.js';
 import { counterAt, framed, garland, hatch, jars, shelf } from '../fittings.js';
 import { pour, sizzle } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -59,28 +71,21 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        -1.6,
-        7.15,
-        2.6,
-        { front: { region: 'wood', hex: 0x8a5232 }, top: 0xd9a566, till: 0.8 },
-        (y) => {
-          // prettier-ignore
-          // Honey wine in round flasks, in a row, glowing.
-          for (const x of [-0.9, -0.6, -0.3]) {
+      counterAt(kit, -1.6, 7.15, 2.6, { front: wood(0x8a5232), top: 0xd9a566, till: 0.8 }, (y) => {
+        // prettier-ignore
+        // Honey wine in round flasks, in a row, glowing.
+        for (const x of [-0.9, -0.6, -0.3]) {
           b.tin(x, y, 0, 0.09, 0.09, 0.12, { hex: 0xe8a52c, glow: 0.5 }, { sides: 10 });
           b.tin(x, y + 0.12, 0, 0.08, 0.025, 0.05, { hex: 0xe8a52c, glow: 0.4 }, { sides: 10 });
           b.tin(x, y + 0.17, 0, 0.025, 0.03, 0.13, { hex: 0xdcebf0 }, { sides: 8 });
         }
-        },
-      );
+      });
       hatch(kit, -1.6, 1.3, GREEN, 1.15);
       // The low table of the ceremony, with grass strewn round it and the coals in front.
       const { x, z } = COALS;
       b.tin(x, 0.004, z, 0.95, 0.95, 0.004, { hex: 0x6a8a3a }, { sides: 16 });
       for (let i = 0; i < 40; i += 1) b.at(x + Math.sin(i * 2.4) * (0.4 + (i % 9) * 0.07), 0.01, z + Math.cos(i * 2.4) * (0.4 + (i % 9) * 0.07), i, () => { b.box(0, 0, 0, 0.2, 0.008, 0.015, { hex: i % 2 === 0 ? 0x86a848 : 0x5a7a30 }); }); // prettier-ignore
-      b.box(x + 0.25, 0, z + 0.45, 1.2, 0.36, 0.45, { region: 'wood', hex: 0x6b3a22 });
+      b.box(x + 0.25, 0, z + 0.45, 1.2, 0.36, 0.45, wood(0x6b3a22));
       b.box(x + 0.25, 0.36, z + 0.45, 1.26, 0.03, 0.5, { hex: 0x4a2616 });
       for (let i = 0; i < 6; i += 1) b.tin(x + (i % 3) * 0.13, 0.39, z + 0.38 + Math.floor(i / 3) * 0.13, 0.02, 0.036, 0.045, { hex: 0xfaf6ea }, { sides: 8, top: { hex: i % 2 === 0 ? RED : 0x2a150c } }); // prettier-ignore
       b.tin(x - 0.05, 0, z - 0.1, 0.13, 0.19, 0.34, { hex: CLAY }, { sides: 10, top: { hex: 0xff7a2a, glow: 1.3 } }); // prettier-ignore
@@ -112,7 +117,7 @@ export const RESTAURANT: Restaurant = {
   // Roast them, wave the smoke about, then pour from as high as you dare.
   show: (stage) => {
     const { x, y, z } = COALS;
-    const pan = (hex: number) => loose(stage, `pan${String(hex)}`, [x - 0.05, y, z - 0.1], (b) => { b.tin(0, 0, 0, 0.13, 0.15, 0.035, { hex: 0x2c2a2b }, { sides: 12, top: { hex: 0x3a3634 } }); b.box(0, 0.02, -0.28, 0.025, 0.02, 0.3, { region: 'wood', hex: 0x7a4c2a }); for (let i = 0; i < 26; i += 1) b.box(Math.sin(i * 2.4) * 0.022 * Math.sqrt(i), 0.036, Math.cos(i * 2.4) * 0.022 * Math.sqrt(i), 0.018, 0.012, 0.013, { hex }); }); // prettier-ignore
+    const pan = (hex: number) => loose(stage, `pan${String(hex)}`, [x - 0.05, y, z - 0.1], (b) => { b.tin(0, 0, 0, 0.13, 0.15, 0.035, { hex: 0x2c2a2b }, { sides: 12, top: { hex: 0x3a3634 } }); b.box(0, 0.02, -0.28, 0.025, 0.02, 0.3, wood(0x7a4c2a)); for (let i = 0; i < 26; i += 1) b.box(Math.sin(i * 2.4) * 0.022 * Math.sqrt(i), 0.036, Math.cos(i * 2.4) * 0.022 * Math.sqrt(i), 0.018, 0.012, 0.013, { hex }); }); // prettier-ignore
     const [green, brown] = [pan(0x9aa860), pan(0x3a1e10)];
     const jug = loose(stage, 'jebena', [x + 0.6, 0.39, z + 0.45], (b) => { b.tin(0, 0, 0, 0.05, 0.1, 0.08, { hex: 0x2a1a14 }, { sides: 11 }); b.tin(0, 0.08, 0, 0.1, 0.03, 0.09, { hex: 0x2a1a14 }, { sides: 11 }); b.tin(0, 0.17, 0, 0.03, 0.035, 0.12, { hex: 0x3a241a }, { sides: 8, top: { hex: SUN } }); b.box(-0.11, 0.1, 0, 0.1, 0.025, 0.025, { hex: 0x2a1a14 }); }); // prettier-ignore
     const stream = loose(stage, 'stream', [x + 0.24, 0.42, z + 0.44], (b) => { b.box(0, 0, 0, 0.009, 0.62, 0.009, { hex: 0x3a1e10 }); }); // prettier-ignore

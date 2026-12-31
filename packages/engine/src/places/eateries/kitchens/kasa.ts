@@ -1,6 +1,6 @@
 /** Kasa, 18th Street in the Castro: Indian home cooking in a roll, eaten standing or nearly so. */
 
-import { balls, bowl, glass, heap, plate, roll, round, STEEL, strewn, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
+import { STEEL, balls, bowl, glass, heap, plate, roll, round, strewn, tile, tray, wedge, type Part } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, griddle, hood, jars, shelf } from '../fittings.js';
 import { sizzle, slap } from '../kitchen-sounds.js';
 import { loose, pastime } from '../pastime.js';
@@ -23,7 +23,7 @@ export const RESTAURANT: Restaurant = {
     size: [5.4, 8.2, 3],
     walls: { hex: WHITE },
     dado: { hex: ORANGE, h: 0.62 },
-    back: { region: 'tile', hex: LIME },
+    back: tile(LIME),
     floor: { region: 'tile', hex: 0xcfc8bc, tile: 1.6 },
     ceiling: WHITE,
     ambient: [0.7, 0.68, 0.64],
@@ -53,7 +53,7 @@ export const RESTAURANT: Restaurant = {
         b.box(0.45, y, 0.02, 0.9, 0.12, 0.24, { hex: LIME });
         for (let i = 0; i < 5; i += 1) b.tin(0.1 + i * 0.175, y + 0.06, 0.02, 0.05, 0.055, 0.18, { hex: ORANGE }, { sides: 8, top: { hex: ROTI } }); // prettier-ignore
       });
-      const y = griddle(kit, IRON.x, IRON.z, 2.1, { region: 'tile', hex: WHITE });
+      const y = griddle(kit, IRON.x, IRON.z, 2.1, tile(WHITE));
       for (const [dx, dz] of [[-0.68, 0.12], [0.66, 0.1]] as const) b.tin(IRON.x + dx, y, IRON.z + dz, 0.15, 0.15, 0.007, { hex: ROTI }, { sides: 14, top: { hex: 0xdab273 } }); // prettier-ignore
       kit.onWall('back', () => {
         hood(b, -IRON.x, 2.2, 2.05, 0.95);

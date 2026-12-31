@@ -1,6 +1,6 @@
 /** Panchita's, 16th Street: a Salvadoran pupuseria the colour of a swimming pool. */
 
-import { balls, cup, glass, heap, plate, roll, round, soup, bowl, strewn, type Part } from '../dish.js'; // prettier-ignore
+import { balls, bowl, cup, glass, heap, plate, roll, round, soup, strewn, tile, wood, type Part } from '../dish.js'; // prettier-ignore
 import { counterAt, framed, garland, griddle, hatch, jars, shelf } from '../fittings.js';
 import { sizzle, slap } from '../kitchen-sounds.js';
 import { cutouts, dot } from '../mural.js';
@@ -67,25 +67,18 @@ export const RESTAURANT: Restaurant = {
   furnish: [
     (kit) => {
       const { b } = kit;
-      counterAt(
-        kit,
-        -1.5,
-        6.85,
-        3,
-        { front: { region: 'tile', hex: BLUE }, top: WHITE, till: 0.9 },
-        (y) => {
-          // prettier-ignore
-          // The cabbage, in jars as big as a child, and the red sauce in bottles.
-          for (const x of [-0.45, -0.95]) {
+      counterAt(kit, -1.5, 6.85, 3, { front: tile(BLUE), top: WHITE, till: 0.9 }, (y) => {
+        // prettier-ignore
+        // The cabbage, in jars as big as a child, and the red sauce in bottles.
+        for (const x of [-0.45, -0.95]) {
           b.tin(x, y, 0, 0.17, 0.17, 0.3, { hex: 0xf3e2c4 }, { sides: 12 });
           b.tin(x, y + 0.08, 0, 0.173, 0.173, 0.05, { hex: 0xe0833c }, { sides: 12 });
           b.tin(x, y + 0.3, 0, 0.18, 0.18, 0.035, { hex: BLUE }, { sides: 12 });
         }
-        },
-      );
-      const y = griddle(kit, COMAL.x, COMAL.z, 2.3, { region: 'tile', hex: MANGO }, 0.9);
+      });
+      const y = griddle(kit, COMAL.x, COMAL.z, 2.3, tile(MANGO), 0.9);
       for (let i = 0; i < 5; i += 1) round(COMAL.x + 0.25 + (i % 3) * 0.28, COMAL.z - 0.18 + Math.floor(i / 3) * 0.3, 0.1, i % 2 === 0 ? 0xdca75a : MASA, { n: 1, t: 0.022, y, dots: 0x9a6230 }).build(b, 0); // prettier-ignore
-      b.box(HEAP.x - 0.05, y, HEAP.z + 0.32, 0.42, 0.03, 0.26, { region: 'wood', hex: 0x9a6a40 });
+      b.box(HEAP.x - 0.05, y, HEAP.z + 0.32, 0.42, 0.03, 0.26, wood(0x9a6a40));
       heap(HEAP.x - 0.05, HEAP.z + 0.32, 0.12, MASA, { n: 1, h: 0.1, y: y + 0.03 }).build(b, 0);
       hatch(kit, -1.6, 1.5, BLUE, 1.15);
       kit.onWall('back', () => {

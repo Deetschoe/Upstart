@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { wayOut } from './shore.js';
+import { isInWater, wayOut } from './shore.js';
 
 describe('the way out of the water', () => {
   it('leads past the rail of a quay', () => {
@@ -13,6 +13,12 @@ describe('the way out of the water', () => {
     const out = wayOut((_x, z) => (z > 0 && z < 2.6 ? 0.2 : null), 10, -0.3);
     expect(out?.to.z).toBeGreaterThan(0);
     expect(out?.to.z).toBeLessThan(2.6);
+  });
+
+  it('is not for somebody in a room under the city', () => {
+    expect(isInWater(-0.6, -0.15)).toBe(true);
+    expect(isInWater(0.2, -0.15)).toBe(false);
+    expect(isInWater(-120, -0.15)).toBe(false);
   });
 
   it('takes the float before the quay, and nothing that is out of reach', () => {
