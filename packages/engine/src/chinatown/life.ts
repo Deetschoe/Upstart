@@ -414,7 +414,9 @@ export function createLife(host: WorldHost): Life {
   function look(x: number, z: number, headingRad: number): Offer | null {
     if (troupe !== null) {
       const away = Math.hypot(lion.x - x, lion.z - z);
-      const isFacing = Math.abs(between(headingRad, Math.atan2(lion.x - x, lion.z - z))) < 1.1;
+      const faces = (atX: number, atZ: number): boolean =>
+        Math.abs(between(headingRad, Math.atan2(atX - x, atZ - z))) < 1.1;
+      const isFacing = faces(lion.x, lion.z);
       if (danceS >= 0 && moodAt(danceS) !== 'rear' && mealS > 12 && away < FEED_M && isFacing)
         return {
           prompt: `to feed it a lettuce, $${String(LETTUCE_PRICE)}`,
@@ -427,8 +429,8 @@ export function createLife(host: WorldHost): Life {
         };
       if (
         danceS < 0 &&
-        Math.min(away, Math.hypot(DRUM[0] - x, DRUM[1] - z) + 0.8) < 2.7 &&
-        isFacing
+        ((away < 2.7 && isFacing) ||
+          (Math.hypot(DRUM[0] - x, DRUM[1] - z) < 1.9 && faces(DRUM[0], DRUM[1])))
       )
         // prettier-ignore
         return {
