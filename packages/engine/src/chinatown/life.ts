@@ -24,7 +24,7 @@ import { crack, cymbal, drum, erhu, PHRASE_S } from './tones.js';
 const SEEN_M = 62;
 const LOST_M = 72;
 const MAKE_S = 0.04;
-const TALK_M = 1.9;
+const TALK_M = 2.2;
 /** The lion lies there for so long between two dances, if nobody pays for one. */
 const REST_S = 240;
 /** Nobody has a dance to themselves by being anywhere in the quarter. */
@@ -522,7 +522,7 @@ export function createLife(host: WorldHost): Life {
     },
     light(boost): void {
       // Less than the signs get: people are lit by a street, they are not lamps in it.
-      const wanted = boost ** 0.7;
+      const wanted = Math.sqrt(boost);
       if (Math.abs(wanted - lamp) < lamp * 0.05) return;
       lamp = wanted;
       for (const { actor, extra } of bodies.values()) {
