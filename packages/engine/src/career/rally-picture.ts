@@ -73,6 +73,12 @@ function ladder(c: Brush, x: number, y: number, r: number, round: number): void 
   cupShape(c, first + LADDER.length * r * 2.8, y, r * 2, round >= LADDER.length ? CUP : LINE);
 }
 
+/** With nobody in the room: the cup, and no game. */
+export function paintWaiting(c: Brush, w: number, h: number): void {
+  fill(c, NIGHT, 0, 0, w, h);
+  cupShape(c, w / 2, h * 0.5, h * 0.3, LINE);
+}
+
 export function paintCup(c: Brush, w: number, h: number, cup: Cup): void {
   const { rally, sides, stage, round } = cup;
   const [left, right] = sides;

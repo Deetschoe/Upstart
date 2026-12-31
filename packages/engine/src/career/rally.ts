@@ -15,6 +15,8 @@ const QUICKER = 1.07;
 const STEEPEST = 1.05;
 const SERVE_AFTER_S = 0.9;
 const STEP_S = 1 / 120;
+/** Somebody whose bat has not moved for this long is not playing. */
+const AWAY_S = 3;
 /** A frame longer than this is a hitch, and nobody should lose a point to one. */
 const LONGEST_FRAME_S = 0.1;
 
@@ -33,6 +35,8 @@ export interface Rally {
   hits: number;
   /** How far off each of them is about to be, -1..1. Thrown again with every hit. */
   readonly slip: [number, number];
+  /** Since each of the bats was last moved. */
+  readonly restS: [number, number];
   winner: Side | null;
 }
 
@@ -47,6 +51,7 @@ export function newRally(random: () => number): Rally {
     waitS: 0,
     hits: 0,
     slip: [0, 0],
+    restS: [0, 0],
     winner: null,
   };
   serve(rally, random() < 0.5 ? 0 : 1, random);
@@ -68,24 +73,43 @@ const within = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));
 
 function moveBat(rally: Rally, side: Side, move: number, deltaS: number): void {
+  rally.restS[side] = move === 0 ? rally.restS[side] + deltaS : 0;
   const to = rally.bats[side] + within(move, -1, 1) * BAT.speed * deltaS;
   rally.bats[side] = within(to, BAT.half, COURT.h - BAT.half);
 }
 
-/** Where the ball will be when it gets to `side`, off the walls and all. */
+/** How high the ball is after a way of `up` from `y`, off the walls and all. */
+function folded(y: number, up: number): number {
+  const span = COURT.h - 2 * BALL_R;
+  const way = (((y - BALL_R + up) % (2 * span)) + 2 * span) % (2 * span);
+  return BALL_R + (way > span ? 2 * span - way : way);
+}
+
+/** Where the ball will be when it gets to `side`. */
 export function landing(rally: Rally, side: Side): number {
   const bat = side === 0 ? BAT.inset : COURT.w - BAT.inset;
   const inS = (bat - rally.x) / rally.vx;
   if (!Number.isFinite(inS) || inS < 0) return COURT.h / 2;
-  const span = COURT.h - 2 * BALL_R;
-  const way = (((rally.y - BALL_R + rally.vy * inS) % (2 * span)) + 2 * span) % (2 * span);
-  return BALL_R + (way > span ? 2 * span - way : way);
+  return folded(rally.y, rally.vy * inS);
+}
+
+/** How far off its middle a bat has to be for the ball to go past one that nobody holds. */
+function pastBat(rally: Rally, side: Side, asleep: number): number {
+  const from = landing(rally, side);
+  const inS = (COURT.w - 2 * BAT.inset) / Math.min(FASTEST, Math.abs(rally.vx) * QUICKER);
+  const miss = (off: number): number =>
+    Math.abs(folded(from, (-off / BAT.half) * STEEPEST * inS) - asleep);
+  return [-0.1, -0.05, 0.05, 0.1].reduce((best, off) => (miss(off) > miss(best) ? off : best));
 }
 
 /** What somebody of that `skill` (0..1) does with the bat now. */
 export function playAs(rally: Rally, side: Side, skill: number): number {
   const isComing = rally.vx < 0 === (side === 0);
-  const off = (0.11 + (1 - skill) * 0.3) * (1 + rally.hits * 0.05) * rally.slip[side];
+  const other: Side = side === 0 ? 1 : 0;
+  const off =
+    rally.restS[other] > AWAY_S
+      ? pastBat(rally, side, rally.bats[other])
+      : (0.11 + (1 - skill) * 0.3) * (1 + rally.hits * 0.05) * rally.slip[side];
   const aim = isComing ? landing(rally, side) + off : COURT.h / 2;
   const way = aim - rally.bats[side];
   // Eased near the end, or the bat would shake on the spot.

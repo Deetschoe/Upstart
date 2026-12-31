@@ -1,5 +1,6 @@
 /** A pad in the player's hands: the big screen, from the sofa. */
 
+import { MENU_CONFIRM_EVENT, type MenuPad } from '../ui/menu-pad.js';
 import { el, keyHint, openPanel, type PlacePanel } from '../places/panel.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { BAT, COURT, type RallyEvent } from './rally.js';
@@ -10,6 +11,7 @@ import { addCareerStyle } from './screens-style.js';
 const WIDE_PX = 1120;
 const UP: ReadonlySet<string> = new Set(['ArrowUp', 'KeyW']);
 const DOWN: ReadonlySet<string> = new Set(['ArrowDown', 'KeyS']);
+const CONFIRM: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter', 'Space']);
 /** As close to where the mouse points as the bat goes. */
 const CLOSE = 0.008;
 
@@ -41,6 +43,9 @@ export function createRallyPanel(options: {
     touchAction: 'none',
   });
   picture.setAttribute('role', 'img');
+  // Has the focus during a game, so that no key in the heat of it is on a button.
+  picture.tabIndex = -1;
+  picture.style.outline = 'none';
   picture.setAttribute('aria-label', 'A ball and two bats. Yours is the left one. First to three.');
   const foot = el('div', 'gfp-foot');
   Object.assign(foot.style, {
@@ -73,6 +78,7 @@ export function createRallyPanel(options: {
   const frame = openPanel(host, 'The tournament', 'gfc gfp-laptop', {
     onBack: onClose,
     onKey: ({ code }) => {
+      if (CONFIRM.has(code)) return !isOver();
       if (cup.stage !== 'playing' || !(UP.has(code) || DOWN.has(code))) return false;
       held.add(code);
       aim = null;
@@ -86,8 +92,9 @@ export function createRallyPanel(options: {
       aim = null;
       return true;
     },
-    onDeviceChange: () => {
-      hint();
+    // Told of a connected pad while it is being made, which is before there is a frame.
+    onDeviceChange: (pad) => {
+      hint(pad);
     },
   });
   frame.root.append(box);
@@ -107,27 +114,37 @@ export function createRallyPanel(options: {
     show();
   });
   leave.addEventListener('click', onClose);
+  // Cross as well: whoever has had enough says so with Circle, or with the mouse.
+  leave.addEventListener(MENU_CONFIRM_EVENT, (event) => {
+    if (!isOver()) event.preventDefault();
+  });
 
+  function isOver(): boolean {
+    return cup.stage === 'out' || cup.stage === 'cup';
+  }
   let shown = '';
-  function hint(): void {
-    const isPad = frame.pad.device === 'pad';
+  function hint({ device, labels }: MenuPad): void {
+    const isPad = device === 'pad';
     keys.replaceChildren(
       ...(isPad
-        ? [keyHint('L', 'Move')]
-        : [keyHint('W', 'Up'), keyHint('S', 'Down'), keyHint('Mouse', 'Both')]),
+        ? [keyHint('L', 'Move'), keyHint(labels.east, 'Leave')]
+        : [
+            keyHint('W', 'Up'),
+            keyHint('S', 'Down'),
+            keyHint('Mouse', 'Both'),
+            keyHint('Esc', 'Leave'),
+          ]),
     );
   }
   function show(): void {
     const { stage } = cup;
     if (shown === `${stage} ${String(cup.round)}`) return;
     shown = `${stage} ${String(cup.round)}`;
-    const isOver = stage === 'out' || stage === 'cup';
-    again.style.display = isOver ? '' : 'none';
-    keys.style.visibility = isOver ? 'hidden' : '';
+    again.style.display = isOver() ? '' : 'none';
+    keys.style.visibility = isOver() ? 'hidden' : '';
     held.clear();
     stick = 0;
-    if (isOver) again.focus();
-    else frame.pad.focus();
+    (isOver() ? again : picture).focus();
     const rival = cup.sides[1].name;
     status.textContent =
       stage === 'cup'
@@ -137,8 +154,7 @@ export function createRallyPanel(options: {
           : `Against ${rival}.`;
   }
 
-  frame.pad.focus();
-  hint();
+  hint(frame.pad);
   show();
   return {
     get move(): number {
