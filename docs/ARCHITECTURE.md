@@ -595,6 +595,8 @@ the first two scripts: after either changes, bake the model first and then the s
 hotels, blocks of flats. `scripts/yard-houses.mjs` compares it with OpenStreetMap and lists some 800 in
 `content/osm/yard-houses.txt`, and `optimise-sf.mjs` puts them up the same way. A new one is a wall like any other:
 bake the lanes, the cafes, the companies, the Victorians and the furniture again after it.
+The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` lists what was built since in
+`content/osm/new-houses.txt`, from an Overpass answer, and `scripts/outer/source.mjs` reads it with the rest.
 
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
 `coast` and `south`. It is lists of outlines in the game's metres:
@@ -614,6 +616,14 @@ Then `node scripts/outer/bake.mjs --area NAME`, which redoes the blocks of nine 
 Whatever stands there after that is a world layer like any other: a folder of its own, walls through `collectBlockers`,
 ground through `landAt` where it is not the ground of the squares, and a line in the table of layers. Two areas
 must not list the same ground. `content/sf/outer/` is the output of the bake: never merge it, run the bake again.
+
+**The places in the south are `south/`.** `south-plan.ts` has where they stand and their pins, `near-south.ts` is the
+table of them, and each is a `Square` as those downtown are: a generator that is fetched when somebody comes near, built
+piece by piece and taken down again behind them. The layer is `layers/south-layer.ts`, the machine `squares/near-squares.ts`.
+What the bakes put on the same ground is taken out there: two blocks of Mission Dolores in `KNOWN_HOUSES`, the lots of the
+Castro Theatre and its street tree in `outer/areas/quarters.ts`. Murals hang on walls that were measured off the baked
+houses once and are kept as numbers (`ALLEYS`, `HAIGHT`, `CALLE`): after the outline of a house there changes, measure again.
+Paint on a road (`castro.ts`, crossings) waits for `isReady`, until the near mesh with its fine height is there.
 
 ### Companies
 

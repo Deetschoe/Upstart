@@ -5,7 +5,7 @@ import { parkBuilder } from '../../park/parts.js';
 import { dice } from '../../places/sheet.js';
 import type { WorldHost } from '../../runtime/world-layer.js';
 import type { Step } from '../../sights/scene.js';
-import { SQUARES, type SquareLife } from '../near-squares.js';
+import { SQUARES, type SquareLife, type SquareTools } from '../near-squares.js';
 import { isWithin } from '../planted.js';
 import type { Spot2 } from '../squares-plan.js';
 import { onBridge } from './fogbridge.js';
@@ -43,7 +43,8 @@ function visit(name: string, groundAt: (x: number, z: number) => number = () => 
     return groundAt(x, z);
   };
   const site = { b: parkBuilder(), ground, solids: [], roll: dice(1849) };
-  const job = square.build(site, { host, moveTo: () => undefined });
+  const hang: SquareTools['hang'] = (_name, _note, { body }) => new Mesh(body);
+  const job = square.build(site, { host, moveTo: () => undefined, hang });
   let life: SquareLife | undefined;
   while (life === undefined) {
     const piece = job.next();

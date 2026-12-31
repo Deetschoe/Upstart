@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-import { Material, PerspectiveCamera, type Mesh } from 'three';
+import { Material, Mesh, PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { parkBuilder } from '../park/parts.js';
@@ -11,7 +11,13 @@ import type { Blocker } from '../world/blockers.js';
 import { isOnTerminal, TERMINAL } from '../world/landmarks/terminal-plan.js';
 import { decodeSfGround } from '../world/sf-ground.js';
 import { court, type Site } from './kit.js';
-import { nearSquares, SQUARES, type Square, type SquareLife } from './near-squares.js';
+import {
+  nearSquares,
+  SQUARES,
+  type Square,
+  type SquareLife,
+  type SquareTools,
+} from './near-squares.js';
 import { isWithin, PLANTED_PARKS } from './planted.js';
 
 const GROUND_Y = 11;
@@ -41,7 +47,8 @@ function bench() {
   const moveTo = (x: number, z: number, _headingRad: number, y: number): void => {
     Object.assign(at, { x, y, z });
   };
-  return { at, host, meshes, moveTo };
+  const hang: SquareTools['hang'] = (_name, _note, { body }) => new Mesh(body);
+  return { at, host, meshes, moveTo, hang };
 }
 
 function finish<T>(job: Building<T>): T {
@@ -52,9 +59,9 @@ function finish<T>(job: Building<T>): T {
 }
 
 function built(square: Square): { site: Site; triangles: number; highest: number } {
-  const { host, moveTo } = bench();
+  const { host, moveTo, hang } = bench();
   const site: Site = { b: parkBuilder(), ground: host.groundAt, solids: [], roll: dice(1849) };
-  finish(square.build(site, { host, moveTo }));
+  finish(square.build(site, { host, moveTo, hang }));
   const { body } = site.b.finish();
   const position = body.getAttribute('position');
   let highest = -Infinity;
@@ -153,10 +160,10 @@ describe('a painted court', () => {
 });
 
 describe('Salesforce Park', () => {
-  const { at, host, moveTo } = bench();
+  const { at, host, moveTo, hang } = bench();
   const square = SQUARES.find(({ name }) => name === 'salesforce-park')!;
   const site: Site = { b: parkBuilder(), ground: host.groundAt, solids: [], roll: dice(1849) };
-  const life = finish(square.build(site, { host, moveTo })) as SquareLife;
+  const life = finish(square.build(site, { host, moveTo, hang })) as SquareLife;
   const camera = new PerspectiveCamera();
   const now = (deltaS = 0): Step => ({
     deltaS, elapsedS: 0, held: false, ...at, headingRad: 0, speedMps: 0, onFoot: true,

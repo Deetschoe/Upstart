@@ -32,7 +32,13 @@ export async function readOuter(load) {
   const plots = quarterPlots(buildings);
   const source = withAreas({
     survey: withModel(readHeights(new Int16Array(new Uint8Array(heights).buffer)), seams.inside),
-    houses: besideQuarter(readHouses(String(await read('outer-houses.txt'))), isGone),
+    houses: besideQuarter(
+      [
+        ...readHouses(String(await read('outer-houses.txt'))),
+        ...readHouses(String(await read('new-houses.txt'))),
+      ],
+      isGone,
+    ),
     rim: [
       ...besideQuarter(readHouses(String(await read('rim-houses.txt'))), isGone),
       ...plots.filter((plot) => !isOurs(plot)),

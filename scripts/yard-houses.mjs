@@ -53,6 +53,8 @@ const BY_HAND = new Set([
   'w1316030009',
   // What stands under and between the ramps of the Bay Bridge, where the decks and their columns are.
   ...['w1541139764', 'w1579648941'],
+  // The adobe of Mission Dolores: `south/dolores.ts`.
+  'w256442765',
 ]);
 
 const vite = await createServer({

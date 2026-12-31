@@ -70,7 +70,16 @@ export type SightSign =
   | 'hangar'
   | 'wrench'
   | 'horn'
-  | 'mug';
+  | 'mug'
+  | 'marquee'
+  | 'steps'
+  | 'spray'
+  | 'bell'
+  | 'papers'
+  | 'slide'
+  | 'hydrant'
+  | 'flower'
+  | 'dachshund';
 
 export interface MapPin {
   readonly id: string;

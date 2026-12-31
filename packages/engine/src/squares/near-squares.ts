@@ -5,8 +5,10 @@
 
 import type { Mesh } from 'three';
 
+import { layOver } from '../missionbay/over-street.js';
 import { parkBuilder, putUp } from '../park/parts.js';
 import { dice } from '../places/sheet.js';
+import type { Built } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Origin } from '../sights/shapes.js';
 import type { Building, Spot, Step } from '../sights/scene.js';
@@ -34,6 +36,8 @@ export interface SquareTools {
   readonly host: WorldHost;
   /** Puts him on a floor that he has not walked to. */
   moveTo(x: number, z: number, headingRad: number, y: number): void;
+  /** A second mesh, for what moves or blinks. It is lit, and taken down, with the square. */
+  hang(name: string, note: string, built: Built): Mesh;
 }
 
 /** What a square does that has a floor of its own, high over the streets. */
@@ -53,6 +57,12 @@ export interface Square {
   readonly x: number;
   readonly z: number;
   readonly seenM: number;
+  /** Its ground is higher than this once it is there. Without it the ground is always there first. */
+  readonly landY?: number;
+  /** For what must lie on the ground as it is drawn, which is fetched after its heights. */
+  isReady?(host: WorldHost): boolean;
+  /** Paint on a street, which would cover it from a little higher up. */
+  readonly isOnRoad?: true;
   build(site: Site, tools: SquareTools): Building<SquareLife | void>;
 }
 
@@ -90,12 +100,18 @@ export const SQUARES: readonly Square[] = Object.freeze([
 ]); // prettier-ignore
 
 const FORGET = 1.2;
+const HERE: Origin = Object.freeze({ x: 0, y: 0, z: 0 });
 
-interface Up {
+interface Hung {
   readonly mesh: Mesh;
+  readonly note: string;
+  light(boost: number): void;
+}
+
+interface Up extends Hung {
+  readonly hung: readonly Hung[];
   readonly solids: readonly Blocker[];
   readonly life: SquareLife | null;
-  light(boost: number): void;
 }
 
 export interface NearSquares {
@@ -113,26 +129,43 @@ export interface NearSquares {
   dispose(): void;
 }
 
-export function nearSquares(host: WorldHost, moveTo: SquareTools['moveTo']): NearSquares {
+export function nearSquares(
+  host: WorldHost,
+  moveTo: (x: number, z: number, headingRad: number, y: number) => void,
+  squares: readonly Square[] = SQUARES,
+): NearSquares {
   const up = new Map<Square, Up>();
-  let job: { readonly square: Square; readonly steps: Building<Up> } | null = null;
+  let job: { readonly square: Square; readonly steps: Building<Up>; readonly hung: Hung[] } | null =
+    null;
   let boosted = 1;
 
-  function* raise(square: Square): Building<Up> {
+  function* raise(square: Square, hung: Hung[]): Building<Up> {
     const b = parkBuilder();
     const solids: Blocker[] = [];
     const site: Site = { b, ground: host.groundAt, solids, roll: dice(1849) };
-    const life = (yield* square.build(site, { host, moveTo })) ?? null;
-    const { mesh, light } = putUp(host, square.name, b.finish(), { x: 0, y: 0, z: 0 });
-    return { mesh, solids, life, light };
+    const hang: SquareTools['hang'] = (name, note, built) => {
+      const { mesh, light } = putUp(host, name, built, HERE, false);
+      hung.push({ mesh, note, light });
+      return mesh;
+    };
+    const life = (yield* square.build(site, { host, moveTo, hang })) ?? null;
+    const { mesh, light } = putUp(host, square.name, b.finish(), HERE);
+    if (square.isOnRoad) layOver(mesh);
+    return { mesh, note: square.note, hung, solids, life, light };
   }
 
-  const down = (square: Square, { mesh, life }: Up): void => {
-    life?.leave();
-    host.budget.remove(mesh.name);
-    mesh.geometry.dispose();
+  const down = (square: Square, it: Up): void => {
+    it.life?.leave();
+    for (const { mesh } of [it, ...it.hung]) {
+      host.budget.remove(mesh.name);
+      mesh.geometry.dispose();
+    }
     up.delete(square);
   };
+
+  const isThere = (square: Square): boolean =>
+    (square.landY === undefined || host.groundAt(square.x, square.z) > square.landY) &&
+    (square.isReady?.(host) ?? true);
 
   return {
     lookRound(x, z, isInCity): void {
@@ -140,10 +173,12 @@ export function nearSquares(host: WorldHost, moveTo: SquareTools['moveTo']): Nea
         isInCity ? Math.hypot(x - square.x, z - square.z) : Infinity;
       for (const [square, it] of up) if (awayFrom(square) > square.seenM * FORGET) down(square, it);
       if (job !== null) return;
-      const next = SQUARES.filter((one) => !up.has(one) && awayFrom(one) < one.seenM).sort(
-        (one, other) => awayFrom(one) - awayFrom(other),
-      )[0];
-      if (next !== undefined) job = { square: next, steps: raise(next) };
+      const next = squares
+        .filter((one) => !up.has(one) && awayFrom(one) < one.seenM && isThere(one))
+        .sort((one, other) => awayFrom(one) - awayFrom(other))[0];
+      if (next === undefined) return;
+      const hung: Hung[] = [];
+      job = { square: next, steps: raise(next, hung), hung };
     },
     build(untilMs): void {
       while (job !== null && performance.now() < untilMs) {
@@ -152,13 +187,15 @@ export function nearSquares(host: WorldHost, moveTo: SquareTools['moveTo']): Nea
         const { square } = job;
         job = null;
         up.set(square, piece.value);
-        host.budget.addMergedStatic(piece.value.mesh.name, piece.value.mesh, square.note);
-        piece.value.light(boosted);
+        for (const { mesh, note, light } of [piece.value, ...piece.value.hung]) {
+          host.budget.addMergedStatic(mesh.name, mesh, note);
+          light(boosted);
+        }
       }
     },
     light(boost): void {
       boosted = boost;
-      for (const it of up.values()) it.light(boost);
+      for (const it of up.values()) for (const { light } of [it, ...it.hung]) light(boost);
     },
     collectBlockers(x, y, z, radiusM, out): void {
       const add = (solids: readonly Blocker[]): void => {
@@ -200,6 +237,7 @@ export function nearSquares(host: WorldHost, moveTo: SquareTools['moveTo']): Nea
       for (const { life } of up.values()) life?.leave();
     },
     dispose(): void {
+      for (const { mesh } of job?.hung ?? []) mesh.geometry.dispose();
       job = null;
       for (const [square, it] of up) down(square, it);
     },

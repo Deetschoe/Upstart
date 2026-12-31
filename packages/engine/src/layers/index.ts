@@ -23,6 +23,7 @@ import { createPlacesLayer } from './places-layer.js';
 import { createPoliceLayer } from './police-layer.js';
 import { createSightsLayer } from './sights-layer.js';
 import { createSoundLayer } from './sound-layer.js';
+import { createSouthLayer } from './south-layer.js';
 import { createSquaresLayer } from './squares-layer.js';
 import { createStreetLifeLayer } from './street-life-layer.js';
 import { createTrafficLayer } from './traffic-layer.js';
@@ -47,6 +48,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   createMissionBayLayer,
   createSquaresLayer,
   createChinatownLayer,
+  createSouthLayer,
   createGreensLayer,
   createAirportLayer,
   createAlamoLayer,

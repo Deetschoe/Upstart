@@ -8,16 +8,32 @@ import { lightLevel } from '../render/light-level.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { WorldFrame, WorldHost, WorldLayer } from '../runtime/world-layer.js';
 import type { Spot, Step } from '../sights/scene.js';
-import type { NearSquares } from '../squares/near-squares.js';
+import type { nearSquares, NearSquares } from '../squares/near-squares.js';
 
-/** Round all of them together: they lie within two kilometres of here. */
-const MIDDLE = Object.freeze({ x: 1080, z: -1100 });
-const FETCH_M = 3950;
-const FORGOTTEN_M = 4500;
+const DOWNTOWN: NearPlaces = Object.freeze<NearPlaces>({
+  id: 'squares',
+  // Round all of them together: all but two lie within two kilometres of here.
+  at: [{ x: 1080, z: -1100 }],
+  fetchM: 3950,
+  forgottenM: 4500,
+  fetch: async (host, moveTo) =>
+    (await import('../squares/near-squares.js')).nearSquares(host, moveTo),
+});
 const BUILD_MS = 1.2;
 const CHECK_S = 0.3;
 
-export function createSquaresLayer(host: WorldHost): WorldLayer {
+export interface NearPlaces {
+  readonly id: string;
+  readonly at: readonly { readonly x: number; readonly z: number }[];
+  readonly fetchM: number;
+  readonly forgottenM: number;
+  fetch(host: WorldHost, moveTo: Parameters<typeof nearSquares>[1]): Promise<NearSquares>;
+}
+
+export const createSquaresLayer = (host: WorldHost): WorldLayer => createNearLayer(host, DOWNTOWN);
+
+/** Places that come with code of their own, and have something to do in them. */
+export function createNearLayer(host: WorldHost, places: NearPlaces): WorldLayer {
   let near: NearSquares | null = null;
   let isFetching = false;
   let isDisposed = false;
@@ -33,7 +49,15 @@ export function createSquaresLayer(host: WorldHost): WorldLayer {
     host.movePlayer({ x, z, headingRad }, y);
   }
 
-  function rewrite({ player, held, deltaS, elapsedS, camera }: WorldFrame): Step {
+  function rewrite({
+    player,
+    held,
+    deltaS,
+    elapsedS,
+    camera,
+    steerX = 0,
+    steerZ = 0,
+  }: WorldFrame): Step {
     const next: Step = {
       deltaS: held ? 0 : Math.min(deltaS, 0.1),
       elapsedS,
@@ -48,8 +72,8 @@ export function createSquaresLayer(host: WorldHost): WorldLayer {
       boost: 1,
       skyMs: host.skyMs?.() ?? 0,
       camera,
-      steerX: 0,
-      steerZ: 0,
+      steerX,
+      steerZ,
     };
     now = now === null ? next : Object.assign(now, next);
     return now;
@@ -57,20 +81,22 @@ export function createSquaresLayer(host: WorldHost): WorldLayer {
 
   function fetchNear(): void {
     isFetching = true;
-    void import('../squares/near-squares.js')
-      .then(({ nearSquares }) => {
+    void places
+      .fetch(host, moveTo)
+      .then((fetched) => {
         isFetching = false;
-        if (!isDisposed) near = nearSquares(host, moveTo);
+        if (isDisposed) fetched.dispose();
+        else near = fetched;
       })
       .catch((error: unknown) => {
-        // The squares are there without it, and it is asked for again.
+        // The streets are there without it, and it is asked for again.
         isFetching = false;
-        console.warn('[upstart] the squares could not be fetched:', error);
+        console.warn(`[upstart] the ${places.id} could not be fetched:`, error);
       });
   }
 
   return {
-    id: 'squares',
+    id: places.id,
     update(frame): void {
       const { deltaS, player, world } = frame;
       const { x, z } = player;
@@ -79,9 +105,11 @@ export function createSquaresLayer(host: WorldHost): WorldLayer {
       if (checkS <= 0) {
         checkS = CHECK_S;
         const isInCity = world === 'city';
-        const away = isInCity ? Math.hypot(x - MIDDLE.x, z - MIDDLE.z) : Infinity;
-        if (away < FETCH_M && near === null && !isFetching) fetchNear();
-        if (near !== null && away > FORGOTTEN_M) {
+        const away = isInCity
+          ? Math.min(...places.at.map((it) => Math.hypot(x - it.x, z - it.z)))
+          : Infinity;
+        if (away < places.fetchM && near === null && !isFetching) fetchNear();
+        if (near !== null && away > places.forgottenM) {
           near.dispose();
           near = null;
         }
