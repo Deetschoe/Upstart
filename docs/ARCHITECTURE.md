@@ -354,6 +354,10 @@ is all of it in numbers. A place on open land needs no layer of its own: `park/r
 shows each within its `seenM`, and `layers/raised-layer.ts` fetches and forgets the code. The hills use the same two. The
 ground of Stern Grove is levelled in `outer/areas/grove.ts`.
 
+**The port is `port/`**, from Pier 80 to Cargo Way, in the same way. `port-plan.ts` is all of it in numbers, each yard on axes
+along its quay. The containers and cranes are seen from far off, so they carry their own ground heights; the rest waits for the
+fine ground, which a part of `raised.ts` tells by the height of a few roofs (`known`).
+
 **What is behind the camera is not sent.** A square is one draw however little of it is in the picture. `world/sf-near.ts`
 sorts its triangles once by where they lie and which way they look, and draws only those that can be in view, for the squares
 close by and for `district/`. What casts a shadow is drawn whole. Further off, `world/sf-facing.ts` leaves out what faces away.
@@ -371,7 +375,8 @@ there is depends on the quarter. `keepDoorsClean` keeps it off the companies' do
 
 **The subway** (`layers/bart-layer.ts`, `bart/`) is fetched within 520 m of a station. `stations.ts` says where they are,
 `plan.ts` turns one into floors and walls, and the meshes, the walls and the camera all read that. `line.ts` works the trains out
-from the clock, so nothing about them is sent. Down there the player is in a `Room` and `outdoors.ts` takes the city off
+from the clock, so nothing about them is sent. In a room it is the clock of the room, which `net/` already keeps from the
+answers to its pings, or friends whose computers disagree would see different trains. Down there the player is in a `Room` and `outdoors.ts` takes the city off
 the camera's layer. A rider stands still, 40 m under the platform, while the station and its tunnel are moved past them; half
 way they are carried to the same place in the next station's tunnel, which looks the same.
 
@@ -640,6 +645,9 @@ the trade (`office-themes.ts`) and the company (`office-brands.ts`). They only n
 `office-dressing.ts` puts them where they fit. It is all baked into the one mesh of the floor. Discord's
 tournament is the exception: `rally.ts` and `rally-cup.ts` are its rules, `rally-corner.ts` its screen on the wall,
 one draw call painted only from close by, and `rally-panel.ts` the same picture with a pad in the player's hands.
+
+A layer that keeps something in a save clears it in `startOver(story)`, which `Runtime.forgetCareer` calls when Story Mode
+begins anew. What belongs to Online Mode stays.
 
 A layer can ask for the player's own eyes with `WorldLayer.phoneOut`, and the runtime then owns the camera
 through `runtime/phone-in-hand.ts`; the layer gets `WorldHost.phone` for looking about, braking, the
