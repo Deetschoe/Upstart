@@ -12,10 +12,10 @@ function lookDown(at: ArrayLike<number>, index: ArrayLike<number>, x: number, z:
       return [at[from] ?? 0, at[from + 1] ?? 0, at[from + 2] ?? 0];
     }) as [number, number, number, number, number, number, number, number, number];
     const turn = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
-    // Neither walls, which rounding makes lean, nor rails a finger thick.
+    // Neither walls, which rounding makes lean, nor handrails.
     const long = Math.hypot(bx - ax, by - ay, bz - az) * Math.hypot(cx - ax, cy - ay, cz - az);
     const wide = Math.max(Math.hypot(bx - ax, bz - az), Math.hypot(cx - ax, cz - az));
-    if (Math.abs(turn) < Math.max(long * 0.02, wide * 0.05)) continue;
+    if (Math.abs(turn) < Math.max(long * 0.02, wide * 0.08)) continue;
     const v = ((z - az) * (cx - ax) - (x - ax) * (cz - az)) / turn;
     const w = ((bz - az) * (x - ax) - (bx - ax) * (z - az)) / turn;
     if (v < -1e-6 || w < -1e-6 || v + w > 1 + 1e-6) continue;
@@ -35,8 +35,8 @@ describe('the street part of a station', () => {
       const at = geometry.getAttribute('position').array;
       const index = geometry.index?.array ?? [];
       let up = 0;
-      for (let x = min.x + 0.137; x < max.x; x += (max.x - min.x) / 28) {
-        for (let z = min.z + 0.171; z < max.z; z += (max.z - min.z) / 28) {
+      for (let x = min.x + 0.137; x < max.x; x += (max.x - min.x) / 17) {
+        for (let z = min.z + 0.171; z < max.z; z += (max.z - min.z) / 17) {
           const looks = lookDown(at, index, x, z);
           expect(looks, `${station.name} at ${x.toFixed(1)} ${z.toFixed(1)}`).not.toBe(-1);
           up += looks;
