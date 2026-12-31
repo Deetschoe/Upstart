@@ -439,18 +439,6 @@ export const ART = Object.freeze({
       p.rect(x + 0.05, y - 0.17, x + 0.16, y - 0.1, hex);
     }
   },
-  /** The two things a school teaches first. */
-  lesson(p): void {
-    back(p, 0x2f5a48);
-    const chalk = 0xe8efe6;
-    p.line(0.08, 0.3, 0.18, 0.76, 0.03, chalk);
-    p.line(0.18, 0.76, 0.28, 0.3, 0.03, chalk);
-    p.line(0.12, 0.48, 0.24, 0.48, 0.03, chalk);
-    p.disc(0.52, 0.5, 0.18, p.accent, 12);
-    p.line(0.52, 0.66, 0.56, 0.8, 0.03, 0x9fc48a);
-    for (const x of [0.76, 0.86]) p.line(x, 0.34, x, 0.7, 0.03, chalk);
-    p.rect(0, 0, 1, 0.05, 0x9a6a42);
-  },
 } satisfies Readonly<Record<string, (pen: Pen) => void>>);
 export type ArtName = keyof typeof ART;
 

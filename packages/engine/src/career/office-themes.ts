@@ -28,12 +28,10 @@ export interface Theme {
   readonly heroes: readonly PropName[];
   /** Either side of it, and further out in a wide room. */
   readonly sides: readonly PropName[];
-  /** Behind the sofas, facing the elevator. */
-  readonly lounge: readonly PropName[];
-  readonly art: readonly ArtName[];
+  /** On the monitors, the first of them behind the reception, and in the frames on the walls. */
   readonly screens: readonly ArtName[];
   readonly desk: readonly DeskItem[];
-  readonly overhead: Overhead;
+  readonly overhead?: Overhead;
   /** Before anybody from the general staff. */
   readonly staff: readonly PersonId[];
   /** What somebody standing by the hero does with their hands. */
@@ -43,6 +41,8 @@ export interface Theme {
 /** A company with a room of its own, on top of its trade's. */
 export interface Brand extends Partial<Omit<Theme, 'palettes'>> {
   readonly palette: Palette;
+  /** Behind the sofas, facing the elevator. */
+  readonly lounge?: readonly PropName[];
   readonly look?: Partial<OfficeLook>;
 }
 
@@ -51,6 +51,11 @@ export interface Style extends Omit<Theme, 'palettes' | 'heroes'> {
   readonly trade: CompanyTrade;
   readonly palette: Palette;
   readonly hero: PropName;
+  /** What hangs in the frames: the screens again, beginning somewhere else next door. */
+  readonly art: readonly ArtName[];
+  /** Behind the sofas, facing the elevator. */
+  readonly lounge: readonly PropName[];
+  readonly overhead: Overhead;
   readonly look: Partial<OfficeLook>;
   readonly isBrand: boolean;
 }
@@ -64,9 +69,7 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['screen', 'arcade'],
     sides: ['arcade', 'trophies', 'beanbags', 'sofa'],
-    lounge: ['trophies', 'beanbags'],
-    art: ['game', 'podium', 'aim'],
-    screens: ['game', 'aim', 'code'],
+    screens: ['game', 'aim', 'code', 'podium'],
     desk: ['pad', 'can'],
     overhead: 'strips',
     staff: ['gamer1', 'gamer2', 'gamer3', 'gamer4'],
@@ -78,14 +81,12 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
       palette(0x6a5ad0, 0xf0b83c, 0xf0ecf6, 0xc9bfe8, 0xb49a80),
       palette(0x2f8f6a, 0xe88fa8, 0xeef2e6, 0xb8d8c0, 0xcaa780),
     ],
-    heroes: ['easels', 'backdrop', 'mosaic'],
+    heroes: ['easels', 'mosaic', 'cubes'],
     sides: ['easels', 'whiteboard', 'books', 'sofa'],
-    lounge: ['easels', 'beanbags'],
-    art: ['picture', 'pins', 'gears'],
-    screens: ['picture', 'cards', 'page'],
+    screens: ['picture', 'cards', 'page', 'pins', 'gears'],
     desk: ['swatches', 'mug'],
     overhead: 'bulbs',
-    staff: ['maker1', 'maker2', 'maker3'],
+    staff: ['maker1', 'maker2', 'tailor1'],
     post: 'paint',
   },
   code: {
@@ -97,11 +98,8 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['whiteboard', 'screen', 'racks'],
     sides: ['beanbags', 'whiteboard', 'booth', 'books', 'lockers'],
-    lounge: ['books', 'beanbags', 'whiteboard'],
-    art: ['branches', 'code', 'terminal'],
     screens: ['code', 'terminal', 'branches'],
     desk: ['duck', 'mug'],
-    overhead: 'none',
     staff: ['coder1', 'coder2'],
     post: 'explain',
   },
@@ -113,8 +111,6 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['racks', 'lamps', 'screen'],
     sides: ['racks', 'booth', 'lockers'],
-    lounge: ['books', 'beanbags'],
-    art: ['nodes', 'terminal', 'chart'],
     screens: ['terminal', 'nodes', 'chart'],
     desk: ['cables', 'mug'],
     overhead: 'clouds',
@@ -130,9 +126,7 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['core', 'whiteboard', 'racks'],
     sides: ['whiteboard', 'greens', 'beanbags', 'books'],
-    lounge: ['core', 'books', 'beanbags'],
-    art: ['nodes', 'chart', 'stars'],
-    screens: ['nodes', 'code', 'chart'],
+    screens: ['nodes', 'code', 'chart', 'stars'],
     desk: ['cube', 'mug'],
     overhead: 'strips',
     staff: ['coder1', 'coder2'],
@@ -147,11 +141,8 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['screen', 'watch', 'whiteboard'],
     sides: ['files', 'whiteboard', 'beanbags', 'booth'],
-    lounge: ['files', 'beanbags'],
-    art: ['chart', 'pie', 'nodes'],
-    screens: ['chart', 'pie', 'terminal'],
+    screens: ['chart', 'pie', 'terminal', 'nodes'],
     desk: ['papers', 'mug'],
-    overhead: 'none',
     staff: ['coder1', 'broker2'],
     post: 'look-up',
   },
@@ -163,11 +154,8 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['watch', 'vault'],
     sides: ['lockers', 'racks', 'booth', 'files'],
-    lounge: ['lockers', 'aquarium'],
-    art: ['shield', 'terminal', 'faces'],
-    screens: ['shield', 'terminal', 'map'],
+    screens: ['shield', 'terminal', 'map', 'faces'],
     desk: ['lock', 'mug'],
-    overhead: 'none',
     staff: ['coder2', 'broker1'],
     post: 'arms-crossed',
   },
@@ -180,11 +168,8 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['vault', 'screen', 'gong'],
     sides: ['files', 'gong', 'trophies', 'aquarium', 'booth'],
-    lounge: ['aquarium', 'files', 'trophies'],
-    art: ['ticker', 'chart', 'pie'],
     screens: ['ticker', 'chart', 'pie'],
-    desk: ['calculator', 'papers'],
-    overhead: 'none',
+    desk: ['cube', 'papers'],
     staff: ['broker1', 'broker2'],
     post: 'phone',
   },
@@ -196,12 +181,9 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['aquarium', 'greens', 'treadmill'],
     sides: ['weights', 'treadmill', 'aquarium', 'lockers'],
-    lounge: ['aquarium', 'weights'],
-    art: ['pulse', 'cells', 'home'],
-    screens: ['pulse', 'chart', 'chat'],
+    screens: ['pulse', 'chart', 'chat', 'cells', 'home'],
     desk: ['bottle', 'plant'],
-    overhead: 'none',
-    staff: ['athlete1', 'athlete2'],
+    staff: ['athlete1', 'maker1'],
     post: 'phone',
   },
   lab: {
@@ -216,11 +198,8 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['shelves', 'core', 'robot'],
     sides: ['shelves', 'whiteboard', 'lockers'],
-    lounge: ['shelves', 'aquarium', 'books', 'lockers', 'greens'],
-    art: ['cells', 'pulse', 'nodes', 'chart'],
-    screens: ['cells', 'chart', 'pulse'],
+    screens: ['cells', 'chart', 'pulse', 'nodes'],
     desk: ['bottle', 'papers'],
-    overhead: 'none',
     staff: [],
     post: 'none',
   },
@@ -232,11 +211,8 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['workbench', 'robot', 'container'],
     sides: ['robot', 'shelves', 'lockers'],
-    lounge: ['robot', 'shelves'],
-    art: ['gears', 'plan', 'code'],
     screens: ['gears', 'plan', 'code'],
     desk: ['parts', 'cables'],
-    overhead: 'none',
     staff: ['builder2', 'coder1'],
     post: 'hands-on-hips',
   },
@@ -248,9 +224,7 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['rocket', 'screen'],
     sides: ['whiteboard', 'shelves', 'solar'],
-    lounge: ['rocket', 'books'],
-    art: ['stars', 'flights', 'plan'],
-    screens: ['stars', 'flights', 'chart'],
+    screens: ['stars', 'flights', 'chart', 'plan'],
     desk: ['plane', 'mug'],
     overhead: 'planes',
     staff: ['builder2', 'coder2'],
@@ -262,13 +236,10 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
       palette(0xb8563c, 0x4f7a5a, 0xf2e9e0, 0xc98f74, 0xa8917c),
       palette(0x3f7f8a, 0xe0b04a, 0xe9eeeb, 0x9fc0bc, 0x9c9c92),
     ],
-    heroes: ['cityModel', 'timber'],
-    sides: ['timber', 'files', 'lockers'],
-    lounge: ['cityModel', 'files'],
-    art: ['plan', 'home'],
+    heroes: ['cityModel', 'workbench'],
+    sides: ['crates', 'files', 'lockers'],
     screens: ['plan', 'home', 'chart'],
     desk: ['hardhat', 'rolls'],
-    overhead: 'none',
     staff: ['builder1', 'builder2'],
     post: 'hands-on-hips',
   },
@@ -280,12 +251,9 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['container', 'parcels', 'screen'],
     sides: ['parcels', 'cargo', 'lockers'],
-    lounge: ['cargo', 'parcels'],
-    art: ['map', 'chart'],
     screens: ['map', 'cards', 'chart'],
     desk: ['parcel', 'papers'],
-    overhead: 'none',
-    staff: ['packer1', 'packer2'],
+    staff: ['packer1', 'builder1'],
     post: 'carry',
   },
   travel: {
@@ -294,14 +262,12 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
       palette(0xe07050, 0x3f6f7a, 0xf7ede2, 0xf0b89a, 0xb99470),
       palette(0x5f8f4f, 0xe8c45a, 0xf0f2e6, 0xb6cfa0, 0xb39a76),
     ],
-    heroes: ['departures', 'suitcases'],
+    heroes: ['screen', 'suitcases'],
     sides: ['suitcases', 'sofa', 'books'],
-    lounge: ['suitcases', 'books'],
-    art: ['flights', 'home', 'picture'],
-    screens: ['flights', 'map', 'picture'],
+    screens: ['flights', 'map', 'picture', 'home'],
     desk: ['globe', 'mug'],
     overhead: 'planes',
-    staff: ['maker3', 'agent2'],
+    staff: ['agent2', 'maker2'],
     post: 'lead',
   },
   food: {
@@ -312,12 +278,10 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['kitchen', 'crates'],
     sides: ['crates', 'fridge', 'greens'],
-    lounge: ['crates', 'fridge'],
-    art: ['dish', 'chart'],
     screens: ['dish', 'chart', 'map'],
     desk: ['lunch', 'bottle'],
     overhead: 'baskets',
-    staff: ['cook1', 'cook2'],
+    staff: ['cook1', 'packer1'],
     post: 'hands-on-hips',
   },
   style: {
@@ -327,13 +291,11 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
       palette(0x8a7a3f, 0xc88a9a, 0xf3f0e4, 0xd6cb9c, 0xb7a384),
     ],
     heroes: ['mannequins', 'rail'],
-    sides: ['rail', 'sewing'],
-    lounge: ['rail', 'sewing'],
-    art: ['shirt', 'pins'],
-    screens: ['shirt', 'chart', 'picture'],
-    desk: ['swatches', 'spool'],
+    sides: ['rail', 'denim'],
+    screens: ['shirt', 'chart', 'picture', 'pins'],
+    desk: ['swatches', 'mug'],
     overhead: 'bulbs',
-    staff: ['tailor1', 'tailor2'],
+    staff: ['tailor1', 'maker2'],
     post: 'phone',
   },
   energy: {
@@ -342,11 +304,9 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
       palette(0xf0a82f, 0x2f7fb0, 0xf6f0e0, 0x2f5a78, 0xa59f92),
       palette(0x2fa8b8, 0xf0e07a, 0xe8f3f3, 0x1f5f70, 0x9aa5a4),
     ],
-    heroes: ['batteries', 'solar'],
+    heroes: ['core', 'solar'],
     sides: ['greens', 'shelves', 'solar'],
-    lounge: ['solar', 'greens'],
-    art: ['bolt', 'chart', 'home'],
-    screens: ['bolt', 'chart', 'map'],
+    screens: ['bolt', 'chart', 'map', 'home'],
     desk: ['bulb', 'plant'],
     overhead: 'bulbs',
     staff: ['builder1', 'coder2'],
@@ -361,9 +321,7 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['blackboard', 'books'],
     sides: ['books', 'beanbags', 'lockers', 'whiteboard'],
-    lounge: ['books', 'beanbags'],
-    art: ['lesson', 'faces', 'stars'],
-    screens: ['lesson', 'cards', 'chat'],
+    screens: ['page', 'cards', 'chat', 'faces', 'stars'],
     desk: ['books', 'apple'],
     overhead: 'flags',
     staff: ['teacher1', 'teacher2'],
@@ -378,12 +336,9 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['whiteboard', 'files', 'booth'],
     sides: ['files', 'booth', 'books', 'beanbags', 'lockers'],
-    lounge: ['files', 'books', 'aquarium'],
-    art: ['cards', 'page', 'pie'],
-    screens: ['page', 'cards', 'chat'],
+    screens: ['page', 'cards', 'chat', 'pie'],
     desk: ['papers', 'mug'],
-    overhead: 'none',
-    staff: ['broker2', 'maker3'],
+    staff: ['broker2', 'teacher1'],
     post: 'explain',
   },
   sales: {
@@ -394,9 +349,7 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
     ],
     heroes: ['gong', 'screen'],
     sides: ['trophies', 'booth', 'whiteboard'],
-    lounge: ['trophies', 'gong'],
-    art: ['podium', 'chart', 'faces'],
-    screens: ['podium', 'chart', 'chat'],
+    screens: ['podium', 'chart', 'chat', 'faces'],
     desk: ['headset', 'papers'],
     overhead: 'flags',
     staff: ['agent1', 'broker1'],
@@ -407,13 +360,10 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
       palette(0x2f8f7a, 0xf0d08a, 0xeef4ee, 0x9fd4c0, 0xa39a8a),
       palette(0x5a6fd0, 0xf08a7a, 0xeeeff8, 0xb0b8ec, 0x9496a0),
     ],
-    heroes: ['queue', 'aquarium'],
+    heroes: ['screen', 'aquarium'],
     sides: ['booth', 'beanbags', 'books'],
-    lounge: ['aquarium', 'books'],
-    art: ['chat', 'faces'],
     screens: ['chat', 'cards', 'faces'],
     desk: ['headset', 'plant'],
-    overhead: 'none',
     staff: ['agent1', 'agent2'],
     post: 'phone',
   },
@@ -423,13 +373,10 @@ const THEMES: Readonly<Record<CompanyTrade, Theme>> = Object.freeze({
       palette(0xd86a5a, 0x4a7a6a, 0xf7eee8, 0xf0b8a8, 0xa99684),
       palette(0x6a9a4a, 0x7a5fa8, 0xf1f4e8, 0xc2d8a4, 0x9f9c88),
     ],
-    heroes: ['chairs', 'whiteboard'],
+    heroes: ['lockers', 'whiteboard'],
     sides: ['booth', 'files', 'books'],
-    lounge: ['files', 'books'],
-    art: ['faces', 'cards'],
-    screens: ['faces', 'page', 'chat'],
+    screens: ['faces', 'page', 'chat', 'cards'],
     desk: ['papers', 'plant'],
-    overhead: 'none',
     staff: ['agent2', 'broker2'],
     post: 'explain',
   },
@@ -455,11 +402,14 @@ export function styleOf(
   const trade = tradeOf(company);
   const { palettes, heroes, ...theme } = THEMES[trade];
   const brand = BRANDS[company.id];
+  const own = brand?.sides ?? from(theme.sides, neighbour);
   const dealt = {
+    overhead: 'none' as const,
     ...theme,
-    sides: from(theme.sides, neighbour),
-    lounge: from(theme.lounge, neighbour),
-    art: from(theme.art, neighbour),
+    sides: own,
+    // From the other end of the list, or the same thing would stand at both ends of the room.
+    lounge: [...own].reverse(),
+    art: from(brand?.screens ?? theme.screens, neighbour),
   };
   if (brand === undefined) {
     return {
@@ -472,12 +422,12 @@ export function styleOf(
       isBrand: false,
     };
   }
-  const { palette: own, look = {}, heroes: ownHeroes = heroes, ...rest } = brand;
+  const { palette: ours, look = {}, heroes: ownHeroes = heroes, ...rest } = brand;
   return {
     ...dealt,
     ...rest,
     trade,
-    palette: own,
+    palette: ours,
     hero: turn(ownHeroes, 0),
     look,
     isBrand: true,

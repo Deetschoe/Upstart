@@ -7,12 +7,12 @@ import { ART, createPen, type ArtColours, type ArtName } from './office-art.js';
 import type { DeskPlace } from './office-layout.js';
 import type { OfficeLook } from './office-templates.js';
 
-const DARK = 0x2c2a2b;
-const PALE = 0xf1efe8;
-const STEEL = 0xaeb6bb;
+const DARK = { hex: 0x2c2a2b };
+const PALE = { hex: 0xf1efe8 };
+const STEEL = { hex: 0xaeb6bb };
 const BITS: readonly number[] = Object.freeze([0xe8b04a, 0x6f9fb8, 0xb8604f, 0x7a9a62, 0x8d7bb0]);
 const pick = (list: readonly number[], random: () => number): number =>
-  list[Math.floor(random() * list.length)] ?? PALE;
+  list[Math.floor(random() * list.length)] ?? PALE.hex;
 
 /** Standing on y 0 around the origin, thirty centimetres across at most. */
 const ITEMS = Object.freeze({
@@ -21,13 +21,13 @@ const ITEMS = Object.freeze({
     b.box(0.05, 0.02, 0, 0.025, 0.05, 0.015, { hex: accent });
   },
   can(b, { second }): void {
-    b.tin(0, 0, 0, 0.032, 0.032, 0.13, { hex: second }, { sides: 8, top: { hex: STEEL } });
-    b.tin(0.09, 0, 0.05, 0.032, 0.032, 0.13, { hex: 0x2c2a2b }, { sides: 8, top: { hex: STEEL } });
+    b.tin(0, 0, 0, 0.032, 0.032, 0.13, { hex: second }, { sides: 8, top: STEEL });
+    b.tin(0.09, 0, 0.05, 0.032, 0.032, 0.13, { hex: 0x2c2a2b }, { sides: 8, top: STEEL });
   },
   pad(b, { accent }): void {
-    b.box(0, 0, 0, 0.17, 0.035, 0.08, { hex: DARK });
-    for (const side of [-1, 1]) b.box(side * 0.075, 0, -0.04, 0.045, 0.035, 0.09, { hex: DARK });
-    b.box(-0.04, 0.035, 0.01, 0.03, 0.02, 0.03, { hex: PALE });
+    b.box(0, 0, 0, 0.17, 0.035, 0.08, DARK);
+    for (const side of [-1, 1]) b.box(side * 0.075, 0, -0.04, 0.045, 0.035, 0.09, DARK);
+    b.box(-0.04, 0.035, 0.01, 0.03, 0.02, 0.03, PALE);
     b.box(0.045, 0.035, 0.01, 0.03, 0.008, 0.03, { hex: accent });
   },
   swatches(b, { accent, second, random }): void {
@@ -56,42 +56,26 @@ const ITEMS = Object.freeze({
   },
   cube(b, { accent, second, random }): void {
     for (let i = 0; i < 8; i += 1) {
-      const hex = [accent, second, PALE, 0xe8b04a][Math.floor(random() * 4)] ?? PALE;
+      const hex = [accent, second, PALE.hex, 0xe8b04a][Math.floor(random() * 4)] ?? PALE.hex;
       const [x, z] = [(i % 2) * 0.05, (Math.floor(i / 2) % 2) * 0.05];
       b.box(x, Math.floor(i / 4) * 0.05, z, 0.046, 0.046, 0.046, { hex });
     }
   },
   papers(b, { accent, random }): void {
     const high = 0.03 + random() * 0.08;
-    b.box(0, 0, 0, 0.21, high, 0.29, { hex: PALE });
+    b.box(0, 0, 0, 0.21, high, 0.29, PALE);
     b.box(0.01, high, 0.01, 0.2, 0.004, 0.27, { hex: 0xfffdf6 });
     b.box(0.07, high + 0.004, 0.09, 0.05, 0.004, 0.05, { hex: accent });
   },
   lock(b, { accent }): void {
     b.box(0, 0, 0, 0.09, 0.07, 0.04, { hex: accent });
-    for (const side of [-1, 1]) b.box(side * 0.028, 0.07, 0, 0.014, 0.045, 0.014, { hex: STEEL });
-    b.box(0, 0.115, 0, 0.07, 0.014, 0.014, { hex: STEEL });
-  },
-  calculator(b, { accent }): void {
-    b.box(0, 0, 0, 0.12, 0.025, 0.19, { hex: 0x3a3f49 });
-    b.box(0, 0.025, 0.06, 0.1, 0.004, 0.04, { hex: 0xb9d6b0 });
-    for (let i = 0; i < 9; i += 1) {
-      const hex = i === 8 ? accent : PALE;
-      b.box(
-        -0.032 + (i % 3) * 0.032,
-        0.025,
-        0.015 - Math.floor(i / 3) * 0.035,
-        0.022,
-        0.008,
-        0.022,
-        { hex },
-      );
-    }
+    for (const side of [-1, 1]) b.box(side * 0.028, 0.07, 0, 0.014, 0.045, 0.014, STEEL);
+    b.box(0, 0.115, 0, 0.07, 0.014, 0.014, STEEL);
   },
   bottle(b, { accent, second }): void {
     b.tin(0, 0, 0, 0.04, 0.04, 0.15, { hex: accent }, { sides: 8 });
-    b.tin(0, 0.15, 0, 0.025, 0.022, 0.04, { hex: PALE }, { sides: 7 });
-    b.tin(0.1, 0, 0.04, 0.03, 0.03, 0.07, { hex: second }, { sides: 7, top: { hex: PALE } });
+    b.tin(0, 0.15, 0, 0.025, 0.022, 0.04, PALE, { sides: 7 });
+    b.tin(0.1, 0, 0.04, 0.03, 0.03, 0.07, { hex: second }, { sides: 7, top: PALE });
   },
   plant(b, { accent }): void {
     b.tin(0, 0, 0, 0.04, 0.055, 0.08, { hex: accent }, { sides: 7, top: { hex: 0x3b2a20 } });
@@ -113,13 +97,15 @@ const ITEMS = Object.freeze({
     b.box(0, 0, 0, 0.28, 0.02, 0.2, { hex: 0x3f6f5a });
     for (let i = 0; i < 5; i += 1) {
       const [x, z] = [-0.1 + (i % 3) * 0.09, -0.05 + Math.floor(i / 3) * 0.1];
-      b.box(x, 0.02, z, 0.05, 0.02 + random() * 0.05, 0.05, { hex: i % 2 === 0 ? DARK : accent });
+      b.box(x, 0.02, z, 0.05, 0.02 + random() * 0.05, 0.05, {
+        hex: i % 2 === 0 ? DARK.hex : accent,
+      });
     }
   },
   plane(b, { accent }): void {
-    b.box(0, 0, 0, 0.09, 0.015, 0.06, { hex: DARK });
-    b.box(0, 0.015, 0, 0.01, 0.1, 0.01, { hex: STEEL });
-    b.box(0, 0.11, 0, 0.05, 0.05, 0.26, { hex: PALE });
+    b.box(0, 0, 0, 0.09, 0.015, 0.06, DARK);
+    b.box(0, 0.015, 0, 0.01, 0.1, 0.01, STEEL);
+    b.box(0, 0.11, 0, 0.05, 0.05, 0.26, PALE);
     b.box(0, 0.125, 0.01, 0.28, 0.012, 0.07, { hex: accent });
     b.box(0, 0.16, -0.11, 0.012, 0.06, 0.05, { hex: accent });
   },
@@ -131,7 +117,7 @@ const ITEMS = Object.freeze({
   rolls(b, { second }): void {
     for (const [x, y, z, hex] of [
       [0, 0, 0, 0x2f5f94],
-      [0, 0, 0.06, PALE],
+      [0, 0, 0.06, PALE.hex],
       [0, 0.05, 0.03, second],
     ] as const) {
       b.box(x, y, z, 0.34, 0.05, 0.05, { hex });
@@ -140,11 +126,11 @@ const ITEMS = Object.freeze({
   parcel(b, { accent }): void {
     b.box(0, 0, 0, 0.24, 0.15, 0.18, { hex: 0xc79a63 });
     b.box(0, 0, 0, 0.05, 0.153, 0.184, { hex: accent });
-    b.box(0.08, 0.15, 0.03, 0.06, 0.004, 0.08, { hex: PALE });
+    b.box(0.08, 0.15, 0.03, 0.06, 0.004, 0.08, PALE);
   },
   globe(b, { accent }): void {
-    b.tin(0, 0, 0, 0.06, 0.05, 0.015, { hex: DARK }, { sides: 8 });
-    b.box(0, 0.015, 0, 0.012, 0.06, 0.012, { hex: DARK });
+    b.tin(0, 0, 0, 0.06, 0.05, 0.015, DARK, { sides: 8 });
+    b.box(0, 0.015, 0, 0.012, 0.06, 0.012, DARK);
     b.tin(
       0,
       0.06,
@@ -160,23 +146,13 @@ const ITEMS = Object.freeze({
   },
   /** Not hers. */
   lunch(b, { accent }): void {
-    b.tin(0, 0, 0, 0.06, 0.12, 0.02, { hex: PALE }, { sides: 10 });
+    b.tin(0, 0, 0, 0.06, 0.12, 0.02, PALE, { sides: 10 });
     b.tin(-0.03, 0.02, 0, 0.045, 0.02, 0.03, { hex: accent }, { sides: 7 });
     b.box(0.04, 0.02, 0.02, 0.05, 0.03, 0.06, { hex: 0xd9a066 });
     b.box(0.03, 0.02, -0.05, 0.05, 0.02, 0.03, { hex: 0x5f9a4a });
   },
-  spool(b, { accent, second }): void {
-    for (const [x, hex] of [
-      [-0.06, accent],
-      [0.04, second],
-    ] as const) {
-      b.tin(x, 0, 0, 0.035, 0.035, 0.012, { hex: 0xc99a64 }, { sides: 8 });
-      b.tin(x, 0.012, 0, 0.026, 0.026, 0.06, { hex }, { sides: 8 });
-      b.tin(x, 0.072, 0, 0.035, 0.035, 0.012, { hex: 0xc99a64 }, { sides: 8 });
-    }
-  },
   bulb(b): void {
-    b.tin(0, 0, 0, 0.05, 0.04, 0.03, { hex: DARK }, { sides: 8 });
+    b.tin(0, 0, 0, 0.05, 0.04, 0.03, DARK, { sides: 8 });
     b.tin(0, 0.03, 0, 0.02, 0.05, 0.05, { hex: 0xffe3a0, glow: 1.2 }, { sides: 8 });
     b.tin(0, 0.08, 0, 0.05, 0.02, 0.05, { hex: 0xffe3a0, glow: 1.2 }, { sides: 8 });
   },
@@ -194,12 +170,12 @@ const ITEMS = Object.freeze({
     b.box(0, 0.1, 0, 0.008, 0.025, 0.008, { hex: 0x5a3f2a });
   },
   headset(b, { accent }): void {
-    b.box(0, 0, 0, 0.09, 0.015, 0.09, { hex: DARK });
-    b.box(0, 0.015, 0, 0.015, 0.2, 0.015, { hex: DARK });
+    b.box(0, 0, 0, 0.09, 0.015, 0.09, DARK);
+    b.box(0, 0.015, 0, 0.015, 0.2, 0.015, DARK);
     b.box(0, 0.21, 0, 0.13, 0.02, 0.025, { hex: accent });
     for (const side of [-1, 1]) {
       b.box(side * 0.065, 0.12, 0, 0.02, 0.1, 0.025, { hex: accent });
-      b.box(side * 0.06, 0.1, 0, 0.035, 0.065, 0.06, { hex: DARK });
+      b.box(side * 0.06, 0.1, 0, 0.035, 0.065, 0.06, DARK);
     }
   },
 } satisfies Readonly<Record<string, (b: PlaceBuilder, how: ArtColours) => void>>);
@@ -217,8 +193,8 @@ export function deskChair(kit: RoomKit, look: OfficeLook, spot: Spot, hex: numbe
   const { b } = kit;
   b.at(spot.x, 0, spot.z, spot.headingRad, () => {
     b.box(0, 0.42, 0, 0.44, 0.05, 0.42, { hex });
-    b.box(0, 0.03, 0, 0.05, 0.4, 0.05, { hex: DARK });
-    b.box(0, 0, 0, 0.4, 0.035, 0.4, { hex: DARK });
+    b.box(0, 0.03, 0, 0.05, 0.4, 0.05, DARK);
+    b.box(0, 0, 0, 0.4, 0.035, 0.4, DARK);
     if (look.chair === 'chair') b.box(0, 0.6, -0.2, 0.4, 0.34, 0.04, { hex });
     if (look.chair !== 'gaming') return;
     // As worn by racing drivers, for people who have not moved since lunch.
@@ -234,9 +210,9 @@ export function deskChair(kit: RoomKit, look: OfficeLook, spot: Spot, hex: numbe
 }
 
 function monitor(b: PlaceBuilder, how: DeskHow, w: number, art: ArtName | null): void {
-  b.box(0, 0.755, 0.14, 0.2, 0.015, 0.14, { hex: DARK });
-  b.box(0, 0.77, 0.16, 0.04, 0.14, 0.03, { hex: DARK });
-  b.box(0, 0.88, 0.15, w + 0.04, 0.34, 0.03, { hex: DARK });
+  b.box(0, 0.755, 0.14, 0.2, 0.015, 0.14, DARK);
+  b.box(0, 0.77, 0.16, 0.04, 0.14, 0.03, DARK);
+  b.box(0, 0.88, 0.15, w + 0.04, 0.34, 0.03, DARK);
   b.at(0, 0.9, 0.13, Math.PI, () => {
     if (art === null) b.panel(0, 0, 0, w, 0.3, { hex: 0x14161b });
     else ART[art](createPen(b, w, 0.3, how, 1));
@@ -258,8 +234,8 @@ export function deskOf(kit: RoomKit, look: OfficeLook, place: DeskPlace, how: De
     // A mat in the company's colour and the lamp left on.
     if (mine) {
       b.box(0, 0.755, -0.08, 0.62, 0.008, 0.36, { hex: accent });
-      b.box(w / 2 - 0.17, 0.755, 0.12, 0.13, 0.02, 0.13, { hex: DARK });
-      b.box(w / 2 - 0.17, 0.77, 0.12, 0.02, 0.36, 0.02, { hex: DARK });
+      b.box(w / 2 - 0.17, 0.755, 0.12, 0.13, 0.02, 0.13, DARK);
+      b.box(w / 2 - 0.17, 0.77, 0.12, 0.02, 0.36, 0.02, DARK);
       b.box(w / 2 - 0.24, 1.1, 0.08, 0.2, 0.06, 0.12, { hex: 0xffe3a0, glow: 1.25 });
     }
     if (look.screen === 'bench') {

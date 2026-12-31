@@ -6,7 +6,7 @@
 import type { PlaceBuilder } from '../places/place-builder.js';
 import type { RoomKit } from '../places/room-kit.js';
 
-const STEEL = 0xb9c1c5;
+const STEEL = { hex: 0xb9c1c5 };
 const DARK = 0x2c2a2b;
 const ENAMEL = 0xeef1f0;
 const WATER = 0x58b4c9;
@@ -26,7 +26,7 @@ type Bay = (b: PlaceBuilder, how: How) => void;
 function rack(b: PlaceBuilder, h: number): void {
   for (const x of [-1, 1]) {
     for (const z of [-1, 1]) {
-      b.box(x * (W / 2 - 0.03), 0, z * (D / 2 - 0.05), 0.04, h, 0.04, { hex: STEEL });
+      b.box(x * (W / 2 - 0.03), 0, z * (D / 2 - 0.05), 0.04, h, 0.04, STEEL);
     }
   }
 }
@@ -34,12 +34,12 @@ function rack(b: PlaceBuilder, h: number): void {
 /** A tank with a porthole. Something in it is alive, warm, and costs more than the rent. */
 const reactor: Bay = (b, { accent, random }) => {
   rack(b, 0.5);
-  b.tin(0, 0.3, 0, 0.12, 0.36, 0.22, { hex: STEEL }, { sides: 14, top: null });
+  b.tin(0, 0.3, 0, 0.12, 0.36, 0.22, STEEL, { sides: 14, top: null });
   b.tin(0, 0.52, 0, 0.36, 0.36, 1.05, { hex: 0xcdd5d8 }, { sides: 14, top: null });
   b.tin(0, 0.92, 0, 0.368, 0.368, 0.1, { hex: accent }, { sides: 14, top: null });
-  b.tin(0, 1.57, 0, 0.36, 0.14, 0.16, { hex: STEEL }, { sides: 14 });
+  b.tin(0, 1.57, 0, 0.36, 0.14, 0.16, STEEL, { sides: 14 });
   b.tin(0, 1.73, 0, 0.09, 0.09, 0.26, { hex: accent }, { sides: 8 });
-  for (const x of [-0.2, 0.2]) b.box(x, 1.6, 0, 0.03, 0.5, 0.03, { hex: STEEL });
+  for (const x of [-0.2, 0.2]) b.box(x, 1.6, 0, 0.03, 0.5, 0.03, STEEL);
   const brew = random() > 0.5 ? 0xe8b04a : 0xd97a86;
   b.box(0, 1.14, 0.33, 0.24, 0.24, 0.06, { hex: DARK });
   b.panel(0, 1.17, 0.365, 0.18, 0.18, { hex: brew, glow: 1.05 });
@@ -67,7 +67,7 @@ const plants: Bay = (b, { random }) => {
 const fish: Bay = (b, { accent, random }) => {
   rack(b, 1.95);
   for (const y of [0.3, 0.84, 1.38]) {
-    b.box(0, y - 0.05, 0, W, 0.05, D - 0.06, { hex: STEEL });
+    b.box(0, y - 0.05, 0, W, 0.05, D - 0.06, STEEL);
     for (const x of [-0.215, 0.215]) {
       b.box(x, y, 0.02, 0.4, 0.36, D - 0.16, { hex: WATER, glow: 0.92 });
       b.box(x, y + 0.36, 0.02, 0.41, 0.03, D - 0.14, { hex: accent });
@@ -85,7 +85,7 @@ const fish: Bay = (b, { accent, random }) => {
 const helix: Bay = (b, { accent }) => {
   b.box(0, 0, 0, 0.72, 0.4, 0.66, { hex: DARK });
   b.box(0, 0.4, 0, 0.76, 0.03, 0.7, { hex: accent });
-  b.tin(0, 0.43, 0, 0.02, 0.02, 1.85, { hex: STEEL }, { sides: 6 });
+  b.tin(0, 0.43, 0, 0.02, 0.02, 1.85, STEEL, { sides: 6 });
   const pairs = [0xe8b04a, 0x4fa3c7, 0xc9576a, 0x6fae7c];
   for (let i = 0; i < 17; i += 1) {
     const turn = i * 0.52;
