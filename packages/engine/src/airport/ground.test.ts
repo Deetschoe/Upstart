@@ -55,10 +55,10 @@ function drawnUnder(cx: number, cz: number): (x: number, z: number) => readonly 
 
 describe('the ground south of the city', () => {
   it.each([
-    ['where the freeway leaves the real streets', 1300, 5300],
-    ['a neighbourhood', 700, 6000],
-    ['the last streets of the city, west', -1200, 5200],
-    ['the last streets of the city, east', 600, 5200],
+    ['where the freeway leaves the real streets', 2100, 8000],
+    ['a neighbourhood', 700, 8900],
+    ['the last streets of the city, west', -2300, 7960],
+    ['the last streets of the city, east', 1200, 7960],
     ['the bend by the bay', 2500, 11800],
     ['the terminal', FRONT_X - 60, DOOR_Z - 60],
   ])('is drawn exactly where it is stood on: %s', (_name, x, z) => {
@@ -223,7 +223,13 @@ describe('where the city ends', () => {
         .filter((point) => point !== undefined && Math.abs(point.z - FOOT_Z) < 0.2)
         .map((point) => ({ x: point?.x ?? 0, widthM })),
     );
-    expect(found).toHaveLength(STREET_ENDS.length);
+    // Both halves of the freeway go on as the freeway, and need no street to.
+    const halves = found.filter(({ x }) => {
+      const road = ground.routes.near(x, FOOT_Z);
+      return road?.route.id === 'freeway' && road.distance < road.half;
+    });
+    expect(halves).toHaveLength(2);
+    expect(found).toHaveLength(STREET_ENDS.length + halves.length);
     for (const { x, widthM } of STREET_ENDS) {
       const same = found.find((each) => Math.abs(each.x - x) < 0.3);
       expect(same?.widthM).toBeCloseTo(widthM, 1);

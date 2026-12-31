@@ -451,9 +451,22 @@ function tapered(
   };
 }
 
+/** Where a road with marked lanes comes apart into two, one each way. Nobody meets anybody there. */
+function areHalvesOfOne(map: StreetMap, arms: readonly Arm[]): boolean {
+  if (arms.length !== 3) return false;
+  const roads = arms.map((arm) => map.streets[arm.street]);
+  const whole = arms.find((_, i) => roads[i]?.lanes !== undefined && roads[i]?.oneWay === false);
+  return (
+    whole !== undefined &&
+    roads.filter((road) => road?.oneWay === true).length === 2 &&
+    arms.every((arm) => arm === whole || arm.x * whole.x + arm.z * whole.z < -0.9)
+  );
+}
+
 /** A highway goes first. Nobody on it stops, and what meets it waits for a gap. */
 function giveWay(map: StreetMap, arms: readonly Arm[], rule: Rule): Rule {
   const isHighway = (arm: Arm): boolean => map.streets[arm.street]?.lanes?.isHighway === true;
+  if (areHalvesOfOne(map, arms)) return { signal: false, control: new Map(), phase: new Map() };
   if (!arms.some(isHighway)) return rule;
   const control = new Map(
     arms.map((arm): [number, Control] => [arm.street, isHighway(arm) ? 'free' : 'yield']),
@@ -479,7 +492,7 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
       setbackFor(arms[street.from] ?? [], index),
       setbackFor(arms[street.to] ?? [], index),
     );
-    const lay = (points: readonly StreetPoint[], from: number, to: number): void => {
+    const lay = (points: readonly StreetPoint[], from: number, to: number, isBack = false): void => {
       for (let lane = 0; lane < each; lane += 1) {
         // Counted from the kerb inwards. One way or two, the kerb is on the right.
         let byM: number;
@@ -488,7 +501,11 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
         } else if (street.oneWay)
           byM = each === 1 ? 0 : street.widthM * (lane === 0 ? 0.25 : -0.25);
         else byM = Math.min(2.6, Math.max(1.5, street.widthM / 4));
-        const taper = street.lanes?.taper;
+        const given = street.lanes?.taper;
+        const taper =
+          given !== undefined && isBack
+            ? { ...given, at: given.at === 'start' ? ('end' as const) : ('start' as const) }
+            : given;
         const by = taper === undefined ? byM : tapered(points, lane, byM, taper);
         const built: Lane = {
           kind: 'lane',
@@ -515,7 +532,7 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
       }
     };
     lay(forward, street.from, street.to);
-    if (!street.oneWay) lay([...forward].reverse(), street.to, street.from);
+    if (!street.oneWay) lay([...forward].reverse(), street.to, street.from, true);
   });
 
   const cells = new Map<string, Lane[]>();
@@ -546,9 +563,10 @@ export function createLaneGraph(source: StreetMap, options: LaneOptions = {}): L
 
   /** A road with marked lanes that is only drawn in two pieces, as where it gets narrower. */
   const isRoadGoingOn = (from: Lane, to: Lane): boolean =>
-    arms[from.to]?.length === 2 &&
-    map.streets[from.street]?.lanes !== undefined &&
-    map.streets[to.street]?.lanes !== undefined;
+    areHalvesOfOne(map, arms[from.to] ?? []) ||
+    (arms[from.to]?.length === 2 &&
+      map.streets[from.street]?.lanes !== undefined &&
+      map.streets[to.street]?.lanes !== undefined);
 
   const turns = new Map<number, ReadonlyMap<Lane, readonly Turn[]>>();
   let turnIds = 0;

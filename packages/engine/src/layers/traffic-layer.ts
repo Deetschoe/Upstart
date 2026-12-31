@@ -19,7 +19,6 @@ import { besideRoads } from '../district/roads.js';
 import { pedestrians, reportCars, reportLeftCars } from '../people/presence.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type {
-  RoadLine,
   WorldFrame,
   WorldHost,
   WorldKind,
@@ -61,7 +60,7 @@ import { createHighwaySounds } from '../traffic/highway-sounds.js';
 import { createTaking, isOwnNearer } from '../traffic/taking.js';
 import { createSpawner, type Spawner, type Watcher } from '../traffic/spawn.js';
 import { loadStreetMap } from '../traffic/street-maps.js';
-import { FREEWAY_JOIN, withRoadLines, type StreetMap } from '../traffic/streets.js';
+import { withRoadLines, type StreetMap } from '../traffic/streets.js';
 import { createTrafficShapes } from '../traffic/vehicle-shapes.js';
 import { marketFleet, MOST_MARKET_CARS, told } from '../vehicle/market-bus.js';
 import { policeCars, reportCrime, reportPoliceStreets, wantedStars } from '../wanted/bus.js';
@@ -427,18 +426,12 @@ export function createTrafficLayer(host: WorldHost): WorldLayer {
     view?.setPosts([]);
   }
 
-  /** What the layers have laid, and the way up to it from the streets there already were. */
-  function cityRoads(): readonly RoadLine[] {
-    const roads = host.roads();
-    return roads.length === 0 ? roads : [...roads, FREEWAY_JOIN];
-  }
-
   /** Not in a house, and not where the world knows there is no road. */
   const isOpenRoad = (x: number, z: number): boolean =>
     host.isRoad(x, z) !== false && host.footprintsNear(x, z, 1).length === 0;
 
   function build(source: StreetMap, kind: WorldKind, roads: string): Streets {
-    const roadsOf = kind === 'mission' ? besideRoads() : cityRoads();
+    const roadsOf = kind === 'mission' ? besideRoads() : host.roads();
     const highway = withHighway(withRoadLines(source, roadsOf, host.streetAt));
     const graph = createLaneGraph(
       highway.map,

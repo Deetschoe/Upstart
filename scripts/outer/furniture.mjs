@@ -21,8 +21,11 @@ import { readCity } from '../sf-read-city.mjs';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const FOLDER = 'content/sf/outer';
 const OUT = join(ROOT, FOLDER, 'furniture.bin');
-/** What it may cost to download. It comes in the background, after the city can be played in. */
-const MOST_BYTES = 700_000;
+/**
+ * What it may cost to download. It comes in the background, after the city can be played in.
+ * 700 kB were for the city down to Glen Park; to the county line it is half as much land again.
+ */
+const MOST_BYTES = 1_100_000;
 const BLOCK = 3;
 /** What two things keep from one another where one plan ends and the next begins. */
 const APART_M = 1.5;

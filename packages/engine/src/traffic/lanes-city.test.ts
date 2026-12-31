@@ -20,7 +20,7 @@ import { decodeSfGround, type SfGround } from '../world/sf-ground.js';
 import { withoutDecks } from '../freeway/plan.js';
 import { createLaneGraph } from './lanes.js';
 import { LANES } from './lanes-city.js';
-import { decodeStreets, FREEWAY_JOIN, withRoadLines, type StreetMap } from './streets.js';
+import { decodeStreets, withRoadLines, type StreetMap } from './streets.js';
 
 const CITY = new URL('../../../../content/sf/city.bin', import.meta.url);
 const WHOLE = new URL('../../../../content/sf/outer/lanes.txt', import.meta.url);
@@ -180,7 +180,7 @@ describe('the streets of San Francisco', () => {
     const { lines } = createRoutes();
     const whole = withRoadLines(
       decodeStreets(readFileSync(WHOLE, 'utf8')),
-      [...lines, FREEWAY_JOIN],
+      lines,
       () => 0,
     );
     const { all, reached } = reachOf(whole);

@@ -165,6 +165,8 @@ export interface RoadLine {
   readonly oneWay?: boolean;
   readonly laneWidthM: number;
   readonly speedMps: number;
+  /** Where it takes over from a wider one: how far from the line each lane lies at its first point. */
+  readonly startsAt?: { readonly offsets: readonly number[]; readonly overM: number };
 }
 
 export type Destination = 'mission' | 'airport' | 'city';

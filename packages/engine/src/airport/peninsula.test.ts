@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FOOT_Z, OUTER_BOX } from '../outer/ground.js';
+import { BAY_BOX, FOOT_Z, isInCity, OUTER_BOX } from '../outer/ground.js';
 import { seaSlabs } from './peninsula.js';
 
 const slabs = seaSlabs();
@@ -29,7 +29,17 @@ describe('the sea', () => {
 
   it('leaves the low streets of the city dry', () => {
     for (let x = OUTER_BOX.minX + 10; x < OUTER_BOX.maxX; x += 311) {
-      for (let z = OUTER_BOX.minZ + 10; z < FOOT_Z; z += 311) expect(over(x, z)).toBe(0);
+      for (let z = OUTER_BOX.minZ + 10; z < FOOT_Z; z += 311) {
+        if (isInCity(x, z)) expect(over(x, z), `${String(x)} ${String(z)}`).toBe(0);
+      }
+    }
+  });
+
+  it('fills the corner of the bay that the shipyard sticks out behind', () => {
+    for (let x = BAY_BOX.minX + 10; x < BAY_BOX.maxX; x += 97) {
+      for (let z = BAY_BOX.minZ + 10; z < BAY_BOX.maxZ; z += 397) {
+        expect(over(x, z), `${String(x)} ${String(z)}`).toBe(1);
+      }
     }
   });
 });

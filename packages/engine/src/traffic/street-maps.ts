@@ -5,7 +5,7 @@
 
 import { overTheBay } from '../freeway/bay-streets.js';
 import type { RoadLine, WorldKind } from '../runtime/world-layer.js';
-import { decodeStreets, FREEWAY_JOIN, withRoadLines, type StreetMap } from './streets.js';
+import { decodeStreets, withRoadLines, type StreetMap } from './streets.js';
 
 const unpacked = new Map<WorldKind, Promise<StreetMap>>();
 
@@ -86,7 +86,7 @@ export function createStreetsHere(
         streets:
           roads.length === 0
             ? bare.streets
-            : withRoadLines(bare.streets, [...roads, FREEWAY_JOIN], () => 0),
+            : withRoadLines(bare.streets, roads, () => 0),
       };
     }
     return joined.streets;

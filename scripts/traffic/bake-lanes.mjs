@@ -35,6 +35,8 @@ const TILES = join(ROOT, 'pipeline/out/mission16th/bake/tiles');
 const MISSION_BOX = { minX: -498, maxX: 248, minZ: 1252, maxZ: 1998 };
 /** Two junctions closer than this are the two halves of one, where a road has a middle strip. */
 const JOIN_M = 15;
+/** The two carriageways of a freeway are no further apart than this. */
+const HALVES_M = 40;
 /** So are two with less than this between their stop lines: a bus waiting there blocks both. */
 const WAIT_M = 8;
 /** But only as far across as one junction can be: a turn over it has to look like a turn. */
@@ -320,7 +322,7 @@ function groupNodes(spots, pieces) {
   const spanOf = (group) =>
     Math.max(...group.flatMap((p) => group.map((q) => Math.hypot(p.x - q.x, p.z - q.z))));
   const inner = pieces.filter(({ path }) => degree.get(path[0]) > 1 && degree.get(path.at(-1)) > 1);
-  const isHalf = (piece) => lengthOf(spots, piece.path) < JOIN_M;
+  const isHalf = (piece) => piece.isMeeting === true || lengthOf(spots, piece.path) < JOIN_M;
   for (const piece of inner.filter(isHalf)) {
     join(piece.path[0], piece.path.at(-1));
     inside.add(piece);
@@ -697,11 +699,30 @@ function stretches(points, isHere) {
 }
 
 /** The model's streets and those laid round it, as one: a car leaves the one by the other. */
+/**
+ * A freeway is two roads here, one each way, and past the foot of the city it is one again, see
+ * `airport/routes.ts`. Its halves have to meet there, or each would be a road to nowhere, which
+ * {@link roundTrips} takes away for miles.
+ */
+function meetings(spots, pieces, footZ) {
+  const isAtFoot = (id) => footZ - spots[id].z < 3;
+  const oneWay = pieces.filter((piece) => piece.oneWay);
+  const out = oneWay.map(({ path }) => path.at(-1)).filter(isAtFoot);
+  const back = oneWay.map(({ path }) => path[0]).filter(isAtFoot);
+  const apart = (a, b) => Math.hypot(spots[a].x - spots[b].x, spots[a].z - spots[b].z);
+  return out.flatMap((end) => {
+    const start = back.toSorted((a, b) => apart(end, a) - apart(end, b))[0];
+    return start === undefined || apart(end, start) > HALVES_M
+      ? []
+      : [{ path: [end, start], width: 0, oneWay: true, isMeeting: true }];
+  });
+}
+
 async function whole() {
   await withCity(async ({ source, transform, load }) => {
     const { drivenWidthM } = await load('world/sf-streets.ts');
     const { ROADS } = await load('freeway/plan.ts');
-    const { MODEL_BOX, isInBox, isOuter } = await load('outer/ground.ts');
+    const { FOOT_Z, MODEL_BOX, isInBox, isOuter } = await load('outer/ground.ts');
     const { wholeGround } = await load('outer/whole-ground.ts');
     const { decodeSfGround } = await load('world/sf-ground.ts');
     const { plan, frame } = await readOuter(load);
@@ -839,7 +860,10 @@ async function whole() {
     console.log(`whole: ${same.size} of ${cuts.outer.length} streets go on over the seam`);
 
     addDecks(spots, pieces, ROADS, heightAt);
-    const graph = roundTrips(groupNodes(spots, joinChains(spots, pieces)));
+    const chains = joinChains(spots, pieces);
+    const halves = meetings(spots, chains, FOOT_Z);
+    console.log(`whole: ${halves.length} freeways come together at the foot of the city`);
+    const graph = roundTrips(groupNodes(spots, [...chains, ...halves]));
     for (const edge of graph.edges) {
       const points = withHeights(
         edge.path.map((id) => spots[id]),

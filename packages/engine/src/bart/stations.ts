@@ -122,12 +122,12 @@ export const STATIONS: readonly Station[] = Object.freeze([
   {
     index: 6, name: 'Glen Park', sign: 'GLEN PARK', style: 'glen',
     x: -1294, z: 5085, yaw: -0.88, entrances: [],
-    house: { x: -1304.5, z: 5072.5, y: 53.12, headingRad: -PI * 0.75, ahead: 9.5, lean: 0.118 },
+    house: { x: -1304.5, z: 5072.5, y: 54.87, headingRad: -PI * 0.75, ahead: 9.5, lean: 0.09 },
   },
   {
     index: 7, name: 'Balboa Park', sign: 'BALBOA PARK', style: 'balboa',
     x: -2492, z: 6375, yaw: -0.35, entrances: [],
-    house: { x: -2525, z: 6382, y: 20.07, headingRad: -QUARTER, ahead: 11, lean: 0.016 },
+    house: { x: -2482.1, z: 6372.2, y: 67.45, headingRad: 1.396, ahead: 8, lean: 0 },
   },
   {
     index: AIRPORT, name: 'SFO Airport', sign: 'SAN FRANCISCO INTL AIRPORT', style: 'airport',

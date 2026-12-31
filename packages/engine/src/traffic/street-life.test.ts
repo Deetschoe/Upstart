@@ -20,7 +20,7 @@ import { createLaneGraph, type Lane } from './lanes.js';
 import { findRoute, nearestLane } from './routes.js';
 import { loudness } from './sounds.js';
 import { createSpawner, type Watcher } from './spawn.js';
-import { decodeStreets, FREEWAY_JOIN, withRoadLines } from './streets.js';
+import { decodeStreets, withRoadLines } from './streets.js';
 import { createTrafficShapes } from './vehicle-shapes.js';
 import { VEHICLE_KINDS } from './vehicles.js';
 
@@ -93,7 +93,7 @@ describe('the freeway', () => {
   it('can be driven onto from the streets of the city, and off again', () => {
     const { lines } = createRoutes();
     const graph = createLaneGraph(
-      withRoadLines(decodeStreets(WHOLE), [...lines, FREEWAY_JOIN], () => 30),
+      withRoadLines(decodeStreets(WHOLE), lines, () => 30),
     );
     const town = nearestLane(graph, 1160, 1736, 12);
     if (town === null) throw new Error('No road.');

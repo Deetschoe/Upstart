@@ -55,6 +55,10 @@ const SAMPLE_M = 20;
  * many metres of ours it draws in.
  */
 const ARRIVES = Object.freeze({ half: 19, fromS: 90, toS: 290 });
+/** Where it does, between the halves of the real one: traffic changes from its streets to ours. */
+const ENTRY = Object.freeze({ x: 2132.1, z: FOOT_Z });
+/** The lanes from the kerb inwards, as they lie over there. */
+const TAKES_OVER = Object.freeze({ offsets: Object.freeze([13.7, 8.4, 5.2]), overM: 260 });
 /** How far from a road the hills are still being pulled towards it. */
 const REACH_M = 230;
 
@@ -251,7 +255,7 @@ export function createRoutes(): Routes {
   }
 
   const lineOf = (
-    points: readonly RoadPoint[],
+    points: readonly { readonly x: number; readonly z: number }[],
     lanesEachWay: number,
     laneWidthM: number,
     speedMps: number,
@@ -278,7 +282,15 @@ export function createRoutes(): Routes {
       return { y: road.y, share: 1 - smoothstep(road.half + 58, REACH_M, road.distance) };
     },
     lines: Object.freeze([
-      lineOf(freeway.points.slice(0, narrow + 1), 3, LANE_M, 27),
+      Object.freeze({
+        ...lineOf(
+          [ENTRY, ...freeway.points.slice(0, narrow + 1).filter(({ z }) => z > ENTRY.z + 5)],
+          3,
+          LANE_M,
+          27,
+        ),
+        startsAt: TAKES_OVER,
+      }),
       lineOf(freeway.points.slice(narrow), 2, 3.6, 14),
       lineOf(ring.points, 2, 3.6, 9),
     ]),

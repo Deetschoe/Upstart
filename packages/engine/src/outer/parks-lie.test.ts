@@ -20,7 +20,7 @@ const read = (name: string): ArrayBuffer => new Uint8Array(readFileSync(new URL(
 /** The parks of the south that lie outside the model, whose ground is the survey's. */
 const SOUTH = [
   'bernal-heights', 'holly-park', 'glen-canyon', 'mount-davidson', 'twin-peaks', 'potrero-hill',
-  'potrero-del-sol', 'billy-goat-hill', 'starr-king',
+  'potrero-del-sol', 'billy-goat-hill', 'starr-king', 'mclaren', 'balboa', 'candlestick',
 ]; // prettier-ignore
 /** The streets and the houses round a park belong to how it looks. */
 const ROUND_M = 150;

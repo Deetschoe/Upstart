@@ -95,7 +95,7 @@ describe('the island in the bay', () => {
 
 describe('the edge of what one can go to', () => {
   it('takes in the city down to its foot, and west of the airport land nothing south of that', () => {
-    for (const [x, z] of [[-7000, FOOT_Z - 60], [-4000, FOOT_Z - 60], [3900, FOOT_Z - 60], [-3000, FOOT_Z + 60]] as const) {
+    for (const [x, z] of [[-7000, FOOT_Z - 60], [-4000, FOOT_Z - 60], [3900, FOOT_Z - 60], [-3000, FOOT_Z + 60], [5200, 5600]] as const) {
       expect(isIn(REACH, x, z), `${String(x)} ${String(z)}`).toBe(true);
     } // prettier-ignore
     for (const [x, z] of [[-8000, FOOT_Z + 60], [-5000, FOOT_Z + 60], [-3600, FOOT_Z + 300]] as const) {

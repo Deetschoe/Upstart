@@ -127,20 +127,6 @@ export const SLIP_ROAD: RoadLine = Object.freeze({
   speedMps: 10,
 });
 
-/**
- * From where the freeway comes out of the city, as its own map has it, to where the one to the
- * airport begins, see `airport/routes.ts`. Without it no car could drive from one to the other.
- */
-export const FREEWAY_JOIN: RoadLine = Object.freeze({
-  points: Object.freeze([
-    { x: 1153, z: 4988 },
-    { x: 1164, z: 5012 },
-    { x: 1176, z: 5040 },
-  ]),
-  lanesEachWay: 3,
-  laneWidthM: 3.8,
-  speedMps: 27,
-});
 const SAMPLE_M = 10;
 
 function lengthOf(points: readonly StreetPoint[]): number {
@@ -220,7 +206,12 @@ export function withRoadLines(
       widthM: road.lanesEachWay * road.laneWidthM * (road.oneWay === true ? 1 : 2),
       oneWay: road.oneWay === true,
       points,
-      lanes: { each: road.lanesEachWay, widthM: road.laneWidthM, speedMps: road.speedMps },
+      lanes: {
+        each: road.lanesEachWay,
+        widthM: road.laneWidthM,
+        speedMps: road.speedMps,
+        ...(road.startsAt === undefined ? {} : { taper: { at: 'start', ...road.startsAt } }),
+      },
     });
   }
   return { junctions, streets };

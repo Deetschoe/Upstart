@@ -67,6 +67,12 @@ describe('the fog round a camera', () => {
     expect(fogRoundAt(2300, 10, SOUTH_BANK.to + 100)).toBe(0);
   });
 
+  it('is none over the streets of the south, from the lake to the shipyard', () => {
+    for (const [x, z] of [[-6671, 6650], [-4999, 6106], [-4032, 7300], [-689, 6217], [40, 6640], [1158, 7218], [2654, 7551], [4149, 5661], [700, FOOT_Z - 20]] as const) {
+      expect(fogRoundAt(x, 20, z), `${String(x)} ${String(z)}`).toBe(0);
+    } // prettier-ignore
+  });
+
   it('closes behind the Sunset and nowhere else in the west, and lies under whoever flies up to it', () => {
     const behind = SOUTH_BANK.thick - SUNSET_BANK.northM + 10;
     expect(fogRoundAt(-5200, 60, behind)).toBe(1);

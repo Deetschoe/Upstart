@@ -93,8 +93,6 @@ export function mapArt(): MapArt {
       name('Mission', -120, 1620, 9000, false, 2000),
       name('San Francisco', 300, -500, 40000, false, 9000),
       name('San Bruno Mountain', -1400, 10386, 30000),
-      name('McLaren Park', 40, 6640, 9000, true),
-      name('Balboa Park', -2290, 6090, 5000, true),
       name('South San Francisco', 700, 12400, 30000),
     ],
     airport: { x: FRONT_X, z: DOOR_Z },
