@@ -21,7 +21,8 @@ const seller = (temper: Seller['temper'], person: PersonId, name: string): Selle
   name,
   temper,
 });
-const SELLERS: readonly Seller[] = [
+/** As many as there are vehicles, so that nobody has to stand on two corners. */
+export const SELLERS: readonly Seller[] = [
   seller('soft', 'skater', 'Roo'),
   seller('fair', 'fogWatcher', 'Agnes'),
   seller('proud', 'nimby', 'Barbara'),
@@ -32,6 +33,14 @@ const SELLERS: readonly Seller[] = [
   seller('soft', 'plantDealer', 'Fern'),
   seller('fair', 'newcomer', 'Hana'),
   seller('fair', 'tourist', 'Lars'),
+  seller('fair', 'nightCoder', 'Kenji'),
+  seller('soft', 'promptPoet', 'Juniper'),
+  seller('proud', 'growthHacker', 'Dash'),
+  seller('proud', 'biohacker', 'Soren'),
+  seller('soft', 'doomer', 'Ezra'),
+  seller('soft', 'optimist', 'Bea'),
+  seller('fair', 'funemployed', 'Tomas'),
+  seller('fair', 'infraEngineer', 'Ingrid'),
 ];
 
 /** Near a kerb where somebody might sell a car. The exact place is found once they are met. */
@@ -104,26 +113,50 @@ const pick = <T>(list: readonly T[], at: number): T => {
 const toFive = (dollars: number): number => Math.max(5, Math.round(dollars / 5) * 5);
 const WILL_DROP = { soft: 0.72, fair: 0.82, proud: 0.92 };
 
-function listingOf(model: UsedModel, index: number, day: number, seed: number): Listing | null {
-  const phase = Math.floor(dice(seed, index, 7) * ROUND_DAYS);
-  const round = Math.floor((day + phase) / ROUND_DAYS);
-  const into = (day + phase) % ROUND_DAYS;
+/** Which time round it is on a day, or `null` while it is not up for sale. */
+function roundOn({ id }: UsedModel, index: number, day: number, seed: number): number | null {
+  const count = day + phaseOf(index, seed);
+  const round = Math.floor(count / ROUND_DAYS);
+  if ((id === FIRST_CAR || id === FIRST_BICYCLE) && day < FIRST_DAYS) return round;
   const stay = SHORTEST_STAY + Math.floor(dice(seed, index, round * 16 + 1) * 3);
-  const isFirst = (model.id === FIRST_CAR || model.id === FIRST_BICYCLE) && day < FIRST_DAYS;
-  if (into >= stay && !isFirst) return null;
-  const of = (what: number): number => dice(seed, index, round * 16 + what);
-  const seller = pick(SELLERS, of(2));
-  const near = model.dollars <= CHEAP_DOLLARS ? CORNERS.slice(0, NEAR_CORNERS) : CORNERS;
-  const asking = toFive(model.dollars * (0.94 + of(4) * 0.18));
-  return {
-    key: `${model.id}-${String(round)}`,
-    model,
-    seller,
-    corner: pick(near, of(3)),
-    asking,
-    lowest: toFive(asking * WILL_DROP[seller.temper]),
-    sinceDays: Math.min(into, day),
-  };
+  return count % ROUND_DAYS < stay ? round : null;
+}
+const phaseOf = (index: number, seed: number): number =>
+  Math.floor(dice(seed, index, 7) * ROUND_DAYS);
+
+interface Stand {
+  readonly round: number;
+  readonly corner: Corner;
+  readonly seller: Seller;
+}
+
+/**
+ * Who stands where on a day, by the number of what they sell. Gone through from the first morning
+ * on: whoever puts an advert up takes a corner that is free, and stays there until it is down.
+ */
+function standsOn(day: number, seed: number): readonly (Stand | null)[] {
+  const stands = FOR_SALE.map((): Stand | null => null);
+  for (let at = 0; at <= day; at += 1) {
+    const rounds = FOR_SALE.map((model, index) => roundOn(model, index, at, seed));
+    // Whoever leaves today makes room for whoever comes today.
+    rounds.forEach((round, index) => {
+      if (stands[index]?.round !== round) stands[index] = null;
+    });
+    rounds.forEach((round, index) => {
+      if (round === null || stands[index] != null) return;
+      const of = (what: number): number => dice(seed, index, round * 16 + what);
+      const isFree = (one: Corner | Seller): boolean =>
+        !stands.some((stand) => stand?.corner === one || stand?.seller === one);
+      const isCheap = (FOR_SALE[index]?.dollars ?? 0) <= CHEAP_DOLLARS;
+      const near = CORNERS.slice(0, NEAR_CORNERS).filter(isFree);
+      stands[index] = {
+        round,
+        seller: pick(SELLERS.filter(isFree), of(2)),
+        corner: pick(isCheap && near.length > 0 ? near : CORNERS.filter(isFree), of(3)),
+      };
+    });
+  }
+  return stands;
 }
 
 /**
@@ -133,26 +166,18 @@ function listingOf(model: UsedModel, index: number, day: number, seed: number): 
  */
 export function listingsOn(day: number, seed: number, gone: ReadonlySet<string>): Listing[] {
   const at = Math.max(0, Math.floor(day));
-  const taken = new Set<PersonId>();
-  const corners = new Set<Corner>();
-  const list: Listing[] = [];
-  for (const [index, model] of FOR_SALE.entries()) {
-    const listing = listingOf(model, index, at, seed);
-    if (listing === null) continue;
-    // Nobody stands on two corners, and no corner has two sellers.
-    let { corner, seller } = listing;
-    if (corners.has(corner)) corner = CORNERS.find((one) => !corners.has(one)) ?? corner;
-    if (taken.has(seller.person)) {
-      seller = SELLERS.find((one) => !taken.has(one.person)) ?? seller;
-    }
-    corners.add(corner);
-    taken.add(seller.person);
-    const lowest = toFive(listing.asking * WILL_DROP[seller.temper]);
-    list.push({ ...listing, corner, seller, lowest });
-  }
-  // Only now, or everybody else would move up a corner.
-  const left = list.filter(({ model }) => !gone.has(model.id));
-  return left.sort((a, b) => a.sinceDays - b.sinceDays || a.asking - b.asking);
+  const stands = standsOn(at, seed);
+  const list = FOR_SALE.flatMap((model, index): Listing[] => {
+    const stand = stands[index];
+    if (stand == null || gone.has(model.id)) return [];
+    const { round, corner, seller } = stand;
+    const asking = toFive(model.dollars * (0.94 + dice(seed, index, round * 16 + 4) * 0.18));
+    const lowest = toFive(asking * WILL_DROP[seller.temper]);
+    const into = (at + phaseOf(index, seed)) % ROUND_DAYS;
+    const key = `${model.id}-${String(round)}`;
+    return [{ key, model, seller, corner, asking, lowest, sinceDays: Math.min(into, at) }];
+  });
+  return list.sort((a, b) => a.sinceDays - b.sinceDays || a.asking - b.asking);
 }
 
 // --- Haggling -----------------------------------------------------------------------------------
@@ -206,10 +231,19 @@ export function resaleOf(modelId: string, paidDollars: number): number {
   return Math.min(toFive(model.dollars * 0.62), toFive(paidDollars * 0.75), paidDollars - 5);
 }
 
-/** Days since the new year, of the card's "Monday 4 January, morning". */
+const FIRST_YEAR = 2027;
+/**
+ * Days since the new year the story began in, of the card's "Monday 4 January, morning". No card
+ * names the year, but the day of the week does: a date falls on another one the year after.
+ */
 export function dayOfCard(when: string): number | null {
   // Three letters of the month are what every browser is bound to read.
-  const [date] = /\d+ [a-z]{3}/i.exec(when) ?? [];
-  if (date === undefined) return null;
-  return (Date.parse(`${date} 2027 GMT`) - Date.UTC(2027, 0, 1)) / 86_400_000;
+  const [, weekday, date] = /^([a-z]{3})[a-z]* (\d+ [a-z]{3})/i.exec(when) ?? [];
+  if (weekday === undefined || date === undefined) return null;
+  for (let year = FIRST_YEAR; year < FIRST_YEAR + 12; year += 1) {
+    const at = new Date(`${date} ${String(year)} GMT`);
+    if (!at.toUTCString().startsWith(weekday)) continue;
+    return (at.getTime() - Date.UTC(FIRST_YEAR, 0, 1)) / 86_400_000;
+  }
+  return null;
 }
