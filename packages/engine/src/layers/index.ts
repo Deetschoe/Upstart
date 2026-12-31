@@ -9,6 +9,7 @@ import { createBridgeLayer } from './bridge-layer.js';
 import { createCrossingLayer } from './crossing-layer.js';
 import { createFreewayLayer } from './freeway-layer.js';
 import { createParkLayer } from './park-layer.js';
+import { createChinatownLayer } from './chinatown-layer.js';
 import { createCoastLayer } from './coast-layer.js';
 import { createCivicLayer } from './civic-layer.js';
 import { createGreensLayer } from './greens-layer.js';
@@ -41,6 +42,7 @@ export const WORLD_LAYERS: readonly WorldLayerFactory[] = Object.freeze([
   createHillsLayer,
   createMissionBayLayer,
   createSquaresLayer,
+  createChinatownLayer,
   createGreensLayer,
   createAirportLayer,
   createAlamoLayer,
