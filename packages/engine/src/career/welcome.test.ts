@@ -4,7 +4,14 @@ import type { PadLabels } from '../input/gamepad.js';
 import { padLabels } from '../input/gamepad.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { CareerCard } from './contract.js';
-import { createWelcome, END_S, STEP_S, welcomeSteps, type Welcome } from './welcome.js';
+import {
+  createWelcome,
+  DONE_S,
+  END_S,
+  welcomeSteps,
+  type Welcome,
+  type WelcomeStep,
+} from './welcome.js';
 
 /** As much of an element as the plate touches. */
 class FakeElement {
@@ -65,17 +72,20 @@ const CARD = {
 } as unknown as CareerCard;
 const PADS: readonly (PadLabels | null)[] = [null, padLabels('dualsense'), padLabels('xbox')];
 
+const lasts = (steps: readonly WelcomeStep[]): number =>
+  steps.reduce((sum, { s }) => sum + s, 0) + END_S;
+
 describe('what the introduction says', () => {
   it('takes a minute at least, and no longer than a minute and a half with its end', () => {
-    const wholeS = welcomeSteps(CARD, '1234', null, 'career', false).length * STEP_S + END_S;
+    const wholeS = lasts(welcomeSteps(CARD, '1234', null, 'career', false));
     expect(wholeS).toBeGreaterThan(80);
     expect(wholeS).toBeLessThanOrEqual(90);
   });
 
   it.each(PADS)('has a line for every step that is read in the time it stands', (pad) => {
-    for (const { line } of welcomeSteps(CARD, '1234', pad, 'career', false)) {
+    for (const { line, s } of welcomeSteps(CARD, '1234', pad, 'career', false)) {
       // Four words a second is a fast reader; the keys want a look as well.
-      expect(line.split(' ').length).toBeLessThanOrEqual(STEP_S * 2.4);
+      expect(line.split(' ').length).toBeLessThanOrEqual(s * 2.4);
     }
   });
 
@@ -89,7 +99,23 @@ describe('what the introduction says', () => {
 
   it('says nothing of rent or days in Online Mode, which has neither', () => {
     const icons = welcomeSteps(CARD, '1234', null, 'free', false).map(({ icon }) => icon);
-    expect(icons).toEqual(['person', 'run', 'door', 'car', 'phone', 'map', 'bag']);
+    expect(icons).toEqual(['person', 'run', 'talk', 'door', 'map', 'bag', 'phone']);
+  });
+
+  it('shows both keys that begin a line to somebody, and the one that says it', () => {
+    const talk = welcomeSteps(CARD, '1234', null, 'free', false).find(
+      ({ icon }) => icon === 'talk',
+    );
+    for (const name of ['T', '/', 'Enter']) expect(talk?.keys).toContain(`⟦${name}⟧`);
+  });
+
+  it('speaks of friends in Online Mode only, where they are', () => {
+    const said = (kind: 'career' | 'free'): string =>
+      welcomeSteps(CARD, '1234', null, kind, false)
+        .map(({ line }) => line)
+        .join(' ');
+    expect(said('free')).toMatch(/friends/i);
+    expect(said('career')).not.toMatch(/friends/i);
   });
 
   it('tells only what is new to somebody who had the keys in Online Mode', () => {
@@ -101,7 +127,7 @@ describe('what the introduction says', () => {
     const said = welcomeSteps(CARD, '1234', padLabels('dualsense'), 'career', false).map(
       ({ keys }) => keys,
     );
-    for (const name of ['W', 'Shift', 'Space', 'E', 'P', 'M', 'Tab']) {
+    for (const name of ['W', 'Shift', 'Space', 'E', 'P', 'M', 'T', '/', 'Tab']) {
       expect(said.join()).not.toContain(`⟦${name}⟧`);
     }
   });
@@ -160,24 +186,53 @@ describe('the introduction', () => {
     });
   }
 
-  function run(welcome: Welcome, seconds: number, isInTheWay = false, speedMps = 0): void {
+  interface Doing {
+    readonly speedMps?: number;
+    readonly jumping?: boolean;
+    readonly open?: 'map' | 'bag' | 'chat';
+    readonly linesSaid?: number;
+    readonly isPhoneUp?: boolean;
+    readonly isInADoor?: boolean;
+  }
+
+  function run(welcome: Welcome, seconds: number, isInTheWay = false, doing: Doing = {}): void {
+    const {
+      speedMps = 0,
+      jumping = false,
+      open = null,
+      linesSaid = 0,
+      isPhoneUp = false,
+      isInADoor = false,
+    } = doing;
     const frame = {
       deltaS: 0.25,
       ride: null,
-      player: { mode: 'onFoot', speedMps },
+      open,
+      linesSaid,
+      player: { mode: 'onFoot', speedMps, jumping },
     } as unknown as WorldFrame;
     for (let s = 0; s < seconds; s += 0.25) {
-      welcome.update({ frame, isPhoneUp: false }, isInTheWay);
+      welcome.update({ frame, isPhoneUp, isInADoor }, isInTheWay);
     }
   }
+
+  /** To the step with this picture, a press at a time. */
+  function goTo(welcome: Welcome, icon: string, kind: 'career' | 'free' = 'free'): void {
+    const steps = welcomeSteps(CARD, '1234', pad, kind, false);
+    run(welcome, 0.25);
+    for (let i = steps.findIndex((step) => step.icon === icon); i > 0; i -= 1) press(enter);
+  }
+  const lineOf = (icon: string): string =>
+    welcomeSteps(CARD, '1234', pad, 'free', false).find((step) => step.icon === icon)?.line ?? '?';
+  const isDoneNow = (): boolean => plate.attributes.has('data-done');
   const enter = { code: 'Enter', repeat: false, defaultPrevented: false, target: null };
 
   it('runs by itself to its end, says so, and is gone', () => {
     const welcome = start();
-    const stepsS = welcomeSteps(CARD, '1234', null, 'career', false).length * STEP_S;
+    const stepsS = lasts(welcomeSteps(CARD, '1234', null, 'career', false)) - END_S;
     run(welcome, stepsS - 1);
     expect(isDone).toBe(0);
-    run(welcome, 1.5);
+    run(welcome, 4);
     expect(isDone).toBe(1);
     expect(plate.textContent).toContain('Achievement unlocked');
     run(welcome, END_S);
@@ -188,7 +243,7 @@ describe('the introduction', () => {
 
   it('of Online Mode is over in under a minute, or in a few presses', () => {
     const steps = welcomeSteps(CARD, '1234', null, 'free', false);
-    expect(steps.length * STEP_S + END_S).toBeLessThan(60);
+    expect(lasts(steps)).toBeLessThan(60);
     const welcome = start('free');
     for (const _ of steps) {
       run(welcome, 0.25);
@@ -221,14 +276,66 @@ describe('the introduction', () => {
     expect(plate.textContent).toBe(second);
   });
 
-  it('ticks off what has been done', () => {
-    const welcome = start();
+  it('says that something has been done, and goes on by itself', () => {
+    const welcome = start('free');
+    run(welcome, 1);
+    expect(isDoneNow()).toBe(false);
+    run(welcome, 0.25, false, { speedMps: 1.4 });
+    expect(isDoneNow()).toBe(true);
+    expect(plate.textContent).toContain('Done');
+    run(welcome, DONE_S + 0.25);
+    expect(isDoneNow()).toBe(false);
+    expect(plate.textContent).toContain(lineOf('run'));
+  });
+
+  it.each([{ speedMps: 6 }, { jumping: true }])('takes %o for running and jumping', (doing) => {
+    const welcome = start('free');
+    goTo(welcome, 'run');
+    run(welcome, 1);
+    run(welcome, 0.25, false, doing);
+    expect(isDoneNow()).toBe(true);
+  });
+
+  it('waits for somebody in the middle of a line, and goes on once it is said', () => {
+    const welcome = start('free');
+    goTo(welcome, 'talk');
+    run(welcome, 60, false, { open: 'chat' });
+    expect(plate.hidden).toBe(false);
+    expect(plate.textContent).toContain(lineOf('talk'));
+    run(welcome, 1, false, { linesSaid: 1 });
+    expect(isDoneNow()).toBe(true);
+  });
+
+  it.each(['map', 'bag'] as const)('stands aside for the %s, and is done when it shuts', (open) => {
+    const welcome = start('free');
+    goTo(welcome, open);
+    run(welcome, 1);
+    run(welcome, 60, false, { open });
+    expect(plate.hidden).toBe(true);
     run(welcome, 0.25);
-    press(enter);
-    run(welcome, 0.5);
-    expect(plate.attributes.has('data-done')).toBe(false);
-    run(welcome, 0.5, false, 1.4);
-    expect(plate.attributes.has('data-done')).toBe(true);
+    expect(plate.hidden).toBe(false);
+    expect(isDoneNow()).toBe(true);
+  });
+
+  it('takes a door that has been tried for having found the key', () => {
+    const welcome = start('free');
+    goTo(welcome, 'door');
+    run(welcome, 5, true, { isInADoor: true });
+    expect(plate.hidden).toBe(true);
+    run(welcome, 1);
+    expect(isDoneNow()).toBe(true);
+  });
+
+  it('stays beside the phone, and is done when that is put away', () => {
+    const welcome = start('free');
+    goTo(welcome, 'phone');
+    run(welcome, 3, false, { isPhoneUp: true });
+    expect(plate.hidden).toBe(false);
+    expect(isDoneNow()).toBe(false);
+    run(welcome, 0.25);
+    expect(isDoneNow()).toBe(true);
+    run(welcome, DONE_S + 0.25);
+    expect(plate.textContent).toContain('Achievement unlocked');
   });
 
   it('changes over to a controller that is picked up', () => {

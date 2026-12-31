@@ -60,6 +60,10 @@ export interface WorldFrame {
   readonly held: boolean;
   /** The overhead builder camera is in charge. */
   readonly detached: boolean;
+  /** Which of the game's own screens the player has open over the street. */
+  readonly open?: 'map' | 'bag' | 'chat' | null;
+  /** How many lines they have typed and said out loud so far. */
+  readonly linesSaid?: number;
   /** Where the stick is, `-1`–`1`: x to the right, z ahead. Nought while anything else has it. */
   readonly steerX?: number;
   readonly steerZ?: number;
@@ -73,6 +77,8 @@ export interface WorldFrame {
     readonly mode: 'onFoot' | 'driving' | 'passenger';
     readonly flying: boolean;
     readonly drunk?: boolean;
+    /** Off the ground by their own legs. */
+    readonly jumping?: boolean;
   };
   /** What the player is driving, or `null` on foot. */
   readonly ride: {
@@ -434,6 +440,11 @@ export interface WorldLayer {
   focus?(headingRad: number | null): FocusTarget | null;
   /** The player says something to whoever is focused on. They answer once it has been said. */
   address?(tone: Tone, afterS: number): boolean;
+  /**
+   * The player has typed a line and said it out loud. Whoever stands ahead within `reachM` answers.
+   * True when somebody does.
+   */
+  tell?(text: string, headingRad: number, reachM: number): boolean;
   /** The use button was pressed with this in hand. True when it was dealt with. */
   useItem?(kind: ItemKind): boolean;
   /** A punch landed in front of the player. True when somebody or something took it. */
@@ -484,6 +495,8 @@ export interface WorldLayer {
   } | null;
   /** The phone button. True when this layer has a phone and it is out now. */
   openPhone?(): boolean;
+  /** Puts it away, at once, for something else that was asked for. */
+  closePhone?(): void;
   /** The phone while it is out: the picture is then seen through the player's own eyes. */
   readonly phoneOut?: PhoneOut | null;
   /** Something on that phone has not been read. Asked every frame. */
@@ -528,6 +541,7 @@ export interface LayerStack {
   interact(): boolean;
   focus(headingRad: number | null): FocusTarget | null;
   address(tone: Tone, afterS: number): boolean;
+  tell(text: string, headingRad: number, reachM: number): boolean;
   useItem(kind: ItemKind): boolean;
   punch(x: number, z: number, headingRad: number): boolean;
   hear(honk: Honk): void;
@@ -547,6 +561,7 @@ export interface LayerStack {
   roads(): readonly RoadLine[];
   landBounds(): NonNullable<WorldLayer['landBounds']> | null;
   openPhone(): boolean;
+  closePhone(): void;
   readonly phoneOut: PhoneOut | null;
   readonly phoneHasNews: boolean;
   readonly goal: LayerGoal | null;
@@ -598,6 +613,8 @@ export function createLayerStack(
     focus: (headingRad) => first((layer) => layer.focus?.(headingRad)),
     address: (tone, afterS) =>
       first((layer) => (layer.address?.(tone, afterS) === true ? true : null)) ?? false,
+    tell: (text, headingRad, reachM) =>
+      first((layer) => (layer.tell?.(text, headingRad, reachM) === true ? true : null)) ?? false,
     useItem: (kind) => first((layer) => (layer.useItem?.(kind) === true ? true : null)) ?? false,
     punch: (x, z, headingRad) =>
       first((layer) => (layer.punch?.(x, z, headingRad) === true ? true : null)) ?? false,
@@ -644,6 +661,11 @@ export function createLayerStack(
     roads: () => layers.flatMap((layer) => layer.roads?.() ?? []),
     landBounds: () => first((layer) => layer.landBounds),
     openPhone: () => first((layer) => (layer.openPhone?.() === true ? true : null)) ?? false,
+    closePhone(): void {
+      for (const layer of layers) {
+        if (!failed.has(layer)) layer.closePhone?.();
+      }
+    },
     get phoneOut() {
       return first((layer) => layer.phoneOut);
     },

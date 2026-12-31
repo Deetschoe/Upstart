@@ -3,8 +3,9 @@
  * standing in the street and may do all of it. Story Mode takes a minute and a half, Online Mode less
  * than a minute. Whoever has had the keys told in one is not told them again in the other.
  *
- * It takes nothing away. The steps follow one another by themselves, a key goes to the next one
- * for whoever knows it already, and what has been done gets a tick. A minute and a half in all is
+ * It takes nothing away. The steps follow one another by themselves, and a key goes to the next one
+ * for whoever knows it already. Whoever does what a step is about is told "Done" and is on to the
+ * next at once; the clock stands while they are at it, in the map or in the middle of a line. A minute and a half in all is
  * as long as anybody listens, and `welcome.test.ts` holds that.
  */
 
@@ -26,10 +27,12 @@ import {
 } from '../ui/paper.js';
 import type { CareerCard } from './contract.js';
 
-/** Long enough for a line and a look at the key. */
-export const STEP_S = 7.5;
 /** How long the last card stays. */
-export const END_S = 6;
+export const END_S = 5;
+/** How long what has been done says so, before the next step. */
+export const DONE_S = 1.3;
+/** So that nobody misses a step they happen to be doing already. */
+const LOOK_S = 0.7;
 const NEXT_CODE = 'Enter';
 const WALKING_MPS = 0.8;
 const RUNNING_MPS = 5;
@@ -38,6 +41,8 @@ const RUNNING_MPS = 5;
 export interface Seen {
   readonly frame: WorldFrame;
   readonly isPhoneUp: boolean;
+  /** At a lock or on the way through a door. */
+  readonly isInADoor: boolean;
 }
 
 export interface WelcomeStep {
@@ -46,9 +51,13 @@ export interface WelcomeStep {
   readonly keys: string;
   /** One line, read once. */
   readonly line: string;
+  /** How long it is told for. Less for whoever does it, and longer while they are at it. */
+  readonly s: number;
   /** Which introduction it is a part of. Left out, both, and it is about a key. */
   readonly only?: CareerKind;
   readonly isDone?: (seen: Seen) => boolean;
+  /** It is about opening this, and done when that has been looked at and shut again. */
+  readonly opens?: 'map' | 'bag' | 'phone' | 'door';
 }
 
 type CareerKind = 'career' | 'free';
@@ -71,11 +80,13 @@ export function welcomeSteps(
     {
       icon: 'coin',
       only: 'career',
+      s: 7,
       keys: `${dollars(card?.dollars ?? 0)} → ${picture('work', 'work')} → ${picture('company', 'your own company')}`,
       line: 'That is all you have. Find work, pay the rent, start a company.',
     },
     {
       icon: 'person',
+      s: 6,
       keys: pad
         ? `${key(pad.leftStick)}Walk ${key(pad.rightStick)}Look`
         : `${key('W')}${key('A')}${key('S')}${key('D')}Walk`,
@@ -84,54 +95,79 @@ export function welcomeSteps(
     },
     {
       icon: 'run',
+      s: 6,
       keys: pad
         ? `${key(pad.leftStickPress)}Run ${key(pad.south)}Jump`
         : `${key('Shift')}Run ${key('Space')}Jump`,
       line: 'The hills are steep. You will get used to them.',
-      isDone: ({ frame }) => frame.player.mode === 'onFoot' && frame.player.speedMps > RUNNING_MPS,
+      isDone: ({ frame: { player } }) =>
+        player.mode === 'onFoot' && (player.speedMps > RUNNING_MPS || player.jumping === true),
     },
+    pad
+      ? {
+          icon: 'talk',
+          s: 9,
+          keys: `${key(use)}${picture('talk')}Talk to people`,
+          line: 'Go up to somebody first. Everybody here has something to say.',
+        }
+      : {
+          icon: 'talk',
+          s: 13,
+          keys: `${key('T')}or${key('/')}Type ${key('Enter')}Say it`,
+          line:
+            kind === 'career'
+              ? 'Go up to somebody and type anything, like "hey". They answer.'
+              : 'Go up to somebody and type anything, like "hey". They answer, and friends see it too.',
+          isDone: ({ frame }) => (frame.linesSaid ?? 0) > 0,
+        },
     {
       icon: 'door',
-      keys: `${key(use)}${picture('door', 'doors')}${picture('talk', 'people')}${picture('drink', 'food')}`,
-      line: 'One key for doors, people and food. It shows up when you are close.',
-    },
-    {
-      icon: 'car',
-      keys: `${key(use)}${picture('car', 'cars')}Take a car`,
-      line: 'Any car you stand next to. The police may mind.',
+      s: 7,
+      keys: `${key(use)}${picture('door', 'doors')}${picture('drink', 'food')}${picture('car', 'cars')}`,
+      line: 'One key for all of it, when you are close. The police may mind the car.',
       isDone: ({ frame }) => frame.ride !== null,
-    },
-    {
-      icon: 'phone',
-      keys: `${key(pad ? `Hold ${pad.create}` : 'P')}${picture('phone')}Phone`,
-      line:
-        kind === 'career'
-          ? 'Messages, jobs, your bank and your company are on it.'
-          : 'Jobs, messages, the camera, and the link that brings your friends.',
-      isDone: ({ isPhoneUp }) => isPhoneUp,
+      opens: 'door',
     },
     {
       icon: 'map',
+      s: 7,
       keys: `${key(pad?.create ?? 'M')}${picture('map')}Map`,
       line:
         kind === 'career'
           ? 'Pick a place on it, and the way there is drawn in the street.'
           : 'Pick a place on it, press Go here, and you are there.',
+      opens: 'map',
     },
     {
       icon: 'bag',
+      s: 6,
       keys: `${key(pad?.east ?? 'Tab')}${picture('bag')}Bag`,
       line: 'What you find and buy. Eat something when you are hurt.',
+      opens: 'bag',
+    },
+    {
+      icon: 'phone',
+      s: 9,
+      keys: pad
+        ? `${key(`Hold ${pad.create}`)}Phone ${key(pad.leftShoulder)}${key(pad.rightShoulder)}Next app`
+        : `${key('P')}Phone ${key('Q')}${key('E')}Next app`,
+      line:
+        kind === 'career'
+          ? 'Messages, jobs, your bank, maps and a camera. The same key puts it away.'
+          : 'Messages, jobs, a camera, and Friends, with the link that brings them here.',
+      opens: 'phone',
     },
     {
       icon: 'sun',
       only: 'career',
+      s: 7,
       keys: `${picture('sun', 'morning')} → ${picture('clock', 'afternoon')} → ${picture('moon', 'evening')} → ${picture('bed', 'bed')}`,
       line: 'A shift uses up a part of the day. Your bed ends it.',
     },
     {
       icon: 'rent',
       only: 'career',
+      s: 8,
       keys: `${picture('rent')}Home ${picture('lock', 'door code')}${code}`,
       line:
         rent === undefined
@@ -141,6 +177,7 @@ export function welcomeSteps(
     {
       icon: 'work',
       only: 'career',
+      s: 6,
       keys: `${picture('work')}${card?.short ?? 'Ask for work'}`,
       line: 'Your first job is where the marker is. Good luck.',
     },
@@ -152,7 +189,11 @@ const STYLE = `
 .up-welcome{position:absolute;left:50%;top:92px;width:min(430px,calc(100% - 32px));transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;padding:14px 16px 12px;pointer-events:none;font:600 15px/1.35 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;${PLATE}}
 .up-welcome[hidden]{display:none}
 .up-welcome-face{grid-row:1/3;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:${INK};color:${PAPER}}
+.up-welcome[data-beside]{left:32%;max-width:min(56vw,calc(64vw - 32px))}
+.up-welcome[data-done]{box-shadow:0 0 0 3px ${PARK}}
 .up-welcome[data-done] .up-welcome-face{background:${PARK}}
+.up-welcome[data-done] .up-welcome-keys{color:${PARK};font-size:23px}
+.up-welcome[data-done] .up-welcome-foot>span{visibility:hidden}
 .up-welcome-keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;min-height:30px;font-size:19px;font-weight:760}
 .up-welcome-keys .up-icon{color:${BRIDGE}}
 .up-welcome-line{margin-top:4px;color:${INK_SOFT}}
@@ -165,7 +206,8 @@ const STYLE = `
 .up-welcome[data-unlocked] .up-welcome-face{background:#f0c34e;color:${INK};box-shadow:0 0 0 1.5px ${INK}}
 .up-welcome[data-unlocked] .up-welcome-foot{display:none}
 @media (max-height:560px){.up-welcome{top:64px;zoom:.82}}
-@media (prefers-reduced-motion:no-preference){.up-welcome[data-unlocked]{animation:up-welcome-in .4s cubic-bezier(.2,1.5,.5,1)}}
+@media (prefers-reduced-motion:no-preference){.up-welcome[data-done] .up-welcome-face{animation:up-welcome-pop .32s cubic-bezier(.2,1.6,.5,1)}.up-welcome[data-unlocked]{animation:up-welcome-in .4s cubic-bezier(.2,1.5,.5,1)}}
+@keyframes up-welcome-pop{from{transform:scale(.6)}}
 @keyframes up-welcome-in{from{opacity:0;transform:translateX(-50%) scale(.8)}}
 `;
 
@@ -195,6 +237,11 @@ function part(className: string): HTMLDivElement {
   return node;
 }
 
+function whatIsOpen({ frame, isPhoneUp, isInADoor }: Seen): string | null {
+  if (isInADoor) return 'door';
+  return isPhoneUp ? 'phone' : (frame.open ?? null);
+}
+
 export function createWelcome(options: WelcomeOptions): Welcome {
   const { host, card, code, kind, knowsKeys, onDone } = options;
   addPaperStyle();
@@ -204,6 +251,8 @@ export function createWelcome(options: WelcomeOptions): Welcome {
   let at = 0;
   let shownS = 0;
   let isTicked = false;
+  /** What the step is about has been opened. */
+  let wasOpened = false;
   let phase: 'telling' | 'ending' | 'over' = 'telling';
 
   const root = part('up-welcome');
@@ -228,7 +277,8 @@ export function createWelcome(options: WelcomeOptions): Welcome {
     const step = steps[at];
     if (step === undefined) return;
     face.innerHTML = iconMarkup(isTicked ? 'check' : step.icon, 34);
-    keys.replaceChildren(...promptNodes(step.keys));
+    if (isTicked) keys.textContent = 'Done';
+    else keys.replaceChildren(...promptNodes(step.keys));
     line.textContent = step.line;
     // A controller has no key to spare for it, and the steps go on by themselves.
     next.replaceChildren(
@@ -236,7 +286,7 @@ export function createWelcome(options: WelcomeOptions): Welcome {
     );
     root.toggleAttribute('data-done', isTicked);
     pip.forEach((one, i) => {
-      one.style.setProperty('--up-part', i < at ? '1' : '0');
+      one.style.setProperty('--up-part', i < at || (i === at && isTicked) ? '1' : '0');
     });
   }
 
@@ -254,6 +304,7 @@ export function createWelcome(options: WelcomeOptions): Welcome {
     at += 1;
     shownS = 0;
     isTicked = false;
+    wasOpened = false;
     if (at < steps.length) {
       host.mixer.cue('note');
       tell();
@@ -285,13 +336,28 @@ export function createWelcome(options: WelcomeOptions): Welcome {
   window.addEventListener('keydown', onKey);
   tell();
 
+  function tick(): void {
+    isTicked = true;
+    shownS = 0;
+    host.mixer.cue('uiSelect');
+    tell();
+  }
+
   return {
     update(seen, isInTheWay): void {
       if (phase === 'over') return;
-      if (root.hidden !== isInTheWay) root.hidden = isInTheWay;
-      if (isInTheWay) return;
+      const { deltaS, open = null } = seen.frame;
+      // The map and the bag have the screen to themselves, and are what is being learnt.
+      const isHidden = isInTheWay || open === 'map' || open === 'bag';
+      if (root.hidden !== isHidden) root.hidden = isHidden;
+      root.toggleAttribute('data-beside', seen.isPhoneUp);
+      const step = phase === 'telling' ? steps[at] : undefined;
+      if (step?.opens !== undefined && whatIsOpen(seen) === step.opens) {
+        wasOpened = true;
+      }
+      if (isHidden) return;
       if (phase === 'ending') {
-        shownS += seen.frame.deltaS;
+        shownS += deltaS;
         if (shownS >= END_S) over();
         return;
       }
@@ -301,14 +367,21 @@ export function createWelcome(options: WelcomeOptions): Welcome {
         steps = welcomeSteps(card(), code, pad, kind, knowsKeys);
         tell();
       }
-      if (!isTicked && steps[at]?.isDone?.(seen) === true) {
-        isTicked = true;
-        host.mixer.cue('uiSelect');
-        tell();
+      // Nobody is hurried in the middle of a line.
+      if (open === 'chat' && !isTicked) return;
+      shownS += deltaS;
+      if (isTicked) {
+        if (shownS >= DONE_S) goOn();
+        return;
       }
-      shownS += seen.frame.deltaS;
-      if (shownS >= STEP_S) goOn();
-      else pip[at]?.style.setProperty('--up-part', (shownS / STEP_S).toFixed(3));
+      const isOut = step?.opens === 'phone' && seen.isPhoneUp;
+      const isDone = step?.isDone?.(seen) === true || (wasOpened && !isOut);
+      const wholeS = step?.s ?? 0;
+      if (isDone && shownS >= LOOK_S) tick();
+      else if (shownS < wholeS) {
+        pip[at]?.style.setProperty('--up-part', (shownS / wholeS).toFixed(3));
+      } else if (wasOpened) tick();
+      else goOn();
     },
     get isOver() {
       return phase === 'over';

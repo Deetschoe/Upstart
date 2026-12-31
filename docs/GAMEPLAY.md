@@ -984,6 +984,15 @@ frames.
   the event allowed to bubble **you could not type a space**. That listener also reads `KeyT`
   as "toggle chat", which would eat the first `t` of every message.
 
+**People answer.** What is typed stands over the player's head as well, and whoever is ahead within 9 m
+stops, turns round and says something back (`people/small-talk.ts`: they listen for a word they know, such
+as a greeting, a name, the way, work, food, or an insult, which they mind). Friends read the line too; while
+any are here, only somebody within 3 m thinks it was meant for them. `/hey` is taken for speech, since `/`
+is a key that talks: the word after it has to be one of a short list, so a misspelled command is still an
+error and is never said out loud.
+
+**`M`, `T` and `/` work with the phone out.** It goes away by itself.
+
 This is a listener on one input element. There is still exactly **one** window-level key
 listener in the engine, in `input/keyboard.ts`, and it stays that way — it is the thing that
 handles browser chords and the blur-clears-held-keys case correctly.

@@ -8,7 +8,7 @@
  * of rows come from outside, as {@link PhoneAppView}s.
  */
 
-import { PHONE_CODES } from '../input/keyboard.js';
+import { PAST_PHONE_CODES, PHONE_CODES } from '../input/keyboard.js';
 import { el, openPanel, type PlacePanel } from '../places/panel.js';
 import type { HandLook, PhoneOut, WorldHost } from '../runtime/world-layer.js';
 import { playPhoneSound } from '../audio/phone-sound.js';
@@ -42,8 +42,8 @@ const PLAIN: PhoneOut = Object.freeze({ view: 'phone', zoom: 1, pose: 0 });
 /** The light on the phone goes with the sun and with whoever turns round, and not every frame. */
 const LIGHT_S = 0.2;
 const DEFAULT_HAND: HandLook = Object.freeze({ skin: '#d9a27c', sleeve: null });
-/** These stay with the legs and the wheel. */
-const WALK_CODES = Object.freeze(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+/** These stay with the legs and the wheel, and what puts the phone away with the game. */
+const PASS_CODES = Object.freeze(['KeyW', 'KeyA', 'KeyS', 'KeyD', ...PAST_PHONE_CODES]);
 /** A drag beside the phone, and a stick pushed all the way, turn the head this fast. */
 const DRAG_RAD_PX = 0.0042;
 const STICK_RAD_S = 2.2;
@@ -167,7 +167,7 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
       playPhoneSound(SOUNDS[kind]);
     },
     onSection: turn,
-    passKeys: WALK_CODES,
+    passKeys: PASS_CODES,
     onKey: (event) => {
       if (isTyping()) return viewOf(open)?.onKey?.(event) ?? false;
       if (viewOf(open)?.onKey?.(event) === true) return true;

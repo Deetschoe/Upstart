@@ -222,6 +222,26 @@ export function runChatLine(raw: string, commands: readonly ChatCommand[]): read
   return [command.run(entry.args)];
 }
 
+const SPOKEN_WORDS: ReadonlySet<string> = new Set(
+  (
+    'hey heyy hi hii hello hola yo sup howdy heya wassup whats what who where when why how is are ' +
+    'can do you i im bye thanks thank thx please sorry nice cool lol haha ok okay yes yeah no nope ' +
+    'good great wow excuse'
+  ).split(' '),
+);
+
+/**
+ * `/hey, how are you` is somebody talking who took the slash for the key that talks, which it is.
+ * The word after it has to be one nobody would name a command, or a spelling mistake in one would
+ * be said out loud.
+ */
+function withoutStraySlash(raw: string, commands: readonly ChatCommand[]): string {
+  const entry = parseChatLine(raw);
+  if (entry.kind !== 'command' || commands.some(({ name }) => name === entry.name)) return raw;
+  const word = entry.name.replace(/[^a-z]/gu, '');
+  return SPOKEN_WORDS.has(word) ? raw.trim().slice(1) : raw;
+}
+
 /**
  * {@link runChatLine}, with the network offered first: a say line goes to the handler,
  * and only an untaken one (offline, or no handler installed) falls back to the local
@@ -229,10 +249,11 @@ export function runChatLine(raw: string, commands: readonly ChatCommand[]): read
  * Pure like its two halves, so the routing rule is testable without a DOM.
  */
 export function dispatchChatLine(
-  raw: string,
+  line: string,
   commands: readonly ChatCommand[],
   sayHandler: SayHandler | null,
 ): readonly ChatReply[] {
+  const raw = withoutStraySlash(line, commands);
   const entry = parseChatLine(raw);
   if (entry.kind === 'say' && sayHandler !== null && sayHandler(entry.text)) {
     return [];
@@ -319,7 +340,7 @@ export function createChat(options: ChatOptions): Chat {
   field.spellcheck = false;
   field.autocomplete = 'off';
   field.setAttribute('aria-label', 'Chat');
-  field.placeholder = 'Say something, or /gamemode creative';
+  field.placeholder = 'Say something and press Enter';
   root.append(log, field);
   mount.append(root);
 

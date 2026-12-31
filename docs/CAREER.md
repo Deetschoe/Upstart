@@ -185,7 +185,10 @@ memory and says so once. Later versions step forward one at a time in `save.ts`.
 - A new player sees Story Mode and Online Mode, and may press either. Story Mode begins with an introduction
   of 90 seconds at most (`career/welcome.ts` in the engine): eleven steps that follow one another by
   themselves, Enter for the next one, and "Achievement unlocked" at its end. Online Mode has a shorter one,
-  the seven steps about keys, in under a minute. Whoever had that first is told only the other four in Story
+  the seven steps about keys, in under a minute: walk, run or jump, type to somebody, doors and cars, map,
+  bag, phone. Whoever does what a step is about reads "Done" for a second and is on to the next. The clock
+  stands while they are at it: the plate is out of sight behind the map, the bag and a door, waits for a
+  line being typed, and stands beside the phone. Whoever had that first is told only the other four in Story
   Mode. Online Mode tells nobody who has an older save, a shift worked or a night slept.
 - Story Mode has its own money. Shops and taxis take from it; the wallet of Online Mode is not touched, and
   the menu shows both, each on its own poster. `career/shared-money.ts` in the engine is the only join.

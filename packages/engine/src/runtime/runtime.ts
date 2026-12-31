@@ -241,7 +241,7 @@ import {
   type WorldPose,
 } from './world-layer.js';
 import { createCompany, type Company } from './company.js';
-import { createPhoneInHand } from './phone-in-hand.js';
+import { createPhoneInHand, pastThePhone } from './phone-in-hand.js';
 import { createFocusControl, type FocusControl } from './focus-control.js';
 import { isHardLanding, isNearMiss, isRealCrash, watchIncome } from './voice-cues.js';
 import { MISSION_RING_CENTRE, MISSION_START, streetSpot } from '../world/spawn.js';
@@ -720,6 +720,11 @@ const SF_EDGE_MARGIN_M = 400;
  * spent, since precision is a *ratio* — 0.5–3,600 is a 7,200 range against 40,000, so the
  * z-fighting between distant coplanar surfaces goes away with it.
  */
+/** Up, and not off the edge of a pavement. */
+const TAKEN_OFF_MPS = 1;
+/** How far a line said out loud carries, and how far when it is friends who are spoken to. */
+const HEARD_M = 9;
+const HEARD_AMONG_FRIENDS_M = 3;
 const SF_CAMERA_NEAR_M = 0.5;
 const SF_CAMERA_FAR_M = 3600;
 /** Longer than this nobody is kept in the dark for the ground of a street. */
@@ -2640,6 +2645,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       follow.requestLock();
     },
   });
+  /** To friends, while there are any. */
+  let deliverChat: ((text: string) => boolean) | null = null;
+  let linesSaid = 0;
+  chat.setSayHandler((text) => {
+    const isDelivered = deliverChat?.(text) ?? false;
+    linesSaid += 1;
+    // Among friends it is them who are talked to, unless somebody is right in front.
+    if (health > 0) {
+      layers?.tell(text, controller.headingRad, isDelivered ? HEARD_AMONG_FRIENDS_M : HEARD_M);
+    }
+    return isDelivered;
+  });
 
   let animator: Animator | null = null;
   let dressed: DressedCharacter | null = null;
@@ -4449,6 +4466,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     layerFrame.world = sfPreview === null ? 'mission' : 'city';
     layerFrame.held = held || pauseMenu.open || travelling;
     layerFrame.detached = builder.active;
+    layerFrame.open = map.open ? 'map' : inventoryScreen.open ? 'bag' : chat.open ? 'chat' : null;
+    layerFrame.linesSaid = linesSaid;
     layerPlayer.x = player.position.x;
     layerPlayer.y = player.position.y;
     layerPlayer.z = player.position.z;
@@ -4458,6 +4477,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     layerPlayer.mode = mode;
     layerPlayer.flying = controller.flying;
     layerPlayer.drunk = drunkenness.level > 0;
+    layerPlayer.jumping =
+      mode === 'onFoot' &&
+      !controller.grounded &&
+      !controller.flying &&
+      controller.verticalMps > TAKEN_OFF_MPS;
     if (mode === 'driving') {
       const cycled = drivenBike();
       const ridden = (cycled ?? drivenCar()).state;
@@ -4996,11 +5020,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     stepS = playerDeltaS;
     // A layer's phone holds the picture only as long as the layer is not also the driver.
     const phoneOut = layers?.inSeat === true || builder.active ? null : (layers?.phoneOut ?? null);
+    const isPhoneInUse = phoneOut !== null && health > 0 && !travelling && !mapTrip.busy;
+    // The controller's own map button is the one that brought the phone out, so only the keys.
+    const past = isPhoneInUse && !held && !pauseMenu.open ? pastThePhone(keys) : null;
+    if (past !== null) layers?.closePhone();
     const typed =
       held || pauseMenu.open
         ? STILL_INTENT
-        : phoneOut !== null && health > 0 && !travelling && !mapTrip.busy
-          ? phoneHand.intent(merged, phoneOut, deltaS)
+        : isPhoneInUse
+          ? (past ?? phoneHand.intent(merged, phoneOut, deltaS))
           : layersBusy()
             ? STILL_INTENT
             : merged;
@@ -6630,7 +6658,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
 
     setChatDelivery(handler: ((text: string) => boolean) | null): void {
-      chat.setSayHandler(handler);
+      deliverChat = handler;
       company.setDelivery(handler);
     },
 

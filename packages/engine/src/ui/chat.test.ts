@@ -114,6 +114,31 @@ describe('dispatchChatLine', () => {
     expect(sent).toEqual(['/slash opinions']);
   });
 
+  it('takes a slash before a word of talk for the key that talks', () => {
+    expect(dispatchChatLine('/hey, how are you?', COMMANDS, null)).toEqual([
+      { tone: 'say', text: 'hey, how are you?' },
+    ]);
+  });
+
+  it('still says so when a command is spelled wrong', () => {
+    const sent: string[] = [];
+    const [reply] = dispatchChatLine('/ehco a', COMMANDS, (text) => {
+      sent.push(text);
+      return true;
+    });
+    expect(reply?.tone).toBe('error');
+    expect(sent).toEqual([]);
+  });
+
+  it('gives a command its name before any word of talk', () => {
+    const hey: ChatCommand = {
+      name: 'hey',
+      usage: 'Usage: /hey',
+      run: () => ({ tone: 'system', text: 'ran' }),
+    };
+    expect(dispatchChatLine('/hey', [hey], null)).toEqual([{ tone: 'system', text: 'ran' }]);
+  });
+
   it('falls back to the local echo when the handler declines, or is absent', () => {
     expect(dispatchChatLine('hello', COMMANDS, () => false)).toEqual([
       { tone: 'say', text: 'hello' },

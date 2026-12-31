@@ -17,7 +17,7 @@ import { playSound } from '../sights/sounds.js';
 import { reportCrime, reportOfficers } from '../wanted/bus.js';
 import type { Blocker } from '../world/blockers.js';
 import { createCrowd, MOST_BODIES, type Crowd, type Scenery } from './body.js';
-import { createBubbles, type Mouth } from './bubbles.js';
+import { createBubbles, lineSeconds, type Mouth } from './bubbles.js';
 import type { PersonId } from './cast-ids.js';
 import { personById } from './cast.js';
 import { createDialoguePanel } from './dialogue-panel.js';
@@ -37,6 +37,7 @@ import {
   reportPunchable,
 } from './presence.js';
 import { createStepIn } from './step-in.js';
+import { answerTo } from './small-talk.js';
 import { createStreetLife, type StreetView } from './street-life.js';
 import { createMemory, startTalk, type Injury } from './talk.js';
 import { isFloored, type Walker } from './walker.js';
@@ -74,6 +75,12 @@ const ANSWER_S: Readonly<Record<Answer, number>> = Object.freeze({
 const JUST_HIT_S = 0.3;
 /** Somebody focused on may pass behind a post, but not walk round a corner. */
 const OUT_OF_SIGHT_S = 0.7;
+
+/** Long enough to have read what the player said. */
+const HEARD_S = 0.9;
+/** Beside them, whichever way they face. */
+const AT_ELBOW_M = 2.6;
+const PLAYER_HEAD_M = 2.05;
 
 /** After the player, or getting away from them. */
 const isBusyWithPlayer = (who: Walker): boolean => isFighting(who) || who.doing === 'flee';
@@ -122,7 +129,7 @@ export function createPeople(host: WorldHost): WorldLayer {
   let focused: Walker | null = null;
   /** For how long something solid has been between the two. */
   let unseenS = 0;
-  let answering: { who: Walker; tone: Tone; inS: number } | null = null;
+  let answering: { who: Walker; tone: Tone; inS: number; heard?: string } | null = null;
   const annoyance = new WeakMap<Walker, number>();
   const greeted = new WeakSet<Walker>();
   const overHead = new Vector3();
@@ -373,9 +380,45 @@ export function createPeople(host: WorldHost): WorldLayer {
     stoppedS = seconds;
   };
 
-  const answer = (who: Walker, tone: Tone): void => {
+  const playerMouth: Mouth = {
+    visible: true,
+    headAt: (out) => out.set(playerX, view.y + PLAYER_HEAD_M, playerZ),
+  };
+
+  /** Whoever the player means when they say something out loud. */
+  const listener = (headingRad: number, reachM: number): Walker | null => {
+    const within = (who: Walker, m: number): boolean =>
+      Math.hypot(who.x - playerX, who.z - playerZ) <= m;
+    if (focused !== null && within(focused, reachM)) return focused;
+    Object.assign(focusView, { x: playerX, y: view.y, z: playerZ, headingRad });
+    const near = [...focusable()].filter((who) => within(who, reachM));
+    const ahead = pickFocus(focusView, near, null);
+    if (ahead !== null) return ahead;
+    return near.find((who) => within(who, AT_ELBOW_M) && Math.abs(who.y - view.y) < 1.6) ?? null;
+  };
+
+  /** Too busy to be stopped for a word: in a temper, a fight, or running from one. */
+  const isTakenUp = (who: Walker): boolean =>
+    who.doing === 'dodge' ||
+    who.doing === 'flinch' ||
+    who.doing === 'fuming' ||
+    isBusyWithPlayer(who);
+
+  const answer = (who: Walker, tone: Tone, heardText?: string): void => {
     if (isFloored(who) || !life.isAbout(who) || who.duty !== null) return;
     const { person } = who;
+    const words =
+      heardText === undefined
+        ? null
+        : answerTo(
+            heardText,
+            { name: who.staged?.name ?? person?.name ?? null, hasNoTime: isTakenUp(who) },
+            random(),
+          ).line;
+    if (words !== null && isBusyWithPlayer(who)) {
+      say(who, words, true);
+      return;
+    }
     if (isBusyWithPlayer(who)) {
       voices.say(who, voiceId(who), soundOf('busy', random()), { loud: true });
       return;
@@ -394,7 +437,12 @@ export function createPeople(host: WorldHost): WorldLayer {
     who.signalS = ANSWER_S[reply.answer];
     if (stopped === who) stoppedS = who.signalS;
     crowd?.setExpression(who, reply.expression, 3);
-    voices.say(who, voiceId(who), soundOf(reply.answer, random()));
+    if (words === null) voices.say(who, voiceId(who), soundOf(reply.answer, random()));
+    else {
+      // They stay until it can have been read.
+      if (stopped === who) stoppedS = Math.max(stoppedS, lineSeconds(words));
+      say(who, words);
+    }
   };
 
   const converse = (with_: Candidate, person: Person): void => {
@@ -575,9 +623,9 @@ export function createPeople(host: WorldHost): WorldLayer {
         answering.inS -= deltaS;
         // A recording that was late in arriving is still heard out.
         if (answering.inS <= 0 && host.isPlayerTalking?.() !== true) {
-          const { who, tone } = answering;
+          const { who, tone, heard: words } = answering;
           answering = null;
-          if (life.walkers.includes(who)) answer(who, tone);
+          if (life.walkers.includes(who)) answer(who, tone, words);
         }
       }
       panel.update(deltaS);
@@ -673,12 +721,20 @@ export function createPeople(host: WorldHost): WorldLayer {
       answering = { who, tone, inS: dueS };
       // Whoever is minding a counter answers from behind it, and nobody is talked out of a temper.
       // Nor out of a fight, or out of running away from one.
-      const busy =
-        who.doing === 'dodge' ||
-        who.doing === 'flinch' ||
-        who.doing === 'fuming' ||
-        isBusyWithPlayer(who);
-      if (who.person?.serves !== true && !busy) hold(who, afterS + 0.5);
+      if (who.person?.serves !== true && !isTakenUp(who)) hold(who, afterS + 0.5);
+      return true;
+    },
+
+    tell(text, headingRad, reachM) {
+      if (!onFoot || panel.open) return false;
+      bubbles.say(playerMouth, text);
+      const who = listener(headingRad, reachM);
+      if (who === null) return false;
+      const { tone } = answerTo(text, { name: null, hasNoTime: false }, 0);
+      if (tone === 'friendly') greeted.add(who);
+      who.greetCoolS = Math.max(who.greetCoolS, 30);
+      answering = { who, tone, inS: HEARD_S, heard: text };
+      if (who.person?.serves !== true && !isTakenUp(who)) hold(who, HEARD_S + 0.5);
       return true;
     },
 

@@ -224,7 +224,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
               })
             : null;
       }
-      welcome?.update({ frame, isPhoneUp: screens.phoneOut !== null }, isInTheWay);
+      welcome?.update({ frame, isPhoneUp: screens.phoneOut !== null, isInADoor }, isInTheWay);
       if (welcome?.isOver === true) welcome = null;
     }
 
@@ -275,6 +275,9 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       interact: () =>
         screens.interact() || home.interact?.() === true || companies.interact?.() === true,
       openPhone: () => companies.busy !== true && home.busy !== true && screens.openPhone(),
+      closePhone: () => {
+        screens.closePhone();
+      },
       get phoneHasNews() {
         return screens.phoneHasNews;
       },

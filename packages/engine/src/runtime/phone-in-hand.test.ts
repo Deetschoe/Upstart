@@ -10,12 +10,27 @@ import {
   stepVehicle,
   type VehicleState,
 } from '../vehicle/vehicle-math.js';
-import { createPhoneInHand, type PhoneBody } from './phone-in-hand.js';
+import { createPhoneInHand, pastThePhone, type PhoneBody } from './phone-in-hand.js';
 import type { PhoneOut } from './world-layer.js';
 
 const READING: PhoneOut = { view: 'phone', zoom: 1, pose: 0 };
 const SELFIE: PhoneOut = { view: 'selfie', zoom: 1, pose: 2 };
 const TYPED = { ...STILL_INTENT, x: 0.5, z: 1, sprint: true, jumpHeld: true };
+
+describe('what is asked for with the phone out', () => {
+  it.each(['map', 'chat', 'chatCommand'] as const)('lets %s through, and nothing else', (edge) => {
+    const typed = { ...TYPED, edges: { ...STILL_INTENT.edges, [edge]: true, jump: true } };
+    expect(pastThePhone(typed)).toEqual({
+      ...STILL_INTENT,
+      edges: { ...STILL_INTENT.edges, [edge]: true },
+    });
+  });
+
+  it('is nothing for every other key', () => {
+    const edges = { ...STILL_INTENT.edges, jump: true, inventory: true, phone: true };
+    expect(pastThePhone({ ...TYPED, edges })).toBeNull();
+  });
+});
 
 function setUp(over: Partial<PhoneBody> = {}) {
   const root = new Group();

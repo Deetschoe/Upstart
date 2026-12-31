@@ -254,6 +254,12 @@ const CODE_CHAT = 'KeyT';
  */
 const CODE_CHAT_COMMAND = 'Slash';
 const CODE_MAP = 'KeyM';
+/** What can be asked for with the phone out: the map, and saying something. It puts itself away. */
+export const PAST_PHONE_CODES: readonly string[] = Object.freeze([
+  CODE_MAP,
+  CODE_CHAT,
+  CODE_CHAT_COMMAND,
+]);
 /** `8` as well, because the phone is the eighth place on the bar and `1`–`7` are the others. */
 export const PHONE_CODES: readonly string[] = Object.freeze(['KeyP', 'Digit8']);
 /**

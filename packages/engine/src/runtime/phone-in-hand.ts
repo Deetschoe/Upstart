@@ -81,6 +81,16 @@ export interface PhoneInHandOptions {
   readonly landSource: () => MapSource | null;
 }
 
+/**
+ * The map and a word to somebody are asked for with the phone out as well as without. Then it goes
+ * away, and this is what is left of the press. `null` when nothing of the kind was asked for.
+ */
+export function pastThePhone(typed: MoveIntent): MoveIntent | null {
+  const { map, chat, chatCommand } = typed.edges;
+  if (!map && !chat && !chatCommand) return null;
+  return { ...STILL_INTENT, edges: { ...STILL_INTENT.edges, map, chat, chatCommand } };
+}
+
 export interface PhoneInHand {
   /** What the layers get. */
   readonly host: PhoneHost;
