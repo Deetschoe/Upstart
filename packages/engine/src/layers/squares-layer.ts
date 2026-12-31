@@ -143,6 +143,9 @@ export function createNearLayer(host: WorldHost, places: NearPlaces): WorldLayer
     collectBlockers(x, z, radiusM, out): void {
       near?.collectBlockers(x, who.y, z, radiusM, out);
     },
+    collectMovers(x, z, radiusM, out): void {
+      near?.collectMovers?.(x, z, radiusM, out);
+    },
     dispose(): void {
       isDisposed = true;
       near?.dispose();

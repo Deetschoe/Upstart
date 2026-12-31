@@ -201,21 +201,20 @@ const isAtPlatform = (x: number, z: number, only: 'west' | 'any'): boolean =>
     return t > -2 && t < long + 2 && off < 7;
   });
 
-function* lay(host: WorldHost, name: string, pieces: readonly Piece[]): Building<ParkPlace> {
-  const groundY = streetOf(host);
-  const [mx, mz] = pieces[0]!.line[Math.floor(pieces[0]!.line.length / 2)]!;
-  const at = { x: Math.round(mx), y: 0, z: Math.round(mz) };
-  const b = parkBuilder();
-  const solids: Blocker[] = [];
+/** The beds, rails and wires of tracks that run side by side or into one another. */
+export function* layTracks(
+  b: PlaceBuilder,
+  groundY: (x: number, z: number) => number,
+  lines: readonly (readonly Spot2[])[],
+  at: { readonly x: number; readonly z: number },
+): Building<void> {
   const point = { x: 0, z: 0, yaw: 0 };
-  const north = lineOf(NORTHBOUND);
-  let done = 0;
   const beds: Bed[] = [];
-  for (const { line } of pieces) {
+  for (const line of lines) {
     beds.push(bedOf(groundY, evened(groundY, line)));
     yield;
   }
-  for (const [i, { line, hasPoles }] of pieces.entries()) {
+  for (const [i, line] of lines.entries()) {
     const all = lineOf(line);
     layRails(
       b,
@@ -238,7 +237,26 @@ function* lay(host: WorldHost, name: string, pieces: readonly Piece[]): Building
       last = next;
     }
     yield;
+  }
+}
+
+function* lay(host: WorldHost, name: string, pieces: readonly Piece[]): Building<ParkPlace> {
+  const groundY = streetOf(host);
+  const [mx, mz] = pieces[0]!.line[Math.floor(pieces[0]!.line.length / 2)]!;
+  const at = { x: Math.round(mx), y: 0, z: Math.round(mz) };
+  const b = parkBuilder();
+  const solids: Blocker[] = [];
+  const north = lineOf(NORTHBOUND);
+  let done = 0;
+  yield* layTracks(
+    b,
+    groundY,
+    pieces.map(({ line }) => line),
+    at,
+  );
+  for (const { line, hasPoles } of pieces) {
     if (!hasPoles) continue;
+    const all = lineOf(line);
     for (let s = 0; s < all.longM; s += POLE_EVERY_M) {
       const middle = onLine(all, s, 0, { x: 0, z: 0, yaw: 0 });
       const isBehind = isAtPlatform(middle.x, middle.z, 'west');

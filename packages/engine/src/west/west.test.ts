@@ -1,6 +1,9 @@
 import { Material, Mesh, PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { lineOf, nearestTo, onLine } from '../missionbay/line.js';
+import { CAR_M } from '../missionbay/bay-plan.js';
+import { createTramMind } from '../missionbay/tram-mind.js';
 import { parkBuilder } from '../park/parts.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
@@ -10,6 +13,7 @@ import type { Square, SquareLife, SquareTools } from '../squares/near-squares.js
 import { createFetch } from './fetch.js';
 import { edgeAt, glide, LAP_S, liftAt, onLap, type Flight, type Lap } from './glide.js';
 import { alongLine } from './life.js';
+import { K_PLATFORMS, K_STOPS, K_TURNS, K_WAY, OCEAN_LINE } from './line-k.js';
 import { isAfloat } from './merced.js';
 import { WEST } from './near-west.js';
 import { BITE_S, createRod } from './rod.js';
@@ -53,6 +57,7 @@ function bench() {
     note: (text: string) => notes.push(text),
     groundAt,
     streetAt: groundAt,
+    isRoad: (x: number, z: number) => nearestTo(lineOf(OCEAN_LINE), x, z).awayM < 7,
   } as unknown as WorldHost;
   const tools: SquareTools = {
     host,
@@ -290,5 +295,74 @@ describe('the dog', () => {
     rex.throwTo([0, 0], [18, 0]);
     for (let i = 0; i < 150; i += 1) expect(rex.step(0.1, 80, 0)).toBe(false);
     expect(Math.hypot(rex.dog.x, rex.dog.z)).toBeLessThan(0.5);
+  });
+});
+
+describe('the K', () => {
+  const spot = { x: 0, z: 0, yaw: 0 };
+  const on = (s: number): [number, number] => {
+    onLine(K_WAY, s, 0, spot);
+    return [spot.x, spot.z];
+  };
+
+  it('stands where it stood when the driver has walked to the other end', () => {
+    for (const { s } of K_TURNS)
+      for (const m of [0, 9, CAR_M]) {
+        const [[ax, az], [bx, bz]] = [
+          on(s - m),
+          on((s === K_WAY.longM ? 0 : s) + CAR_M - (CAR_M - m)),
+        ];
+        expect(Math.hypot(ax - bx, az - bz)).toBeLessThan(0.3);
+      }
+  });
+
+  it('stops beside every island, and never on one', () => {
+    expect(K_STOPS.map(({ name }) => name)).toEqual(['CERRITOS', 'FAIRFIELD', 'JULES', 'MIRAMAR', 'MIRAMAR', 'JULES', 'FAIRFIELD', 'CERRITOS', 'APTOS', 'APTOS']); // prettier-ignore
+    const order = [...K_PLATFORMS.slice(1), K_PLATFORMS[0]!];
+    K_STOPS.forEach(({ s }, i) => {
+      const { from, to } = order[i]!;
+      const [x, z] = on(s - CAR_M / 2);
+      const { awayM } = nearestTo(lineOf([from, to]), x, z);
+      expect(awayM).toBeGreaterThan(1.9);
+      expect(awayM).toBeLessThan(3.3);
+    });
+  });
+
+  it('goes to and fro for hours, one at a time through the ends', () => {
+    const mind = createTramMind(K_WAY, K_STOPS, CAR_M, 3, K_TURNS);
+    const seen = mind.trains.map(() => new Set<number>());
+    for (let t = 0; t < 3600; t += 0.05) {
+      mind.step(0.05, () => Infinity);
+      mind.trains.forEach((train, i) => {
+        if (train.dwellS > 0) seen[i]!.add(train.next);
+      });
+      if (Math.round(t * 20) % 10 !== 0) continue;
+      const cars = mind.trains.map(({ s }) => [0.5, CAR_M / 2, CAR_M - 0.5].map((m) => on(s - m)));
+      for (const [i, one] of cars.entries())
+        for (const other of cars.slice(i + 1))
+          for (const [ax, az] of one)
+            for (const [bx, bz] of other) expect(Math.hypot(ax - bx, az - bz)).toBeGreaterThan(2.6);
+    }
+    for (const stops of seen) expect(stops.size).toBe(K_STOPS.length);
+  });
+
+  it('takes money for a ride, and lets nobody off between the stops', () => {
+    const { life, purse, site } = built(named('ocean-avenue'));
+    const { from, to } = K_PLATFORMS[3]!;
+    const by = step((from[0] + to[0]) / 2, 77, (from[1] + to[1]) / 2);
+    let spot = null;
+    for (let i = 0; i < 6000 && spot === null; i += 1) {
+      life.step(by);
+      spot = life.offer(by);
+    }
+    expect(spot!.prompt).toBe('to ride the K, $3');
+    expect(site.solids.length).toBeGreaterThan(2);
+    spot!.run();
+    life.step(by);
+    expect([life.inSeat, purse.dollars]).toEqual([true, 97]);
+    life.offer(by)!.run();
+    expect(life.inSeat).toBe(true);
+    for (let i = 0; i < 1500 && life.inSeat; i += 1) life.step(by);
+    expect(life.inSeat).toBe(false);
   });
 });

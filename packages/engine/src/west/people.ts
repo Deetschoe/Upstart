@@ -1,7 +1,16 @@
 /** Who is about in the south-west, and what they are up to. See `park/folk.ts`. */
 
 import type { Post, Trail } from '../park/folk.js';
-import { DOCK, FUNSTON, LAKE_EAST, LAKE_LANE, LAKE_WEST, QUAD } from './west-plan.js';
+import {
+  DOCK,
+  FUNSTON,
+  LAKE_EAST,
+  LAKE_LANE,
+  LAKE_WEST,
+  OCEAN_NORTH,
+  OCEAN_SOUTH,
+  QUAD,
+} from './west-plan.js';
 
 const E = Math.PI / 2;
 
@@ -51,6 +60,14 @@ export const WEST_POSTS: readonly Post[] = Object.freeze<Post[]>([
   { x: -5176.4, z: 5722.6, yaw: E, doing: 'look', when: 'day', place: 'mall' },
   { x: -5168, z: 5708, yaw: -2, doing: 'stand', place: 'mall' },
   { x: -5167.2, z: 5709.2, yaw: 2.6, doing: 'stand', place: 'mall' },
+  // They wait for the K, a little away from where its doors stop.
+  { x: -3975.8, z: 5879.2, yaw: -1.9, doing: 'look', place: 'ocean' },
+  { x: -3949, z: 5882.5, yaw: 1.2, doing: 'look', when: 'day', place: 'ocean' },
+  { x: -3943.4, z: 5884.9, yaw: 2.7, doing: 'stand', place: 'ocean' },
+  { x: -3750.9, z: 5985.4, yaw: -1.9, doing: 'look', when: 'day', place: 'ocean' },
+  { x: -3727.3, z: 5994.4, yaw: 0.3, doing: 'stand', when: 'day', place: 'ocean' },
+  { x: -3672.1, z: 6002, yaw: 1.3, doing: 'look', place: 'ocean' },
+  { x: -3456, z: 6068.8, yaw: -1.9, doing: 'look', when: 'day', place: 'ocean' },
 ]);
 
 export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
@@ -60,4 +77,6 @@ export const WEST_TRAILS: readonly Trail[] = Object.freeze<Trail[]>([
   { line: FUNSTON.path, isClosed: false, halfM: 0.8, hasWheels: false, place: 'funston' },
   { line: QUAD, isClosed: false, halfM: 1, hasWheels: true, place: 'campus' },
   { line: [[-5150, 5592], [-5147, 5620], [-5146, 5650], [-5146, 5680], [-5150, 5698], [-5168, 5702], [-5179, 5705], [-5180, 5722]], isClosed: false, halfM: 1, hasWheels: false, place: 'mall' }, // prettier-ignore
+  { line: OCEAN_NORTH, isClosed: false, halfM: 0.8, hasWheels: false, place: 'ocean' },
+  { line: OCEAN_SOUTH, isClosed: false, halfM: 0.8, hasWheels: false, place: 'ocean' },
 ]);

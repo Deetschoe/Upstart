@@ -137,6 +137,14 @@ export function stairAt(x: number, z: number): number | null {
   return ((row + Math.min(1, on / 0.22)) * high) / tiers;
 }
 
+/** The pavements of Ocean Avenue, on the side of the cinema and on the other. */
+export const OCEAN_NORTH: readonly Spot2[] = Object.freeze<Spot2[]>([
+  [-4053.6, 5829.5], [-3998.8, 5854], [-3944.1, 5879.3], [-3890.2, 5905.6], [-3836.2, 5931.7],
+]); // prettier-ignore
+export const OCEAN_SOUTH: readonly Spot2[] = Object.freeze<Spot2[]>([
+  [-4061.3, 5846.8], [-4006.6, 5871.3], [-3952.4, 5896.4], [-3898.5, 5922.7], [-3844.4, 5948.8],
+]); // prettier-ignore
+
 /** Stonestown: the way in from the lot, the rows of cars, and where the farmers put up their tables. */
 export const MALL = Object.freeze({
   gate: [-5163, 5713] as Spot2,
@@ -184,5 +192,14 @@ export const WEST_PLACES: readonly SouthPlace[] = Object.freeze([
     x: MALL.gate[0],
     z: MALL.gate[1],
     stand: { x: -5179.5, z: 5716, headingRad: Math.PI / 2 },
+  },
+  {
+    id: 'ocean-avenue',
+    name: 'Ocean Avenue',
+    also: ['El Rey', 'K Ingleside', 'Streetcar'],
+    sign: 'streetcar',
+    x: -3955.5,
+    z: 5868.3,
+    stand: { x: -3987, z: 5874.2, headingRad: 1.75 },
   },
 ]);
