@@ -13,7 +13,7 @@ import { getIn, isTakenAt, keptCar, nearest, standAt } from '../vehicle/kept.js'
 import { MOST_OF, reportFleet, reportMarketPins } from '../vehicle/market-bus.js';
 import { FREE_BICYCLES } from '../vehicle/used-models.js';
 import { createRust, type Rust } from './rust.js';
-import { KITCHEN_DOOR, KITCHEN_NAME, KITCHEN_RACK } from './site.js';
+import { KITCHEN_DOOR, KITCHEN_FRONT_M, KITCHEN_NAME, KITCHEN_RACK } from './site.js';
 import { chainSlips, dies, fallsOver, pedalStroke, rattle, startsToGo, thump } from './sounds.js';
 import { foundKitchen, kitchenBook, openBook, takeAsked, wornOut } from './state.js';
 
@@ -82,7 +82,8 @@ export function createKitchenLayer(host: WorldHost): WorldLayer {
   const isIndoors = ({ player }: WorldFrame): boolean => player.y < INDOORS_BELOW_M;
 
   function keepRack(frame: WorldFrame): void {
-    const isFar = awayM(KITCHEN_DOOR, frame) > GONE_BEYOND_M;
+    const doorM = awayM(KITCHEN_DOOR, frame);
+    const isFar = doorM > GONE_BEYOND_M;
     rack.forEach((one, i) => {
       if (isFar) {
         rack[i] = null;
@@ -105,7 +106,7 @@ export function createKitchenLayer(host: WorldHost): WorldLayer {
       standAt(host, car, spot);
       car.rollRad = LEAN_RAD;
     });
-    isStocked = !isFar;
+    isStocked = doorM < STANDS_WITHIN_M - KITCHEN_FRONT_M;
   }
 
   function show(): void {
