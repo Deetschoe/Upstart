@@ -159,7 +159,7 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     sign: 'steps',
     x: -4750,
     z: 2517.3,
-    stand: { x: -4790, z: 2519.4, headingRad: 1.62 },
+    stand: { x: -4786.6, z: 2519.4, headingRad: 1.62 },
   },
   {
     id: 'clarion-alley',
@@ -167,7 +167,7 @@ export const SOUTH_PLACES: readonly SouthPlace[] = Object.freeze([
     sign: 'spray',
     x: -128,
     z: 1768.9,
-    stand: { x: -212, z: 1774.8, headingRad: 1.64 },
+    stand: { x: -210.6, z: 1771.2, headingRad: 1.6 },
   },
   {
     id: 'balmy-alley',

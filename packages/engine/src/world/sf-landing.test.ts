@@ -152,10 +152,11 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
     expect(faced).toBeLessThan(6);
   }, 30_000);
 
-  it('leaves the car at a kerb, and hardly ever between the player and the camera', () => {
+  it('leaves the car at a kerb, and hardly ever in the picture', () => {
     const roll = dice(7);
     let kerbs = 0;
     let hides = 0;
+    let blocks = 0;
     // Nearly half of it is water, with no kerb anywhere near.
     for (let press = 0; press < 340; press += 1) {
       const spot = findLanding(
@@ -170,10 +171,13 @@ describe.skipIf(!existsSync(GROUND))('coming down in San Francisco', async () =>
       const [sin, cos] = [Math.sin(spot.headingRad), Math.cos(spot.headingRad)];
       const [dx, dz] = [kerb.x - spot.x, kerb.z - spot.z];
       const aheadM = dx * sin + dz * cos;
-      if (aheadM < 0 && aheadM > -6 && Math.abs(dx * cos - dz * sin) < 2) hides += 1;
+      const offM = Math.abs(dx * cos - dz * sin);
+      if (aheadM < 0 && aheadM > -6 && offM < 2) hides += 1;
+      if (aheadM >= 0 && aheadM < 8 && offM < 2) blocks += 1;
     }
     expect(kerbs).toBeGreaterThan(100);
     expect(hides / kerbs).toBeLessThan(0.05);
+    expect(blocks / kerbs).toBeLessThan(0.05);
   }, 30_000);
 
   it('knows a lake from a lawn, and the lawns to be put down on in every park', () => {

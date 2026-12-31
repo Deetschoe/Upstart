@@ -103,7 +103,7 @@ const NORTH_PLACES: readonly MapPin[] = Object.freeze([
     'Chinatown',
     'portal',
     [1192.3, -1316.5],
-    [1190, -1296, 3.03],
+    [1187, -1291.4, 2.93],
     ['Dragon Gate', 'Grant Avenue', 'Chinatown Gate'],
   ),
   northern('lombard-bends', 'Lombard Street', 'twist', [32, -2585], [116.5, -2604.5, -1.35]),
