@@ -197,6 +197,27 @@ describe('a chair in a restaurant', () => {
     expect(layers.isSittingDown).toBe(true);
   });
 
+  it('is offered before a chat, and past the guest who sits in front of it', async () => {
+    const { layers, put, frames, arrive } = bench('aditi');
+    await arrive();
+    layers.interact();
+    frames(30);
+    const door = DOORS.find(({ id }) => id === 'aditi');
+    if (door === undefined) throw new Error('no door');
+    // In the middle of the booth's open side, and then at the elbow of who sits in it.
+    put(door.x - 1.62, door.z + 1.8, -120);
+    frames(1);
+    expect(layers.prompt()).toBe('to sit down');
+    expect(layers.room?.seatM).toBe(0);
+    put(door.x - 1.62, door.z + 1.33, -120);
+    frames(1);
+    expect(layers.prompt()).toBe('to sit down');
+    // The guest is 0.7 m away, and nearer: he may say his line first.
+    expect(layers.room?.seatM).toBeGreaterThan(1);
+    layers.interact();
+    expect(layers.isSittingDown).toBe(true);
+  });
+
   it('is kept by somebody who is squeezed past, and given up by a step', async () => {
     const { layers, put, frames, arrive } = bench();
     await arrive();

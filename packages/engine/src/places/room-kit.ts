@@ -32,6 +32,8 @@ export const FLOOR_MARGIN_M = 0.5;
 
 /** From the middle of a chair. Nearer than that the button means sitting down. */
 export const SEAT_REACH_M = 1.15;
+/** The same over a guest who sits in the way. */
+export const SEAT_PAST_GUEST_M = 1.6;
 
 export interface RoomSize {
   readonly width: number;

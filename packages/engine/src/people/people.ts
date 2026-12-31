@@ -51,6 +51,8 @@ const FACING_RAD = 1.15;
 const LOST_M = 6;
 /** The press that ends a talk must not start the next one. */
 const AFTER_TALK_S = 0.8;
+/** With a free chair this near, somebody who has said everything is not asked again. */
+const SEAT_WINS_M = 1.6;
 /** Long enough to turn round and say it. */
 const STOPPED_S = 2.2;
 const NEAR_CAR_M = 3.2;
@@ -353,6 +355,8 @@ export function createPeople(host: WorldHost): WorldLayer {
       if (isFighting(who) || who.doing === 'flee' || who.duty !== null) continue;
       const serves = who.person?.serves === true || who.staged?.serves === true;
       if (serves && unheard(who) === null) continue;
+      // Who has had his say at his table does not keep anybody from the chair next to him.
+      if (seatM < SEAT_WINS_M && who.staged?.says !== undefined && unheard(who) === null) continue;
       if (!consider(who.x, who.y, who.z)) continue;
       nearest.walker = who;
       nearest.person = who.person;
