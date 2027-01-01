@@ -6,6 +6,8 @@
  * are held drawn, and a large one is read when somebody opens it.
  */
 
+import { keptOpen } from './kept-open.js';
+
 export const SNAPSHOT_WIDTH = 960;
 export const SNAPSHOT_HEIGHT = 640;
 export const MOST_SNAPSHOTS = 12;
@@ -94,7 +96,7 @@ function answered<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function databaseSnapshots(): Promise<SnapshotShelf> {
+async function openTable(): Promise<IDBDatabase> {
   const opening = indexedDB.open(DATABASE, 1);
   opening.onupgradeneeded = () => {
     opening.result.createObjectStore(TABLE, { keyPath: 'id' });
@@ -104,16 +106,26 @@ async function databaseSnapshots(): Promise<SnapshotShelf> {
   database.onversionchange = () => {
     database.close();
   };
-  const table = (mode: IDBTransactionMode): IDBObjectStore =>
-    database.transaction(TABLE, mode).objectStore(TABLE);
+  return database;
+}
+
+async function databaseSnapshots(): Promise<SnapshotShelf> {
+  const withDatabase = await keptOpen(openTable);
+  const ask = <T>(
+    mode: IDBTransactionMode,
+    request: (table: IDBObjectStore) => IDBRequest<T>,
+  ): Promise<T> =>
+    withDatabase(async (database) =>
+      answered(request(database.transaction(TABLE, mode).objectStore(TABLE))),
+    );
   return {
-    ids: async () => (await answered(table('readonly').getAllKeys())).map(Number),
-    read: async (id) => readSnapshot(await answered<unknown>(table('readonly').get(id))),
+    ids: async () => (await ask('readonly', (table) => table.getAllKeys())).map(Number),
+    read: async (id) => readSnapshot(await ask<unknown>('readonly', (table) => table.get(id))),
     async write(snapshot) {
-      await answered(table('readwrite').put(snapshot));
+      await ask('readwrite', (table) => table.put(snapshot));
     },
     async remove(id) {
-      await answered(table('readwrite').delete(id));
+      await ask('readwrite', (table) => table.delete(id));
     },
   };
 }
