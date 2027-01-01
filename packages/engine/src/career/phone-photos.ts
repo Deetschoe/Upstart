@@ -6,7 +6,6 @@ import { icon, type IconName } from '../ui/icons.js';
 import { addStyle } from '../ui/paper.js';
 import type { AlbumPicture, SnapshotAlbum } from '../ui/snapshot-album.js';
 import { bandOf, type PhoneAppView } from './phone-app.js';
-import { keepPicture } from './phone-keep.js';
 import { addStampStyle, stampOf } from './phone-stamp.js';
 import { ALERT, FIELD, GLASS, HAIR, SCREEN, TEXT, TINT } from './phone-paint.js';
 
@@ -70,8 +69,6 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
   addStampStyle();
   let drawn: readonly AlbumPicture[] | null = null;
   let open: number | null = null;
-  /** The large one on the sheet, once it has been read back. */
-  let whole: HTMLCanvasElement | null = null;
 
   const root = el('div', 'gpp');
   const top = bandOf('photos');
@@ -123,11 +120,6 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
     else show(next.id);
   });
   after.append(older, bin);
-  const keep = key('send', 'Save or send it', () => {
-    if (whole !== null) void keepPicture(whole);
-  });
-  // A finger has no right button to ask the browser for one.
-  if (touchMode().active) after.append(keep);
   /** What the caption says to do, on the right of it. */
   const hint = el('span');
 
@@ -149,15 +141,14 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
     older.setAttribute('aria-disabled', String(at === album.pictures.length - 1));
     const caption = el('p');
     // The browser can put a canvas away as a file, and the game never has to turn one into one.
+    // A finger has no right button, and a photo of the glass does as well.
     hint.textContent = touchMode().active ? '' : 'Right-click to save';
     delete bin.dataset['sure'];
     caption.append(el('span', '', picture.when), hint);
     const stamps = picture.marks.slice(0, MOST_STAMPS).map(stampOf);
     sheet.replaceChildren(picture.thumb, caption, ...stamps);
-    whole = null;
-    void album.open(id).then((found) => {
-      if (found === null || open !== id) return;
-      whole = found;
+    void album.open(id).then((whole) => {
+      if (whole === null || open !== id) return;
       whole.setAttribute('role', 'img');
       whole.setAttribute('aria-label', ['Picture', picture.when, ...picture.marks].join(', '));
       whole.addEventListener('contextmenu', (event) => {
