@@ -402,10 +402,17 @@ function dimmer(
   { colours, lit }: Corners,
 ): (boost: number, warmth: number) => void {
   const colour = geometry.getAttribute('color');
+  // Only what can be dimmed: the lists of the whole room would stay for as long as it does.
+  const parts = lit.map(({ from, to }) => ({
+    from,
+    own: Float32Array.from(colours.slice(from, to)),
+  }));
   return (boost, warmth) => {
     const by = [boost * (1 + warmth), boost, boost * (1 - warmth)];
-    for (const { from, to } of lit) {
-      for (let i = from; i < to; i += 1) colour.array[i] = (colours[i] ?? 1) * (by[i % 3] ?? boost);
+    for (const { from, own } of parts) {
+      own.forEach((value, n) => {
+        colour.array[from + n] = value * (by[(from + n) % 3] ?? boost);
+      });
     }
     colour.needsUpdate = true;
   };

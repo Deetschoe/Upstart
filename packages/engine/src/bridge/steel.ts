@@ -182,19 +182,24 @@ export class Steel {
     geometry.setAttribute('color', shown);
     geometry.setIndex(this.index);
     geometry.computeBoundingSphere();
-    const lit: number[] = [];
-    night.forEach((value, i) => {
-      if (value > 0) lit.push(i);
-    });
-    const places = Uint32Array.from(lit);
-    return {
-      geometry,
-      triangles,
-      light(glow): void {
-        const { array } = shown;
-        for (const i of places) array[i] = (day[i] ?? 0) + (night[i] ?? 0) * glow;
-        shown.needsUpdate = true;
-      },
-    };
+    return { geometry, triangles, light: lamps(shown, day, night) };
   }
+}
+
+/** Apart from the builder, whose lists would otherwise stay for as long as the lamps do. */
+function lamps(shown: BufferAttribute, day: Float32Array, night: Float32Array) {
+  const lit: number[] = [];
+  night.forEach((value, i) => {
+    if (value > 0) lit.push(i);
+  });
+  const places = Uint32Array.from(lit);
+  const plain = Float32Array.from(places, (i) => day[i] ?? 0);
+  const added = Float32Array.from(places, (i) => night[i] ?? 0);
+  return (glow: number): void => {
+    const { array } = shown;
+    places.forEach((i, n) => {
+      array[i] = (plain[n] ?? 0) + (added[n] ?? 0) * glow;
+    });
+    shown.needsUpdate = true;
+  };
 }
