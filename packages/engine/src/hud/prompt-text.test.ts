@@ -104,13 +104,21 @@ describe('createControlHints', () => {
 
   it('names a button on the glass to fingers, and never the same drawing twice', () => {
     const hints = createControlHints(null);
-    for (const hint of ['fly', 'flying', 'lookBack', 'slowTime'] as const) {
+    for (const hint of ['fly', 'flying', 'drive', 'lookBack', 'slowTime'] as const) {
       const parts = promptParts(hints.take(hint, TOUCH_LABELS) ?? '');
       const keys = parts.filter((part) => part.kind === 'key');
       expect(keys.length).toBeGreaterThan(0);
       for (const { name } of keys) expect(touchKey(name)?.button, hint).toBeTruthy();
       expect(parts.some(({ kind }) => kind === 'icon')).toBe(false);
     }
+  });
+
+  it('shows fingers the two pedals by the pictures that are on them, once ever', () => {
+    const kept = storage();
+    const parts = promptParts(createControlHints(kept).take('drive', TOUCH_LABELS) ?? '');
+    const keys = parts.flatMap((part) => (part.kind === 'key' ? [touchKey(part.name)?.icon] : []));
+    expect(keys).toEqual(['pedal', 'reverse']);
+    expect(createControlHints(kept).take('drive', TOUCH_LABELS)).toBeNull();
   });
 
   it('can be drawn again for other buttons without counting as another showing', () => {

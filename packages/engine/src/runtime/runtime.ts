@@ -198,7 +198,7 @@ import {
 } from '../ui/chat.js';
 import { COVER_FADE_MS, createTravelCover } from '../ui/travel-cover.js';
 import { createTouchControls, type TouchControls } from '../ui/touch-controls.js';
-import { TOUCH_LABELS } from '../ui/touch-labels.js';
+import { isTouchLabels, TOUCH_LABELS } from '../ui/touch-labels.js';
 import { lineLeft } from '../ui/touch-layout.js';
 import { createMapLand } from '../ui/map-land.js';
 import { createMapPanel, type MapPanel, type MapSound, type MapSource } from '../ui/map.js';
@@ -1943,15 +1943,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** Hints and the controller's greeting share one line, and take turns on it. */
   let hintUntilS = 0;
   let hintShown: ControlHint | null = null;
-  /** One control, at the moment it is of use. Once a visit, and only the first few visits. */
-  function hintOnce(hint: ControlHint): void {
-    if (hinted.has(hint)) return;
+  /**
+   * One control, at the moment it is of use. Once a visit, and only the first few visits. Whether
+   * it is being shown.
+   */
+  function hintOnce(hint: ControlHint): boolean {
+    if (hinted.has(hint)) return false;
     hinted.add(hint);
     const shown = controlHints.take(hint, handLabels());
-    if (shown === null) return;
+    if (shown === null) return false;
     hud.note(shown, CONTROL_HINT_MS);
     hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
     hintShown = hint;
+    return true;
   }
   // A hint is a picture of a button, and the buttons have just become others.
   const stopRedrawingHint = touchMode().onChange(() => {
@@ -3223,7 +3227,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function enterCar(): void {
     mode = 'driving';
-    hintOnce('lookBack');
+    // Six bare pictures on the glass, and nothing says which one goes: that comes first. Keys are
+    // where every other game has them.
+    const isNewToPedals = isTouchLabels(handLabels()) && riding === 'car';
+    if (!isNewToPedals || !hintOnce('drive')) hintOnce('lookBack');
     if (riding === 'car') {
       mixer.play('carEnter');
     }
