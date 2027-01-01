@@ -79,6 +79,9 @@ describe('the buttons under the right thumb', () => {
   it('leaves out what a passenger, a sitter and a full hand cannot do', () => {
     expect(names({ place: 'driving', seat: 'passenger' })).not.toContain('gas');
     expect(names({ isStill: true })).toEqual([]);
+    expect(names({ isRiding: true, mayFly: true })).toEqual([]);
+    expect(sheetRows(view({ isRiding: true })).map((row) => row.name)).toContain('lookBack');
+    expect(sheetRows(view({ isRiding: true })).map((row) => row.name)).not.toContain('greet');
     expect(names({ isPhoneOut: true })).toEqual([]);
   });
 

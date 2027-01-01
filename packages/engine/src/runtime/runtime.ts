@@ -908,6 +908,8 @@ const FIGHT_STANCE_TAIL_S = 3;
 
 /** Camera rate at full stick: a half turn in a little over a second. */
 const PAD_YAW_RAD_S = 2.8;
+/** Between a rowing boat, which comes round at 0.7, and skates, which do at 2.4. */
+const TOUCH_TURN_RAD_S = 1.2;
 const PAD_PITCH_RAD_S = 1.8;
 /** How long the right stick rests before the camera swings back behind a vehicle. */
 const PAD_RECENTRE_AFTER_S = 1;
@@ -5254,6 +5256,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     );
   }
 
+  /** In a seat that draws the picture and leaves the stick alone: a boat, a lift, a telescope. */
+  const isRidingByTouch = (): boolean =>
+    touchMode().active &&
+    layers?.inSeat === true &&
+    !layers.isSittingDown &&
+    !layers.isSteering &&
+    mode === 'onFoot';
+
   /** What there is for a thumb to press now. @returns what is left for the HUD's own line. */
   function drawTouch(prompt: string | null, isPhoneInUse: boolean): string | null {
     if (!touchMode().active) {
@@ -5271,6 +5281,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     view.isDead = health <= 0;
     view.mayStartAgain = mayRespawn();
     view.isStill = layers?.isSittingDown === true || layers?.isSteering === true;
+    view.isRiding = isRidingByTouch();
     view.prompt = prompt;
     view.item = inHand === 'building' ? null : inHand;
     view.mayFly = isWalking && mayFlyHere();
@@ -5343,6 +5354,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** Right stick to camera, and the camera's own drift back behind a moving vehicle. */
   function updatePadCamera(pad: PadFrame, finger: TouchFrame, deltaS: number): void {
+    // A boat goes where one looks, and a thumb looks for a wheel on the stick.
+    if (finger.intent.x !== 0 && isRidingByTouch()) {
+      follow.look(finger.intent.x * TOUCH_TURN_RAD_S * deltaS, 0);
+    }
     if (finger.yawRad !== 0 || finger.pitchRad !== 0) {
       lookIdleS = 0;
       follow.look(finger.yawRad, finger.pitchRad);
@@ -5487,15 +5502,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           ? onAChair(typed)
           : layers?.isSteering === true
             ? { ...onAChair(typed), x: 0, z: 0 }
-            : map.open
-              ? besideTheMap(typed)
-              : walksTo !== null
-                ? inALine(
-                    typed,
-                    { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
-                    follow.yawRad,
-                  )
-                : typed;
+            : isRidingByTouch()
+              ? { ...onAChair(typed), x: 0, z: 0 }
+              : map.open
+                ? besideTheMap(typed)
+                : walksTo !== null
+                  ? inALine(
+                      typed,
+                      { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
+                      follow.yawRad,
+                    )
+                  : typed;
     const isStuck = detached || inventoryScreen.open || health <= 0 || map.open;
     layerFrame.steerX = isStuck ? 0 : typed.x;
     layerFrame.steerZ = isStuck ? 0 : typed.z;

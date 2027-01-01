@@ -19,6 +19,8 @@ export interface TouchView {
   mayStartAgain: boolean;
   /** Sitting down or looking through something: no legs, no fists. */
   isStill: boolean;
+  /** In a boat or on a ride: the stick turns the view, and a boat goes where one looks. */
+  isRiding: boolean;
   /** The line the HUD would show, which says what can be done here. */
   prompt: string | null;
   /** The drawing of what is in the hand and can be eaten, drunk or used. */
@@ -45,6 +47,7 @@ export function createTouchView(): TouchView {
     isDead: false,
     mayStartAgain: false,
     isStill: false,
+    isRiding: false,
     prompt: null,
     item: null,
     mayFly: false,
@@ -202,7 +205,7 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
       ...ABOVE,
     });
   }
-  if (view.isStill) return spots;
+  if (view.isStill || view.isRiding) return spots;
   spots.push({ name: 'jump', icon: 'jump', says: 'Jump', ...CORNER });
   if (view.isFocusing) {
     spots.push(
@@ -276,7 +279,7 @@ export function sheetRows(view: TouchView): readonly SheetRow[] {
     { name: 'chat', icon: 'message', says: 'Chat' },
     { name: 'chatCommand', icon: 'compose', says: 'Command' },
   );
-  if (isWalking && view.place === 'onFoot') {
+  if (isWalking && !view.isRiding && view.place === 'onFoot') {
     rows.push(
       { name: 'greet', icon: 'talk', says: 'Hello' },
       { name: 'tease', icon: 'face', says: 'Cheeky' },
