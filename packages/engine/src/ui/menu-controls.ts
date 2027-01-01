@@ -8,6 +8,7 @@
  */
 
 import type { PadLabels } from '../input/gamepad.js';
+import type { IconName } from './icons.js';
 
 export interface ControlRow {
   readonly action: string;
@@ -110,6 +111,55 @@ export const CONTROL_SECTIONS: readonly ControlSection[] = Object.freeze([
       row('Choose', '{south}', '{Enter}'),
       row('Back', '{east}', '{Esc}'),
       row('Change section', '{leftShoulder} {rightShoulder}', '{Page Up} {Page Down}'),
+    ],
+  },
+]);
+
+export interface TouchSection {
+  readonly id: string;
+  readonly label: string;
+  /** The button as it is on the glass, and what it does. */
+  readonly glass: readonly { readonly icons: readonly IconName[]; readonly says: string }[];
+}
+
+const press = (icons: readonly IconName[], says: string) => Object.freeze({ icons, says });
+
+/** The same page for fingers. Which buttons there are is up to `touch-layout.ts`. */
+export const TOUCH_SECTIONS: readonly TouchSection[] = Object.freeze([
+  {
+    id: 'foot',
+    label: 'On foot',
+    glass: [
+      press(['stick'], 'Walk. To the edge to run'),
+      press(['swipe'], 'Look around'),
+      press(['touch'], 'Talk, enter, get in: the big button that comes up'),
+      press(['jump'], 'Jump'),
+      press(['fist'], 'Punch. Hold for a combo'),
+      press(['map', 'phone'], 'Map and phone'),
+      press(['dots'], 'Bag, chat, saying hello and the rest'),
+    ],
+  },
+  {
+    id: 'driving',
+    label: 'Driving',
+    glass: [
+      press(['stick'], 'Steer'),
+      press(['pedal', 'reverse'], 'Accelerate, and brake or reverse'),
+      press(['brake'], 'Handbrake, to drift around corners'),
+      press(['boost'], 'Boost'),
+      press(['carHorn'], 'Horn'),
+      press(['behind'], 'Look behind'),
+      press(['leave'], 'Get out'),
+    ],
+  },
+  {
+    id: 'flying',
+    label: 'Flying',
+    glass: [
+      press(['fly'], 'Take off'),
+      press(['stick'], 'Fly'),
+      press(['up', 'land'], 'Go up, come down'),
+      press(['boost'], 'Go fast'),
     ],
   },
 ]);

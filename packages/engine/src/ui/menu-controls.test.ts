@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { padLabels } from '../input/gamepad.js';
-import { CONTROL_SECTIONS, bindingParts, padButtonNames } from './menu-controls.js';
+import { CONTROL_SECTIONS, TOUCH_SECTIONS, bindingParts, padButtonNames } from './menu-controls.js';
+import { TOUCH_ICONS } from './touch-labels.js';
 
 const PLAYSTATION = padButtonNames(padLabels('DualSense Wireless Controller'));
 const XBOX = padButtonNames(padLabels('Xbox Wireless'));
@@ -36,5 +37,18 @@ describe('controls page', () => {
       { text: '[', key: true },
       { text: ']', key: true },
     ]);
+  });
+});
+
+describe('controls page for fingers', () => {
+  it('shows a button as it is on the glass', () => {
+    // The pedal that brakes a car has a face of its own; the rest are in the list.
+    const extra = ['stick', 'swipe', 'touch', 'dots', 'reverse'];
+    const onGlass = new Set<string>([...extra, ...Object.values(TOUCH_ICONS)]);
+    for (const { glass } of TOUCH_SECTIONS) {
+      for (const { icons } of glass) {
+        expect(icons.filter((name) => !onGlass.has(name))).toEqual([]);
+      }
+    }
   });
 });

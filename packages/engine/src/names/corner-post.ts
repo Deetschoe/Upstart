@@ -65,7 +65,7 @@ const STYLE = `
 [data-touch] .up-post-cross{font-size:11px}
 [data-touch] .up-post-cross .up-post-plate{height:19px;padding:0 6px;${plate(1)}}
 [data-touch] .up-post svg{width:36px;height:36px}
-@media (orientation:portrait){[data-touch] .up-post{top:calc(222px + var(--sa-t))}}
+@media (orientation:portrait){[data-touch] .up-post{top:calc(184px + var(--sa-t));right:calc(66px + var(--sa-r))}}
 @media (orientation:landscape) and (max-width:640px){[data-touch] .up-post-cross{display:none}}
 @media (prefers-reduced-motion:reduce){.up-post,.up-post-plate{transition:none!important}}
 `;

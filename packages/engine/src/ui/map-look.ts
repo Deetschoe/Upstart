@@ -248,6 +248,24 @@ const STYLE = `
 .upm-keys span{display:inline-flex;align-items:center;gap:6px}
 .upm .up-key{min-width:22px;height:22px;padding:0 5px;font-size:12px}
 .upm button.upm-first .up-key{background:${PAPER};color:${INK};box-shadow:none}
+[data-touch] .upm{inset:calc(10px + var(--sa-t)) calc(10px + var(--sa-r)) calc(10px + var(--sa-b)) calc(10px + var(--sa-l))}
+[data-touch] .upm-keys{display:none!important}
+[data-touch] .upm-bars{left:0;right:66px;top:8px;gap:4px}
+[data-touch] .upm-bar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;pointer-events:auto;scrollbar-width:none;padding:3px 10px}
+[data-touch] .upm-bar::-webkit-scrollbar{display:none}
+[data-touch] .upm-bar button,[data-touch] .upm-bar.upm-types button{flex:none;height:44px}
+[data-touch] .upm-tools{right:10px;top:10px;gap:7px}
+[data-touch] .upm-tools button{width:44px;height:44px}
+[data-touch] .upm-card{max-width:min(330px,calc(100% - 84px))}
+[data-touch] .upm-name{flex-wrap:wrap}
+[data-touch] .upm-own button{width:44px;height:44px}
+[data-touch] .upm-do{flex-wrap:wrap}
+[data-touch] .upm-do button{height:44px}
+[data-touch] .upm-list,[data-touch] .upm-found{overscroll-behavior:contain;touch-action:pan-y}
+[data-touch] .upm-search{left:10px;right:64px;top:10px;width:auto;max-width:420px}
+[data-touch] .upm-field button{width:44px;height:44px}
+[data-touch] .upm-found{max-height:calc(100dvh - 100px - var(--sa-t) - max(var(--sa-b),var(--kb)))}
+@media (max-height:480px){[data-touch] .upm-list{max-height:92px}}
 `;
 
 export function addMapStyle(): void {

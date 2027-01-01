@@ -268,9 +268,7 @@ function peopled(skyline: HTMLElement, stage: HTMLElement | undefined): HTMLElem
   }
   const scene = menuElement('div');
   scene.style.cssText = 'position:absolute;inset:0';
-  const spot = menuElement('div');
-  spot.style.cssText =
-    'position:absolute;right:2vw;bottom:56px;width:min(46vw,760px);height:min(82vh,900px)';
+  const spot = menuElement('div', 'gfm-figure');
   spot.append(stage);
   scene.append(skyline, spot);
   return scene;

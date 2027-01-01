@@ -162,7 +162,7 @@ export function welcomeSteps(
           : `${key('P')}Phone ${key('Q')}${key('E')}Next app`,
       line:
         kind === 'career'
-          ? 'Messages, jobs, your bank, maps and a camera. The same key puts it away.'
+          ? `Messages, jobs, your bank, maps and a camera. The same ${isTouch ? 'button' : 'key'} puts it away.`
           : 'Messages, jobs, a camera, and Friends, with the link that brings them here.',
       opens: 'phone',
     },

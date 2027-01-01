@@ -16,7 +16,9 @@ import { PRINT_PICTURE, REAL_PICTURE } from './look-pictures.js';
 import { isPictureLookName, pictureLook } from './picture-look.js';
 import { isPictureQualityMode, pictureQuality } from './picture-quality.js';
 import type { ControllerSettings } from '../input/controller-settings.js';
-import { CONTROL_SECTIONS, bindingParts, padButtonNames } from './menu-controls.js';
+import { touchMode } from '../input/touch-mode.js';
+import { icon } from './icons.js';
+import { CONTROL_SECTIONS, TOUCH_SECTIONS, bindingParts, padButtonNames } from './menu-controls.js';
 import { faceSymbolColour, padLabels } from '../input/gamepad.js';
 import { createMenuPad, type MenuDevice, type MenuFeedback, type MenuPad } from './menu-pad.js';
 import {
@@ -52,6 +54,7 @@ font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;t
 .gfm-stage{position:absolute;inset:0 0 56px;padding:0 clamp(28px,6vw,96px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .gfm h1{margin:0;font-size:clamp(46px,6.4vw,84px);line-height:1;font-weight:800;letter-spacing:-.035em}
 .gfm-pause .gfm-scrim{background:none}
+.gfm-figure{position:absolute;right:2vw;bottom:56px;width:min(46vw,760px);height:min(82vh,900px)}
 .gfm-pause h1{font-size:40px;letter-spacing:-.02em}
 .gfm h2{margin:0;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
 .gfm-sub{margin:8px 0 0;font-size:16px;color:${INK_SOFT};max-width:460px}
@@ -128,9 +131,22 @@ font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;t
 [data-touch] .gfm-seg{min-height:44px}
 [data-touch] .gfm-set{padding:6px 0}
 [data-touch] .gfm-set input[type=range]{height:44px}
-[data-touch] .gfm-tabs{flex:none;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+[data-touch] .gfm-tabs{flex:none;margin:-5px;padding:5px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
 [data-touch] .gfm-tabs .gfm-seg{flex:none}
 [data-touch] .gfm-item{min-height:44px}
+[data-touch] .gfm-keys{display:none}
+[data-touch] .gfm .gfm-set small{opacity:1}
+[data-touch] .gfm-figure{bottom:0;right:var(--sa-r)}
+[data-touch] .gfm-glass td:last-child{width:auto}
+[data-touch] .gfm-glass td:first-child{width:96px;text-align:center}
+[data-touch] .gfm-glass .up-icon{vertical-align:middle}
+@media (orientation:portrait){
+[data-touch] .gfm-main .gfm-stage{justify-content:flex-end;padding-bottom:calc(18px + var(--sa-b))}
+[data-touch] .gfm-main h1{position:absolute;top:calc(14px + var(--sa-t));left:calc(14px + var(--sa-l))}
+[data-touch] .gfm-main.gfm-wide .gfm-stage{justify-content:center}
+[data-touch] .gfm-figure{left:0;right:0;width:auto;top:calc(20px + var(--sa-t));bottom:auto;height:calc(100dvh - 372px)}
+[data-touch] .gfm-main:not(.gfm-wide) .gfm-scrim{background:linear-gradient(0deg,${paperVeil(0.94)} 300px,${paperVeil(0)} 440px)}
+}
 @media (max-height:480px){[data-touch] .gfm h1{font-size:30px}[data-touch] .gfm-sub{margin-top:2px;font-size:14px}}
 `;
 
@@ -185,6 +201,8 @@ export type MenuSetting =
   | {
       readonly kind: 'choice';
       readonly label: string;
+      /** About a key, and so left out where there are none. */
+      readonly needsKeys?: true;
       readonly hint?: string | (() => string);
       readonly options: readonly {
         readonly value: string;
@@ -266,6 +284,7 @@ export function standardMenuSettings(options: StandardSettingsOptions): MenuSett
     {
       kind: 'choice',
       label: 'Sprint on Shift',
+      needsKeys: true,
       hint: 'Hold it down, or press once',
       options: [
         { value: 'hold', label: 'Hold' },
@@ -601,9 +620,11 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
     panel.dataset['menuScroll'] = '';
     panel.setAttribute('role', 'tabpanel');
     let index = 0;
+    const isGlass = touchMode().active;
+    const sections = isGlass ? TOUCH_SECTIONS : CONTROL_SECTIONS;
 
     const draw = (): void => {
-      const section = CONTROL_SECTIONS[index];
+      const section = sections[index];
       if (section === undefined) {
         return;
       }
@@ -612,14 +633,24 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
         button.tabIndex = at === index ? 0 : -1;
       });
       panel.setAttribute('aria-label', section.label);
-      const table = menuElement('table');
+      const table = menuElement('table', isGlass ? 'gfm-glass' : '');
+      const body = table.createTBody();
+      panel.replaceChildren(table);
+      panel.scrollTop = 0;
+      if ('glass' in section) {
+        for (const { icons, says } of section.glass) {
+          const line = body.insertRow();
+          line.insertCell().append(...icons.map((name) => icon(name, 28)));
+          line.insertCell().textContent = says;
+        }
+        return;
+      }
       const head = table.createTHead().insertRow();
       for (const title of ['Action', 'Controller', 'Keyboard and mouse']) {
         const cell = menuElement('th', '', title);
         cell.scope = 'col';
         head.append(cell);
       }
-      const body = table.createTBody();
       const names = namesFor(pad);
       for (const row of section.rows) {
         const line = body.insertRow();
@@ -627,9 +658,8 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
         drawBinding(line.insertCell(), row.pad, names);
         drawBinding(line.insertCell(), row.keys);
       }
-      panel.replaceChildren(table);
     };
-    const buttons = CONTROL_SECTIONS.map((section, at) => {
+    const buttons = sections.map((section, at) => {
       const button = menuButton(section.label, 'gfm-seg', () => {
         index = at;
         draw();
@@ -681,7 +711,10 @@ export function createMenuShell(options: MenuShellOptions): MenuShell {
     };
 
     settings.rows.forEach((setting, at) => {
-      const row = menuElement('div', 'gfm-set');
+      const row = menuElement(
+        'div',
+        setting.kind === 'choice' && setting.needsKeys === true ? 'gfm-set gfm-keys' : 'gfm-set',
+      );
       const label = menuElement('b', '', setting.label);
       label.id = `gfm-setting-${String(at)}`;
       const control = menuElement('div', 'gfm-control');
