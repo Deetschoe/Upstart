@@ -8,6 +8,7 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh } from 'three';
 
 import { PlaceBuilder } from '../places/place-builder.js';
 import type { WorldHost } from '../runtime/world-layer.js';
+import type { Building } from '../sights/scene.js';
 
 export interface Body {
   /** Where each part turns, on the axes of the body. */
@@ -55,6 +56,19 @@ interface Stretch {
 }
 
 export function createPuppets(host: WorldHost, name: string, bodies: readonly Body[]): Puppets {
+  const work = raisePuppets(host, name, bodies);
+  for (;;) {
+    const piece = work.next();
+    if (piece.done === true) return piece.value;
+  }
+}
+
+/** One body at a time: the fifty of a whole neighborhood at once were a frame of 60 to 90 ms. */
+export function* raisePuppets(
+  host: WorldHost,
+  name: string,
+  bodies: readonly Body[],
+): Building<Puppets> {
   const flat: number[] = [];
   const colours: number[] = [];
   const index: number[] = [];
@@ -76,7 +90,7 @@ export function createPuppets(host: WorldHost, name: string, bodies: readonly Bo
       for (; corner < end; corner += 1) {
         const at = [position.getX(corner), position.getY(corner), position.getZ(corner)];
         const ink = [colour.getX(corner), colour.getY(corner), colour.getZ(corner)];
-        const key = [...at, ...ink].map((n) => n.toFixed(3)).join();
+        const key = [...at, ...ink].map((n) => Math.round(n * 1000)).join();
         let slot = seen.get(key);
         if (slot === undefined) {
           slot = flat.length / 3;
@@ -108,6 +122,7 @@ export function createPuppets(host: WorldHost, name: string, bodies: readonly Bo
       swing: new Float32Array(ends.length),
       out: new Float32Array(ends.length),
     });
+    yield;
   }
   const geometry = new BufferGeometry();
   const position = new BufferAttribute(new Float32Array(flat.length), 3);

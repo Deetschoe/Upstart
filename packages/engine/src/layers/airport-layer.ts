@@ -9,6 +9,7 @@ import { createOutings } from '../airport/outings.js';
 import { createPeninsula } from '../airport/peninsula.js';
 import { DOOR_Z, FRONT_X } from '../airport/site.js';
 import { createSkipWatch } from '../airport/skip.js';
+import { airportStandIns } from '../airport/stand-ins.js';
 import { createTerminalView } from '../airport/terminal-view.js';
 import { awayFrom, findGate, terminalOf } from '../airport/terminals.js';
 import { STREET_DX, STREET_DZ, STREET_X0, STREET_Z0 } from '../airport/town.js';
@@ -133,6 +134,7 @@ export function createAirportLayer(host: WorldHost): WorldLayer {
     startOver(story): void {
       if (story === 'career') visit.startOver();
     },
+    standIns: () => airportStandIns(host.materials),
     dispose(): void {
       voice.dispose();
       outings.dispose();

@@ -116,7 +116,9 @@ export interface Hoops {
 /** All there are close by, in one draw call and in the paint of the houses. */
 export function createHoops(materials: Material[]): Hoops {
   const standing = new Map<string, readonly Hoop[]>();
-  const mesh = new Mesh(new BufferGeometry(), materials);
+  // No paint before there is a basket: behind the loading screen each would be linked for a shape
+  // without corners, which makes seven shaders that are never drawn with.
+  const mesh = new Mesh<BufferGeometry, Material[]>(new BufferGeometry(), []);
   mesh.name = 'hoops';
   mesh.visible = false;
   let one: BufferGeometry | null = null;
@@ -132,6 +134,7 @@ export function createHoops(materials: Material[]): Hoops {
       mesh.geometry.dispose();
       mesh.visible = all.length > 0;
       if (!mesh.visible) return;
+      mesh.material = materials;
       const model = (one ??= basket());
       mesh.geometry = mergeGeometries(
         all.map(({ x, y, z, toX, toZ }) =>

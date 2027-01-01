@@ -1084,6 +1084,8 @@ Built since Phase 0, and therefore no longer deferred:
   A layer that builds things later, such as the rooms behind the doors, hands over one stand-in for
   each material through `WorldLayer.standIns`. A new material that first appears in play belongs
   there too.
+  The other way round, a mesh that is still empty gets its materials with its first corners: three
+  links a shader of its own for every material on a shape without corners.
 - **Adaptive quality.** `render/quality-steps.ts` aims at 60 frames a second, whatever the display
   could show. It judges fifths of a second, is at the resolution it needs within about two, waits
   twelve calm seconds before giving any back, twice as long after each mistake, and returns to full
