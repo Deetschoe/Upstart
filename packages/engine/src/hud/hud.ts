@@ -115,7 +115,7 @@ const HEART_STYLE = `
 [data-touch] .gf-bar>button,[data-touch] .gf-bar [data-paint=empty]:not([data-on=true])~[data-paint=empty]:not([data-on=true]){display:none}
 [data-touch] .gf-wallet{position:fixed;left:calc(112px + var(--sa-l));top:calc(3px + var(--sa-t));margin:0!important;padding:3px 9px!important;font-size:14px!important}
 :has(>.up-touch[data-builds])>.gf-hud>:not(.gf-chat){display:none!important}
-@media (orientation:landscape) and (max-width:640px){[data-touch] .gf-hud{right:calc(176px + var(--sa-r))!important}}
+@media (orientation:landscape) and (max-width:640px){[data-touch] .gf-hud:not(:has(~.up-touch [data-do=horn]:not([hidden]))){right:calc(176px + var(--sa-r))!important}}
 @media (orientation:portrait){
 [data-touch] .gf-hud{left:8px!important;right:8px!important}
 [data-touch] .gf-bar{flex-wrap:nowrap;max-width:100%;margin-top:calc(53vh - 62px)}
