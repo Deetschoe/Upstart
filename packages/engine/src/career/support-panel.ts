@@ -1,7 +1,6 @@
 /** The support queue on a company's laptop. `support-run.ts` has the rules; this draws them. */
 
 import { formatClock } from '../hud/objective.js';
-import { touchMode } from '../input/touch-mode.js';
 import { el, openPanel, type PlacePanel } from '../places/panel.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { icon, iconMarkup } from '../ui/icons.js';
@@ -81,7 +80,7 @@ export function createSupportPanel(options: SupportPanelOptions): PlacePanel {
       if (leavingS > 0) finish(run.leave());
       else {
         leavingS = LEAVE_S;
-        say(`Unfinished. ${touchMode().active ? 'Tap' : 'Press'} again to leave.`);
+        say('Unfinished. Press again to leave.');
       }
     },
     onSection: change,

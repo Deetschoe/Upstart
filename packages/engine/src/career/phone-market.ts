@@ -81,8 +81,9 @@ const STYLE = `
 [data-touch] .gmk-stage{touch-action:pan-y}
 @media (max-height:560px){
 [data-touch] .gmk .gfc-top h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-touch] .gmk-do{flex-wrap:nowrap}
-[data-touch] .gfp .gmk-do [data-wide]{flex:2 0 auto;padding:0 12px}
+[data-touch] .gmk-do{flex-wrap:nowrap;gap:5px;padding:4px 10px 8px}
+[data-touch] .gfp .gmk-do .gfc-do{flex:1 1 auto;min-width:0;padding:0 5px;font-size:15px}
+[data-touch] .gfp .gmk-do [data-wide]{flex-grow:2}
 }
 [data-touch] .gfp .gmk-do .gfc-do{min-height:44px}
 @media (max-height:640px){.gmk-stage{height:150px}}
