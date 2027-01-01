@@ -82,7 +82,7 @@ const STYLE = `
 [data-touch] .gfp-foot{padding:6px 16px 10px}
 [data-touch] .gfp-status{margin-bottom:0}
 [data-touch] .gfp-status:empty{display:none}
-[data-touch] .gfp .gfp-ware{min-height:56px}
+[data-touch] .gfp .gfp-ware{flex:none;min-height:56px}
 @media (orientation:landscape){[data-touch] .gfp[data-out]{padding-right:calc(62px + var(--sa-r))}}
 @media (orientation:portrait){[data-touch] .gfp[data-out]{padding-top:calc(60px + var(--sa-t))}}
 `;

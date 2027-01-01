@@ -108,7 +108,11 @@ export function createRallyPanel(options: {
     aim = ((clientY - top) / height - 0.17) / 0.8;
   };
   window.addEventListener('keyup', letGo, true);
-  frame.root.addEventListener('pointermove', point);
+  // A finger drags the bat, and nothing else may take the drag for its own.
+  frame.root.style.touchAction = 'none';
+  for (const kind of ['pointerdown', 'pointermove'] as const) {
+    frame.root.addEventListener(kind, point);
+  }
   again.addEventListener('click', () => {
     cup.join();
     show();

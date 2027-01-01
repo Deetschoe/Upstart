@@ -10,6 +10,7 @@ import { CLOSED_AT_NIGHT } from '@upstart/shared';
 
 import type { ReviewJob, WorkResult } from '../career/contract.js';
 import { browserPads } from '../input/gamepad.js';
+import { touchMode } from '../input/touch-mode.js';
 import type { StoryCompany } from '../gameplay/story.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { icon, type IconName } from '../ui/icons.js';
@@ -158,7 +159,7 @@ export function createLaptopPanel(options: LaptopPanelOptions): PlacePanel {
       review.done(reviewResult(review.job.shiftId, run), false);
     } else {
       leavingS = LEAVE_S;
-      tell('Leave it unfinished? Press again.');
+      tell(`Leave it unfinished? ${touchMode().active ? 'Tap' : 'Press'} again.`);
     }
   };
 
