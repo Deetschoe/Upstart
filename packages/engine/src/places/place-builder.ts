@@ -77,6 +77,8 @@ export class PlaceBuilder {
   /** The hex that is in it. */
   private mixed = 0xffffff;
   private readonly light = { r: 1, g: 1, b: 1 };
+  /** Of what has been built and let go of. */
+  private built = 0;
 
   /** @param page Where the café's own pictures are, see `cafe-art.ts`. */
   constructor(
@@ -85,7 +87,7 @@ export class PlaceBuilder {
   ) {}
 
   get triangles(): number {
-    return (this.plain.positions.length + this.pictures.positions.length) / 9;
+    return this.built + (this.plain.positions.length + this.pictures.positions.length) / 9;
   }
 
   /** What `build` adds are lamps, windows and signs: {@link Built.light} turns them up. */
@@ -368,15 +370,25 @@ export class PlaceBuilder {
     }
   }
 
-  /** Everything but the café's own pictures. */
+  /** Everything but the café's own pictures, and the last that is asked of this builder. */
   build(): BufferGeometry {
-    return geometryOf(this.plain);
+    const geometry = geometryOf(this.plain);
+    this.letGo(this.plain);
+    return geometry;
+  }
+
+  /** Whatever moves in a place holds on to its builder, and with that to lists twice its size. */
+  private letGo({ positions, normals, colours, uvs, lit }: Corners): void {
+    this.built += positions.length / 9;
+    for (const list of [positions, normals, colours, uvs, lit]) list.length = 0;
   }
 
   finish(): Built {
     const body = geometryOf(this.plain);
     const art = this.pictures.positions.length === 0 ? null : geometryOf(this.pictures);
     const dims = [dimmer(body, this.plain), ...(art === null ? [] : [dimmer(art, this.pictures)])];
+    this.letGo(this.plain);
+    this.letGo(this.pictures);
     return {
       body,
       art,
