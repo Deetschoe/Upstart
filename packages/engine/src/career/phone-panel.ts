@@ -162,6 +162,8 @@ export function createPhonePanel(options: PhonePanelOptions): PhonePanel {
 
   const frame = openPanel(host, 'Phone', 'gfc gph', {
     onBack: back,
+    // Arrows and the bar at the bottom are the way back on the glass. The cross puts it away.
+    onOut: onClose,
     onDeviceChange: relabel,
     sound: (kind) => {
       playPhoneSound(SOUNDS[kind]);

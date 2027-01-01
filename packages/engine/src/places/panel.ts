@@ -144,7 +144,8 @@ export function openPanel(
   host: WorldHost,
   label: string,
   className: string,
-  options: Omit<MenuPadOptions, 'root'>,
+  /** `onOut` is what the cross does where that is more than one step back. */
+  options: Omit<MenuPadOptions, 'root'> & { readonly onOut?: () => void },
 ): PanelFrame {
   addPanelStyle();
   const root = el('div', `gfp up-safe ${className}`);
@@ -165,7 +166,7 @@ export function openPanel(
   const { onBack } = options;
   if (onBack !== undefined) {
     root.dataset['out'] = '';
-    const out = closeButton(onBack, 'screen');
+    const out = closeButton(options.onOut ?? onBack, 'screen');
     // After whatever the panel puts into itself, so that it is never where a highlight starts.
     queueMicrotask(() => {
       root.append(out);
