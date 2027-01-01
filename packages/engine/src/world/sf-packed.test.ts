@@ -116,11 +116,17 @@ describe('the corners of a square far off', () => {
     expect(whole.getAttribute('surface').array).toHaveLength(0);
     lookFrom(100);
     expect(arrays(whole)).toEqual([places, kinds]);
+    // Only this one was ever drawn, so it is what the graphics card's corners are freed by.
+    const drawn = close.geometry;
+    const freed: string[] = [];
+    drawn.addEventListener('dispose', () => freed.push(...Object.keys(drawn.attributes)));
+    expect(drawn).not.toBe(whole);
     lookFrom(9000);
     expect(arrays(whole)).toEqual([places, kinds]);
     clock.mockReturnValue(50_000 + OPEN_MS);
     lookFrom(9000);
     expect(whole.getAttribute('surface').array).toHaveLength(0);
     expect(close.geometry).toBe(whole);
+    expect(freed).toEqual(['position', 'surface']);
   });
 });

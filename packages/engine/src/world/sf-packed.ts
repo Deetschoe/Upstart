@@ -101,15 +101,18 @@ export function stayOpen(geometry: BufferGeometry): void {
 /**
  * Lets go of the corners, here and on the graphics card, unless they were used just now.
  *
- * @param drawn What shares them and may have been drawn in its place.
+ * @param drawn What shares them and may have been drawn in its place. Three knows the corners by
+ * it alone then, so it must be kept until this has been done.
+ * @returns Whether it is done, or there is nothing to do: false for a shape used just now.
  */
 export function shutPacked(
   geometry: BufferGeometry,
   drawn: BufferGeometry | null = null,
   nowMs = performance.now(),
-): void {
+): boolean {
   const packed = known.get(geometry);
-  if (packed === undefined || packed.isShut || nowMs - packed.usedMs < OPEN_MS) return;
+  if (packed === undefined || packed.isShut) return true;
+  if (nowMs - packed.usedMs < OPEN_MS) return false;
   packed.isShut = true;
   // Three frees the corners of a shape it has drawn itself, and those it still has by then.
   drawn?.dispose();
@@ -121,6 +124,7 @@ export function shutPacked(
     held.array = new (array.constructor as new (length: number) => TypedArray)(0);
     if (array.byteLength === array.buffer.byteLength) giveBack(array.buffer);
   }
+  return true;
 }
 
 /** To be called before every use: has the corners there again, if they were not. */

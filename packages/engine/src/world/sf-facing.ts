@@ -358,8 +358,7 @@ export class CitySquare extends LOD {
 function follow(copy: Copy, camera: Camera): void {
   const { mesh, whole } = copy;
   if (!mesh.visible) {
-    shutPacked(whole, copy.near?.geometry);
-    dropNear(copy);
+    if (shutPacked(whole, copy.near?.geometry)) dropNear(copy);
     return;
   }
   openPacked(whole);
