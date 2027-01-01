@@ -12,6 +12,7 @@ import {
   SRGBColorSpace,
 } from 'three';
 
+import { deviceProfile } from '../render/device-profile.js';
 import { forgetPainting } from '../render/let-go.js';
 import type { Point } from '../bridge/steel.js';
 
@@ -435,10 +436,12 @@ const NIGHT_GLOW = 0.42;
 
 export function* createSheet(): Generator<void, Sheet, void> {
   const canvas = document.createElement('canvas');
-  canvas.width = COLS * CELL.wide;
-  canvas.height = ROWS * CELL.high;
+  const scale = Math.min(1, deviceProfile().paintPx / (ROWS * CELL.high));
+  canvas.width = COLS * CELL.wide * scale;
+  canvas.height = ROWS * CELL.high * scale;
   const c = canvas.getContext('2d');
   if (c !== null) {
+    c.scale(scale, scale);
     const on = (cell: number, draw: () => void): void => {
       c.save();
       c.beginPath();
