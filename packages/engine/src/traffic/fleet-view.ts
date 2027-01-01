@@ -9,6 +9,7 @@
 import { BatchedMesh, Color, Euler, Matrix4, Vector3, Vector4, type Material } from 'three';
 
 import { wearOf, wornColour } from '../render/car-finish.js';
+import { forgetBatch } from '../render/let-go.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import { USED_MODELS, usedModelOf } from '../vehicle/used-models.js';
 import { usedShape } from '../vehicle/used-shapes.js';
@@ -257,6 +258,7 @@ export function createFleetView(
       mesh.addGeometry(geometry);
       geometry.dispose();
     }
+    forgetBatch(mesh);
     return mesh;
   };
   const body = batch(solids, capacity * PARTS + postCapacity * 2, solidMaterial);

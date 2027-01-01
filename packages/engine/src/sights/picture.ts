@@ -8,6 +8,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
 import { deviceProfile } from '../render/device-profile.js';
+import { forgetPainting } from '../render/let-go.js';
 import type { Brush } from '../places/sheet.js';
 import type { Uv } from './scene.js';
 
@@ -18,6 +19,8 @@ export interface Picture {
   readonly texture: CanvasTexture;
   /** Paints inside a box, with its corner at nought and nothing getting out of it. */
   draw(x: number, y: number, w: number, h: number, paint: (c: Brush) => void): void;
+  /** Said after the last piece: a phone then keeps only what the graphics card has of it. */
+  finish(): void;
   dispose(): void;
 }
 
@@ -56,6 +59,9 @@ export function createPicture(wantedPx = PICTURE_PX): Picture {
       paint(brush);
       brush.restore();
       texture.needsUpdate = true;
+    },
+    finish(): void {
+      forgetPainting(texture);
     },
     dispose(): void {
       texture.dispose();

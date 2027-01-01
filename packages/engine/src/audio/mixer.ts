@@ -32,6 +32,7 @@
  * side: this file is only told a gain and a pan.
  */
 
+import { deviceProfile } from '../render/device-profile.js';
 import { keepAwake } from './awake.js';
 import { HORN_VOICES, startHorn, type HeldHorn, type HornKind } from './car-horn.js';
 import { createChaseMusic, hasOwnChaseMusic } from './chase-music.js';
@@ -376,13 +377,31 @@ export function createMixer(): Mixer {
       if (!response.ok) {
         throw new Error(`HTTP ${String(response.status)}`);
       }
-      return await context.decodeAudioData(await response.arrayBuffer());
+      return await unpack(await response.arrayBuffer());
     } catch (error: unknown) {
       // Warned once per file, at load, rather than on every attempt to play it: a missing
       // punch sound would otherwise print sixty lines a second while you punch.
       console.warn(`Sound unavailable, continuing without it: ${url}`, error);
       return null;
     }
+  }
+
+  /**
+   * On a phone at the rate of the other sounds and with one channel, which its two speakers a
+   * hand apart are not worse for: as they come, these few take as much as all the others.
+   */
+  async function unpack(bytes: ArrayBuffer): Promise<AudioBuffer> {
+    const { isPhone, soundHz } = deviceProfile();
+    if (!isPhone) return context.decodeAudioData(bytes);
+    const wide = await new OfflineAudioContext(1, 1, soundHz).decodeAudioData(bytes);
+    if (wide.numberOfChannels !== 2) return wide;
+    const flat = new AudioBuffer({ length: wide.length, sampleRate: wide.sampleRate });
+    const [left, right] = [wide.getChannelData(0), wide.getChannelData(1)];
+    flat.copyToChannel(
+      left.map((value, i) => (value + (right[i] ?? 0)) / 2),
+      0,
+    );
+    return flat;
   }
 
   const ready: Promise<void> = Promise.all(buffers.values()).then(() => undefined);

@@ -76,6 +76,7 @@ export function* raiseSite(host: WorldHost, station: Station): Generator<undefin
   yield;
   const picture = createPicture();
   yield* paintStation(picture, station);
+  picture.finish();
   const inside = yield* raiseInside(plan);
   const isDrawn = plan.shafts.length > 0 || houseAt(plan) !== null;
   const steel: SteelWork | null = isDrawn ? raiseStreet(plan) : null;

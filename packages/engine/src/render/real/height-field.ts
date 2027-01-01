@@ -38,6 +38,7 @@ import {
 } from 'three';
 
 import { CitySquare } from '../../world/sf-facing.js';
+import { openPacked } from '../../world/sf-packed.js';
 import { screenMaterial, type ScreenPass } from './screen-pass.js';
 
 const HALF_M = 512;
@@ -226,7 +227,10 @@ void main() { gl_FragColor = vec4(vHigh); }`,
     if (stage === 1) {
       const some = waiting.splice(0, 2);
       if (some.length > 0) {
-        for (const mesh of some) plan.add(mesh);
+        for (const mesh of some) {
+          openPacked(mesh.geometry);
+          plan.add(mesh);
+        }
         renderer.setRenderTarget(heights);
         renderer.render(plan, lens);
         for (const mesh of some) plan.remove(mesh);

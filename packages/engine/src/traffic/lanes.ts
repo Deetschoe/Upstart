@@ -131,17 +131,32 @@ export function pointAlong(path: Path, s: number, out: PathPoint): void {
   out.z = (zs[low] ?? 0) + ((zs[high] ?? 0) - (zs[low] ?? 0)) * t;
 }
 
+const BLOCK = 1 << 14;
+let block = new Float32Array(0);
+let used = 0;
+
+/** Room in a block shared by many: the city has 140,000 of these lists, and each memory of its
+ * own costs more than the few numbers in it. */
+function room(count: number): Float32Array {
+  if (used + count > block.length) {
+    block = new Float32Array(Math.max(BLOCK, count));
+    used = 0;
+  }
+  used += count;
+  return block.subarray(used - count, used);
+}
+
 function toPath(
   points: readonly StreetPoint[],
   fastest: number,
   sidewaysMps2 = SIDEWAYS_MPS2,
 ): Path {
   const count = points.length;
-  const xs = new Float32Array(count);
-  const ys = new Float32Array(count);
-  const zs = new Float32Array(count);
-  const at = new Float32Array(count);
-  const limits = new Float32Array(count).fill(fastest);
+  const xs = room(count);
+  const ys = room(count);
+  const zs = room(count);
+  const at = room(count);
+  const limits = room(count).fill(fastest);
   points.forEach((point, i) => {
     xs[i] = point.x;
     ys[i] = point.y;

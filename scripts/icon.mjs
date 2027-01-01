@@ -2,23 +2,23 @@
 /**
  * Draws the icon the game has on a home screen: houses that climb to a pyramid, at sunset.
  *
- *   node scripts/icon.mjs            writes public/icon.png
- *   node scripts/icon.mjs --check    fails if it is not what this draws
+ *   node scripts/icon.mjs            writes public/icon.png and public/icon-192.png
+ *   node scripts/icon.mjs --check    fails if they are not what this draws
  *
- * One size for all of them, since a phone shrinks it by itself. All that matters is inside the
- * middle four fifths, because Android cuts the corners off as it likes.
+ * Chrome offers to install a game with an icon of 192 and one of 512 pixels, and Android shows the
+ * larger one while the game starts: https://web.dev/articles/install-criteria. All that matters is
+ * inside the middle four fifths, because Android cuts the corners off as it likes.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 
-const FILE = fileURLToPath(new URL('../public/icon.png', import.meta.url));
-/** What a home screen shows at its largest; twice that would be twice the bytes. */
-const SIZE = 256;
+const FILES = [
+  { name: 'public/icon.png', size: 512 },
+  { name: 'public/icon-192.png', size: 192 },
+];
 /** The drawing below is laid out on so many units. */
 const UNITS = 512;
-/** Points a pixel is asked at, along each side. */
-const FINE = 4;
 
 const PAPER = [252, 250, 245];
 const INK = [23, 35, 58];
@@ -56,22 +56,6 @@ function colourAt(x, y) {
 }
 
 const key = ([r, g, b]) => (r << 16) | (g << 8) | b;
-const palette = new Map();
-const rows = Buffer.alloc((SIZE + 1) * SIZE);
-for (let y = 0; y < SIZE; y += 1) {
-  for (let x = 0; x < SIZE; x += 1) {
-    const sum = [0, 0, 0];
-    for (let n = 0; n < FINE * FINE; n += 1) {
-      const [right, down] = [(n % FINE) + 0.5, Math.floor(n / FINE) + 0.5];
-      const at = colourAt(...[x + right / FINE, y + down / FINE].map((v) => (v * UNITS) / SIZE));
-      for (const part of [0, 1, 2]) sum[part] += at[part] / (FINE * FINE);
-    }
-    const colour = key(sum.map(Math.round));
-    if (!palette.has(colour)) palette.set(colour, palette.size);
-    rows[y * (SIZE + 1) + 1 + x] = palette.get(colour);
-  }
-}
-if (palette.size > 256) throw new Error(`${palette.size} colours, and the file has room for 256.`);
 
 function chunk(name, data) {
   const body = Buffer.concat([Buffer.from(name, 'latin1'), data]);
@@ -81,27 +65,41 @@ function chunk(name, data) {
   return Buffer.concat([length, body, check]);
 }
 
-const head = Buffer.alloc(13);
-head.writeUInt32BE(SIZE, 0);
-head.writeUInt32BE(SIZE, 4);
-// Eight bits a pixel, which say a colour of the list.
-head.set([8, 3, 0, 0, 0], 8);
-const colours = Buffer.from([...palette.keys()].flatMap((c) => [c >> 16, (c >> 8) & 255, c & 255]));
-const file = Buffer.concat([
-  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-  chunk('IHDR', head),
-  chunk('PLTE', colours),
-  chunk('IDAT', deflateSync(rows, { level: 9 })),
-  chunk('IEND', Buffer.alloc(0)),
-]);
-
-if (process.argv.includes('--check')) {
-  const old = await readFile(FILE).catch(() => null);
-  if (old === null || !old.equals(file)) {
-    console.error('public/icon.png is out of date. Run: node scripts/icon.mjs');
-    process.exit(1);
+function draw(size) {
+  const palette = new Map();
+  const rows = Buffer.alloc((size + 1) * size);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      // No smoothing: the pixels are finer than the eye, and mixed colours are half the file.
+      const colour = key(colourAt(...[x, y].map((v) => ((v + 0.5) * UNITS) / size)));
+      if (!palette.has(colour)) palette.set(colour, palette.size);
+      rows[y * (size + 1) + 1 + x] = palette.get(colour);
+    }
   }
-} else {
-  await writeFile(FILE, file);
-  console.log(`public/icon.png ${(file.length / 1024).toFixed(1)} KB, ${palette.size} colours`);
+  if (palette.size > 256) throw new Error(`${palette.size} colours, and there is room for 256.`);
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(size, 0);
+  head.writeUInt32BE(size, 4);
+  // Eight bits a pixel, which say a colour of the list.
+  head.set([8, 3, 0, 0, 0], 8);
+  const list = [...palette.keys()].flatMap((c) => [c >> 16, (c >> 8) & 255, c & 255]);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', head),
+    chunk('PLTE', Buffer.from(list)),
+    chunk('IDAT', deflateSync(rows, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+for (const { name, size } of FILES) {
+  const path = fileURLToPath(new URL(`../${name}`, import.meta.url));
+  const file = draw(size);
+  if (!process.argv.includes('--check')) {
+    await writeFile(path, file);
+    console.log(`${name} ${(file.length / 1024).toFixed(1)} KB`);
+  } else if (!(await readFile(path).catch(() => null))?.equals(file)) {
+    console.error(`${name} is out of date. Run: node scripts/icon.mjs`);
+    process.exitCode = 1;
+  }
 }

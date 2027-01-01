@@ -24,6 +24,7 @@ import {
   type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { forgetPainting } from '../render/let-go.js';
 import type { MaterialKey, MaterialRegistry } from '../render/materials.js';
 import { BLOCK_PROPS, markSlim, paintPalette, swatchPoint } from './block-props.js';
 import { buildFacade, signSheet } from './facade-models.js';
@@ -151,7 +152,9 @@ function withPalette(atlas: Texture<HTMLImageElement>): Texture {
   context.drawImage(image, 0, 0);
   paintPalette(context, canvas.width);
   atlas.dispose();
-  return new CanvasTexture(canvas);
+  const texture = new CanvasTexture(canvas);
+  forgetPainting(texture);
+  return texture;
 }
 
 async function loadAtlas(uri: string): Promise<Texture> {

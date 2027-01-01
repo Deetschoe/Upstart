@@ -20,6 +20,7 @@ import {
 } from 'three';
 
 import { FINISH } from '../render/car-finish.js';
+import { forgetBatch } from '../render/let-go.js';
 import type { SceneBudget } from '../render/scene-budget.js';
 import { coatOf, tintOf } from './fleet-view.js';
 import type { FlowCar, HighwayFlow } from './highway.js';
@@ -132,6 +133,7 @@ export function createHighwayView(
     middle.addGeometry(geometry);
     geometry.dispose();
   }
+  forgetBatch(middle);
   const matrix = new Matrix4();
   const slots = Array.from({ length: MOST_SHAPES }, () => {
     const [paint, trim] = [middle.addInstance(0), middle.addInstance(0)];

@@ -37,6 +37,7 @@ import { Box3, LOD, Mesh, Vector3, type Object3D } from 'three';
 import { raiseVictorians } from '../alamo/victorians.js';
 import { openOuterCity, type OuterCity } from '../outer/city.js';
 import { OUTER_BOX } from '../outer/ground.js';
+import { deviceProfile } from '../render/device-profile.js';
 import { CitySquare } from './sf-facing.js';
 import { CITY_URL, GROUND_URL, LAND_USE_URL, WAYS_URL, fetchBytes } from './sf-files.js';
 import { decodeSfGround, isSfGround } from './sf-ground.js';
@@ -218,7 +219,7 @@ async function loadPrepared(
   const [georef, file, ground] = await Promise.all([
     georefLoad,
     fetchBytes(CITY_URL, signal, report(0)).then((bytes) =>
-      bytes !== null && isGzip(bytes) ? unpackCity(bytes) : null,
+      bytes !== null && isGzip(bytes) ? unpackCity(bytes, deviceProfile().forgets) : null,
     ),
     fetchBytes(GROUND_URL, signal, report(1)).then((bytes) =>
       bytes !== null && isSfGround(bytes) ? decodeSfGround(bytes) : null,
@@ -330,6 +331,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   if (victorians !== null) root.add(victorians.mesh);
   // After the squares: it asks which of them would have been drawn from afar.
   root.add(raiseSkyline(squares, materials, outer?.landAt ?? null));
+  for (const square of squares) square.rest();
 
   return {
     root,

@@ -1,7 +1,7 @@
-import { BufferAttribute, BufferGeometry, CanvasTexture, InterleavedBuffer, InterleavedBufferAttribute } from 'three'; // prettier-ignore
+import { BatchedMesh, BufferAttribute, BufferGeometry, CanvasTexture, InterleavedBuffer, InterleavedBufferAttribute, Sphere } from 'three'; // prettier-ignore
 import { describe, expect, it } from 'vitest';
 
-import { forgetOnceSent, forgetPainting } from './let-go.js';
+import { forgetBatch, forgetOnceSent, forgetPainting } from './let-go.js';
 
 /** What three calls once the card has the numbers. */
 const send = (held: { onUploadCallback: () => void }): void => {
@@ -63,6 +63,41 @@ describe('forgetOnceSent', () => {
     forgetOnceSent(geometry, undefined, false);
     send(color);
     expect(color.array).toHaveLength(12);
+  });
+});
+
+describe('forgetBatch', () => {
+  const batch = (): BatchedMesh => {
+    const mesh = new BatchedMesh(1, 6, 6);
+    for (const x of [1, 5]) {
+      const one = new BufferGeometry();
+      one.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, x, 0, 0, 0, x, 0]), 3)); // prettier-ignore
+      one.setIndex([0, 1, 2]);
+      mesh.addGeometry(one);
+    }
+    return mesh;
+  };
+
+  it('lets go of everything and still knows how large each shape is', () => {
+    const mesh = batch();
+    const whole = [0, 1].map((id) => batch().getBoundingSphereAt(id, new Sphere()));
+    forgetBatch(mesh, true);
+    const position = mesh.geometry.getAttribute('position') as BufferAttribute;
+    const index = mesh.geometry.getIndex();
+    send(position);
+    if (index !== null) send(index);
+    expect(position.array).toHaveLength(0);
+    expect(index?.array).toHaveLength(0);
+    expect(index?.count).toBe(6);
+    expect([0, 1].map((id) => mesh.getBoundingSphereAt(id, new Sphere()))).toEqual(whole);
+  });
+
+  it('leaves it on a computer', () => {
+    const mesh = batch();
+    forgetBatch(mesh, false);
+    const position = mesh.geometry.getAttribute('position') as BufferAttribute;
+    send(position);
+    expect(position.array).toHaveLength(18);
   });
 });
 

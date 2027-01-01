@@ -4,7 +4,7 @@
  * the picture away. On a phone the game starts over then (see `src/lost-picture.ts`), so it is let go.
  */
 
-import { InterleavedBufferAttribute, type BufferGeometry, type CanvasTexture, type TypedArray } from 'three'; // prettier-ignore
+import { InterleavedBufferAttribute, Sphere, type BatchedMesh, type BufferGeometry, type CanvasTexture, type TypedArray } from 'three'; // prettier-ignore
 
 import { deviceProfile } from './device-profile.js';
 import { giveBack } from './give-back.js';
@@ -30,14 +30,34 @@ export function forgetOnceSent(
   if (!isWanted) return;
   for (const [name, attribute] of Object.entries(geometry.attributes)) {
     if (keep.includes(name)) continue;
-    const held: Sent = attribute instanceof InterleavedBufferAttribute ? attribute.data : attribute;
-    held.onUpload(() => {
-      const { array } = held;
-      held.array = emptied(array);
-      // Shapes out of one file can lie side by side in one piece of memory.
-      if (array.byteLength === array.buffer.byteLength) giveBack(array.buffer);
-    });
+    emptyOnceSent(attribute instanceof InterleavedBufferAttribute ? attribute.data : attribute);
   }
+}
+
+function emptyOnceSent(held: Sent): void {
+  held.onUpload(() => {
+    const { array } = held;
+    held.array = emptied(array);
+    // Shapes out of one file can lie side by side in one piece of memory.
+    if (array.byteLength === array.buffer.byteLength) giveBack(array.buffer);
+  });
+}
+
+/**
+ * The same for many shapes in one draw, all of it: nothing may be added to them afterwards, and
+ * no ray be sent at them.
+ */
+export function forgetBatch(
+  mesh: Pick<BatchedMesh, 'geometry' | 'getBoundingSphereAt'>,
+  isWanted = deviceProfile().forgets,
+): void {
+  if (!isWanted) return;
+  // Three works out how large a shape is when it is first shown, from the corners.
+  const sphere = new Sphere();
+  for (let id = 0; mesh.getBoundingSphereAt(id, sphere) !== null; id += 1);
+  forgetOnceSent(mesh.geometry, [], isWanted);
+  const index = mesh.geometry.getIndex();
+  if (index !== null) emptyOnceSent(index);
 }
 
 /** The same for a canvas that is painted once, ahead of the first time it is seen. */

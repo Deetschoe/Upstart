@@ -299,6 +299,7 @@ import {
   findSfArrival,
   findSfKerbPark,
   findSfKerbside,
+  keepSfSpot,
   resolveSfDrive,
   SF_START,
   sfSurfaceAt,
@@ -2287,6 +2288,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return besideStreet(at, districtRoads(), carBlockers.list, surfaceAt);
     }
     const { heightfield, isRoad } = sfPreview;
+    const { headingRad } = at;
+    const kept =
+      headingRad === undefined ? null : keepSfSpot(heightfield, { x, z, headingRad }, isRoad);
+    if (kept !== null) return kept;
     const found = findSfArrival(heightfield, x, z, isRoad) ?? findSfArrival(heightfield, x, z);
     if (found === null) return { player: nowhere, car: null };
     return findSfKerbside(heightfield, found, isRoad) ?? { player: found, car: null };
@@ -2300,7 +2305,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   function arriveInSf(at: Start): void {
     const { player: spot, car: kerb } = streetInSf(at);
-    placePlayer(spot);
+    placePlayer({ ...spot, headingRad: at.headingRad ?? spot.headingRad });
     flight.cancel();
     animator?.hold(null);
     if (kerb === null) {

@@ -43,6 +43,13 @@ describe('what a device is spared', () => {
     expect(nearM[0]).toBeGreaterThan(farCopyM ?? Infinity);
   });
 
+  it('asks for the true houses from nearer on a phone than on a tablet', () => {
+    const phone = profileFor({ isTouch: true, shortSide: 393, memoryGb: 8 });
+    const tablet = profileFor({ isTouch: true, shortSide: 820, memoryGb: 8 });
+    expect(phone.nearM[1]).toBeLessThan(tablet.nearM[0]);
+    expect(tablet.nearM[0]).toBeGreaterThan(tablet.farCopyM ?? Infinity);
+  });
+
   it('spares a phone that says it has little memory a little more', () => {
     const large = profileFor({ isTouch: true, shortSide: 393, memoryGb: 8 });
     const small = profileFor({ isTouch: true, shortSide: 393, memoryGb: 2 });

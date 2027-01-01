@@ -48,12 +48,16 @@ const LETTERS: Readonly<Record<string, string>> = Object.freeze({
   '?': '0646 4643 4323 2322 2021',
 });
 
+/** Plain lists while a shape grows, and a third of the memory once it has been built. */
+type Numbers = number[] | Float32Array;
+const LISTS = ['positions', 'normals', 'colours', 'lamps', 'finishes'] as const;
+
 export class Shape {
-  private readonly positions: number[] = [];
-  private readonly normals: number[] = [];
-  private readonly colours: number[] = [];
-  private readonly lamps: number[] = [];
-  private readonly finishes: number[] = [];
+  private positions: Numbers = [];
+  private normals: Numbers = [];
+  private colours: Numbers = [];
+  private lamps: Numbers = [];
+  private finishes: Numbers = [];
 
   /** @param finishOf What a face of a colour is made of, see `render/car-finish.ts`. */
   constructor(private readonly finishOf: (colour: Color) => number = () => 0) {}
@@ -97,14 +101,15 @@ export class Shape {
     const sign = outward ? 1 / size : -1 / size;
     const order = outward ? points : [...points].reverse();
     const finish = this.finishOf(colour);
+    const { positions, normals, colours, lamps, finishes } = this.growing();
     for (let i = 1; i + 1 < order.length; i += 1) {
       for (const point of [order[0], order[i], order[i + 1]]) {
         if (point === undefined) continue;
-        this.positions.push(...point);
-        this.normals.push(nx * sign, ny * sign, nz * sign);
-        this.colours.push(colour.r, colour.g, colour.b);
-        this.lamps.push(lamp);
-        this.finishes.push(finish);
+        positions.push(...point);
+        normals.push(nx * sign, ny * sign, nz * sign);
+        colours.push(colour.r, colour.g, colour.b);
+        lamps.push(lamp);
+        finishes.push(finish);
       }
     }
     return this;
@@ -259,16 +264,36 @@ export class Shape {
 
   /** Everything in another shape, moved along. */
   add(other: Shape, by: Point): this {
-    other.positions.forEach((at, i) => this.positions.push(at + (by[i % 3] ?? 0)));
+    const { positions, normals, colours, lamps, finishes } = this.growing();
+    let axis = 0;
+    for (const at of other.positions) {
+      positions.push(at + (by[axis] ?? 0));
+      axis = (axis + 1) % 3;
+    }
     for (const [from, to] of [
-      [other.normals, this.normals],
-      [other.colours, this.colours],
-      [other.lamps, this.lamps],
-      [other.finishes, this.finishes],
+      [other.normals, normals],
+      [other.colours, colours],
+      [other.lamps, lamps],
+      [other.finishes, finishes],
     ] as const) {
       for (const value of from) to.push(value);
     }
     return this;
+  }
+
+  private growing(): Record<(typeof LISTS)[number], number[]> {
+    const list = (name: (typeof LISTS)[number]): number[] => {
+      const now = this[name];
+      if (Array.isArray(now)) return now;
+      return (this[name] = Array.from(now));
+    };
+    return {
+      positions: list('positions'),
+      normals: list('normals'),
+      colours: list('colours'),
+      lamps: list('lamps'),
+      finishes: list('finishes'),
+    };
   }
 
   get triangles(): number {
@@ -277,6 +302,8 @@ export class Shape {
 
   /** @param hasFinish Only what is drawn next to a car needs the number that says what it is made of. */
   build(hasFinish = false): BufferGeometry {
+    // The shapes stay for as long as the cars do, and are hardly ever added to again.
+    for (const name of LISTS) this[name] = Float32Array.from(this[name]);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3));
     geometry.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3));

@@ -43,6 +43,8 @@ export interface FacePainter {
   /** The part that stays. Needed again only when the look changes. */
   prepare(look: CharacterLook): void;
   paint(look: CharacterLook, state: FaceState): void;
+  /** Gives the canvases back at once: whoever held the character may be around for longer. */
+  dispose(): void;
 }
 
 const P = FACE_PX_PER_M;
@@ -478,6 +480,7 @@ export function createFacePainter(scale: number): FacePainter | null {
       paintSkin(still, look);
     },
     paint(look, state) {
+      if (still.canvas.width === 0) return;
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.drawImage(still.canvas, 0, 0);
       context.scale(scale, scale);
@@ -490,6 +493,9 @@ export function createFacePainter(scale: number): FacePainter | null {
       for (const side of [1, -1]) paintEye(context, look, state, side);
       for (const side of [1, -1]) paintBrow(context, look, state, side);
       paintMouth(context, look, state);
+    },
+    dispose() {
+      still.canvas.width = context.canvas.width = 0;
     },
   };
 }

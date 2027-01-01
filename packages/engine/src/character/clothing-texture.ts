@@ -292,6 +292,8 @@ function paintFastenings(context: CanvasRenderingContext2D, look: CharacterLook)
 export interface ClothingPainter {
   readonly canvas: HTMLCanvasElement;
   paint(look: CharacterLook, pictures: PictureSource): void;
+  /** Gives the canvas back at once. */
+  dispose(): void;
 }
 
 /** @returns `null` where there is no canvas to draw on, which is every test run in Node. */
@@ -309,6 +311,9 @@ export function createClothingPainter(): ClothingPainter | null {
       paintCloth(context, look);
       for (const layer of look.prints) paintPrint(context, layer, pictures);
       paintFastenings(context, look);
+    },
+    dispose() {
+      canvas.width = 0;
     },
   };
 }
