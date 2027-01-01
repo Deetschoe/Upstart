@@ -207,6 +207,7 @@ const STYLE = `
 .up-welcome[data-done] .up-welcome-foot>span{visibility:hidden}
 .up-welcome-next{display:grid;place-items:center;width:44px;height:44px;margin:-12px -10px -12px 0;pointer-events:auto;cursor:pointer}
 .up-welcome-keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;min-height:30px;font-size:19px;font-weight:760}
+.up-welcome-pair{display:contents}
 .up-welcome-keys .up-icon{color:${BRIDGE}}
 .up-welcome-line{margin-top:4px;color:${INK_SOFT}}
 .up-welcome-foot{grid-column:1/3;display:flex;align-items:center;gap:10px;margin-top:11px;font-size:13px;color:${INK_SOFT}}
@@ -222,6 +223,7 @@ const STYLE = `
 [data-touch] .up-welcome-face{width:42px;height:42px}
 [data-touch] .up-welcome-face svg{width:26px;height:26px}
 [data-touch] .up-welcome .up-welcome-keys{font-size:16px}
+[data-touch] .up-welcome-pair{display:flex;align-items:center;gap:5px}
 [data-touch] .up-welcome-line{margin-top:1px}
 [data-touch] .up-welcome-foot{margin-top:5px}
 [data-touch] .up-welcome-next{position:absolute;right:0;top:0;bottom:0;width:50px;height:auto;margin:0}
@@ -233,6 +235,24 @@ const STYLE = `
 @keyframes up-welcome-pop{from{transform:scale(.6)}}
 @keyframes up-welcome-in{from{opacity:0;transform:translateX(-50%) scale(.8)}}
 `;
+
+/** A button with the word that belongs to it, so that a narrow card does not break between them. */
+export function paired(nodes: readonly HTMLElement[]): readonly HTMLElement[] {
+  const out: HTMLElement[] = [];
+  let pair: HTMLElement | null = null;
+  for (const node of nodes) {
+    const isKey = node.className === 'up-key';
+    if (isKey && pair === null) {
+      pair = document.createElement('span');
+      pair.className = 'up-welcome-pair';
+      out.push(pair);
+    }
+    if (pair === null) out.push(node);
+    else pair.append(node);
+    if (!isKey) pair = null;
+  }
+  return out;
+}
 
 export interface WelcomeOptions {
   readonly host: WorldHost;
@@ -303,7 +323,7 @@ export function createWelcome(options: WelcomeOptions): Welcome {
     if (step === undefined) return;
     face.innerHTML = iconMarkup(isTicked ? 'check' : step.icon, 34);
     if (isTicked) keys.textContent = 'Done';
-    else keys.replaceChildren(...promptNodes(step.keys));
+    else keys.replaceChildren(...paired(promptNodes(step.keys)));
     line.textContent = step.line;
     // A controller has no key to spare for it, and the steps go on by themselves.
     const isTouch = isTouchLabels(pad);
