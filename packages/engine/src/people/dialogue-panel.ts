@@ -53,6 +53,7 @@ const STYLE = `
 @media (prefers-reduced-motion:no-preference){.gft{animation:gft-in .16s ease-out}@keyframes gft-in{from{opacity:0;transform:translate(-50%,10px)}}}
 [data-touch] .gft{bottom:calc(10px + var(--sa-b));width:min(620px,calc(100% - 20px - var(--sa-l) - var(--sa-r)));max-height:calc(100dvh - 20px - var(--sa-t) - var(--sa-b));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px;gap:0 12px}
 [data-touch] .gft-key{display:none}
+[data-touch] .gft-who{flex-wrap:wrap;gap:2px 9px}
 [data-touch] .gft-answers button{min-height:44px}
 [data-touch] .gft-foot{gap:10px;margin-top:6px}
 [data-touch] .gft-foot button{min-width:88px;min-height:44px;justify-content:center;font-size:15px;font-weight:650;background:${PAPER_SHADE}}

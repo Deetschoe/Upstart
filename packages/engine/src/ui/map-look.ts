@@ -264,7 +264,7 @@ const STYLE = `
 [data-touch] .upm-list,[data-touch] .upm-found{overscroll-behavior:contain;touch-action:pan-y}
 [data-touch] .upm-search{left:10px;right:64px;top:10px;width:auto;max-width:420px}
 [data-touch] .upm-field button{width:44px;height:44px}
-[data-touch] .upm-found{max-height:calc(100dvh - 100px - var(--sa-t) - max(var(--sa-b),var(--kb)))}
+[data-touch] .upm-found{max-height:calc(100dvh - 78px - var(--sa-t) - max(var(--sa-b),var(--kb)))}
 @media (max-height:480px){[data-touch] .upm-list{max-height:92px}}
 `;
 

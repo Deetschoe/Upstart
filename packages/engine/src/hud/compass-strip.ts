@@ -126,6 +126,7 @@ const STYLE = `
 @keyframes upc-there{0%,82%{opacity:1}to{opacity:0;transform:translateY(-10px)}}
 [data-touch] .upc[data-size=narrow]{top:calc(14px + var(--sa-t));right:calc(232px + var(--sa-r))}
 @media (orientation:portrait){[data-touch] .upc[data-size=narrow]{right:calc(74px + var(--sa-r))}[data-touch] .upc[data-size=stack]{left:calc(50% - 31px);top:calc(150px + var(--sa-t))}}
+@media (orientation:portrait) and (max-width:370px){[data-touch] .upc[data-size=stack]{zoom:.8}}
 @media (orientation:landscape){[data-touch] .upc[data-size=stack]{left:auto;right:calc(184px + var(--sa-r));top:calc(80px + var(--sa-t));margin:0;zoom:.75}}
 @media (prefers-reduced-motion:reduce){.upc,.upc *{animation-duration:.01s!important;transition:none!important}.upc[data-there=true]{animation:none}}
 `;
