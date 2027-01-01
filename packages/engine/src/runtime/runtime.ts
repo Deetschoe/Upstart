@@ -127,7 +127,7 @@ import {
   padStoryLabels,
   type StoryLabels,
 } from '../gameplay/story-labels.js';
-import { createControlHints, type ControlHint } from '../hud/control-hints.js';
+import { createControlHints, drawHint, type ControlHint } from '../hud/control-hints.js';
 import { createSeatPicture } from '../hud/seat-picture.js';
 import { createSlowSign, type SlowSign } from '../hud/slow-sign.js';
 import { createSlowLook, type SlowLook } from '../render/slow-look.js';
@@ -1937,6 +1937,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let arrivalHint: ControlHint | null = null;
   /** Hints and the controller's greeting share one line, and take turns on it. */
   let hintUntilS = 0;
+  let hintShown: ControlHint | null = null;
   /** One control, at the moment it is of use. Once a visit, and only the first few visits. */
   function hintOnce(hint: ControlHint): void {
     if (hinted.has(hint)) return;
@@ -1945,7 +1946,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (shown === null) return;
     hud.note(shown, CONTROL_HINT_MS);
     hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
+    hintShown = hint;
   }
+  // A hint is a picture of a button, and the buttons have just become others.
+  const stopRedrawingHint = touchMode().onChange(() => {
+    const leftMs = (hintUntilS - elapsedS) * 1000;
+    if (hintShown !== null && leftMs > 0) hud.note(drawHint(hintShown, handLabels()), leftMs);
+  });
   /**
    * The crafting grid, which is neither the bag nor the world.
    *
@@ -5332,6 +5339,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (sampled.active && !padGreeted && elapsedS >= hintUntilS) {
       padGreeted = true;
+      hintShown = null;
       hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
       const { east, options: pauseButton } = gamepad.labels;
       // At the wheel and in the air that button is something else.
@@ -7221,6 +7229,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       window.removeEventListener('keydown', onInventoryKey);
       window.removeEventListener('keydown', onAnyKey);
       stopHearingTouch();
+      stopRedrawingHint();
       touch.dispose();
       unwatchPauseKey();
       layers?.dispose();

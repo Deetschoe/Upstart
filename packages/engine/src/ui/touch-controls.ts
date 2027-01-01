@@ -61,7 +61,7 @@ html[data-touch],html[data-touch] body{overscroll-behavior:none;touch-action:man
 .up-touch-thumb[data-do=use],.up-touch-thumb[data-do=again]{background:${PAPER};box-shadow:0 0 0 3px ${PAPER},0 0 0 4.5px ${INK}}
 .up-touch-thumb[data-do=use][data-on]{background:${INK}}
 .up-touch-thumb>i{width:34px;height:34px;background:center/contain no-repeat}
-.up-touch small{font:700 10px/1 ${FONT};margin-top:-6px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-touch small{font:700 10px/1.25 ${FONT};margin-top:-6px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .up-touch b{position:absolute;right:calc(100% + 9px);bottom:calc(50% + 4px);padding:7px 11px;border-radius:7px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK};color:${INK};font:700 14px/1.15 ${FONT};width:max-content;max-width:min(230px,42vw)}
 .up-touch b:empty{display:none}
 .up-touch-thumb[data-gauge]::after{content:'';position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(${BRIDGE} calc(var(--g)*1%),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 0);mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 0)}
