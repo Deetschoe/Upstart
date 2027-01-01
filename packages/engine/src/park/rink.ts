@@ -1,10 +1,12 @@
 /** The skaters' square at Sixth Avenue: a painted floor, a tall speaker, and a pair to borrow. */
 
+import { DEFAULT_LOOK, type CharacterLook } from '../character/look.js';
 import { dice } from '../places/sheet.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import type { Building, Spot } from '../sights/scene.js';
 import { ball, layOut } from '../sights/shapes.js';
-import { buildVisitor, JOINTS } from '../wharf/folk.js';
+import { readStoredIdentity } from '../ui/player-identity.js';
+import { buildVisitor, JOINTS, type Looks } from '../wharf/folk.js';
 import type { Post } from './folk.js';
 import { createHelm, follow, lookedAt } from './helm.js';
 import { laidPath, laidSheet } from './laid.js';
@@ -37,6 +39,19 @@ export const RINK_POSTS: readonly Post[] = Object.freeze([
   post(-10.6, 1.4, Math.PI / 2, 'sit'),
   post(10.4, -5, -Math.PI / 2, 'stand'),
 ]);
+
+/** Whoever borrows the skates keeps the colours they came in. */
+export function inColoursOf(look: CharacterLook): NonNullable<Looks['wears']> {
+  const hex = (colour: string): number => Number.parseInt(colour.slice(1), 16);
+  const top = hex(look.topColour);
+  return {
+    skin: hex(look.skin),
+    top,
+    legs: hex(look.bottomColour),
+    hair: hex(look.hairColour),
+    pack: look.extra === 'backpack' ? hex(look.hatColour) : top,
+  };
+}
 
 function* rink(host: WorldHost): Building<ParkPlace> {
   const at = RINK;
@@ -116,7 +131,8 @@ function* rink(host: WorldHost): Building<ParkPlace> {
     {
       joints: JOINTS.map(([x, up]) => [x, up, 0] as const),
       build: (it, mark) => {
-        buildVisitor(it, roll, { size: 1, hasPhone: false, isSeated: false }, mark);
+        const wears = inColoursOf(readStoredIdentity()?.look ?? DEFAULT_LOOK);
+        buildVisitor(it, roll, { size: 1, hasPhone: false, isSeated: false, wears }, mark);
       },
     },
   ]);
