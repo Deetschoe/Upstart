@@ -6,7 +6,23 @@
  * edge. Everything that belongs to the game and not to a computer in it is one of the two: the
  * card at the top left, the keys, the choices on the first screen, the phone's pages. Light on a
  * street that is mostly dark at the edges, so nothing needs a shadow or a blur to be read.
+ *
+ * ## A panel under a finger
+ *
+ * One way for every panel, so that they close, scroll and fit alike on a phone. All of it waits for
+ * `html[data-touch]` (`input/touch-mode.ts`), so nothing changes for a mouse.
+ * - {@link closeButton}: the way out, 44 px, the drawn cross, in the flow of a head row. With
+ *   `'screen'` it sits in the top right corner of a layer that fills the glass, inside the notch's
+ *   margin; with `'box'` in the corner of the nearest positioned box.
+ * - `up-scroll` on what scrolls: it scrolls alone, and the page under it stays where it is.
+ * - `up-fit` on the box: never larger than the glass less the notch and the home bar.
+ * - `up-safe` on a layer that fills the glass: its padding keeps clear of both.
+ * - `up-tap` on whatever is pressed and smaller than a fingertip: 44 px at least.
+ * - `var(--sa-t)`, `--sa-r`, `--sa-b`, `--sa-l` are the safe areas, and `var(--kb)` is how much of
+ *   the bottom the phone's keyboard covers: `bottom:calc(8px + var(--kb))` keeps a line above it.
  */
+
+import { iconMarkup } from './icons.js';
 
 /**
  * The ground of every panel, menu, card and sign. This and the shade under it are the one place to
@@ -80,6 +96,16 @@ const STYLE = `
 @keyframes up-toot{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(4deg) scale(1.06)}}
 @keyframes up-wave{0%{opacity:.15}45%{opacity:1}100%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){.up-sounding svg,.up-sounding path:nth-child(n+2){animation:none}}
+:root{--sa-t:env(safe-area-inset-top,0px);--sa-r:env(safe-area-inset-right,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--kb:0px}
+.up-x{display:none}
+[data-touch] .up-x{display:grid;place-items:center;flex:none;box-sizing:border-box;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:${PAPER};color:${INK};box-shadow:0 0 0 1.5px ${INK};-webkit-appearance:none;appearance:none;touch-action:manipulation}
+[data-touch] .up-x:active{background:${INK};color:${PAPER}}
+[data-touch] .up-x[data-at]{position:absolute;z-index:3;top:6px;right:6px}
+[data-touch] .up-x[data-at=screen]{top:calc(8px + var(--sa-t));right:calc(10px + var(--sa-r))}
+[data-touch] .up-scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+[data-touch] .up-fit{box-sizing:border-box;max-width:calc(100vw - var(--sa-l) - var(--sa-r) - 16px);max-height:calc(100dvh - var(--sa-t) - var(--sa-b) - var(--kb) - 16px)}
+[data-touch] .up-safe{box-sizing:border-box;padding:max(8px,var(--sa-t)) max(8px,var(--sa-r)) max(8px,var(--sa-b)) max(8px,var(--sa-l))}
+[data-touch] .up-tap{min-width:44px;min-height:44px}
 `;
 
 /** Once a page, however many panels ask for it. */
@@ -91,8 +117,57 @@ export function addStyle(id: string, css: string): void {
   document.head.append(style);
 }
 
+/** How much of the page's foot a phone's keyboard covers, in CSS pixels. */
+export function keyboardCover(
+  pageHeight: number,
+  seen: { readonly height: number; readonly offsetTop: number },
+): number {
+  return Math.max(0, Math.round(pageHeight - seen.height - seen.offsetTop));
+}
+
+let isWatchingKeyboard = false;
+
+/** Keeps `--kb` at what the keyboard covers. A browser tells nobody that it is up but this way. */
+function watchKeyboard(): void {
+  // Not every place a panel is tried out in has a window, and not every browser has this.
+  const seen = typeof window === 'undefined' ? null : (window.visualViewport ?? null);
+  if (isWatchingKeyboard || seen === null) return;
+  isWatchingKeyboard = true;
+  const note = (): void => {
+    const covered = keyboardCover(window.innerHeight, seen);
+    document.documentElement.style.setProperty('--kb', `${String(covered)}px`);
+  };
+  seen.addEventListener('resize', note);
+  seen.addEventListener('scroll', note);
+}
+
 export function addPaperStyle(): void {
   addStyle(STYLE_ID, STYLE);
+  watchKeyboard();
+}
+
+/**
+ * The way out of a panel for a finger. Nothing is drawn for a mouse, which has `Esc` and whatever
+ * the panel already had.
+ *
+ * @param where Left out, it takes its place in the row it is put into.
+ */
+export function closeButton(
+  run: () => void,
+  where?: 'screen' | 'box',
+  label = 'Close',
+): HTMLButtonElement {
+  addPaperStyle();
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'up-x';
+  if (where !== undefined) button.dataset['at'] = where;
+  // Sounds like going back, and is not where a controller's highlight starts.
+  button.dataset['menuBack'] = '';
+  button.setAttribute('aria-label', label);
+  button.innerHTML = iconMarkup('cross', 22);
+  button.addEventListener('click', run);
+  return button;
 }
 
 /** Words for a screen reader, standing in for a picture. */

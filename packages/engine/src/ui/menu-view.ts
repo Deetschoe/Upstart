@@ -29,6 +29,7 @@ import {
   PAPER_SHADE,
   PARK,
   WELL,
+  addPaperStyle,
   inkVeil,
   paperVeil,
 } from './paper.js';
@@ -117,9 +118,25 @@ font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;t
 @media (max-height:620px){.gfm-item{height:44px;padding:3px 14px}.gfm-minor .gfm-item{height:40px;padding:1px 14px}.gfm-list{margin-top:14px}.gfm-name{transform:translateY(7px)}.gfm-item[data-describe]{height:48px}}
 @media (prefers-reduced-motion:reduce){.gfm,.gfm *{animation:none!important;transition:none!important}}
 .gfm[data-still],.gfm[data-still] *{animation:none!important;transition:none!important}
+[data-touch] .gfm-foot{display:none}
+[data-touch] .gfm-stage{inset:0;padding:max(8px,var(--sa-t)) calc(12px + var(--sa-r)) max(8px,var(--sa-b)) calc(12px + var(--sa-l))}
+[data-touch] .gfm-page{position:relative;padding:0;gap:8px}
+[data-touch] .gfm-page>h2{display:flex;align-items:center;min-height:44px;padding-right:100px;font-size:22px}
+[data-touch] .gfm-page>[data-menu-back]{position:absolute;top:0;right:0;min-width:88px;text-align:center}
+[data-touch] .gfm-panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+[data-touch] .gfm-button{min-width:44px;min-height:44px}
+[data-touch] .gfm-seg{min-height:44px}
+[data-touch] .gfm-set{padding:6px 0}
+[data-touch] .gfm-set input[type=range]{height:44px}
+[data-touch] .gfm-tabs{flex:none;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+[data-touch] .gfm-tabs .gfm-seg{flex:none}
+[data-touch] .gfm-item{min-height:44px}
+@media (max-height:480px){[data-touch] .gfm h1{font-size:30px}[data-touch] .gfm-sub{margin-top:2px;font-size:14px}}
 `;
 
 function installStyle(): void {
+  // The safe areas a touch page is laid out by are declared there.
+  addPaperStyle();
   if (document.getElementById(STYLE_ID) !== null) {
     return;
   }
