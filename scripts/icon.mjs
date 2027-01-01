@@ -13,7 +13,10 @@ import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 
 const FILE = fileURLToPath(new URL('../public/icon.png', import.meta.url));
-const SIZE = 512;
+/** What a home screen shows at its largest; twice that would be twice the bytes. */
+const SIZE = 256;
+/** The drawing below is laid out on so many units. */
+const UNITS = 512;
 /** Points a pixel is asked at, along each side. */
 const FINE = 4;
 
@@ -59,7 +62,8 @@ for (let y = 0; y < SIZE; y += 1) {
   for (let x = 0; x < SIZE; x += 1) {
     const sum = [0, 0, 0];
     for (let n = 0; n < FINE * FINE; n += 1) {
-      const at = colourAt(x + ((n % FINE) + 0.5) / FINE, y + (Math.floor(n / FINE) + 0.5) / FINE);
+      const [right, down] = [(n % FINE) + 0.5, Math.floor(n / FINE) + 0.5];
+      const at = colourAt(...[x + right / FINE, y + down / FINE].map((v) => (v * UNITS) / SIZE));
       for (const part of [0, 1, 2]) sum[part] += at[part] / (FINE * FINE);
     }
     const colour = key(sum.map(Math.round));
