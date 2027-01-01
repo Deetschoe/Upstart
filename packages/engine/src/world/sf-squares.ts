@@ -12,6 +12,7 @@ import { forgetOnceSent } from '../render/let-go.js';
 import { withSfDetail, type SfAway } from '../render/sf-shader.js';
 import { isAskedFor } from './sf-asked.js';
 import { CitySquare } from './sf-facing.js';
+import { keepPacked, stayOpen, type PackedFile } from './sf-packed.js';
 import { SF_PARTS, sortByPart } from './sf-parts.js';
 
 /**
@@ -57,13 +58,22 @@ export function withoutMiddle({ nodes = [], meshes = [] }: Listed): void {
   }
 }
 
-/** @returns What `scripts/sf-pack.mjs` put in: a node a square, with a mesh for each copy. */
-export function unpackCity(packed: ArrayBuffer): Promise<Object3D> {
+/**
+ * @param keeps Whether a true copy may be packed again when it is far off. See `sf-packed.ts`.
+ * @returns What `scripts/sf-pack.mjs` put in: a node a square, with a mesh for each copy.
+ */
+export function unpackCity(packed: ArrayBuffer, keeps = false): Promise<Object3D> {
   // Two functions, so that nothing holds on to the packed one while the other is worked on.
-  return unpackStream(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip')));
+  return unpackStream(
+    new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip')),
+    keeps,
+  );
 }
 
-async function unpackStream(unpacked: ReadableStream<Uint8Array>): Promise<Object3D> {
+async function unpackStream(
+  unpacked: ReadableStream<Uint8Array>,
+  keeps: boolean,
+): Promise<Object3D> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   if (deviceProfile().farCopyM !== null) {
@@ -76,7 +86,14 @@ async function unpackStream(unpacked: ReadableStream<Uint8Array>): Promise<Objec
   const gltf = await loader.parseAsync(file, '');
   giveBack(file);
   // The loader's own copy of what is in it. Every shape has been written out of that by now.
-  giveBack((gltf.parser.extensions as Partial<Record<string, Opened>>)['KHR_binary_glTF']?.body);
+  const { extensions, associations, json } = gltf.parser;
+  const { body } = (extensions as Partial<Record<string, Opened>>)['KHR_binary_glTF'] ?? {};
+  if (keeps && body !== undefined) {
+    keepPacked(gltf.scene, json as PackedFile, body, (mesh) =>
+      levelOf(mesh.name) === 0 ? associations.get(mesh)?.meshes : undefined,
+    );
+  }
+  giveBack(body);
   gltf.scene.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     const geometry = node.geometry as BufferGeometry;
@@ -163,4 +180,5 @@ export function forgetSquare(mesh: Mesh): void {
   mesh.geometry.computeBoundingBox();
   const box = mesh.geometry.boundingBox?.clone().applyMatrix4(mesh.matrixWorld);
   if (box !== undefined && !isAskedFor(box)) forgetOnceSent(mesh.geometry);
+  else stayOpen(mesh.geometry);
 }

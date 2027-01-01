@@ -13,6 +13,7 @@ import { LOD, Mesh, type BufferGeometry, type Object3D } from 'three';
 
 import type { NearSquares } from '../outer/city.js';
 import { CitySquare, squaresReplaced } from '../world/sf-facing.js';
+import { openPacked } from '../world/sf-packed.js';
 
 const CELL_M = 8;
 /** What stands this far over the street is a roof or a car park, and this far under it a cellar. */
@@ -78,6 +79,7 @@ function squareOf(mesh: Mesh, whole: BufferGeometry): Square | null {
 
 /** Every corner of a square, where it stands in the world. */
 function standingPoints({ mesh, whole }: Square): Float32Array {
+  openPacked(whole);
   const position = whole.getAttribute('position');
   const points = new Float32Array(position.count * 3);
   // Written out, because three's own way through a vector is several times slower, and this is

@@ -26,6 +26,7 @@ import {
 } from 'three';
 
 import { letGo, NearList } from './sf-near.js';
+import { openPacked, shutPacked } from './sf-packed.js';
 
 /** Directions a square is seen from. More would leave out a little more and keep more lists. */
 export const SIDES = 24;
@@ -283,7 +284,15 @@ export class CitySquare extends LOD {
     if (copy !== undefined) freeLists(copy);
   }
 
-  /** All of a copy, whatever part of it is being drawn right now. */
+  /** Packs the copy for close by until the camera is, on a device that keeps it packed. */
+  rest(): void {
+    for (const { isClose, whole } of this.copies) if (isClose) shutPacked(whole);
+  }
+
+  /**
+   * All of a copy, whatever part of it is being drawn right now. Who reads its corners, or draws
+   * it, calls `openPacked` first.
+   */
   wholeOf(mesh: Mesh): BufferGeometry {
     return this.copies.find((copy) => copy.mesh === mesh)?.whole ?? mesh.geometry;
   }
@@ -349,9 +358,11 @@ export class CitySquare extends LOD {
 function follow(copy: Copy, camera: Camera): void {
   const { mesh, whole } = copy;
   if (!mesh.visible) {
+    shutPacked(whole, copy.near?.geometry);
     dropNear(copy);
     return;
   }
+  openPacked(whole);
   if (copy.near === null) {
     const nowMs = performance.now();
     if (!mayMake(nowMs)) return;
