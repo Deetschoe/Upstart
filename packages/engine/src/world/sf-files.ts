@@ -7,10 +7,15 @@
  *
  * Kept free of three.js so that the menu can call it without waiting for the game's code.
  */
+import { deviceProfile } from '../render/device-profile.js';
 
 /** What `scripts/optimise-sf.mjs` made: the city to draw, and the ground and streets to use. */
 export const CITY_URL = '/content/sf/city.bin';
 export const GROUND_URL = '/content/sf/ground.bin';
+/** The same city cut up for a phone, by `scripts/sf-phone-city.mjs`. Only a published game has it. */
+export const PHONE_FOLDER = '/content/sf/phone/';
+/** Every square as it looks from afar. `sf-close.ts` fetches the others. */
+export const PHONE_CITY_URL = `${PHONE_FOLDER}start.bin`;
 /** What `scripts/sf-furniture.mjs` planted: see `sf-furniture.ts`. */
 export const FURNITURE_URL = '/content/sf/furniture.bin';
 /** The same for the city round the model, from `scripts/outer/furniture.mjs`. */
@@ -19,6 +24,10 @@ export const OUTER_FURNITURE_URL = '/content/sf/outer/furniture.bin';
 export const WAYS_URL = '/content/osm/san-francisco-ways.txt';
 /** What `sf-land-use.ts` reads, at the same time. */
 export const LAND_USE_URL = '/content/osm/san-francisco-land.txt';
+
+/** Where the first download of this device is. */
+export const cityUrl = (): string =>
+  deviceProfile().farCopyM === null ? CITY_URL : PHONE_CITY_URL;
 
 type Progress = (received: number, total: number | null) => void;
 
@@ -118,7 +127,7 @@ export async function fetchBytes(
 
 /** Starts downloading the city now, behind whatever else the page is loading. */
 export function warmSfPreview(signal: AbortSignal): void {
-  for (const url of [CITY_URL, GROUND_URL]) {
+  for (const url of [cityUrl(), GROUND_URL]) {
     if (warm.has(url)) {
       continue;
     }

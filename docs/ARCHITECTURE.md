@@ -394,8 +394,8 @@ last six. They belong in the repository:
 
 | File                      | Size    | Holds                                                                                      |
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `city.bin`                | 23.8 MB | The city in 500 m squares, each at three levels of detail, and the landmarks               |
-| `ground.bin`              | 2.5 MB  | Heights every 2 m, and what each of those cells is                                         |
+| `city.bin`                | 26.0 MB | The city in 500 m squares, each at three levels of detail, and the landmarks               |
+| `ground.bin`              | 2.6 MB  | Heights every 2 m, and what each of those cells is                                         |
 | `furniture.bin`           | 0.2 MB  | Where the trees, lamps, benches, bins and shelters stand                                   |
 | `addresses.txt`           | 0.3 MB  | House numbers along the streets, downloaded when the map's search is opened                |
 | `addresses-outer.txt`     | 0.3 MB  | The same for the rest of the city, from the ocean to Precita, right after it               |
@@ -707,7 +707,7 @@ one is built is in `career/entrance.ts`, and everything painted for it in `caree
 
 `pnpm build:static` writes a site to `deploy/site` that needs no server: the client, the
 Mission bake, `content/models`, `content/sf`, `content/companies`, the calibration, an edit file for every tile and
-`credits.txt`. Of the sounds it takes only those `scripts/sound-pack/recipe.json` marks `library`, and
+`credits.txt`, and the pieces of the city a phone starts with. Of the sounds it takes only those `scripts/sound-pack/recipe.json` marks `library`, and
 the game plays those in place of the rest (`audio/public-sounds.ts`); `pnpm build:static:all-sounds`
 takes them all. The chase music in `local/wanted-music/` is never taken, except by `pnpm build:static:own-music`. It has no authoring endpoints and no relay, so no Invite button either, unless
 `VITE_ROOMS_URL` says where the rooms are: see section 8. `node scripts/check-bundle-budget.mjs`
@@ -1103,6 +1103,15 @@ Built since Phase 0, and therefore no longer deferred:
   whoever reads their corners calls `openPacked` first; they are shut again 2 s later. On every
   device `render/give-back.ts` frees an unpacked file at once, which is the difference between the
   highest point while loading and what is kept.
+- **A phone starts with a fifth of the city.** `scripts/sf-phone-city.mjs` cuts `city.bin` into
+  `/content/sf/phone/`: `start.bin` (5.8 MB) has every square as it looks from afar and the true ones
+  under the houses of Alamo Square, and each other true square is a file of at most 0.3 MB.
+  `world/sf-close.ts` fetches those round the player, and the simple copy stands in until they come.
+  Nothing in the pieces is rounded again, `world/sf-phone-city.test.ts` holds them against the whole.
+  They are made by `pnpm build:static` and by the development server when asked, never committed, and
+  a phone whose server has none takes `city.bin`. A computer always does, and nothing of this runs
+  there. **On a phone a square's `levels[0]` may be its simple copy**: whoever wants the true one
+  asks `isFarthest`, and looks again later.
 - **A page a phone puts away.** `src/page-life.ts` saves when the page is hidden and keeps the place
   for this tab (`src/come-back.ts`), and the game goes on there if the browser threw the page away.
   A lost graphics context gets a cover, never a black picture: a computer waits four seconds for

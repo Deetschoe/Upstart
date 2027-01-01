@@ -38,6 +38,7 @@ import {
 } from 'three';
 
 import { CitySquare } from '../../world/sf-facing.js';
+import { isFarthest } from '../../world/sf-squares.js';
 import { openPacked } from '../../world/sf-packed.js';
 import { screenMaterial, type ScreenPass } from './screen-pass.js';
 
@@ -108,7 +109,8 @@ function standing(scene: Object3D): { mesh: Mesh; geometry: BufferGeometry }[] {
     if (!(node instanceof Mesh)) return;
     const { parent } = node;
     if (parent instanceof CitySquare) {
-      if (parent.levels[0]?.object === node) {
+      // A simple copy may have given its corners away, and its square is then on its way.
+      if (parent.levels[0]?.object === node && !isFarthest(node)) {
         found.push({ mesh: node, geometry: parent.wholeOf(node) });
       }
     } else if (!(parent instanceof LOD) || parent.levels[0]?.object === node) {

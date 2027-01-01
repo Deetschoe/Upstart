@@ -86,8 +86,12 @@ const MODELS_DIR = join(REPO_ROOT, 'content', 'models');
  */
 const FACE_DIR = join(REPO_ROOT, 'content', 'face');
 
+const CITY_FILE = join(REPO_ROOT, 'content', 'sf', 'city.bin');
+
 const BAKE_ROUTE = '/bake/';
 const FACE_ROUTE = '/face/';
+/** What a phone starts with, which is only made when the game is published. */
+const PHONE_CITY_ROUTE = '/content/sf/phone/';
 const DELTAS_ROUTE = '/api/deltas/';
 /** The catalogue of what is in the drop folder. */
 const MODELS_INDEX_ROUTE = '/api/models';
@@ -1114,10 +1118,58 @@ function generateTextures(): Plugin {
   };
 }
 
+/**
+ * Cuts the city up for a phone as `build-static.mjs` does, in memory and only once one asks: a phone
+ * on the same network, or a narrow window, goes the way it does in the published game.
+ */
+function servePhoneCity(): Plugin {
+  let made: Promise<ReadonlyMap<string, Buffer>> | null = null;
+  let madeOfMs = 0;
+  async function pieceOf(name: string): Promise<Buffer | null> {
+    const { mtimeMs } = await stat(CITY_FILE);
+    if (made === null || mtimeMs !== madeOfMs) {
+      madeOfMs = mtimeMs;
+      const { phoneCity } = await import('./sf-phone-city.mjs');
+      made = readFile(CITY_FILE).then(phoneCity);
+    }
+    return (await made).get(name) ?? null;
+  }
+  return {
+    name: 'upstart:serve-phone-city',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url ?? '';
+        if (!url.startsWith(PHONE_CITY_ROUTE)) {
+          next();
+          return;
+        }
+        const name = url.slice(PHONE_CITY_ROUTE.length).split('?')[0] ?? '';
+        const missing = (): void => {
+          // The game then takes the whole city, as it does from a server that has no pieces.
+          sendJson(res, 404, { error: `No such piece of the city: ${name}` });
+        };
+        pieceOf(name).then((bytes) => {
+          if (bytes === null) {
+            missing();
+            return;
+          }
+          res.statusCode = 200;
+          res.setHeader('content-type', 'application/octet-stream');
+          res.setHeader('content-length', bytes.length);
+          res.setHeader('cache-control', 'no-store');
+          res.end(req.method === 'HEAD' ? undefined : bytes);
+        }, missing);
+      });
+    },
+  };
+}
+
 export function upstartDevServer(): readonly Plugin[] {
   return [
     serveBake(),
     serveFace(),
+    servePhoneCity(),
     persistDeltas(),
     serveModels(),
     proxyScriptPrompts(),

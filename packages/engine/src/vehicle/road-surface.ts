@@ -14,6 +14,7 @@ import { LOD, Mesh, type BufferGeometry, type Object3D } from 'three';
 import type { NearSquares } from '../outer/city.js';
 import { CitySquare, squaresReplaced } from '../world/sf-facing.js';
 import { openPacked } from '../world/sf-packed.js';
+import { isFarthest } from '../world/sf-squares.js';
 
 const CELL_M = 8;
 /** What stands this far over the street is a roof or a car park, and this far under it a cellar. */
@@ -62,6 +63,8 @@ function squaresOf(root: Object3D): Square[] {
     if (!(node instanceof Mesh)) return;
     const { parent } = node;
     if (parent instanceof LOD && parent.levels[0]?.object !== node) return;
+    // Alone in its square it stands in for one that will be `streamed`, and has no streets of its own.
+    if (parent instanceof CitySquare && isFarthest(node)) return;
     const whole = parent instanceof CitySquare ? parent.wholeOf(node) : node.geometry;
     const square = squareOf(node, whole);
     if (square !== null) squares.push(square);
@@ -211,11 +214,11 @@ function heightIn(corners: Float32Array, from: number, x: number, z: number): nu
 
 /**
  * @param city Whatever is drawn right now, or null while there is no such city.
- * @param streamed What has been put up round it so far. See `outer/city.ts`.
+ * @param streamed What has been put up in it and round it so far. See `outer/city.ts` and `world/sf-close.ts`.
  */
 export function createRoadSurface(
   city: () => Object3D | null,
-  streamed: () => NearSquares | null = () => null,
+  streamed: () => readonly NearSquares[] = () => [],
 ): RoadSurface {
   let known: Object3D | null = null;
   let fixed: Square[] = [];
@@ -241,14 +244,15 @@ export function createRoadSurface(
       for (const [mesh, square] of passing) passing.set(mesh, follow(square));
       squares = [...fixed, ...passing.values()];
     }
-    if (root === known && (near?.version ?? 0) === version) return;
+    const now = near.reduce((sum, one) => sum + one.version, 0);
+    if (root === known && now === version) return;
     if (root !== known) fixed = root === null ? [] : squaresOf(root);
     known = root;
-    version = near?.version ?? 0;
+    version = now;
     for (const mesh of passing.keys()) {
-      if (near?.meshes.has(mesh) !== true) passing.delete(mesh);
+      if (!near.some(({ meshes }) => meshes.has(mesh))) passing.delete(mesh);
     }
-    for (const mesh of near?.meshes ?? []) {
+    for (const mesh of near.flatMap(({ meshes }) => [...meshes])) {
       if (passing.has(mesh)) continue;
       const { parent } = mesh;
       const square = squareOf(

@@ -409,7 +409,8 @@ function findPlain(scene: Object3D): Mesh | null {
   let found: Mesh | null = null;
   scene.traverse((node) => {
     if (found !== null || !(node instanceof CitySquare)) return;
-    const plain = node.levels[1]?.object;
+    // On a phone it may be the only one so far.
+    const plain = (node.levels[1] ?? node.levels[0])?.object;
     if (!(plain instanceof Mesh)) return;
     const whole = node.wholeOf(plain);
     if (whole.boundingBox === null) whole.computeBoundingBox();

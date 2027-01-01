@@ -11,8 +11,11 @@
  *   content/sf/city.bin     500 m squares, each with two simpler copies for the distance
  *   content/sf/ground.bin   how high the ground is and where the roads are
  *
- * which come to 24 MB and need only unpacking. What is behind the camera is not drawn, and what
+ * which come to 28 MB and need only unpacking. What is behind the camera is not drawn, and what
  * is further off than `AWAY_M` is drawn from a copy.
+ *
+ * A phone begins with 6 MB in place of the first: the city as it looks from afar. The squares round
+ * the player come one at a time. See `sf-close.ts`.
  *
  * If either is missing, or was made for another calibration than the one in `content/georef/`,
  * the development server has the original, and `sf-source.ts` prepares it on the spot: slow, but
@@ -38,8 +41,9 @@ import { raiseVictorians } from '../alamo/victorians.js';
 import { openOuterCity, type OuterCity } from '../outer/city.js';
 import { OUTER_BOX } from '../outer/ground.js';
 import { deviceProfile } from '../render/device-profile.js';
+import { openCloseSquares, type CloseSquares } from './sf-close.js';
 import { CitySquare } from './sf-facing.js';
-import { CITY_URL, GROUND_URL, LAND_USE_URL, WAYS_URL, fetchBytes } from './sf-files.js';
+import { CITY_URL, GROUND_URL, LAND_USE_URL, WAYS_URL, cityUrl, fetchBytes } from './sf-files.js';
 import { decodeSfGround, isSfGround } from './sf-ground.js';
 import type { SfHeightfield } from './sf-heightfield.js';
 import { raiseSkyline } from './sf-skyline.js';
@@ -90,6 +94,8 @@ export interface SfPreview {
   readonly isRoad: (x: number, z: number) => boolean;
   /** The city round the model, which comes a square at a time, or null when it is not there. */
   readonly outer: OuterCity | null;
+  /** What is still to come of the model itself on a phone, or null when all of it is here. */
+  readonly close: CloseSquares | null;
   /** Removes it from the scene and frees every buffer it owns. */
   dispose(): void;
 }
@@ -99,6 +105,8 @@ export interface LoadSfPreviewOptions {
   readonly modelUrl: string;
   /** Where the fitted calibration is served from. */
   readonly georefUrl: string;
+  /** Where the player will stand, for a phone to have that part complete when the game opens. */
+  readonly startAt?: { readonly x: number; readonly z: number };
   /** Called with 0..1 as the model downloads, or with `null` when the length is unknown. */
   readonly onProgress?: (fraction: number | null) => void;
   readonly signal?: AbortSignal;
@@ -190,6 +198,18 @@ interface City {
   readonly isRoad: (x: number, z: number) => boolean;
 }
 
+/** What this device begins with, or the whole city from a server that has not cut it up. */
+async function fetchCity(
+  signal: AbortSignal | undefined,
+  onProgress: (received: number, total: number | null) => void,
+): Promise<ArrayBuffer | null> {
+  for (const url of new Set([cityUrl(), CITY_URL])) {
+    const bytes = await fetchBytes(url, signal, onProgress);
+    if (bytes !== null && isGzip(bytes)) return bytes;
+  }
+  return null;
+}
+
 /** The prepared city, or null when there is none for this calibration. */
 async function loadPrepared(
   georefLoad: Promise<SfGeoref>,
@@ -218,8 +238,8 @@ async function loadPrepared(
   // Each unpacked as it comes, and nothing here holds on to the packed one: that is 26 MB.
   const [georef, file, ground] = await Promise.all([
     georefLoad,
-    fetchBytes(CITY_URL, signal, report(0)).then((bytes) =>
-      bytes !== null && isGzip(bytes) ? unpackCity(bytes, deviceProfile().forgets) : null,
+    fetchCity(signal, report(0)).then((bytes) =>
+      bytes !== null ? unpackCity(bytes, deviceProfile().forgets) : null,
     ),
     fetchBytes(GROUND_URL, signal, report(1)).then((bytes) =>
       bytes !== null && isSfGround(bytes) ? decodeSfGround(bytes) : null,
@@ -332,6 +352,8 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
   // After the squares: it asks which of them would have been drawn from afar.
   root.add(raiseSkyline(squares, materials, outer?.landAt ?? null));
   for (const square of squares) square.rest();
+  const close = openCloseSquares(squares, materials);
+  if (options.startAt !== undefined) await close?.arrive(options.startAt.x, options.startAt.z);
 
   return {
     root,
@@ -345,9 +367,11 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
     heightfield: outer?.ground.field ?? heightfield,
     isRoad: outer?.ground.isRoad ?? isRoad,
     outer,
+    close,
     triangles: Math.round(triangles),
     dispose(): void {
       victorians?.dispose();
+      close?.dispose();
       outer?.dispose();
       disposeOf(root);
       for (const material of materials) material.dispose();

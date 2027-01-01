@@ -764,6 +764,8 @@ const SF_CAMERA_NEAR_M = 0.5;
 const SF_CAMERA_FAR_M = 3600;
 /** Longer than this nobody is kept in the dark for the ground of a street. */
 const GROUND_WAIT_MS = 10_000;
+/** And for the houses, whose simple copies stand there meanwhile. */
+const HOUSES_WAIT_MS = 4000;
 
 /**
  * Where the haze starts and ends, in metres, and what colour it is.
@@ -1465,7 +1467,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const roadSurface = createRoadSurface(
     () => sfPreview?.root ?? null,
-    () => sfPreview?.outer?.near ?? null,
+    () => [sfPreview?.outer, sfPreview?.close].flatMap((part) => part?.near ?? []),
   );
   /** When the roads ahead were last seen to. */
   let roadsReadyMs = 0;
@@ -2348,11 +2350,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   function standNear({ x, z }: Start, stand: () => void): void {
     stand();
-    const outer = sfPreview?.outer ?? null;
-    if (outer === null || outer.isReady(x, z, STREET_REACH_M)) return;
+    const { outer = null, close = null } = sfPreview ?? {};
+    const isFirm = outer?.isReady(x, z, STREET_REACH_M) ?? true;
+    if ((close?.isReady(x, z) ?? true) && isFirm) return;
     mapTrip.run(
       () => {
-        if (sfPreview?.outer === outer && health > 0 && mode === 'onFoot') stand();
+        if ((sfPreview?.outer ?? null) === outer && health > 0 && mode === 'onFoot') stand();
       },
       groundComesAt(x, z, STREET_REACH_M),
     );
@@ -2554,6 +2557,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       preview = await loadSfPreview({
         modelUrl: SF_MODEL_URL,
         georefUrl: SF_GEOREF_URL,
+        startAt: cityStart,
         signal,
         onProgress: (fraction) => {
           if (fraction === null) {
@@ -4005,10 +4009,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** For a fade: whether the ground of a far part of town has come, or is not going to. */
   function groundComesAt(x: number, z: number, roundM?: number): () => boolean {
-    const outer = sfPreview?.outer ?? null;
+    const { outer = null, close = null } = sfPreview ?? {};
     const askedMs = performance.now();
-    return () =>
-      outer === null || outer.isReady(x, z, roundM) || performance.now() - askedMs > GROUND_WAIT_MS;
+    return () => {
+      const waitMs = performance.now() - askedMs;
+      const isFirm = outer === null || outer.isReady(x, z, roundM) || waitMs > GROUND_WAIT_MS;
+      // Where a phone has only the simple houses so far, a moment more in the dark brings the rest.
+      return (close === null || close.isReady(x, z) || waitMs > HOUSES_WAIT_MS) && isFirm;
+    };
   }
 
   /**
@@ -4017,8 +4025,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   function stepOuterCity(): void {
     const outer = sfPreview?.outer ?? null;
-    if (outer === null) return;
     const { x, z } = player.position;
+    sfPreview?.close?.step(x, z, held);
+    if (outer === null) return;
     outer.step(x, z, held);
     if (mapTrip.busy || travelling || outer.isReady(x, z)) return;
     // Under the street, a train is faster than any download. The ground is for the way up.
@@ -4449,6 +4458,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           const preview = await loadSfPreview({
             modelUrl: SF_MODEL_URL,
             georefUrl: SF_GEOREF_URL,
+            startAt: cityStart,
             signal: load.signal,
             onProgress: (fraction) => {
               travelCover.progress(fraction);

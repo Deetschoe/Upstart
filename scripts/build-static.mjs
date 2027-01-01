@@ -23,6 +23,8 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promi
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { START, writePhoneCity } from './sf-phone-city.mjs';
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const STATIC = join(ROOT, 'deploy', 'site');
 /** The city, and the script that writes each part. The 88 MB original stays at home. */
@@ -90,6 +92,11 @@ const isPublished = (path) =>
 for (const [from, to] of FOLDERS) {
   await cp(join(ROOT, from), join(STATIC, to), { recursive: true, filter: isPublished });
 }
+
+const phone = await writePhoneCity(
+  await readFile(join(ROOT, 'content', 'sf', 'city.bin')),
+  join(STATIC, 'content', 'sf', 'phone'),
+);
 
 /** `scripts/sound-pack/music.py` cuts these, and they are out of git. Never copied unless asked for. */
 if (process.argv.includes('--own-music')) {
@@ -201,6 +208,7 @@ for (const { parentPath, name } of files) {
 }
 
 console.log(`${files.length} files written to ${STATIC}`);
+console.log(`A phone starts with ${((phone.get(START) ?? 0) / 1e6).toFixed(1)} MB of the city.`);
 console.log(
   hasAllSounds
     ? 'With every sound, those from kits and loose folders included.'

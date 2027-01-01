@@ -21,6 +21,7 @@ import { forgetBatch } from '../render/let-go.js';
 import { withSfDetail } from '../render/sf-shader.js';
 import { CitySquare } from '../world/sf-facing.js';
 import { markParts } from '../world/sf-parts.js';
+import { isFarthest } from '../world/sf-squares.js';
 import { buildCopy, COPIES } from './houses.js';
 import { type Plot, PLOTS } from './plots.js';
 import { ParkGround } from './park-ground.js';
@@ -200,7 +201,8 @@ export function raiseVictorians(root: Object3D): Victorians | null {
   for (const square of root.children) {
     if (!(square instanceof CitySquare)) continue;
     const whole = square.levels[0]?.object;
-    if (!(whole instanceof Mesh) || !isNear(square)) continue;
+    // On a phone the squares round these may have only their simple copy so far. See `sf-close.ts`.
+    if (!(whole instanceof Mesh) || isFarthest(whole) || !isNear(square)) continue;
     squares.push(square);
     ground.add(whole as Mesh<BufferGeometry>);
     for (const plot of clearPlots(whole as Mesh<BufferGeometry>, find)) owners.set(plot, square);
