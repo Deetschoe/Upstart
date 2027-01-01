@@ -16,6 +16,7 @@ const FULL: Readonly<Record<string, Partial<TouchView>>> = {
   car: { place: 'driving', seat: 'car', skipTo: 'Work' },
   bike: { place: 'driving', seat: 'bike' },
   passenger: { place: 'driving', seat: 'passenger' },
+  cab: { place: 'driving', seat: 'cab' },
   flying: { place: 'flying' },
   dead: { isDead: true, mayStartAgain: true },
   builder: { place: 'builder' },
@@ -78,6 +79,11 @@ describe('the buttons under the right thumb', () => {
 
   it('leaves out what a passenger, a sitter and a full hand cannot do', () => {
     expect(names({ place: 'driving', seat: 'passenger' })).not.toContain('gas');
+    const cab = { place: 'driving', seat: 'cab' } as const;
+    expect(names(cab)).toEqual(['lookBack']);
+    expect(topSpots(view(cab))).toEqual([]);
+    expect(sheetRows(view(cab))).toEqual([]);
+    expect(sheetRows(view({ ...cab, maySlow: true })).map((row) => row.name)).toEqual(['slowTime']);
     expect(names({ isStill: true })).toEqual([]);
     expect(names({ isRiding: true, mayFly: true })).toEqual([]);
     expect(sheetRows(view({ isRiding: true })).map((row) => row.name)).toContain('lookBack');

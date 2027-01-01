@@ -386,7 +386,8 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
     const { base, knobX, knobY, isRunning } = hands.stick;
     const { clientWidth, clientHeight } = root;
     const at = base ?? restingPlace(clientWidth, clientHeight);
-    const isUseful = view.place !== 'menu' && !view.isDead && view.seat !== 'passenger';
+    const isUseful =
+      view.place !== 'menu' && !view.isDead && view.seat !== 'passenger' && view.seat !== 'cab';
     const next = `${String(isUseful)} ${String(base === null)} ${String(isRunning)} ${[at.x, at.y, knobX, knobY].map((n) => n.toFixed(1)).join(' ')}`;
     if (next === stickDrawn) return;
     stickDrawn = next;
@@ -436,7 +437,9 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
       for (const node of buttons.values()) if (!shown.has(node)) node.hidden = true;
       // The finger stays where a button was, but it does not go on pressing it.
       for (const [id, { node }] of holders) if (node.hidden) lift(id);
-      drawSheet(sheetRows(view));
+      const rows = sheetRows(view);
+      dots.hidden = rows.length === 0;
+      drawSheet(rows);
     },
 
     gauge(name, share) {

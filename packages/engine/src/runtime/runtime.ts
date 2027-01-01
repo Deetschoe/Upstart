@@ -5238,12 +5238,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return (layers?.room ?? null) !== null || health <= 0 ? 'indoors' : 'onFoot';
   }
 
+  /** In a Waymore: everything waits like behind a panel, but there is a street to look at. */
+  const isInCab = (): boolean =>
+    layers?.inSeat === true &&
+    layers.busy &&
+    layers.room === null &&
+    mode === 'onFoot' &&
+    !travelling &&
+    !mapTrip.busy;
+
   /** The same for fingers, for whom a map or a line being typed is a panel like any other. */
   function touchPlace(isPhoneInUse: boolean): TouchPlace {
     if (map.open || chat.open || inventoryScreen.open || pauseMenu.open || held) return 'menu';
     if (builder.active) return 'builder';
     // The one thing that can be open and leaves the legs something to do.
     if (isPhoneInUse) return mode === 'onFoot' ? 'indoors' : 'driving';
+    if (isInCab()) return 'driving';
     return padContext();
   }
 
@@ -5277,7 +5287,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const inHand = quickBar.held;
     const isBuilding = isWalking && (gamemode.mode === 'creative' || inHand === 'building');
     view.place = touchPlace(isPhoneInUse);
-    view.seat = isWalking ? 'foot' : mode === 'passenger' ? 'passenger' : riding === 'bike' ? 'bike' : 'car'; // prettier-ignore
+    view.seat = isInCab() ? 'cab' : isWalking ? 'foot' : mode === 'passenger' ? 'passenger' : riding === 'bike' ? 'bike' : 'car'; // prettier-ignore
     view.isDead = health <= 0;
     view.mayStartAgain = mayRespawn();
     view.isStill = layers?.isSittingDown === true || layers?.isSteering === true;
