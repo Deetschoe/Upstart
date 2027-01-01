@@ -66,6 +66,7 @@ const STYLE = `
 [data-touch] .up-post-cross .up-post-plate{height:19px;padding:0 6px;${plate(1)}}
 [data-touch] .up-post svg{width:36px;height:36px}
 @media (orientation:portrait){[data-touch] .up-post{top:calc(184px + var(--sa-t));right:calc(66px + var(--sa-r))}}
+@media (orientation:portrait) and (min-width:371px){[data-touch] .upc[data-size=stack]:not([hidden]):has(.upc-tab:not([hidden]))~.up-post{top:calc(217px + var(--sa-t))}}
 @media (orientation:landscape) and (max-width:640px){[data-touch] .up-post-cross{display:none}}
 @media (prefers-reduced-motion:reduce){.up-post,.up-post-plate{transition:none!important}}
 `;

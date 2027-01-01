@@ -15,7 +15,7 @@ const STYLE = `
 @media (min-width:700px) and (max-width:1059px){.up-wanted{top:88px}}
 [data-touch] .up-wanted{top:calc(82px + var(--sa-t));right:auto;left:50%;margin-left:-62px}
 @media (orientation:landscape) and (max-width:640px){[data-touch] .up-wanted{top:calc(12px + var(--sa-t));left:auto;right:calc(228px + var(--sa-r))}}
-@media (orientation:portrait){[data-touch] .up-wanted{top:calc(252px + var(--sa-t));left:auto;right:calc(10px + var(--sa-r))}}
+@media (orientation:portrait){[data-touch] .up-wanted{zoom:.85;top:calc(4px + var(--sa-t));left:auto;right:calc(84px + var(--sa-r))}}
 .up-wanted[data-is-off]{transform:translateY(-54px);opacity:0;visibility:hidden;transition:transform .3s ease-in,opacity .3s,visibility 0s .3s}
 .up-wanted span{position:relative;display:grid;place-items:center;width:22px;height:22px;color:${INK}}
 .up-wanted span .up-icon{opacity:.26}
