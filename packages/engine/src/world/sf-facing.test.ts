@@ -11,7 +11,9 @@ import {
 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CitySquare, LEVELS_M, RINGS_M, SIDES, facingIndex, viewOf } from './sf-facing.js';
+import { profileFor } from '../render/device-profile.js';
+import { CitySquare, LEVELS_M, RINGS_M, SIDES, facingIndex, furtherFrom, viewOf } from './sf-facing.js'; // prettier-ignore
+import { AWAY_M, FAR_SLACK } from './sf-squares.js';
 
 const middle = new Vector3(1000, 50, -2000);
 /** A house at the corner of its square, turned a little, as the streets are. */
@@ -199,5 +201,25 @@ describe('the walls of a distant square', () => {
     expect(isSimpleFrom(120, 650)).toBe(true);
     expect(isSimpleFrom(8, 650)).toBe(false);
     expect(camera.zoom).toBe(1);
+  });
+});
+
+describe('the simple copy of a square seen from above its roofs', () => {
+  const corner = Math.hypot(250, 250);
+
+  it('is never the one somebody stands on, on any device', () => {
+    for (const shortSide of [375, 393, 744, 1024]) {
+      const { farCopyM } = profileFor({ isTouch: true, shortSide, memoryGb: undefined });
+      const takesOverM = farCopyM ?? Infinity;
+      for (const aboveM of [0, 40, 60, 80, 300]) {
+        expect((takesOverM * (1 - FAR_SLACK)) / furtherFrom(aboveM, takesOverM)).toBeGreaterThan(corner); // prettier-ignore
+      }
+    }
+  });
+
+  it('comes at half the distance where there is room for it, as on a computer', () => {
+    expect(furtherFrom(20, AWAY_M[1])).toBe(1);
+    expect(furtherFrom(100, AWAY_M[1])).toBe(2);
+    expect(furtherFrom(100)).toBe(2);
   });
 });
