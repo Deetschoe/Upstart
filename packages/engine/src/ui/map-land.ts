@@ -442,10 +442,11 @@ export function createMapLand(): MapLand {
     const wants = windowOf(look, wide / high);
     const perM = look.spanM / Math.min(wide, SHARP_MAX);
     const roughM = perM * roughBy();
-    const isRoughGood = roughM < ROUGH_MOST_M;
-    // Close to, what is looked at goes first: the world is a blur from there.
+    const { isPhone } = deviceProfile();
+    const isRoughGood = !isPhone || roughM < ROUGH_MOST_M;
+    // Close to, what a phone looks at goes first: the world is a blur from there.
     const isStill = stillMs >= SETTLE_MS;
-    if (!isWhole(all) && !(isStill && isRoughGood)) {
+    if (!isWhole(all) && !(isPhone && isStill && isRoughGood)) {
       return sample(all, source, untilMs);
     }
     if (isStill && (sharp === null || !same(sharp.bounds, wants))) {
@@ -491,9 +492,9 @@ export function createMapLand(): MapLand {
       const { bounds, heightAt } = source;
       // A phone has no eleven megabytes for a map in a pocket.
       const { isPhone } = deviceProfile();
-      if (performance.now() - lookedAtMs > SHUT_MS) {
+      if (isPhone && performance.now() - lookedAtMs > SHUT_MS) {
         forget();
-        if (isPhone) city = giveBack(city);
+        city = giveBack(city);
       }
       if (heightAt === null || bounds === null || source.isHere?.() === false) return;
       if (key === source.key && isWhole(isPhone ? world : city)) return;
@@ -509,12 +510,15 @@ export function createMapLand(): MapLand {
       const pasteAll = (): void => {
         const isOurs = source.heightAt !== null && key === source.key;
         const footZ = mapWorldZ(view, high);
-        const isPlain =
-          source.key === 'sf' &&
-          !(isOurs && isEnough(world, footZ) && !isSmear(world, view, ratio));
+        // A computer has the world within a blink, and shows the blur of it until then.
+        const { isPhone } = deviceProfile();
+        const isThere = isPhone ? isEnough(world, footZ) : world !== null && world.row > 0;
+        const isBlur = isPhone && world !== null && isSmear(world, view, ratio);
+        const isPlain = source.key === 'sf' && !(isOurs && isThere && !isBlur);
         if (isPlain) paintCoast(ctx, view);
         if (!isOurs) return;
-        for (const each of [isPlain ? null : world, city, rough, sharp]) {
+        if (!isPlain && isThere && world !== null) paste(ctx, world, view);
+        for (const each of [city, rough, sharp]) {
           if (isEnough(each, footZ)) paste(ctx, each, view);
         }
       };

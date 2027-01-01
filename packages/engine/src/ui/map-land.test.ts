@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as Profile from '../render/device-profile.js';
 import { isOnCoast } from './coast.js';
 import { createMapLand, type MapCanvas, type MapSource } from './map-land.js';
 import { mapViewFor, windowOf } from './map-view.js';
+
+const device = vi.hoisted(() => ({ isPhone: true }));
+vi.mock('../render/device-profile.js', async (importOriginal) => {
+  const real = await importOriginal<typeof Profile>();
+  const phone = real.profileFor({ isTouch: true, shortSide: 393, memoryGb: undefined });
+  const computer = real.profileFor({ isTouch: false, shortSide: 900, memoryGb: undefined });
+  return { ...real, deviceProfile: () => (device.isPhone ? phone : computer) };
+});
 
 interface Sheet {
   width: number;
@@ -64,6 +73,7 @@ const view = mapViewFor(windowOf(look, 0.5), 300, 600);
 
 beforeEach(() => {
   [sheets, laid, feet, nowMs] = [[], [], [], 0];
+  device.isPhone = true;
   vi.stubGlobal('document', { createElement: sheet });
   vi.useFakeTimers();
   vi.spyOn(performance, 'now').mockImplementation(() => nowMs);
@@ -129,6 +139,29 @@ describe('the land of the map', () => {
     land.paint(source, look, view, canvas);
     expect(laid.length).toBeGreaterThan(0);
     for (const each of laid) expect(each.width).toBeGreaterThan(0);
+  });
+});
+
+describe('the land of the map on a computer', () => {
+  beforeEach(() => {
+    device.isPhone = false;
+  });
+
+  it('shows the world from the first rows of it', () => {
+    const land = createMapLand();
+    land.grow(source, look, canvas, 1000, 3);
+    land.paint(source, look, view, canvas);
+    expect(laid).toHaveLength(1);
+    expect(laid[0]?.rows).toBeLessThan(laid[0]?.height ?? 0);
+  });
+
+  it('keeps what it has for the next look', () => {
+    const land = createMapLand();
+    for (let frame = 0; frame < 4000; frame += 1) land.grow(source, look, canvas, 1000, 3);
+    const open = held();
+    nowMs += 2000;
+    land.prepare(source);
+    expect(held()).toBe(open);
   });
 });
 
