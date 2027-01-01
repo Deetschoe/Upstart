@@ -28,8 +28,12 @@ import {
   type Material,
 } from 'three';
 
+import { deviceProfile } from '../render/device-profile.js';
+import { forgetOnceSent } from '../render/let-go.js';
 import { isBehindHills, type LandAt, type Roofs } from './behind-hills.js';
 import { facingList, madeIn, mayMake, viewOf, type FacingList } from './sf-facing.js';
+import { isFarthest } from './sf-squares.js';
+import { isAskedFor } from './sf-asked.js';
 
 /** Three squares to a side, as `scripts/outer/bake.mjs` puts them in a file. */
 const BLOCK_M = 1500;
@@ -109,6 +113,14 @@ function gathered(meshes: readonly Mesh[], origin: Vector3, step: Vector3): Buff
   return together;
 }
 
+/** What is left of a copy that its block draws from now on: how large it is. */
+function husk({ boundingBox, boundingSphere }: BufferGeometry): BufferGeometry {
+  const empty = new BufferGeometry();
+  empty.boundingBox = boundingBox;
+  empty.boundingSphere = boundingSphere;
+  return empty;
+}
+
 /** Up to nine squares that are drawn together once they are far enough away. */
 export class SkylineBlock extends LOD {
   private readonly members: Member[] = [];
@@ -186,7 +198,9 @@ export class SkylineBlock extends LOD {
         view: HIDDEN,
       });
       mesh.layers.disableAll();
+      if (deviceProfile().forgets && !isAskedFor(box)) mesh.geometry = husk(geometry);
     }
+    forgetOnceSent(corners);
     corners.setIndex(new BufferAttribute(this.list, 1).setUsage(DynamicDrawUsage));
     corners.boundingSphere = new Sphere();
     this.drawn = new Mesh(corners, materials);
@@ -304,7 +318,7 @@ export function raiseSkyline(
   const blocks = new Map<string, Mesh[]>();
   for (const { levels, matrixWorld } of squares) {
     const farthest = levels.at(-1)?.object;
-    if (levels.length < 3 || !(farthest instanceof Mesh)) continue;
+    if (!(farthest instanceof Mesh) || !isFarthest(farthest)) continue;
     const { x, z } = eye.setFromMatrixPosition(matrixWorld);
     const key = `${String(Math.floor(x / BLOCK_M))}_${String(Math.floor(z / BLOCK_M))}`;
     blocks.set(key, [...(blocks.get(key) ?? []), farthest]);

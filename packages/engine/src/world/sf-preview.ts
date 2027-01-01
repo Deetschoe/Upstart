@@ -44,6 +44,7 @@ import { raiseSkyline } from './sf-skyline.js';
 import {
   cityMaterials,
   disposeOf,
+  forgetSquare,
   inSquares,
   isFarthest,
   levelOf,
@@ -211,23 +212,21 @@ async function loadPrepared(
     }
     onProgress?.(Math.min(1, had / all));
   };
-  const [georef, packed, ground] = await Promise.all([
+  // Each unpacked as it comes, and nothing here holds on to the packed one: that is 26 MB.
+  const [georef, file, ground] = await Promise.all([
     georefLoad,
-    fetchBytes(CITY_URL, signal, report(0)),
-    fetchBytes(GROUND_URL, signal, report(1)),
+    fetchBytes(CITY_URL, signal, report(0)).then((bytes) =>
+      bytes !== null && isGzip(bytes) ? unpackCity(bytes) : null,
+    ),
+    fetchBytes(GROUND_URL, signal, report(1)).then((bytes) =>
+      bytes !== null && isSfGround(bytes) ? decodeSfGround(bytes) : null,
+    ),
   ]);
-  if (packed === null || ground === null || !isGzip(packed) || !isSfGround(ground)) {
+  if (file === null || ground === null || !sameGeoref(file.userData['transform'], georef)) {
+    if (file !== null) disposeOf(file);
     return null;
   }
-
-  const [file, { heightfield, isRoad }] = await Promise.all([
-    unpackCity(packed),
-    decodeSfGround(ground),
-  ]);
-  if (!sameGeoref(file.userData['transform'], georef)) {
-    disposeOf(file);
-    return null;
-  }
+  const { heightfield, isRoad } = ground;
   return { root: inSquares(file), heightfield, isRoad };
 }
 
@@ -303,6 +302,7 @@ export async function loadSfPreview(options: LoadSfPreviewOptions): Promise<SfPr
       (copy) => copy instanceof Mesh && !isFarthest(copy),
     ) as Mesh[];
     square.settle(copies, copies.find(({ name }) => levelOf(name) === 0) ?? null);
+    for (const copy of copies) forgetSquare(copy);
   }
   const box = new Box3();
   let triangles = 0;

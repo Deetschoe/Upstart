@@ -1428,6 +1428,13 @@ and the two can never disagree. `F3` is only a control if you already know it ex
 a laptop it is a chord behind a function-key row; the panel is where it is discoverable and
 the key is where it is fast.
 
+### On a phone
+
+The first tap starts the sound and, where the browser allows it, full screen in landscape. An iPhone
+does not: there the game is played in the page, or from the home screen without Safari's bars. The
+screen stays on while playing, but not over the pause menu. A call or another app pauses picture and
+sound and saves the game. If the phone has closed the page by then, the game goes on where the player stood.
+
 ### Accessibility
 
 Three settings, in their own section of the panel under a rule and a heading, because they are

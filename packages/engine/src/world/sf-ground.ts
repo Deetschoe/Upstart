@@ -9,6 +9,7 @@
  *
  * Heights are kept in steps of {@link STEP_M}, in memory too, which halves what the grid holds.
  */
+import { giveBack } from '../render/give-back.js';
 import type { SfHeightfield } from './sf-heightfield.js';
 
 /** 3 cm: a fifth of a kerb, and half of that is the most a foot can be out by. */
@@ -126,6 +127,7 @@ export async function decodeSfGround(file: ArrayBuffer): Promise<SfGround> {
     }
   }
   const roads = plain.slice(cells * 2);
+  giveBack(plain.buffer);
 
   return {
     heightfield: {

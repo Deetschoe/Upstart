@@ -16,6 +16,7 @@ import {
   skylineLight,
   createVoiceSettings,
   createWallet,
+  deviceProfile,
   standardMenuSettings,
   voiceLineUrl,
   voiceMenuRows,
@@ -32,8 +33,12 @@ import {
 } from '@upstart/engine';
 import { loadCareerSummary, shortDateOf } from '@upstart/game';
 
+import { takeComeback, type Comeback } from './come-back.js';
 import { isNewPlayer, isUnderWay, noteFirstVisit } from './first-visit.js';
-import { bringOldSaves, browserStorage } from './old-saves.js';
+import { coverPicture } from './lost-picture.js';
+import { bringOldSaves, browserStorage, tabStorage } from './old-saves.js';
+import { createOnPhone } from './on-phone.js';
+import { createPageLife, type InPlay } from './page-life.js';
 
 import type { Disposable, Game } from './game.js';
 
@@ -142,6 +147,50 @@ function quitToMenu(): void {
   window.location.assign(window.location.pathname);
 }
 
+/** How long a computer has to give a lost picture back. It mostly does within a second. */
+const PICTURE_PATIENCE_MS = 4000;
+
+/** What this page had to stop in the middle of, if anything. Asked for once. */
+const back = takeComeback(tabStorage(), Date.now());
+
+const life = createPageLife({
+  page: window,
+  tab: tabStorage(),
+  back,
+  patienceMs: deviceProfile().forgets ? 0 : PICTURE_PATIENCE_MS,
+  cover: coverPicture,
+  startOver: () => {
+    window.location.reload();
+  },
+  toMenu: quitToMenu,
+});
+
+let isPlaying = false;
+const onPhone = deviceProfile().isPhone
+  ? createOnPhone({ page: window, isPlaying: () => isPlaying })
+  : null;
+
+/** The game is in the player's hands: from here on it is worth keeping, and the screen stays on. */
+function noteInPlay(game: Game, mode: SessionMode, save: () => void): void {
+  life.setGame({
+    mode,
+    where: () => {
+      const body = game.runtime.localSnapshot();
+      if (body === null) return null;
+      const { position, rotation } = body;
+      const headingRad = 2 * Math.atan2(rotation.y, rotation.w);
+      return { x: position.x, z: position.z, headingRad };
+    },
+    save,
+  });
+  isPlaying = true;
+  onPhone?.update();
+  game.runtime.onPauseChange((isOpen) => {
+    isPlaying = !isOpen;
+    onPhone?.update();
+  });
+}
+
 /** Where the story stands, for the menu's "Continue". `null` before there is anything to lose. */
 function storyProgress(): StoryProgress | null {
   const save = loadStorySave(
@@ -179,15 +228,23 @@ function menuProgress(): MenuProgress {
   };
 }
 
+interface LoadedGame {
+  readonly game: Game;
+  readonly mode: SessionMode;
+  /** Writes down what is not written the moment it happens. */
+  save(): void;
+}
+
 /** Builds the chosen game under the menu, and takes it down again if the player cancels. */
 async function loadGame(
   container: HTMLElement,
   identity: PlayerIdentity,
   pictures: PictureStore,
   choice: MenuChoice,
+  backAt: Comeback['at'],
   report: (progress: LoadProgress) => void,
   signal: AbortSignal,
-): Promise<Game> {
+): Promise<LoadedGame> {
   const { mode } = choice;
   const isInCity = mode === 'career' || mode === 'free';
   if (isInCity) {
@@ -204,6 +261,7 @@ async function loadGame(
     pictures,
     session: mode,
     ...(work === null ? {} : { work }),
+    ...(backAt === null ? {} : { backAt }),
     held: true,
     onQuit: quitToMenu,
   });
@@ -230,14 +288,24 @@ async function loadGame(
   if (mode === 'story') {
     game.runtime.beginStory(choice.startOver);
   }
-  return game;
+  return {
+    game,
+    mode,
+    save: () => {
+      work?.keep();
+    },
+  };
 }
 
 /** The main menu, from its first frame to the first frame of play. */
 async function playFromMenu(container: HTMLElement, pictures: PictureStore): Promise<Game> {
   let identity = await resolveIdentity(pictures);
   await pictures.load(picturesIn(figureOf(identity).look));
-  let game: Game | null = null;
+  let game: LoadedGame | null = null;
+  const startMode = back?.mode ?? requestedMode;
+  /** For the first start only: whoever cancels it and chooses again begins where one begins. */
+  let backAt = back?.at ?? null;
+  let loading: InPlay | null = null;
 
   // The same saved settings the runtime reads when it is built. There is no mixer yet for the
   // speaker choice to act on, so it is only remembered.
@@ -261,13 +329,21 @@ async function playFromMenu(container: HTMLElement, pictures: PictureStore): Pro
   const menu = showMainMenu({
     stage: stage.element,
     progress: menuProgress,
-    ...(requestedMode === null ? {} : { startWith: { mode: requestedMode, startOver: false } }),
+    ...(startMode === null ? {} : { startWith: { mode: startMode, startOver: false } }),
     load: async (choice, report, signal) => {
       // One renderer at a time: the world needs the graphics card more than the picture does.
       stage.setRunning(false);
+      const at = backAt;
+      backAt = null;
+      // A picture that is lost meanwhile is loaded again, and not left at the menu.
+      const mine = { mode: choice.mode, where: () => at, save: () => undefined };
+      loading = mine;
+      life.setGame(mine);
       try {
-        game = await loadGame(container, identity, pictures, choice, report, signal);
+        game = await loadGame(container, identity, pictures, choice, at, report, signal);
       } catch (error) {
+        // One that was cancelled may end after the next has begun.
+        if (loading === mine) life.setGame(null);
         stage.setRunning(true);
         throw error;
       }
@@ -312,12 +388,13 @@ async function playFromMenu(container: HTMLElement, pictures: PictureStore): Pro
   haptics.dispose();
   controller.dispose();
   // Assigned inside `load`, which has settled or `chosen` would not have.
-  const loaded = game as Game | null;
+  const loaded = game as LoadedGame | null;
   if (loaded === null) {
     throw new Error('The menu closed without a game.');
   }
-  loaded.play(padInHand);
-  return loaded;
+  loaded.game.play(padInHand);
+  noteInPlay(loaded.game, loaded.mode, loaded.save);
+  return loaded.game;
 }
 
 async function open(container: HTMLElement): Promise<Disposable> {
@@ -344,6 +421,7 @@ async function open(container: HTMLElement): Promise<Disposable> {
       onQuit: quitToMenu,
     });
     game.start();
+    noteInPlay(game, 'mission', () => undefined);
   } else {
     game = await playFromMenu(container, pictures);
   }
@@ -359,6 +437,8 @@ const opened = open(mount);
 // the frame budget quietly doubles every time you save a file.
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
+    life.dispose();
+    onPhone?.dispose();
     void opened.then((game) => {
       game.dispose();
     });

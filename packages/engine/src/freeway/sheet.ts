@@ -12,6 +12,7 @@ import {
   SRGBColorSpace,
 } from 'three';
 
+import { forgetPainting } from '../render/let-go.js';
 import type { Point } from '../bridge/steel.js';
 
 const CELL = Object.freeze({ wide: 512, high: 256 });
@@ -461,6 +462,7 @@ export function* createSheet(): Generator<void, Sheet, void> {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
+  forgetPainting(texture);
   const material = new MeshLambertMaterial({
     map: texture,
     emissive: 0xffffff,

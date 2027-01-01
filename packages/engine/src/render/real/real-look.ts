@@ -49,6 +49,7 @@ import { damp } from '../../core/math.js';
 import { CITY_UNIFORMS } from '../city-shader.js';
 import type { FilmLook } from '../film.js';
 import { CLEAR_AIR } from '../clear-air.js';
+import { deviceProfile } from '../device-profile.js';
 import type { Sky } from '../sun.js';
 import { SKY_INK } from '../sky-paint.js';
 import { SLOW_LOOK } from '../slow-look.js';
@@ -74,7 +75,6 @@ import { createSkyMaterial } from './sky-material.js';
 import { createStreetLights } from './street-lights.js';
 import { createSurfaces, type Surfaces } from './surfaces.js';
 
-const SAMPLES = 4;
 /** What there is to give up before the picture gets softer: the mirror, the corners, fine air. */
 export const REAL_PARTS = 3;
 /**
@@ -134,7 +134,10 @@ export function createRealLook(renderer: WebGLRenderer, sky: Sky): RealLook {
     });
   // Eleven bits of float a colour: as many bytes as the other look's picture, and a lamp in it is
   // brighter than a white wall.
-  const picture = target(RGBFormat, UnsignedInt101111Type, { samples: SAMPLES, depthBuffer: true });
+  const picture = target(RGBFormat, UnsignedInt101111Type, {
+    samples: deviceProfile().samples,
+    depthBuffer: true,
+  });
   picture.depthTexture = new DepthTexture(1, 1, UnsignedIntType);
   const distances = target(RedFormat, FloatType);
   distances.texture.minFilter = NearestFilter;

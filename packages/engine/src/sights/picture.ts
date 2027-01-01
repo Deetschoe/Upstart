@@ -7,6 +7,7 @@
 
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
+import { deviceProfile } from '../render/device-profile.js';
 import type { Brush } from '../places/sheet.js';
 import type { Uv } from './scene.js';
 
@@ -30,7 +31,8 @@ export const uvOf = (x: number, y: number, w: number, h: number): Uv => [
   1 - (y + EDGE_PX) / PICTURE_PX,
 ];
 
-export function createPicture(sizePx = PICTURE_PX): Picture {
+export function createPicture(wantedPx = PICTURE_PX): Picture {
+  const sizePx = Math.min(wantedPx, deviceProfile().paintPx);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = sizePx;
   const brush = canvas.getContext('2d');

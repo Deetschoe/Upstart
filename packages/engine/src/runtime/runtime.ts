@@ -174,6 +174,7 @@ import { besideStreet, kerbBeside, type Start } from '../district/arrival.js';
 import { CITY_PARTS, easedSpeed, easedStep, keptInside, WORLD_PARTS } from '../district/edge.js';
 import { districtRoads } from '../district/roads.js';
 import { createMaterialRegistry, PALETTE, type MaterialRegistry } from '../render/materials.js';
+import { deviceProfile } from '../render/device-profile.js';
 import { createFilm, type Film } from '../render/film.js';
 import { createLookSwitch } from '../render/look-switch.js';
 import { drainedBy, warmUp } from '../render/warm-up.js';
@@ -1081,7 +1082,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     powerPreference: 'high-performance',
   });
   // Above 2x the pixel-ratio cost is real and the visible gain is not. Retina caps here.
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const { pixelRatio, leastFrameMs, pausedFrameMs } = deviceProfile();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatio));
   renderer.setSize(container.clientWidth, container.clientHeight);
   // `renderer.shadowMap.enabled` is deliberately not written here. `createSky` owns both
   // halves of the shadow switch — see `SkyOptions.renderer` — and two authors is how a
@@ -2242,7 +2244,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const x = clampToRange(player.position.x, bounds.minX, bounds.maxX, SF_EDGE_MARGIN_M);
     const z = clampToRange(player.position.z, bounds.minZ, bounds.maxZ, SF_EDGE_MARGIN_M);
     if (street) {
-      arriveInSf(cityStart);
+      standNear(cityStart, () => {
+        arriveInSf(cityStart);
+      });
       return;
     }
     controller.teleport(x, sfHeightAt(x, z) + SF_ARRIVAL_HEIGHT_M, z);
@@ -4114,7 +4118,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     isDriving: false,
   };
 
+  /** The bars of a phone's browser come and go without the window saying so in time. */
+  const sizeWatch = new ResizeObserver(() => {
+    isResized = true;
+  });
+  let isResized = false;
+
   function onResize(): void {
+    isResized = false;
     const { clientWidth, clientHeight } = container;
     if (clientWidth === 0 || clientHeight === 0) {
       return;
@@ -4153,6 +4164,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** Online the world belongs to everybody in it, and it goes on without whoever paused. */
   const pauseStopsWorld = (): boolean => vehicleNet === null && !company.isHere;
+  const isStill = (): boolean => pauseMenu.open && pauseStopsWorld();
 
   /** The connection can come or go behind the pause menu, and the world starts or stops with it. */
   function syncPausedSound(): void {
@@ -5354,6 +5366,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   function frame(timestampMs: number): void {
     frameHandle = requestAnimationFrame(frame);
+    const sinceMs = previousMs === null ? Infinity : timestampMs - previousMs;
+    if (sinceMs < (isStill() ? pausedFrameMs : leastFrameMs)) return;
+    if (isResized) onResize();
 
     const deltaS =
       previousMs === null ? 0 : Math.min((timestampMs - previousMs) / 1000, MAX_STEP_S);
@@ -5367,7 +5382,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const fingers = touch.sample(touchPlace(isPhoneInUse), timestampMs);
     if (fingers.pause) pauseMenu.setOpen(true);
     if (fingers.leavesBuilder) builder.set(false);
-    if (pauseMenu.open && pauseStopsWorld()) {
+    if (isStill()) {
       // Nothing below runs, so nothing below has to know. The picture is still drawn, because
       // the window can be resized and the menu is see-through.
       const wasLookingBack = isLookingBack;
@@ -7164,6 +7179,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         return;
       }
       window.addEventListener('resize', onResize);
+      sizeWatch.observe(container);
       onResize();
       previousMs = null;
       frameHandle = requestAnimationFrame(frame);
@@ -7174,6 +7190,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         frameHandle = null;
       }
       window.removeEventListener('resize', onResize);
+      sizeWatch.disconnect();
       window.removeEventListener('keydown', onInventoryKey);
       window.removeEventListener('keydown', onAnyKey);
       stopHearingTouch();

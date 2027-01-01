@@ -6,7 +6,11 @@ import { Mesh, MeshLambertMaterial, Object3D, type BufferGeometry, type Material
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { deviceProfile } from '../render/device-profile.js';
+import { giveBack } from '../render/give-back.js';
+import { forgetOnceSent } from '../render/let-go.js';
 import { withSfDetail, type SfAway } from '../render/sf-shader.js';
+import { isAskedFor } from './sf-asked.js';
 import { CitySquare } from './sf-facing.js';
 import { SF_PARTS, sortByPart } from './sf-parts.js';
 
@@ -26,12 +30,53 @@ export const levelOf = (name: string): number => Number(/-(\d+)$/.exec(name)?.[1
 export const isFarthest = ({ name }: { readonly name: string }): boolean =>
   levelOf(name) === AWAY_M.length - 1;
 
+/** From how far off it is drawn on this device. */
+export function awayOf(name: string): number {
+  const level = levelOf(name);
+  const { farCopyM } = deviceProfile();
+  return level === AWAY_M.length - 1 && farCopyM !== null ? farCopyM : (AWAY_M[level] ?? 0);
+}
+
+interface Opened {
+  readonly body?: ArrayBuffer;
+}
+
+interface Listed {
+  readonly nodes?: { readonly name?: string; readonly mesh?: number; children?: number[] }[];
+  readonly meshes?: { readonly name?: string }[];
+}
+
+/** Takes the copies in between out of the list of a file, so that they are never unpacked. */
+export function withoutMiddle({ nodes = [], meshes = [] }: Listed): void {
+  for (const node of nodes) {
+    if (node.children === undefined) continue;
+    node.children = node.children.filter((child) => {
+      const { name, mesh } = nodes[child] ?? {};
+      return mesh === undefined || levelOf(name ?? meshes[mesh]?.name ?? '') !== 1;
+    });
+  }
+}
+
 /** @returns What `scripts/sf-pack.mjs` put in: a node a square, with a mesh for each copy. */
-export async function unpackCity(packed: ArrayBuffer): Promise<Object3D> {
-  const unpacked = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+export function unpackCity(packed: ArrayBuffer): Promise<Object3D> {
+  // Two functions, so that nothing holds on to the packed one while the other is worked on.
+  return unpackStream(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip')));
+}
+
+async function unpackStream(unpacked: ReadableStream<Uint8Array>): Promise<Object3D> {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await loader.parseAsync(await new Response(unpacked).arrayBuffer(), '');
+  if (deviceProfile().farCopyM !== null) {
+    loader.register(({ json }) => {
+      withoutMiddle(json as Listed);
+      return { name: 'without-middle' };
+    });
+  }
+  const file = await new Response(unpacked).arrayBuffer();
+  const gltf = await loader.parseAsync(file, '');
+  giveBack(file);
+  // The loader's own copy of what is in it. Every shape has been written out of that by now.
+  giveBack((gltf.parser.extensions as Partial<Record<string, Opened>>)['KHR_binary_glTF']?.body);
   gltf.scene.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     const geometry = node.geometry as BufferGeometry;
@@ -55,7 +100,7 @@ export function inSquares(file: Object3D): Object3D {
     lod.scale.copy(square.scale);
     for (const mesh of [...square.children]) {
       if (mesh instanceof Mesh) {
-        lod.addLevel(mesh, AWAY_M[levelOf(mesh.name)] ?? 0, FAR_SLACK);
+        lod.addLevel(mesh, awayOf(mesh.name), FAR_SLACK);
       }
     }
     root.add(lod);
@@ -110,4 +155,12 @@ export function restyle(root: Object3D, flat: Material[]): void {
   for (const material of spent) {
     material.dispose();
   }
+}
+
+/** A phone lets go of what its graphics card has, but for squares that somebody asks about later. */
+export function forgetSquare(mesh: Mesh): void {
+  if (!deviceProfile().forgets) return;
+  mesh.geometry.computeBoundingBox();
+  const box = mesh.geometry.boundingBox?.clone().applyMatrix4(mesh.matrixWorld);
+  if (box !== undefined && !isAskedFor(box)) forgetOnceSent(mesh.geometry);
 }

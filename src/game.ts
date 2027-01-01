@@ -20,6 +20,7 @@ import {
   type PlayerIdentity,
   type Runtime,
   type SessionMode,
+  type Start,
 } from '@upstart/engine';
 import type { BuilderOverlay } from '@upstart/editor';
 
@@ -62,13 +63,16 @@ export interface BootOptions {
   /** Whether a menu is still on top, so the game must not listen yet. */
   readonly held: boolean;
   readonly onQuit: () => void;
+  /** Where the player was when the page had to start over, instead of the usual start. */
+  readonly backAt?: Start;
   /** The rules of working in the city, for the two modes that have it. */
   readonly work?: CityWork;
 }
 
 /** Builds the world and everything that hangs off it. */
 export function bootGame(options: BootOptions): Game {
-  const { container, identity, pictures, session, held, onQuit, work } = options;
+  const { container, identity, pictures, session, held, onQuit, work, backAt } = options;
+  const cityStart = backAt ?? work?.startsAt;
   let overlay: BuilderOverlay | null = null;
   // The in-flight import, kept so that toggling `/build` twice in the second it takes to
   // fetch the chunk builds one overlay rather than two.
@@ -81,7 +85,9 @@ export function bootGame(options: BootOptions): Game {
   const spawnAt =
     spawnParam.length === 2 && spawnParam.every(Number.isFinite)
       ? { x: spawnParam[0] ?? 0, z: spawnParam[1] ?? 0 }
-      : undefined;
+      : session === 'mission'
+        ? backAt
+        : undefined;
 
   // `?time=hh:mm` freezes the sky at that time in San Francisco, wherever this is played — the
   // parity harness captures in stable light, and anyone can sightsee at noon during a real dusk.
@@ -111,7 +117,7 @@ export function bootGame(options: BootOptions): Game {
     ...worn,
     session,
     ...(work === undefined ? {} : { extraLayers: [work.layer] }),
-    ...(work?.startsAt === undefined ? {} : { cityStart: work.startsAt }),
+    ...(cityStart === undefined ? {} : { cityStart }),
     held,
     onQuit,
     commands: [

@@ -34,11 +34,9 @@ import {
 } from 'three';
 
 import { CITY_UNIFORMS } from './city-shader.js';
+import { deviceProfile } from './device-profile.js';
 import { createPlainCopy } from './plain-copy.js';
 import { SLOW_GLSL, SLOW_LOOK } from './slow-look.js';
-
-/** The only antialiasing there is: the canvas has none, being given one finished triangle. */
-const SAMPLES = 4;
 
 /** Each level of the glow, as a fraction of the picture. The last is some 60 pixels wide. */
 const LEVELS = Object.freeze([4, 8, 16]);
@@ -158,7 +156,9 @@ function pass(
 export function createFilm(renderer: WebGLRenderer): Film {
   // sRGB in eight bits: what the canvas holds, so it bands no more than the canvas does, and the
   // glow is still added up in linear light because the hardware converts on the way in and out.
-  const picture = new WebGLRenderTarget(1, 1, { samples: SAMPLES, colorSpace: SRGBColorSpace });
+  // The only antialiasing there is: the canvas has none, being given one finished triangle.
+  const { samples } = deviceProfile();
+  const picture = new WebGLRenderTarget(1, 1, { samples, colorSpace: SRGBColorSpace });
   const levels = LEVELS.map(
     () => new WebGLRenderTarget(1, 1, { depthBuffer: false, colorSpace: SRGBColorSpace }),
   );

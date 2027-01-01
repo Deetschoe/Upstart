@@ -5,6 +5,7 @@
  * and because pausing stops the game's: the pause menu would be the one silent screen.
  */
 
+import { keepAwake } from './awake.js';
 import { CUE_BANK } from './cue-bank.js';
 import { createCuePlayer, type CuePlayer } from './cue-player.js';
 import type { CueName } from './cues.js';
@@ -74,6 +75,13 @@ function createUiSound(): UiSound {
       master.connect(context.destination);
       player = createCuePlayer(context, master, CUE_BANK);
       if (sinkId !== '') route();
+      const awake = context;
+      keepAwake({
+        wake: () => {
+          if (awake.state !== 'running') void awake.resume().catch(() => undefined);
+        },
+        rest: () => void awake.suspend().catch(() => undefined),
+      });
     }
     return player;
   }

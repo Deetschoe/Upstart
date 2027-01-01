@@ -1,0 +1,18 @@
+{
+  "name": "Upstart",
+  "short_name": "Upstart",
+  "description": "A game about making it in San Francisco.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#ece8de",
+  "theme_color": "#17233a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

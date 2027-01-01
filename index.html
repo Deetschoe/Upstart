@@ -2,11 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Under the notch too, and never larger than it is: Safari would zoom into a text field. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#17233a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
     <!-- The game is dark by itself. The add-on that darkens pages would repaint its drawings. -->
     <meta name="darkreader-lock" />
     <title>Upstart</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <style>
       :root {
         color-scheme: light;
@@ -16,6 +27,12 @@
         margin: 0;
         height: 100%;
         overflow: hidden;
+        /* Lists still scroll, but two fingers or two taps do not zoom the page, nor does a pull
+           load it again. */
+        touch-action: pan-x pan-y;
+        overscroll-behavior: none;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
         background: #ece8de;
         color: #17233a;
         font:
@@ -31,6 +48,14 @@
       }
       #app canvas {
         display: block;
+      }
+      /* Played with fingers. Smaller letters in a field, and an iPhone zooms into it. */
+      [data-touch] body {
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      [data-touch] :is(input:not([type='range'], [type='checkbox']), textarea, select) {
+        font-size: 16px !important;
       }
     </style>
   </head>

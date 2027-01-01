@@ -26,6 +26,7 @@ import { onParklet } from '../district/parklets.js';
 import { BAKE_SHIFT, REGION, toPlan } from '../district/plan.js';
 import { districtRoads } from '../district/roads.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
+import { forgetOnceSent } from '../render/let-go.js';
 import { keepDoorsClean } from '../render/street-art.js';
 import { SKY_INK } from '../render/sky-paint.js';
 import type { LaidSurface, WorldHost, WorldKind, WorldLayer } from '../runtime/world-layer.js';
@@ -208,6 +209,7 @@ export function createDistrictLayer(host: WorldHost): WorldLayer {
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     geometry.computeBoundingSphere();
+    forgetOnceSent(geometry);
     part.whole = geometry;
     part.mesh = budget.addMergedStatic(part.name, mesh, 'a piece of the south Mission');
   }
