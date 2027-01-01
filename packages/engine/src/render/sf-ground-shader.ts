@@ -51,32 +51,42 @@ const squareEdges = PARK_RING.map(([ax, az], i) => {
   return `dot(at, vec2(${nx.toFixed(5)}, ${nz.toFixed(5)})) < ${off.toFixed(2)}`;
 });
 
+/**
+ * Which land is what. The why is up here because what is in the string is downloaded.
+ *
+ * `sfPavedSquare`: What the map of Alamo Square leaves open between its lawns is where people
+ * walk.
+ *
+ * `sfHasYards`: Where there are gardens behind the houses. Not downtown or in Chinatown, not
+ * among the sheds south of Market or in the north-east of the Mission, and not along the Bay,
+ * where the land was railway until it was laboratories.
+ *
+ * `sfCampus`: Mission Bay, from King Street to Mariposa and from the freeway to the Bay. It is
+ * all new: what is not a building, a park or a street there is pale paving with beds in it, but
+ * for the boat yard.
+ *
+ * `sfMeadow`: How much of the land is meadow. The peninsula beyond the county line is one long
+ * one, see MEADOW in `airport/chunk.ts`, and so is the ground `district/mesh.ts` lays round
+ * Dolores Park: the yards run out before either. The pavements north of the park are put back on
+ * it by `sfMission`.
+ */
 export const SF_YARDS_GLSL = /* glsl */ `
-// What the map of Alamo Square leaves open between its lawns is where people walk.
 bool sfPavedSquare(vec2 at) {
   return ${squareEdges.join(' && ')};
 }
 
-// Where there are gardens behind the houses. Not downtown or in Chinatown, not among the sheds south
-// of Market or in the north-east of the Mission, and not along the Bay, where the land was railway until it was
-// laboratories.
 bool sfHasYards(vec2 at) {
   return distance(at, vec2(1650.0, -1200.0)) > 1500.0 && distance(at, vec2(1150.0, 200.0)) > 950.0
     && distance(at, vec2(20.0, -60.0)) > 420.0 && at.x < 2080.0
     && (at.x < 330.0 || at.x > 1010.0 || at.y < 1150.0 || at.y > 2180.0);
 }
 
-// Mission Bay, from King Street to Mariposa and from the freeway to the Bay. It is all new: what is
-// not a building, a park or a street there is pale paving with beds in it, but for the boat yard.
 bool sfCampus(vec2 at) {
   if (at.y > 1514.0 && at.x > 2795.0 - 0.3 * (at.y - 1550.0)) return false;
   return at.x + 1.13 * at.y > 2560.0 && at.y < 1628.0 && at.x < 2905.0
     && at.x > 1922.0 + 0.342 * (at.y - 777.0) && at.x > 2062.0 + 0.62 * (at.y - 1186.0);
 }
 
-// How much of the land is meadow. The peninsula is one long one, see MEADOW in airport/chunk.ts, and
-// so is the ground district/mesh.ts lays round Dolores Park: the yards run out before either. The
-// pavements north of the park are put back on it by sfMission.
 float sfMeadow(vec2 at) {
   float ragged = 70.0 * (cityNoise(at * 0.021) - 0.5);
   float park = smoothstep(1690.0, 1868.0, at.y + ragged) * step(at.y, 1880.0)
@@ -85,8 +95,32 @@ float sfMeadow(vec2 at) {
 }
 `;
 
+/**
+ * What each of them looks like.
+ *
+ * `sfCampusGround`: Slabs a stride wide in bands of two greys, and every so often a bed of long
+ * grass with a kerb.
+ *
+ * `sfLots`: The lots without a garden: tar in some, concrete in the rest, squared to the streets
+ * round them, which south of Market run at half a right angle to the others.
+ *
+ * `sfGardens`: The gardens inside a block, two rows of them back to back. 'p' runs along the
+ * block and across it from its corner, and a row is 'deep' metres. What is in one is picked for
+ * each lot alone, as its owner did.
+ *
+ * `sfMission`: The Mission's own streets, from 14th down to where district/plan.ts takes over.
+ * The model has the tar but no pavement beside it, and of the last block before 18th not even the
+ * tar: here is concrete from house to house, and the road wherever its ribbon stopped short. Same
+ * frame as there.
+ *
+ * `sfRound`: A line painted round a box, from its middle.
+ *
+ * `sfFence`: A fence of boards, 'on.x' along it and 'on.y' up it. Every few metres it is someone
+ * else's.
+ *
+ * `sfWithin`: Within so many metres of the middle of something, either side.
+ */
 export const SF_GROUND_GLSL = /* glsl */ `${SF_YARDS_GLSL}
-// Slabs a stride wide in bands of two greys, and every so often a bed of long grass with a kerb.
 void sfCampusGround(inout vec3 colour, vec2 at, float px) {
   vec2 p = mat2(0.997, -0.078, 0.078, 0.997) * at;
   float near = 1.0 - smoothstep(0.1, 0.5, px);
@@ -107,8 +141,6 @@ void sfCampusGround(inout vec3 colour, vec2 at, float px) {
   colour = mix(mix(slabs, vec3(0.5, 0.48, 0.45), kerb), grass, bed);
 }
 
-// The lots without a garden: tar in some, concrete in the rest, squared to the streets round them,
-// which south of Market run at half a right angle to the others.
 void sfLots(inout vec3 colour, vec2 at, float px) {
   if (sfCampus(at)) {
     sfCampusGround(colour, at, px);
@@ -132,9 +164,6 @@ void sfLots(inout vec3 colour, vec2 at, float px) {
   colour = mix(lot, vec3(0.23, 0.205, 0.21), smoothstep(4.0, 14.0, px));
 }
 
-// The gardens inside a block, two rows of them back to back. 'p' runs along the block and across
-// it from its corner, and a row is 'deep' metres. What is in one is picked for each lot alone, as
-// its owner did.
 void sfGardens(inout vec3 colour, vec2 p, float deep, float seed, vec2 at, float px) {
   const float LOT = 7.6;
   vec2 lot = floor(p / vec2(LOT, deep));
@@ -180,7 +209,6 @@ void sfGardens(inout vec3 colour, vec2 p, float deep, float seed, vec2 at, float
   colour = mix(yard, vec3(0.235, 0.245, 0.165), smoothstep(3.0, 9.0, px));
 }
 
-// A fence of boards, 'on.x' along it and 'on.y' up it. Every few metres it is someone else's.
 vec3 sfFence(vec2 on, vec2 w) {
   float whose = floor(on.x / 3.4);
   float pick = cityHash(vec2(whose, 7.0));
@@ -201,14 +229,10 @@ void sfSouth(inout vec3 colour, vec2 at, float px) {
   colour = mix(colour, turf, on);
 }
 
-// Within so many metres of the middle of something, either side.
 float sfWithin(float off, float reach, float px) {
   return 1.0 - smoothstep(-px, px, abs(off) - reach);
 }
 
-// The Mission's own streets, from 14th down to where district/plan.ts takes over. The model has the
-// tar but no pavement beside it, and of the last block before 18th not even the tar: here is
-// concrete from house to house, and the road wherever its ribbon stopped short. Same frame as there.
 void sfMission(inout vec3 colour, vec2 at, float px) {
   vec2 d = at - vec2(-217.0, 1867.0);
   vec2 p = mat2(0.99701, 0.07727, -0.07727, 0.99701) * d;
@@ -242,7 +266,6 @@ void sfMission(inout vec3 colour, vec2 at, float px) {
   colour = mix(colour, tar, road * last);
 }
 
-// A line painted round a box, from its middle.
 float sfRound(vec2 p, vec2 half_, float wide, float px) {
   vec2 w = vec2(px);
   return box(p, -half_ - wide, half_ + wide, w) - box(p, -half_, half_, w);
