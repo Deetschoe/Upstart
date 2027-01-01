@@ -59,18 +59,30 @@ export const ROUND_NAMES: readonly RoundName[] = Object.freeze([
   land('Walnut Creek', 31100, -14100, 70000, 9000),
 ]);
 
-/** Writes the names there is room for, the first ones first, and says where they are. */
-export function paintNames(
+/** A name that has its place. Canvas pixels, and the box round it with a little air. */
+interface StandingName {
+  readonly name: RoundName;
+  readonly size: number;
+  readonly left: number;
+  readonly py: number;
+  readonly box: MapBox;
+}
+
+const fontOf = ({ soft }: RoundName, size: number): string =>
+  `${soft === true ? 'italic 600' : '750'} ${String(Math.round(size))}px ${FONT}`;
+
+/** The names there is room for, the first ones first, and none of them on what is `firm` there. */
+export function namesWithRoom(
   ctx: CanvasRenderingContext2D,
   view: MapView,
   ratio: number,
   spanM: number,
   names: readonly RoundName[],
-): readonly MapBox[] {
+  firm: readonly MapBox[] = [],
+): readonly StandingName[] {
   const { width, height } = ctx.canvas;
-  const taken: MapBox[] = [];
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
+  const taken = [...firm];
+  const standing: StandingName[] = [];
   for (const each of names) {
     if (spanM < each.fromM || spanM > each.toM) continue;
     const size = (each.soft === true ? 13 : 17) * ratio;
@@ -80,7 +92,7 @@ export function paintNames(
     // Text is dear even where nobody sees it.
     const reach = each.text.length * size;
     if (px < -reach || px > width + reach || py < -size || py > height + size) continue;
-    ctx.font = `${each.soft === true ? 'italic 600' : '750'} ${String(Math.round(size))}px ${FONT}`;
+    ctx.font = fontOf(each, size);
     const wide = ctx.measureText(each.text).width;
     const left = beside > 0 ? px : px - wide / 2;
     const gap = 5 * ratio;
@@ -99,6 +111,25 @@ export function paintNames(
     );
     if (isInTheWay) continue;
     taken.push(box);
+    standing.push({ name: each, size, left, py, box });
+  }
+  return standing;
+}
+
+/** Writes them, and says where they are. */
+export function paintNames(
+  ctx: CanvasRenderingContext2D,
+  view: MapView,
+  ratio: number,
+  spanM: number,
+  names: readonly RoundName[],
+  firm: readonly MapBox[] = [],
+): readonly MapBox[] {
+  const standing = namesWithRoom(ctx, view, ratio, spanM, names, firm);
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  for (const { name: each, size, left, py } of standing) {
+    ctx.font = fontOf(each, size);
     ctx.textAlign = 'left';
     ctx.lineWidth = 3.5 * ratio;
     ctx.strokeStyle = each.isWater === true ? 'rgba(169,203,214,.9)' : 'rgba(247,240,223,.85)';
@@ -106,5 +137,5 @@ export function paintNames(
     ctx.fillStyle = each.isWater === true ? '#2c5f77' : each.soft === true ? INK_SOFT : INK;
     ctx.fillText(each.text, left, py);
   }
-  return taken;
+  return standing.map(({ box }) => box);
 }

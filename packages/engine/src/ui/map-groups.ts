@@ -33,8 +33,12 @@ export function groupingScale(pxPerM: number): number {
 /**
  * @param scale From {@link groupingScale}.
  */
-export function groupPins(pins: readonly MapPin[], scale: number): readonly PinGroup[] {
-  const apartM = APART_PX / scale;
+export function groupPins(
+  pins: readonly MapPin[],
+  scale: number,
+  apartPx = APART_PX,
+): readonly PinGroup[] {
+  const apartM = apartPx / scale;
   const groups: { x: number; z: number; at: MapPin; pins: MapPin[] }[] = [];
   // Those worth a name first: they start the groups, and the many small ones join them.
   const order = [...pins].sort((a, b) => Number(a.isMinor ?? false) - Number(b.isMinor ?? false));

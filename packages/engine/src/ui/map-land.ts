@@ -24,7 +24,7 @@
 
 import { mapArt, type MapArt } from '../airport/map-art.js';
 import { insideReach, paintRound, paintRoundFog } from '../bay/round-map.js';
-import { paintNames, ROUND_NAMES } from '../bay/round-names.js';
+import { paintNames, ROUND_NAMES, type RoundName } from '../bay/round-names.js';
 import { paintTransit, stopNames } from '../bay/transit.js';
 import { DECK, placeAt, ROAD_S, SPAN } from '../bridge/bridge-plan.js';
 import { BAKE_SHIFT } from '../district/plan.js';
@@ -157,10 +157,15 @@ const COARSE = 420;
 const cityM = (): number => deviceProfile().mapM;
 /** Seen from this far up there is no more to see in a picture made for the purpose. */
 const CITY_WILL_DO_M = 4;
-/** The first look at a new place is this much rougher than the one that follows. */
-const ROUGH = 5;
+/**
+ * The first look at a new place is this much rougher than the one that follows. At five its streets
+ * were blots; at three they are streets, for a fifth of a second more.
+ */
+const ROUGH = 3;
 /** Coarser than this it says less than the plain shape of the city does. */
 const ROUGH_MOST_M = 40;
+/** CSS pixels a sample of the whole world may cover. Larger it is a smear, and the coast is not. */
+const SMEAR_PX = 3;
 /** Samples across the sharp picture. More would be finer than the city's own grid of heights. */
 const SHARP_MAX = 1500;
 /** How long the map has to hold still before a sharp picture of it is worth starting. */
@@ -322,17 +327,31 @@ export interface MapLand {
     stillMs: number,
     forMs: number,
   ): boolean;
-  /** @param kept Where signs will stand on it, in metres, so that no street's name is under one. */
+  /**
+   * @param kept Where signs will stand on it, in metres, so that no street's name is under one.
+   * @param firm What no name of a neighbourhood may lie under either, in canvas pixels.
+   */
   paint(
     source: MapSource,
     look: MapLook,
     view: MapView,
     canvas: MapCanvas,
     kept?: readonly MapBounds[],
+    firm?: readonly MapBox[],
   ): void;
 }
 
+/** The names of places on this land, those to keep first: the city's own before all others. */
+export function landNames(source: MapSource): readonly RoundName[] {
+  if (source.key !== 'sf') return [];
+  const { names } = mapArt();
+  return source.around === null ? names : [...names, ...stopNames(), ...ROUND_NAMES];
+}
+
 const isWhole = (each: Picture | null): each is Picture => each !== null && each.row >= each.high;
+
+const isSmear = ({ bounds, wide }: Picture, { scale }: MapView, ratio: number): boolean =>
+  ((bounds.maxX - bounds.minX) / wide) * scale > SMEAR_PX * ratio;
 
 /** Safari keeps the pixels of a canvas that is only forgotten until it finds the time. */
 function giveBack(each: Picture | null): null {
@@ -463,15 +482,19 @@ export function createMapLand(): MapLand {
       return isBookNew;
     },
 
-    paint(source, look, view, canvas, kept = []): void {
+    paint(source, look, view, canvas, kept = [], firm = []): void {
       const { ctx, wide, high, ratio } = canvas;
       ctx.fillStyle = cssColour(source.heightAt === null ? LAND.road : LAND.nothing);
       ctx.fillRect(0, 0, wide, high);
       const pasteAll = (): void => {
         const isOurs = source.heightAt !== null && key === source.key;
-        if (source.key === 'sf' && !(isOurs && isWhole(world))) paintCoast(ctx, view);
+        const isPlain =
+          source.key === 'sf' && !(isOurs && isWhole(world) && !isSmear(world, view, ratio));
+        if (isPlain) paintCoast(ctx, view);
         if (!isOurs) return;
-        for (const each of [world, city, rough, sharp]) if (isWhole(each)) paste(ctx, each, view);
+        for (const each of [isPlain ? null : world, city, rough, sharp]) {
+          if (isWhole(each)) paste(ctx, each, view);
+        }
       };
       if (source.around === null) pasteAll();
       else {
@@ -497,11 +520,8 @@ export function createMapLand(): MapLand {
           paintTransit(ctx, view, ratio, look.spanM);
         }
         if (book !== null) paintCurrentStreet(ctx, view, ratio, book, here);
-        // The city's own names first: whatever comes later has to find room.
-        const { names } = mapArt();
-        const more = source.around === null ? [] : [...stopNames(), ...ROUND_NAMES];
-        taken.push(...paintNames(ctx, view, ratio, look.spanM, [...names, ...more]));
-        if (book !== null) paintStreetNames(ctx, view, ratio, book, here, taken);
+        taken.push(...paintNames(ctx, view, ratio, look.spanM, landNames(source), firm));
+        if (book !== null) paintStreetNames(ctx, view, ratio, book, here, [...taken, ...firm]);
       } else if (book !== null) {
         // The baked Mission has the same streets, but its zero is somewhere else.
         const { x, z } = BAKE_SHIFT;

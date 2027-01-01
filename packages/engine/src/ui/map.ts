@@ -19,6 +19,7 @@ import { BARE_SPOT, placeOf, type SavedPlaces } from '../gameplay/saved-places.j
 import { uiSound } from '../audio/ui-sound.js';
 import type { MoveIntent } from '../input/keyboard.js';
 import { reachableNear } from '../bay/round-land.js';
+import { namesWithRoom } from '../bay/round-names.js';
 import { stopAt, stopBoxes, stopPin } from '../bay/transit.js';
 import type { PlaceFinder, PlaceHit } from '../world/place-search.js';
 import { ALL_PARKS } from '../outer/parks.js';
@@ -41,13 +42,20 @@ import {
 import { groupingScale, groupPins, placesIn, type PinGroup } from './map-groups.js';
 import { createMapHand, edgePush, SAME_SPOT_PX } from './map-hand.js';
 import { createMapKeys, type MapAction, type MapInput } from './map-keys.js';
-import { createMapLand, type MapCanvas, type MapLand, type MapSource } from './map-land.js';
+import {
+  createMapLand,
+  landNames,
+  type MapCanvas,
+  type MapLand,
+  type MapSource,
+} from './map-land.js';
 import { addMapStyle, make } from './map-look.js';
 import { createMapSearch } from './map-search.js';
 import {
   nextPin,
   paintCar,
   paintGoal,
+  boxAround,
   coveredBy,
   coveredKey,
   paintPins,
@@ -55,9 +63,11 @@ import {
   paintRoute,
   pointedAt,
   signAt,
+  type Box,
   type MapPin,
   type Sign,
 } from './map-pins.js';
+import { isSmallMap, PLAYER_PX, SMALL_APART_PX } from './map-room.js';
 import {
   glide,
   isInRing,
@@ -218,6 +228,9 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   let isLandDirty = true;
   let covered: readonly MapBounds[] = [];
   let coveredFor = '';
+  /** Canvas pixels: what the buttons cover, until they change, and with it whatever else stays. */
+  let buttons: readonly Box[] | null = null;
+  let firm: readonly Box[] | undefined;
   /** The map comes up in one frame and its signs in the next, which nobody can see. */
   let isFirstFrame = true;
   let landAtMs = -Infinity;
@@ -604,6 +617,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     isResized = false;
     isLandDirty = true;
     paintedFor = '';
+    buttons = null;
+    groupedFor = [];
     wide = Math.max(1, root.clientWidth);
     high = Math.max(1, root.clientHeight);
     const [landCtx, signCtx] = [landCanvas, signCanvas].map((canvas) => {
@@ -627,6 +642,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     if (madeOf.every((each, n) => each === groupedFor[n])) return;
     if (now.pins !== groupedFor[0] || filter !== groupedFor[1]) {
       bar.update(now.pins, filter);
+      buttons = null;
       numbered = groupsHere(countPins(now.pins));
       visible = filterPins(now.pins, filter);
       if (chosen !== null) {
@@ -653,6 +669,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       ...groupPins(
         visible.filter(({ id }) => !ids.has(id)),
         scale,
+        isSmallMap(wide, high) ? SMALL_APART_PX : undefined,
       ),
       ...alone
         .filter((pin, n) => alone.findIndex(({ id }) => id === pin.id) === n)
@@ -668,6 +685,27 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
   function wayNumber(way: MapFrame['route']): number {
     if (way !== lastWay) [lastWay, ways] = [way, ways + 1];
     return ways;
+  }
+
+  /** What nothing may be written under on a small map. A large one has room round all of it. */
+  function firmOn(now: MapFrame): readonly Box[] | undefined {
+    if (!isSmallMap(wide, high)) return undefined;
+    if (buttons === null) {
+      const from = root.getBoundingClientRect();
+      buttons = bar.nodes
+        .map((node) => node.getBoundingClientRect())
+        .filter(({ width, height }) => width > 0 && height > 0)
+        .map(({ left, right, top, bottom }) => ({
+          left: (left - from.left) * ratio,
+          right: (right - from.left) * ratio,
+          top: (top - from.top) * ratio,
+          bottom: (bottom - from.top) * ratio,
+        }));
+    }
+    const around = ({ x, z }: { readonly x: number; readonly z: number }): Box =>
+      boxAround(mapScreenX(view, x), mapScreenY(view, z), PLAYER_PX * ratio, PLAYER_PX * ratio);
+    const player = around({ x: now.playerX, z: now.playerZ });
+    return [...buttons, player, ...(now.goal === null ? [] : [around(now.goal)])];
   }
 
   function paintSigns(now: MapFrame): void {
@@ -694,15 +732,25 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     if (now.carVisible) {
       paintCar(signsOn, view, { x: now.carX, z: now.carZ, headingRad: now.carHeadingRad });
     }
+    // The names of the city were there before the signs, and the land is painted with them.
+    const names =
+      firm === undefined || source === null
+        ? []
+        : namesWithRoom(ctx, view, ratio, look.spanM, landNames(source), firm);
+    const stops = source?.around ? stopBoxes(ctx, view, look.spanM, ratio) : [];
     signs = paintPins(signsOn, view, {
       groups,
       picked: chosen,
       hovered: hovered?.group ?? null,
       waypoint: now.waypoint,
-      written: source?.around ? stopBoxes(ctx, view, look.spanM, ratio) : [],
+      written: [...stops, ...names.map(({ box }) => box)],
+      ...(firm === undefined ? {} : { firm }),
     });
     covered = coveredBy(signs, view, ratio);
-    const covers = coveredKey(covered, view.scale / ratio);
+    const covers = [
+      coveredKey(covered, view.scale / ratio),
+      ...names.map(({ name }) => name.text),
+    ].join();
     if (covers !== coveredFor) isLandDirty = true;
     coveredFor = covers;
     if (now.goal !== null) paintGoal(signsOn, view, now.goal);
@@ -905,6 +953,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
         : (pointedAt(visible, wants, view.scale / ratio) ?? trainAt(wide / 2, high / 2));
     }
     arrange(now);
+    firm = firmOn(now);
     if (landOn !== null) {
       const forMs = Math.min(SAMPLE_MAX_MS, Math.max(SAMPLE_MIN_MS, deltaS * 1000 * SAMPLE_PART));
       if (land.grow(from, look, landOn, nowMs - movedAtMs, forMs)) isLandDirty = true;
@@ -912,7 +961,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       if (isLandDirty || (from.boxes !== null && nowMs - landAtMs >= BOXES_REDRAW_MS)) {
         isLandDirty = false;
         landAtMs = nowMs;
-        land.paint(from, look, view, landOn, covered);
+        land.paint(from, look, view, landOn, covered, firm);
       }
     }
     if (!isFirstFrame) paintSigns(now);

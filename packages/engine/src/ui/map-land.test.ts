@@ -85,14 +85,19 @@ describe('the land of the map', () => {
   });
 
   it('is there before the whole world is, where somebody looks closely', () => {
-    const land = createMapLand();
     const close = { ...look, spanM: 2000 };
-    let frames = 0;
-    for (; laid.length === 0; frames += 1) {
-      land.grow(source, close, canvas, Infinity, 3);
-      land.paint(source, look, view, canvas);
-    }
-    expect(frames).toBeLessThan(6);
+    const framesTo = (stillMs: number): number => {
+      const land = createMapLand();
+      laid = [];
+      let frames = 0;
+      for (; laid.length === 0; frames += 1) {
+        land.grow(source, close, canvas, stillMs, 3);
+        land.paint(source, look, view, canvas);
+      }
+      return frames;
+    };
+    // While it is moved about there is only the whole world to wait for.
+    expect(framesTo(Infinity)).toBeLessThan(framesTo(0));
   });
 
   it('gets on in a browser that does not say what time is left', () => {

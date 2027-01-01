@@ -9,6 +9,7 @@ import type { CompanyType } from '../career/company-types.js';
 import type { PlaceIcon } from '../gameplay/saved-places.js';
 import { STILL_INTENT, type MoveIntent } from '../input/keyboard.js';
 import { placesIn, type PinGroup } from './map-groups.js';
+import { settle, worthOf } from './map-room.js';
 import type { MapCanvas } from './map-land.js';
 import {
   drawIcon,
@@ -201,6 +202,8 @@ export interface PinsNow {
   readonly waypoint: MapPin | null;
   /** What stands on the land already and has to stay readable. */
   readonly written?: readonly Box[];
+  /** On a small map: the buttons and the player, which no sign may lie under or on. */
+  readonly firm?: readonly Box[];
 }
 
 /** A sign as it was drawn, for whoever asks what is under the pointer. */
@@ -245,7 +248,7 @@ const COVER_STEP_PX = 14;
 export function paintPins(
   { ctx, wide, high, ratio }: MapCanvas,
   view: MapView,
-  { groups, picked, hovered, waypoint, written }: PinsNow,
+  { groups, picked, hovered, waypoint, written, firm }: PinsNow,
 ): readonly Sign[] {
   const perM = view.scale / ratio;
   const signs: Sign[] = [];
@@ -263,7 +266,14 @@ export function paintPins(
   const ranks = new Map(groups.map((group) => [group, rank(group)]));
   const rankOf = (group: PinGroup): number => ranks.get(group) ?? 5;
   const quiet: { group: PinGroup; first: MapPin; px: number; py: number }[] = [];
-  const placed: { group: PinGroup; first: MapPin; px: number; py: number; half: number }[] = [];
+  let placed: {
+    group: PinGroup;
+    first: MapPin;
+    px: number;
+    py: number;
+    half: number;
+    isKept: boolean;
+  }[] = [];
   for (const group of groups) {
     const [first] = group.pins;
     if (first === undefined) continue;
@@ -282,15 +292,33 @@ export function paintPins(
       quiet.push({ group, first, px, py });
       continue;
     }
-    placed.push({ group, first, px, py, half: (signText(group) === '' ? 12 : 21) * ratio });
+    const text = signText(group);
+    const isKept = rankOf(group) <= 2 || first.kind === 'airport';
+    // Where signs only step aside, a number of any length counts as one of two digits.
+    const half = text === '' ? 12 : firm === undefined ? 21 : 15 + text.length * 4;
+    placed.push({ group, first, px, py, half: half * ratio, isKept });
   }
-  spread(placed, 22 * ratio, written);
+  if (firm === undefined) spread(placed, 22 * ratio, written);
+  else {
+    placed.sort(
+      (a, b) => Number(b.isKept) - Number(a.isKept) || worthOf(b.group) - worthOf(a.group),
+    );
+    placed = settle(placed, 26 * ratio, [...firm, ...(written ?? [])]);
+  }
+  const blocked = firm === undefined ? [] : [...firm, ...(written ?? [])];
   for (const { group, first, px, py } of quiet) {
     // Beside a sign that has its place, or not at all: they are here to help with reading.
     const step = 20 * ratio;
     const isFree = (y: number): boolean =>
       ![...placed, ...signs].some(
         (other) => Math.abs(other.px - px) < step * 1.15 && Math.abs(other.py - y) < step,
+      ) &&
+      !blocked.some(
+        ({ left, right, top, bottom }) =>
+          left < px + step / 2 &&
+          right > px - step / 2 &&
+          top < y + step / 2 &&
+          bottom > y - step / 2,
       );
     const y = [py, py - step, py + step].find(isFree);
     if (y === undefined) continue;
@@ -318,6 +346,7 @@ export function paintPins(
   const taken = [
     ...signs.map(({ px, py }) => boxAround(px, py, 24 * ratio, 24 * ratio)),
     ...(written ?? []),
+    ...(firm ?? []),
   ];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
