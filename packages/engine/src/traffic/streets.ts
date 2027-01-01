@@ -59,9 +59,9 @@ const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_
 /** Slower than out on the way to the airport: it has bends, and streets that come in from the side. */
 const FREEWAY_MPS = 20;
 
-/** The lanes lie where those of any street that wide do. What is different is that nobody stops. */
+/** As many as `render/sf-shader.ts` paints on one that wide, and nobody on them stops. */
 function freewayLanes(widthM: number): StreetLanes {
-  const each = widthM >= 6 ? 2 : 1;
+  const each = Math.max(1, Math.floor(widthM / 3.4 + 0.05));
   return { each, widthM: widthM / each, speedMps: FREEWAY_MPS, isHighway: true };
 }
 

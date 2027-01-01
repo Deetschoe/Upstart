@@ -616,6 +616,10 @@ bake the lanes, the cafes, the companies, the Victorians and the furniture again
 The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` lists what was built since in
 `content/osm/new-houses.txt`, from an Overpass answer, and `scripts/outer/source.mjs` reads it with the rest.
 
+**The freeways on the ground** are baked like streets. `outer/freeways.ts` finds them again by the map of the lanes and
+sets a bit at their corners as a square lands (`ROAD_FLAG.freeway`), by which `sfFreeway` in `render/sf-shader.ts` paints
+lanes and a low wall there instead of pavements. Whatever stands or walks along streets asks `isByFreeway` first.
+
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
 `coast`, `south`, `east`, `grove`, `quarters` and `stations`. It is lists of outlines in the game's metres:
 

@@ -6,6 +6,7 @@
  */
 
 import type { CharacterLook } from '../character/look.js';
+import { isByFreeway } from '../outer/freeways.js';
 import { pushOut, wallAhead } from '../world/blockers.js';
 import type { StagedPerson, WorldKind, WorldPose } from '../runtime/world-layer.js';
 import type { Honk } from '../vehicle/horn.js';
@@ -504,7 +505,7 @@ export function createStreetLife(
    * a pavement are told apart by the road next to them and by nothing else.
    */
   const isPavement = (x: number, z: number): boolean => {
-    if (host.isRoad(x, z) !== false) return false;
+    if (host.isRoad(x, z) !== false || isByFreeway(x, z)) return false;
     const y = host.groundAt(x, z);
     for (let turn = 0; turn < 8; turn += 1) {
       const angle = (turn * Math.PI) / 4;

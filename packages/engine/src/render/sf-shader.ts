@@ -97,12 +97,16 @@ if (surface.x > 9.5) {
   // the junction at either end, and the kerb, with what the kerb does at those ends above it.
   float flags = floor(facade.w / 1024.0);
   vSurfaceA = vec4(facade.x * 0.01 - 100.0, facade.y * 0.01 - 60.0, facade.z * 0.01 - 60.0, (facade.w - flags * 1024.0) * 0.01);
-  vSurfaceB = vec4(surface.x < 5.5 ? 5.0 : mod(floor(flags / 2.0), 2.0) > 0.5 ? 7.0 : 8.0, 0.0, flags, 1.0);
+  bool tar = surface.x < 5.5;
+  // Carried apart from the other flags, for not every corner of a street need have it.
+  float freeway = mod(floor(flags / (tar ? 2.0 : 4.0)), 2.0);
+  if (tar) flags -= 2.0 * freeway;
+  vSurfaceB = vec4(tar ? 5.0 : mod(floor(flags / 2.0), 2.0) > 0.5 ? 7.0 : 8.0, freeway, flags, 1.0);
   // A hand above the land is too little a few streets away, for the depth buffer and for a hill the
   // ribbon only follows roughly. So it is drawn where it is and tested as if it were a little
   // nearer: moved along the line of sight, which is the one way that does not show.
   float away = length(mvPosition.xyz);
-  float nearer = surface.x < 5.5 ? min(0.012 * away, 0.9) : min(0.005 * away, 0.4);
+  float nearer = tar ? min(0.012 * away, 0.9) : min(0.005 * away, 0.4);
   gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - nearer / max(away, 1.0)), 1.0);
 }
 vCityPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
@@ -138,6 +142,27 @@ float sfDistrict(float run, float top, float seed) {
   return top < 22.0 && fract(seed * ${SF_SHED.spread.toFixed(2)}) < ${SF_SHED.share.toFixed(2)} && (dealt || distance(at, vec2(1150.0, 200.0)) < 950.0) ? 2.0 : 0.0;
 }
 
+// A freeway: yellow along the median, white along the shoulder, dashes between its lanes and nothing
+// else. Beyond the tar is a low wall and then whatever grows there by itself.
+void sfFreeway(inout vec3 colour, float across, float along, float half_, vec2 w, vec2 at, float px) {
+  if (vSurfaceB.x > 6.5) {
+    float out_ = abs(across) - half_;
+    vec3 wild = mix(vec3(0.17, 0.2, 0.09), vec3(0.3, 0.25, 0.15), cityNoise(at * 0.35)) * (0.8 + 0.4 * cityNoise(at * 3.1));
+    vec3 wall = vec3(0.42, 0.41, 0.385) * (1.0 - 0.3 * stripes(along, 6.0, 0.05, w.y)) * (0.85 + 0.3 * cityNoise(at * 0.5));
+    colour = mix(wild, wall, band(out_, -1.0, 0.45, w.x));
+    return;
+  }
+  // Ribbed concrete, paler than the tar of the streets.
+  colour = mix(cityAsphalt(at, px), vec3(0.205, 0.2, 0.19), 0.6);
+  float inner = half_ - (half_ > 5.0 ? 2.3 : 0.25);
+  float lane = 2.0 * inner / max(1.0, floor(inner / 1.7 + 0.05));
+  float worn = 0.75 + 0.25 * cityNoise(at * 4.0);
+  float dashes = stripes(across + inner + lane * 0.5, lane, 0.14, w.x) * band(abs(across), 0.0, inner - 0.5 * lane, w.x);
+  float edge = band(abs(across), inner - 0.07, inner + 0.09, w.x);
+  colour = mix(colour, CITY_PAINT, 0.9 * worn * max(dashes * stripes(along, 12.0, 3.0, w.y), across > 0.0 ? 0.0 : edge));
+  colour = mix(colour, CITY_YELLOW, 0.9 * worn * (across > 0.0 ? edge : 0.0));
+}
+
 // Streets and pavements. A mesh without the ribbon's numbers reads as open road, and is only tar.
 void sfStreet(inout vec3 colour, vec2 at, float px) {
   float across = vSurfaceA.x;
@@ -146,6 +171,10 @@ void sfStreet(inout vec3 colour, vec2 at, float px) {
   float half_ = vSurfaceA.w;
   float flags = floor(vSurfaceB.z + 0.5);
   vec2 w = max(vec2(fwidth(across), fwidth(behind)), vec2(1e-4));
+  if (vSurfaceB.y > 0.5) {
+    sfFreeway(colour, across, behind, half_, w, at, px);
+    return;
+  }
   if (vSurfaceB.x > 6.5) {
     float out_ = vSurfaceB.x < 7.5 ? abs(across) - half_ : across;
     vec2 p = vec2(behind, out_);

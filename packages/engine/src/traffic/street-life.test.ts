@@ -121,7 +121,7 @@ describe('the freeway', () => {
       const turns = graph.turnsFrom(lane);
       expect(turns.length).toBeGreaterThan(0);
       for (const { bendRad } of turns) expect(Math.abs(bendRad)).toBeLessThan(0.3);
-      // Ours has a lane more, so one of theirs opens into two. But nobody has to change places.
+      // As many lanes on either side, and nobody has to change places.
       const aside = turns.map(({ to }) => Math.abs((to.xs[0] ?? 0) - (lane.xs.at(-1) ?? 0)));
       expect(Math.min(...aside)).toBeLessThan(2.5);
     }

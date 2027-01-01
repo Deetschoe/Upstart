@@ -23,6 +23,7 @@ import {
 import { SkylineBlock } from '../world/sf-skyline.js';
 import { SF_GRID_M } from '../world/sf-chunks.js';
 import { seatWalls } from '../world/sf-seat.js';
+import { FREEWAYS_FROM_Z, askFreeways, markFreeways, type Freeways } from './freeways.js';
 import { SQUARE_M, boxOf, type Box, type Square } from './ground.js';
 import {
   coarseHeight,
@@ -116,7 +117,7 @@ const outside = ({ minX, maxX, minZ, maxZ }: Box, x: number, z: number): number 
   Math.hypot(Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ));
 
 /** The painter's measurements of the walls, which are not in the file. */
-function withWalls(geometry: BufferGeometry): void {
+function withWalls(geometry: BufferGeometry, node: Object3D, freeways: Freeways | null): void {
   const facade = geometry.getAttribute('facade');
   const surface = geometry.getAttribute('surface');
   const position = geometry.getAttribute('position');
@@ -138,8 +139,19 @@ function withWalls(geometry: BufferGeometry): void {
   const mesh = { indices: index.array, positions: points, stepM: SF_GRID_M, surface: kinds };
   measureWalls({ ...mesh, facade: measured });
   seatWalls(mesh, measured);
+  if (freeways !== null) {
+    const { position: at, scale } = node;
+    markFreeways(freeways, kinds, measured, (corner) => [
+      at.x + position.getX(corner) * scale.x,
+      at.z + position.getZ(corner) * scale.z,
+    ]);
+  }
   geometry.setAttribute('facade', new BufferAttribute(measured, 4));
 }
+
+/** Only where there are any does a square wait for the map. */
+const freewaysOf = async (...places: readonly Place[]): Promise<Freeways | null> =>
+  places.some(({ box }) => box.maxZ > FREEWAYS_FROM_Z) ? askFreeways() : null;
 
 const unpacked = async ({ body }: Response): Promise<ArrayBuffer> =>
   body === null
@@ -306,9 +318,10 @@ export function createOuterCity(
     awayM,
     async land(bytes) {
       const file = await unpackCity(bytes);
+      const freeways = await freewaysOf(place);
       return () => {
         for (const { mesh, node } of meshesOf(file)) {
-          withWalls(mesh.geometry as BufferGeometry);
+          withWalls(mesh.geometry as BufferGeometry, node, freeways);
           restyle(mesh, materials);
           hang(place, mesh, node);
           place.near = mesh;
@@ -324,13 +337,14 @@ export function createOuterCity(
     awayM,
     async land(bytes) {
       const parts = meshesOf(await unpackCity(bytes));
+      const freeways = await freewaysOf(...far.places);
       return () => {
         far.meshes = parts.map(({ mesh }) => mesh);
         // Nine of them, and a few in each frame is soon enough for what is on the horizon.
         for (const { place, mesh, node } of parts) {
           landed.push(() => {
             if (far.meshes === null) return;
-            withWalls(mesh.geometry as BufferGeometry);
+            withWalls(mesh.geometry as BufferGeometry, node, freeways);
             restyle(mesh, materials);
             hang(place, mesh, node);
           });

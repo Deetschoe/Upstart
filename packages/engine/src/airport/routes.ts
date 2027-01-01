@@ -58,7 +58,7 @@ const ARRIVES = Object.freeze({ half: 19, fromS: 90, toS: 290 });
 /** Where it does, between the halves of the real one: traffic changes from its streets to ours. */
 const ENTRY = Object.freeze({ x: 2132.1, z: FOOT_Z });
 /** The lanes from the kerb inwards, as they lie over there. */
-const TAKES_OVER = Object.freeze({ offsets: Object.freeze([13.7, 8.4, 5.2]), overM: 260 });
+const TAKES_OVER = Object.freeze({ offsets: Object.freeze([14.4, 10.9, 7.3]), overM: 260 });
 /** How far from a road the hills are still being pulled towards it. */
 const REACH_M = 230;
 
