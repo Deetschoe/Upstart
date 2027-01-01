@@ -624,6 +624,9 @@ lanes and a low wall there instead of pavements. Whatever stands or walks along 
 buildings that are tanks and takes their windows away, and `outer/hoops.ts` reads the basketball courts out of the
 square's lawns and stands baskets on them, all in one mesh with the materials of the city.
 
+West of x -4000 there is no land of `airport/` beyond the county line, so `outer/verge.ts` lets the ground of the last
+squares run on level for 160 m, into the fog. Nobody can walk on it; the cars of the last streets turn round there.
+
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
 `coast`, `south`, `east`, `grove`, `quarters` and `stations`. It is lists of outlines in the game's metres:
 

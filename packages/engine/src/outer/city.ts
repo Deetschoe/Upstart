@@ -34,6 +34,7 @@ import {
 import { createHoops, hoopsOf, type Hoop } from './hoops.js';
 import { createOuterMapLand, type OuterMapLand } from './map-land.js';
 import { paintTanks } from './tanks.js';
+import { createVerge } from './verge.js';
 import { measureWalls } from './walls.js';
 
 const FOLDER = '/content/sf/outer/';
@@ -212,6 +213,8 @@ export function createOuterCity(
   // After the squares: it asks which of them would have been drawn from afar.
   const skyline = new Object3D();
   const hoops = createHoops(materials);
+  /** They stay: there are a handful, of one draw call each. */
+  const verges = new Map<string, Mesh | null>();
   root.add(standing, skyline, hoops.mesh);
   const landAt = (x: number, z: number): number => coarseHeight(coarse, x, z);
   const near = { meshes: new Set<Mesh>(), version: 0 };
@@ -327,6 +330,10 @@ export function createOuterCity(
     async land(bytes) {
       if (!isSfGround(bytes)) throw new Error('That is no ground.');
       tiles.put(place.name, await decodeSfGround(bytes));
+      if (verges.has(place.name) || closing.signal.aborted) return null;
+      const verge = createVerge(place.box, tiles, materials);
+      verges.set(place.name, verge);
+      if (verge !== null) root.add(verge);
       return null;
     },
   });
@@ -477,6 +484,7 @@ export function createOuterCity(
       near.meshes.clear();
       near.version += 1;
       hoops.mesh.geometry.dispose();
+      for (const verge of verges.values()) verge?.geometry.dispose();
       root.removeFromParent();
     },
   };
