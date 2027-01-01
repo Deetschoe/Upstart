@@ -66,6 +66,12 @@ describe('builderCommand', () => {
     expect(reply.text).toContain('WASD');
   });
 
+  it('names no key to somebody who has none', () => {
+    const { text } = builderCommand(createBuilderState(), () => true).run(['on']);
+    expect(text).not.toMatch(/WASD|wheel|drag turns|\/build/);
+    expect(text).toContain('stick');
+  });
+
   it('does not error when the mode is already where you asked for', () => {
     const state = createBuilderState();
     const command = builderCommand(state);

@@ -61,7 +61,7 @@ html[data-touch],html[data-touch] body{overscroll-behavior:none;touch-action:man
 .up-touch-thumb[data-do=use],.up-touch-thumb[data-do=again]{background:${PAPER};box-shadow:0 0 0 3px ${PAPER},0 0 0 4.5px ${INK}}
 .up-touch-thumb[data-do=use][data-on]{background:${INK}}
 .up-touch-thumb>i{width:34px;height:34px;background:center/contain no-repeat}
-.up-touch small{font:700 10px/1 ${FONT};margin-top:-6px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-touch small{font:700 10px/1.25 ${FONT};margin-top:-6px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .up-touch b{position:absolute;right:calc(100% + 9px);bottom:calc(50% + 4px);padding:7px 11px;border-radius:7px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK};color:${INK};font:700 14px/1.15 ${FONT};width:max-content;max-width:min(230px,42vw)}
 .up-touch b:empty{display:none}
 .up-touch-thumb[data-gauge]::after{content:'';position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(${BRIDGE} calc(var(--g)*1%),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 0);mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 0)}
@@ -119,6 +119,12 @@ function restingPlace(width: number, height: number): { readonly x: number; read
 /** The builder's one finger belongs to the scene, except right on the stick. */
 const NEAR_STICK_PX = STICK_RADIUS_PX + 16;
 
+/** Whether a finger there means the stick, whatever else has been drawn over it. */
+export function isOnStick(x: number, y: number, width: number, height: number): boolean {
+  const rest = restingPlace(width, height);
+  return Math.hypot(x - rest.x, y - rest.y) < NEAR_STICK_PX;
+}
+
 const isText = (node: EventTarget | null): boolean =>
   node instanceof Element && node.closest('input,textarea,[contenteditable]') !== null;
 
@@ -175,10 +181,9 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
     const holder = holders.get(id);
     if (holder !== undefined) {
       holders.delete(id);
-      delete holder.node.dataset['on'];
-      if (![...holders.values()].some(({ name }) => name === holder.name)) {
-        hands.release(holder.name);
-      }
+      const rest = [...holders.values()];
+      if (!rest.some(({ node }) => node === holder.node)) delete holder.node.dataset['on'];
+      if (!rest.some(({ name }) => name === holder.name)) hands.release(holder.name);
     }
     if (onGlass.delete(id)) hands.lift(id, performance.now());
   };
@@ -197,8 +202,7 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
     const { width, height, left, top: above } = canvas.getBoundingClientRect();
     const [inX, inY] = [x - left, y - above];
     if (place === 'builder') {
-      const rest = restingPlace(width, height);
-      const isStick = Math.hypot(inX - rest.x, inY - rest.y) < NEAR_STICK_PX;
+      const isStick = isOnStick(inX, inY, width, height);
       if (!isStick && onGlass.size === 0 && event.isPrimary) {
         // The first finger is the editor's. It is only remembered in case a second one comes.
         onGlass.add(id);
@@ -231,6 +235,14 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
       (document.activeElement as HTMLElement).blur();
     }
     const button = buttonUnder(target);
+    // A hint can come up under the resting thumb, and walking on must not press what it shows.
+    if (button !== null && !root.contains(button.node) && !stick.hidden) {
+      const { width, height, left, top: above } = canvas.getBoundingClientRect();
+      if (isOnStick(event.clientX - left, event.clientY - above, width, height)) {
+        land(event);
+        return;
+      }
+    }
     if (button !== null) {
       press(event.pointerId, button.name, button.node);
       return;
@@ -374,7 +386,8 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
     const { base, knobX, knobY, isRunning } = hands.stick;
     const { clientWidth, clientHeight } = root;
     const at = base ?? restingPlace(clientWidth, clientHeight);
-    const isUseful = view.place !== 'menu' && !view.isDead && view.seat !== 'passenger';
+    const isUseful =
+      view.place !== 'menu' && !view.isDead && view.seat !== 'passenger' && view.seat !== 'cab';
     const next = `${String(isUseful)} ${String(base === null)} ${String(isRunning)} ${[at.x, at.y, knobX, knobY].map((n) => n.toFixed(1)).join(' ')}`;
     if (next === stickDrawn) return;
     stickDrawn = next;
@@ -424,7 +437,9 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
       for (const node of buttons.values()) if (!shown.has(node)) node.hidden = true;
       // The finger stays where a button was, but it does not go on pressing it.
       for (const [id, { node }] of holders) if (node.hidden) lift(id);
-      drawSheet(sheetRows(view));
+      const rows = sheetRows(view);
+      dots.hidden = rows.length === 0;
+      drawSheet(rows);
     },
 
     gauge(name, share) {

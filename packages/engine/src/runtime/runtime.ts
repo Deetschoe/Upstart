@@ -127,7 +127,7 @@ import {
   padStoryLabels,
   type StoryLabels,
 } from '../gameplay/story-labels.js';
-import { createControlHints, type ControlHint } from '../hud/control-hints.js';
+import { createControlHints, drawHint, type ControlHint } from '../hud/control-hints.js';
 import { createSeatPicture } from '../hud/seat-picture.js';
 import { createSlowSign, type SlowSign } from '../hud/slow-sign.js';
 import { createSlowLook, type SlowLook } from '../render/slow-look.js';
@@ -910,6 +910,8 @@ const FIGHT_STANCE_TAIL_S = 3;
 
 /** Camera rate at full stick: a half turn in a little over a second. */
 const PAD_YAW_RAD_S = 2.8;
+/** Between a rowing boat, which comes round at 0.7, and skates, which do at 2.4. */
+const TOUCH_TURN_RAD_S = 1.2;
 const PAD_PITCH_RAD_S = 1.8;
 /** How long the right stick rests before the camera swings back behind a vehicle. */
 const PAD_RECENTRE_AFTER_S = 1;
@@ -1939,6 +1941,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let arrivalHint: ControlHint | null = null;
   /** Hints and the controller's greeting share one line, and take turns on it. */
   let hintUntilS = 0;
+  let hintShown: ControlHint | null = null;
   /** One control, at the moment it is of use. Once a visit, and only the first few visits. */
   function hintOnce(hint: ControlHint): void {
     if (hinted.has(hint)) return;
@@ -1947,7 +1950,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (shown === null) return;
     hud.note(shown, CONTROL_HINT_MS);
     hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
+    hintShown = hint;
   }
+  // A hint is a picture of a button, and the buttons have just become others.
+  const stopRedrawingHint = touchMode().onChange(() => {
+    const leftMs = (hintUntilS - elapsedS) * 1000;
+    if (hintShown !== null && leftMs > 0) hud.note(drawHint(hintShown, handLabels()), leftMs);
+  });
   /**
    * The crafting grid, which is neither the bag nor the world.
    *
@@ -2687,7 +2696,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
             city.tile(tileIdFromCoord(tileCoordFromLocal({ x, y: 0, z }))) !== null),
       },
     }),
-    builderCommand(builder),
+    builderCommand(builder, () => touchMode().active),
     timeCommand({ state: timeOfDay }),
     remotesCommand(remotePlayers),
     summonCarCommand({
@@ -5244,12 +5253,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return (layers?.room ?? null) !== null || health <= 0 ? 'indoors' : 'onFoot';
   }
 
+  /** In a Waymore: everything waits like behind a panel, but there is a street to look at. */
+  const isInCab = (): boolean =>
+    layers?.inSeat === true &&
+    layers.busy &&
+    layers.room === null &&
+    mode === 'onFoot' &&
+    !travelling &&
+    !mapTrip.busy;
+
   /** The same for fingers, for whom a map or a line being typed is a panel like any other. */
   function touchPlace(isPhoneInUse: boolean): TouchPlace {
     if (map.open || chat.open || inventoryScreen.open || pauseMenu.open || held) return 'menu';
     if (builder.active) return 'builder';
     // The one thing that can be open and leaves the legs something to do.
     if (isPhoneInUse) return mode === 'onFoot' ? 'indoors' : 'driving';
+    if (isInCab()) return 'driving';
     return padContext();
   }
 
@@ -5261,6 +5280,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       (gamemode.rules.mayFly || (sfPreview !== null && session !== 'career'))
     );
   }
+
+  /** In a seat that draws the picture and leaves the stick alone: a boat, a lift, a telescope. */
+  const isRidingByTouch = (): boolean =>
+    touchMode().active &&
+    layers?.inSeat === true &&
+    !layers.isSittingDown &&
+    !layers.isSteering &&
+    mode === 'onFoot';
 
   /** What there is for a thumb to press now. @returns what is left for the HUD's own line. */
   function drawTouch(prompt: string | null, isPhoneInUse: boolean): string | null {
@@ -5275,10 +5302,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const inHand = quickBar.held;
     const isBuilding = isWalking && (gamemode.mode === 'creative' || inHand === 'building');
     view.place = touchPlace(isPhoneInUse);
-    view.seat = isWalking ? 'foot' : mode === 'passenger' ? 'passenger' : riding === 'bike' ? 'bike' : 'car'; // prettier-ignore
+    view.seat = isInCab() ? 'cab' : isWalking ? 'foot' : mode === 'passenger' ? 'passenger' : riding === 'bike' ? 'bike' : 'car'; // prettier-ignore
     view.isDead = health <= 0;
     view.mayStartAgain = mayRespawn();
     view.isStill = layers?.isSittingDown === true || layers?.isSteering === true;
+    view.isRiding = isRidingByTouch();
     view.prompt = prompt;
     view.item = inHand === 'building' ? null : inHand;
     view.mayFly = isWalking && mayFlyHere();
@@ -5319,6 +5347,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (sampled.active && !padGreeted && elapsedS >= hintUntilS) {
       padGreeted = true;
+      hintShown = null;
       hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
       const { east, options: pauseButton } = gamepad.labels;
       // At the wheel and in the air that button is something else.
@@ -5351,6 +5380,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** Right stick to camera, and the camera's own drift back behind a moving vehicle. */
   function updatePadCamera(pad: PadFrame, finger: TouchFrame, deltaS: number): void {
+    // A boat goes where one looks, and a thumb looks for a wheel on the stick.
+    if (finger.intent.x !== 0 && isRidingByTouch()) {
+      follow.look(finger.intent.x * TOUCH_TURN_RAD_S * deltaS, 0);
+    }
     if (finger.yawRad !== 0 || finger.pitchRad !== 0) {
       lookIdleS = 0;
       follow.look(finger.yawRad, finger.pitchRad);
@@ -5495,15 +5528,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           ? onAChair(typed)
           : layers?.isSteering === true
             ? { ...onAChair(typed), x: 0, z: 0 }
-            : map.open
-              ? besideTheMap(typed)
-              : walksTo !== null
-                ? inALine(
-                    typed,
-                    { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
-                    follow.yawRad,
-                  )
-                : typed;
+            : isRidingByTouch()
+              ? { ...onAChair(typed), x: 0, z: 0 }
+              : map.open
+                ? besideTheMap(typed)
+                : walksTo !== null
+                  ? inALine(
+                      typed,
+                      { x: walksTo.x - player.position.x, z: walksTo.z - player.position.z },
+                      follow.yawRad,
+                    )
+                  : typed;
     const isStuck = detached || inventoryScreen.open || health <= 0 || map.open;
     layerFrame.steerX = isStuck ? 0 : typed.x;
     layerFrame.steerZ = isStuck ? 0 : typed.z;
@@ -7202,6 +7237,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       window.removeEventListener('keydown', onInventoryKey);
       window.removeEventListener('keydown', onAnyKey);
       stopHearingTouch();
+      stopRedrawingHint();
       touch.dispose();
       unwatchPauseKey();
       layers?.dispose();

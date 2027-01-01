@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { key, picture } from '../hud/prompt-text.js';
 import { STICK_RADIUS_PX } from '../input/touch.js';
-import { isStickLand } from './touch-controls.js';
+import { isOnStick, isStickLand } from './touch-controls.js';
 import { createTouchView, lineLeft, offerOf, sheetRows, thumbSpots, topSpots, type TouchSpot, type TouchView } from './touch-layout.js'; // prettier-ignore
 
 const view = (some: Partial<TouchView>): TouchView => ({ ...createTouchView(), place: 'onFoot', ...some }); // prettier-ignore
@@ -16,6 +16,7 @@ const FULL: Readonly<Record<string, Partial<TouchView>>> = {
   car: { place: 'driving', seat: 'car', skipTo: 'Work' },
   bike: { place: 'driving', seat: 'bike' },
   passenger: { place: 'driving', seat: 'passenger' },
+  cab: { place: 'driving', seat: 'cab' },
   flying: { place: 'flying' },
   dead: { isDead: true, mayStartAgain: true },
   builder: { place: 'builder' },
@@ -78,7 +79,15 @@ describe('the buttons under the right thumb', () => {
 
   it('leaves out what a passenger, a sitter and a full hand cannot do', () => {
     expect(names({ place: 'driving', seat: 'passenger' })).not.toContain('gas');
+    const cab = { place: 'driving', seat: 'cab' } as const;
+    expect(names(cab)).toEqual(['lookBack']);
+    expect(topSpots(view(cab))).toEqual([]);
+    expect(sheetRows(view(cab))).toEqual([]);
+    expect(sheetRows(view({ ...cab, maySlow: true })).map((row) => row.name)).toEqual(['slowTime']);
     expect(names({ isStill: true })).toEqual([]);
+    expect(names({ isRiding: true, mayFly: true })).toEqual([]);
+    expect(sheetRows(view({ isRiding: true })).map((row) => row.name)).toContain('lookBack');
+    expect(sheetRows(view({ isRiding: true })).map((row) => row.name)).not.toContain('greet');
     expect(names({ isPhoneOut: true })).toEqual([]);
   });
 
@@ -138,5 +147,19 @@ describe('where the stick begins', () => {
     expect(isStickLand(80, 700, 390, 844)).toBe(true);
     expect(isStickLand(80, 300, 390, 844)).toBe(false);
     expect(isStickLand(250, 700, 390, 844)).toBe(false);
+  });
+
+  it('has a place where a finger always means it, on its side and upright', () => {
+    for (const [w, h] of [
+      [844, 390],
+      [568, 320],
+      [390, 844],
+      [320, 568],
+    ] as const) {
+      const rest = w > h ? { x: Math.max(92, w * 0.13), y: h - 92 } : { x: Math.max(86, w * 0.24), y: h - Math.max(134, h * 0.17) }; // prettier-ignore
+      expect(isOnStick(rest.x, rest.y, w, h)).toBe(true);
+      expect(isOnStick(rest.x + STICK_RADIUS_PX, rest.y, w, h)).toBe(true);
+      expect(isOnStick(w - 60, h - 60, w, h)).toBe(false);
+    }
   });
 });

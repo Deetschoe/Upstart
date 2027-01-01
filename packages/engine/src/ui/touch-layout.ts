@@ -13,12 +13,15 @@ import { touchKey } from './touch-labels.js';
 
 export interface TouchView {
   place: TouchPlace;
-  seat: 'foot' | 'car' | 'bike' | 'passenger';
+  /** `cab` is a ride that has its own card to get out with: there is only a street to look at. */
+  seat: 'foot' | 'car' | 'bike' | 'passenger' | 'cab';
   isDead: boolean;
   /** Lying there for long enough to get up again. */
   mayStartAgain: boolean;
   /** Sitting down or looking through something: no legs, no fists. */
   isStill: boolean;
+  /** In a boat or on a ride: the stick turns the view, and a boat goes where one looks. */
+  isRiding: boolean;
   /** The line the HUD would show, which says what can be done here. */
   prompt: string | null;
   /** The drawing of what is in the hand and can be eaten, drunk or used. */
@@ -45,6 +48,7 @@ export function createTouchView(): TouchView {
     isDead: false,
     mayStartAgain: false,
     isStill: false,
+    isRiding: false,
     prompt: null,
     item: null,
     mayFly: false,
@@ -144,6 +148,10 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
     return spots;
   }
 
+  // Above where the card of the ride lies, also on a phone held upright.
+  if (view.seat === 'cab') {
+    return [{ name: 'lookBack', icon: 'behind', says: 'Look behind', ...ABOVE, size: 64 }];
+  }
   if (view.seat === 'passenger') {
     spots.push({ name: 'use', icon: 'leave', says: 'Get out', ...CORNER });
     spots.push({ name: 'lookBack', icon: 'behind', says: 'Look behind', ...BESIDE });
@@ -202,7 +210,7 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
       ...ABOVE,
     });
   }
-  if (view.isStill) return spots;
+  if (view.isStill || view.isRiding) return spots;
   spots.push({ name: 'jump', icon: 'jump', says: 'Jump', ...CORNER });
   if (view.isFocusing) {
     spots.push(
@@ -249,6 +257,7 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
 /** Small, out of the way, and always the same: what one opens. */
 export function topSpots(view: TouchView): readonly TouchSpot[] {
   const at = { right: 0, bottom: 0, size: 44 };
+  if (view.seat === 'cab') return [];
   const spots: TouchSpot[] = [{ name: 'pause', icon: 'pause', says: 'Pause', ...at }];
   if (view.place === 'builder') {
     return [{ name: 'leaveBuilder', icon: 'leave', says: 'Stop building', ...at }, ...spots];
@@ -271,18 +280,20 @@ export function sheetRows(view: TouchView): readonly SheetRow[] {
   const isBuilding = view.place === 'builder';
   const isWalking = view.seat === 'foot' && !view.isDead && !view.isStill && !isBuilding;
   const rows: SheetRow[] = [];
+  const slow: SheetRow = { name: 'slowTime', icon: 'slow', says: 'Slow time' };
+  if (view.seat === 'cab') return view.maySlow ? [slow] : rows;
   if (!view.isDead && !isBuilding) rows.push({ name: 'bag', icon: 'bag', says: 'Bag' });
   rows.push(
     { name: 'chat', icon: 'message', says: 'Chat' },
     { name: 'chatCommand', icon: 'compose', says: 'Command' },
   );
-  if (isWalking && view.place === 'onFoot') {
+  if (isWalking && !view.isRiding && view.place === 'onFoot') {
     rows.push(
       { name: 'greet', icon: 'talk', says: 'Hello' },
       { name: 'tease', icon: 'face', says: 'Cheeky' },
     );
   }
   if (isWalking) rows.push({ name: 'lookBack', icon: 'behind', says: 'Look behind' });
-  if (view.maySlow) rows.push({ name: 'slowTime', icon: 'slow', says: 'Slow time' });
+  if (view.maySlow) rows.push(slow);
   return rows;
 }
