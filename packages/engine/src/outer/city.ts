@@ -32,7 +32,7 @@ import {
   type HeightTiles,
 } from './height-tiles.js';
 import { createHoops, hoopsOf, type Hoop } from './hoops.js';
-import { createOuterMapLand, type OuterMapLand } from './map-land.js';
+import { createOuterMapLand, MAP_BYTES, type OuterMapLand } from './map-land.js';
 import { paintTanks } from './tanks.js';
 import { createVerge } from './verge.js';
 import { measureWalls } from './walls.js';
@@ -42,6 +42,8 @@ const FOLDER = '/content/sf/outer/';
 const GROUND_M = 520;
 /** A download that failed is not asked for again sooner than this. */
 const AGAIN_MS = 15_000;
+/** The map is one small file that a player may be looking at the place of. */
+const MAP_AGAIN_MS = 3000;
 
 /** Whose ground has to be there for somebody to stand somewhere. */
 const UNDERFOOT_M = 60;
@@ -183,7 +185,9 @@ export async function openOuterCity(
   signal?: AbortSignal,
 ): Promise<OuterCity | null> {
   const get = (name: string, by?: AbortSignal): Promise<Response> =>
-    fetch(FOLDER + name, by === undefined ? {} : { signal: by });
+    // These files fit each other and this code, and keep their names from one release to the next.
+    // A browser's copy from before one of them is not to be used unasked.
+    fetch(FOLDER + name, { cache: 'no-cache', ...(by === undefined ? {} : { signal: by }) });
   const [listed, survey] = await Promise.all([
     get('index.json', signal),
     get('coarse.bin', signal),
@@ -391,7 +395,10 @@ export function createOuterCity(
     // Before the skyline: a small map is on the screen all the time.
     awayM: 0,
     async land(bytes) {
-      map = createOuterMapLand(new Uint8Array(await unpacked(new Response(bytes))), coarse);
+      const cells = new Uint8Array(await unpacked(new Response(bytes)));
+      // Read with the wrong width it would be stripes of sea, and sea below where it ends.
+      if (cells.length !== MAP_BYTES) throw new Error('map.bin is of another release');
+      map = createOuterMapLand(cells, coarse);
       return null;
     },
   };
@@ -441,7 +448,8 @@ export function createOuterCity(
       if (isHeld && (errand === mapErrand || errand.awayM > FIRST_M)) continue;
       if (underway.size >= downloads) break;
       if (underway.has(errand.url)) continue;
-      if (lookedMs - (failedMs.get(errand.url) ?? -Infinity) < AGAIN_MS) continue;
+      const againMs = errand === mapErrand ? MAP_AGAIN_MS : AGAIN_MS;
+      if (lookedMs - (failedMs.get(errand.url) ?? -Infinity) < againMs) continue;
       void run(errand);
     }
   };
@@ -455,7 +463,7 @@ export function createOuterCity(
       return map;
     },
     get isMapHere() {
-      return map !== null || failedMs.has(mapErrand.url);
+      return map !== null;
     },
     step(x, z, isHeld = false): void {
       landed.shift()?.();
