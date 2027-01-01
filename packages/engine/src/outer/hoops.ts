@@ -2,7 +2,8 @@
  * The baskets on the basketball courts. The bake only paints the courts, but every corner of one
  * says where on it it lies and how big the whole is, so where its ends are can be read back.
  */
-import { BufferAttribute, BufferGeometry, Mesh, type Material } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Mesh, type Material } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FRAME_SPARE_M } from '../render/sf-ground-shader.js';
 import { SF_LANDMARK_SURFACE, SF_SURFACE } from '../render/sf-shader.js';
 import { sortByPart } from '../world/sf-parts.js';
@@ -91,60 +92,19 @@ const BLOCKS: readonly Block[] = [
   [ORANGE, 1.48, 1.6, 3.03, 3.07, -0.21, 0.21],
 ];
 
-/** Every side of a block: the axis it looks along, and which way. */
-const SIDES = [0, 1, 2].flatMap((axis) => [0, 1].map((way) => [axis, way] as const));
-
-function raise(hoops: readonly Hoop[]): BufferGeometry {
-  const position: number[] = [];
-  const normal: number[] = [];
-  const colour: number[] = [];
-  const index: number[] = [];
-  for (const { x, y, z, toX, toZ } of hoops) {
-    for (const [paint, ...edges] of BLOCKS) {
-      for (const [axis, way] of SIDES) {
-        const first = position.length / 3;
-        const turned = (out: number, up: number, across: number): number[] => [
-          toX * out - toZ * across,
-          up,
-          toZ * out + toX * across,
-        ];
-        for (const [p, q] of [
-          [0, 0],
-          [1, 0],
-          [1, 1],
-          [0, 1],
-        ] as const) {
-          // prettier-ignore
-          const pick = [0, 0, 0];
-          pick[axis] = way;
-          pick[(axis + 1) % 3] = p;
-          pick[(axis + 2) % 3] = q;
-          const [dx = 0, dy = 0, dz = 0] = turned(
-            edges[pick[0]!]!,
-            edges[2 + pick[1]!]!,
-            edges[4 + pick[2]!]!,
-          );
-          position.push(x + dx, y + dy, z + dz);
-          const look = [0, 0, 0];
-          look[axis] = way === 1 ? 1 : -1;
-          normal.push(...turned(look[0]!, look[1]!, look[2]!));
-          colour.push(...paint);
-        }
-        const [one, other] = way === 1 ? [1, 2] : [2, 1];
-        index.push(first, first + one, first + other, first, first + one + 1, first + other + 1);
-      }
-    }
-  }
-  const corners = position.length / 3;
-  const surface = new Uint8Array(corners * 4);
-  for (let at = 0; at < surface.length; at += 4) surface[at] = SF_LANDMARK_SURFACE.plain;
-  return new BufferGeometry()
-    .setAttribute('position', new BufferAttribute(new Float32Array(position), 3))
-    .setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3))
-    .setAttribute('color', new BufferAttribute(new Float32Array(colour), 3))
-    .setAttribute('surface', new BufferAttribute(surface, 4))
-    .setAttribute('facade', new BufferAttribute(new Uint16Array(corners * 4), 4))
-    .setIndex(index);
+/** One basket, looking along x. */
+function basket(): BufferGeometry {
+  const parts = BLOCKS.map(([paint, x0, x1, y0, y1, z0, z1]) => {
+    const part = new BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+    part.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).deleteAttribute('uv');
+    const colours = new Float32Array(72).map((_, i) => paint[i % 3]!);
+    const surface = new Uint8Array(96).map((_, i) => (i % 4 === 0 ? SF_LANDMARK_SURFACE.plain : 0));
+    return part
+      .setAttribute('color', new BufferAttribute(colours, 3))
+      .setAttribute('surface', new BufferAttribute(surface, 4))
+      .setAttribute('facade', new BufferAttribute(new Uint16Array(96), 4));
+  });
+  return mergeGeometries(parts);
 }
 
 export interface Hoops {
@@ -159,6 +119,7 @@ export function createHoops(materials: Material[]): Hoops {
   const mesh = new Mesh(new BufferGeometry(), materials);
   mesh.name = 'hoops';
   mesh.visible = false;
+  let one: BufferGeometry | null = null;
   return {
     mesh,
     put(square, hoops) {
@@ -170,7 +131,13 @@ export function createHoops(materials: Material[]): Hoops {
         if (!all.some(({ x, z }) => Math.hypot(x - hoop.x, z - hoop.z) < 2)) all.push(hoop);
       mesh.geometry.dispose();
       mesh.visible = all.length > 0;
-      mesh.geometry = raise(all);
+      if (!mesh.visible) return;
+      const model = (one ??= basket());
+      mesh.geometry = mergeGeometries(
+        all.map(({ x, y, z, toX, toZ }) =>
+          model.clone().rotateY(Math.atan2(-toZ, toX)).translate(x, y, z),
+        ),
+      );
       sortByPart(mesh.geometry);
     },
   };

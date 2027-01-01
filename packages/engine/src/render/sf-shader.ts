@@ -85,6 +85,7 @@ varying vec4 vSurfaceB;
 varying vec3 vCityPosition;
 ${UNDERFOOT_VERTEX.head}`;
 
+// The freeway's bit travels apart from the other flags: not every corner of a street has it.
 const VERTEX_BODY = /* glsl */ `
 // Centimetres: along the wall, its length, down from its top, and its height off the pavement.
 vSurfaceA = vec4(facade.x, facade.w - facade.z, facade.y, facade.w) * 0.01;
@@ -98,7 +99,6 @@ if (surface.x > 9.5) {
   float flags = floor(facade.w / 1024.0);
   vSurfaceA = vec4(facade.x * 0.01 - 100.0, facade.y * 0.01 - 60.0, facade.z * 0.01 - 60.0, (facade.w - flags * 1024.0) * 0.01);
   bool tar = surface.x < 5.5;
-  // Carried apart from the other flags, for not every corner of a street need have it.
   float freeway = mod(floor(flags / (tar ? 2.0 : 4.0)), 2.0);
   if (tar) flags -= 2.0 * freeway;
   vSurfaceB = vec4(tar ? 5.0 : mod(floor(flags / 2.0), 2.0) > 0.5 ? 7.0 : 8.0, freeway, flags, 1.0);
@@ -118,6 +118,32 @@ if (vCityPosition.y < -0.6 && cameraPosition.x < -3500.0) {
 }
 vCityWorld = vCityPosition;
 vCityRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;${UNDERFOOT_VERTEX.body}`;
+
+/**
+ * A freeway: yellow along the median, white along the shoulder, dashes between its lanes and nothing
+ * else. Beyond the tar is a low wall and then whatever grows there by itself. Its concrete is paler
+ * than the tar of the streets, and than that beyond the county line, so there it darkens.
+ */
+const FREEWAY_GLSL = /* glsl */ `
+void sfFreeway(inout vec3 colour, float across, float along, float half_, vec2 w, vec2 at, float px) {
+  if (vSurfaceB.x > 6.5) {
+    float out_ = abs(across) - half_;
+    vec3 wild = mix(vec3(0.17, 0.2, 0.09), vec3(0.3, 0.25, 0.15), cityNoise(at * 0.35)) * (0.8 + 0.4 * cityNoise(at * 3.1));
+    vec3 wall = vec3(0.42, 0.41, 0.385) * (1.0 - 0.3 * stripes(along, 6.0, 0.05, w.y)) * (0.85 + 0.3 * cityNoise(at * 0.5));
+    colour = mix(wild, wall, band(out_, -1.0, 0.45, w.x));
+    return;
+  }
+  float ribbed = 0.6 * smoothstep(0.0, 120.0, ${FOOT_Z.toFixed(1)} - at.y);
+  colour = mix(cityAsphalt(at, px), vec3(0.205, 0.2, 0.19), ribbed);
+  float inner = half_ - (half_ > 5.0 ? 2.3 : 0.25);
+  float lane = 2.0 * inner / max(1.0, floor(inner / 1.7 + 0.05));
+  float worn = 0.75 + 0.25 * cityNoise(at * 4.0);
+  float dashes = stripes(across + inner + lane * 0.5, lane, 0.14, w.x) * band(abs(across), 0.0, inner - 0.5 * lane, w.x);
+  float edge = band(abs(across), inner - 0.07, inner + 0.09, w.x);
+  colour = mix(colour, CITY_PAINT, 0.9 * worn * max(dashes * stripes(along, 12.0, 3.0, w.y), across > 0.0 ? 0.0 : edge));
+  colour = mix(colour, CITY_YELLOW, 0.9 * worn * (across > 0.0 ? edge : 0.0));
+}
+`;
 
 const FRAGMENT_HEAD = /* glsl */ `
 // The water round the model, airport/peninsula.ts's own colour, in the light's terms.
@@ -142,28 +168,7 @@ float sfDistrict(float run, float top, float seed) {
   return top < 22.0 && fract(seed * ${SF_SHED.spread.toFixed(2)}) < ${SF_SHED.share.toFixed(2)} && (dealt || distance(at, vec2(1150.0, 200.0)) < 950.0) ? 2.0 : 0.0;
 }
 
-// A freeway: yellow along the median, white along the shoulder, dashes between its lanes and nothing
-// else. Beyond the tar is a low wall and then whatever grows there by itself.
-void sfFreeway(inout vec3 colour, float across, float along, float half_, vec2 w, vec2 at, float px) {
-  if (vSurfaceB.x > 6.5) {
-    float out_ = abs(across) - half_;
-    vec3 wild = mix(vec3(0.17, 0.2, 0.09), vec3(0.3, 0.25, 0.15), cityNoise(at * 0.35)) * (0.8 + 0.4 * cityNoise(at * 3.1));
-    vec3 wall = vec3(0.42, 0.41, 0.385) * (1.0 - 0.3 * stripes(along, 6.0, 0.05, w.y)) * (0.85 + 0.3 * cityNoise(at * 0.5));
-    colour = mix(wild, wall, band(out_, -1.0, 0.45, w.x));
-    return;
-  }
-  // Ribbed concrete, paler than the tar of the streets, and than that beyond the county line.
-  float ribbed = 0.6 * smoothstep(0.0, 120.0, ${FOOT_Z.toFixed(1)} - at.y);
-  colour = mix(cityAsphalt(at, px), vec3(0.205, 0.2, 0.19), ribbed);
-  float inner = half_ - (half_ > 5.0 ? 2.3 : 0.25);
-  float lane = 2.0 * inner / max(1.0, floor(inner / 1.7 + 0.05));
-  float worn = 0.75 + 0.25 * cityNoise(at * 4.0);
-  float dashes = stripes(across + inner + lane * 0.5, lane, 0.14, w.x) * band(abs(across), 0.0, inner - 0.5 * lane, w.x);
-  float edge = band(abs(across), inner - 0.07, inner + 0.09, w.x);
-  colour = mix(colour, CITY_PAINT, 0.9 * worn * max(dashes * stripes(along, 12.0, 3.0, w.y), across > 0.0 ? 0.0 : edge));
-  colour = mix(colour, CITY_YELLOW, 0.9 * worn * (across > 0.0 ? edge : 0.0));
-}
-
+${FREEWAY_GLSL}
 // Streets and pavements. A mesh without the ribbon's numbers reads as open road, and is only tar.
 void sfStreet(inout vec3 colour, vec2 at, float px) {
   float across = vSurfaceA.x;
