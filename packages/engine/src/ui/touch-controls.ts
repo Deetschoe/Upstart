@@ -119,6 +119,12 @@ function restingPlace(width: number, height: number): { readonly x: number; read
 /** The builder's one finger belongs to the scene, except right on the stick. */
 const NEAR_STICK_PX = STICK_RADIUS_PX + 16;
 
+/** Whether a finger there means the stick, whatever else has been drawn over it. */
+export function isOnStick(x: number, y: number, width: number, height: number): boolean {
+  const rest = restingPlace(width, height);
+  return Math.hypot(x - rest.x, y - rest.y) < NEAR_STICK_PX;
+}
+
 const isText = (node: EventTarget | null): boolean =>
   node instanceof Element && node.closest('input,textarea,[contenteditable]') !== null;
 
@@ -197,8 +203,7 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
     const { width, height, left, top: above } = canvas.getBoundingClientRect();
     const [inX, inY] = [x - left, y - above];
     if (place === 'builder') {
-      const rest = restingPlace(width, height);
-      const isStick = Math.hypot(inX - rest.x, inY - rest.y) < NEAR_STICK_PX;
+      const isStick = isOnStick(inX, inY, width, height);
       if (!isStick && onGlass.size === 0 && event.isPrimary) {
         // The first finger is the editor's. It is only remembered in case a second one comes.
         onGlass.add(id);
@@ -231,6 +236,14 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
       (document.activeElement as HTMLElement).blur();
     }
     const button = buttonUnder(target);
+    // A hint can come up under the resting thumb, and walking on must not press what it shows.
+    if (button !== null && !root.contains(button.node) && !stick.hidden) {
+      const { width, height, left, top: above } = canvas.getBoundingClientRect();
+      if (isOnStick(event.clientX - left, event.clientY - above, width, height)) {
+        land(event);
+        return;
+      }
+    }
     if (button !== null) {
       press(event.pointerId, button.name, button.node);
       return;
