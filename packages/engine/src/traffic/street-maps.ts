@@ -16,7 +16,9 @@ export const MODEL_CITY_URL = '/content/sf/lanes.txt';
 
 /** One lost request on the way is asked for again at once; a server that says no has said it. */
 async function textAt(url: string): Promise<string> {
-  const response = await fetch(url).catch(() => fetch(url));
+  // Never a copy from before a release: these lanes lie on the ground that came with this one.
+  const ask = (): Promise<Response> => fetch(url, { cache: 'no-cache' });
+  const response = await ask().catch(ask);
   if (!response.ok) throw new Error(`${url}: ${String(response.status)}`);
   return response.text();
 }

@@ -35,7 +35,7 @@ describe('the streets of the city', () => {
       url.includes('/outer/') ? answer() : Promise.resolve(new Response(OF_THE_MODEL)),
     );
     const { junctions } = await loadStreetMap('city');
-    expect(fetch).toHaveBeenLastCalledWith(MODEL_CITY_URL);
+    expect(fetch).toHaveBeenLastCalledWith(MODEL_CITY_URL, { cache: 'no-cache' });
     expect(junctions.length).toBeGreaterThan(1000);
     expect(junctions.every(({ x }) => x > -3200)).toBe(true);
   });

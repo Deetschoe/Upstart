@@ -13,6 +13,8 @@ import { MODEL_BOX, OUTER_BOX, isInBox, isInCity } from './ground.js';
 export const MAP_CELL_M = 3;
 export const MAP_COLS = Math.ceil((OUTER_BOX.maxX - OUTER_BOX.minX) / MAP_CELL_M);
 export const MAP_ROWS = Math.ceil((OUTER_BOX.maxZ - OUTER_BOX.minZ) / MAP_CELL_M);
+/** What the file has when it is of this size: {@link MAP_COLS} goes into every place in it. */
+export const MAP_BYTES = Math.ceil((MAP_COLS * MAP_ROWS) / 4);
 export const MAP_KINDS = Object.freeze({ sea: 0, road: 1, land: 2, house: 3 });
 
 /** How far a roof stands over the ground, for the sun of the map to have something to fall on. */
