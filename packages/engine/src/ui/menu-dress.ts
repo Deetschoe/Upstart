@@ -117,7 +117,7 @@ const STYLE = `
 [data-touch] .gfm .up-posters li.up-slip{flex-basis:calc(100% - 28px)}
 [data-touch] .gfm .up-slip .up-title{font-size:15px;letter-spacing:0}
 [data-touch] .gfm .up-tip{display:none}
-@media (orientation:portrait) and (max-width:760px){[data-touch] .gfm .up-posters{width:100%}}
+@media (orientation:portrait) and (max-width:760px){[data-touch] .gfm .up-posters{width:100%}[data-touch] .gfm-main .gfm-stage h1{line-height:1.25}}
 @media (orientation:landscape) and (max-height:480px){
 [data-touch] .gfm-main .gfm-stage h1{margin-bottom:0;font-size:32px;line-height:50px}
 [data-touch] .gfm .up-posters{position:relative;margin-top:10px}

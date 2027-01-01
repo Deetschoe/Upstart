@@ -145,7 +145,7 @@ font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;t
 [data-touch] .gfm-main .gfm-stage{justify-content:flex-end;padding-bottom:calc(18px + var(--sa-b))}
 [data-touch] .gfm-main.gfm-wide .gfm-stage{justify-content:center}
 [data-touch] .gfm-figure{left:0;right:0;width:auto;top:calc(20px + var(--sa-t));bottom:auto;height:calc(100dvh - 400px)}
-[data-touch] .gfm-main:not(.gfm-wide) .gfm-scrim{background:linear-gradient(0deg,${paperVeil(0.94)} 430px,${paperVeil(0)} 540px)}
+[data-touch] .gfm-main:not(.gfm-wide) .gfm-scrim{background:linear-gradient(0deg,${paperVeil(0.94)} min(430px,100dvh - 215px),${paperVeil(0)} min(540px,100dvh - 120px))}
 }
 @media (max-height:480px){[data-touch] .gfm h1{font-size:30px}[data-touch] .gfm-sub{margin-top:2px;font-size:14px}}
 `;
