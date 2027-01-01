@@ -86,11 +86,22 @@ const PHONE: DeviceProfile = Object.freeze({
 const TABLET_PX = 1100;
 /** Up to this much memory, and every megabyte counts. */
 const SMALL_GB = 3;
+/** Shorter than any tablet: a phone, which shows a house a third as large as a computer does. */
+const HAND_PX = 600;
+/** What a simpler house leaves out is smaller there at 540 m than on a computer at 1500. */
+const IN_HAND = Object.freeze({
+  nearM: Object.freeze([620, 780] as const),
+  farCopyM: 540,
+});
 
 export function profileFor({ isTouch, shortSide, memoryGb }: Device): DeviceProfile {
   if (!isTouch || shortSide > TABLET_PX) return COMPUTER;
-  if (memoryGb === undefined || memoryGb > SMALL_GB) return PHONE;
-  return Object.freeze({ ...PHONE, pixelRatio: 1.25, downloads: 2 });
+  const isSmall = memoryGb !== undefined && memoryGb <= SMALL_GB;
+  return Object.freeze({
+    ...PHONE,
+    ...(shortSide < HAND_PX ? IN_HAND : {}),
+    ...(isSmall ? { pixelRatio: 1.25, downloads: 2 } : {}),
+  });
 }
 
 let shared: DeviceProfile | null = null;

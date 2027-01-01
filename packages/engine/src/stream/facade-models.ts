@@ -21,6 +21,7 @@ import {
   type Box3,
   type Texture,
 } from 'three';
+import { forgetPainting } from '../render/let-go.js';
 import { SURFACE } from './city-surface.js';
 
 /** Who trades behind each front, left to right. The number is the building's OSM way. */
@@ -223,6 +224,7 @@ function paintSignSheet(): SignSheet | null {
   // Signs are read along the pavement, nearly edge on, where trilinear alone picks the mip for
   // the squeezed axis and blurs the other. Three clamps this to what the GPU has.
   texture.anisotropy = 16;
+  forgetPainting(texture);
   return { texture, cells: new Map(cells.map((cell) => [cell.text, cell])) };
 }
 
