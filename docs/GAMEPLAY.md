@@ -839,6 +839,12 @@ meter (hidden at zero), the quick-bar strip with the phone at its end — the qu
 never the whole bag; see _Inventory_ — and a one-line context prompt that is almost always empty.
 While the police are after you there are also four stars in the top right: see _Being wanted_.
 
+**On a phone the HUD stands in the middle and along the top**, because both lower corners belong to the
+thumbs: health top left, the street sign beside the buttons, the item bar between stick and jump, and in
+portrait the item bar along the bottom with empty slots left out. The introduction shows the button's own
+picture, and no step of it waits for a key. All of it is `html[data-touch]` in the style of each part, so a
+mouse sees nothing of it.
+
 **The street you are on is a street sign** in the bottom right corner (`names/corner-post.ts`): the street on
 the large plate, the next one that crosses it on the small one, turned the other way. A plate flips with a
 tick when you have turned into another street, never for one you only cross (`names/street-sense.ts`). In a

@@ -12,6 +12,7 @@ import {
   PARK,
   WELL,
   WELL_OVER,
+  addPaperStyle,
   inkVeil,
   paperVeil,
 } from './paper.js';
@@ -117,9 +118,45 @@ font:500 14px/1.45 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;u
 .gfc-head{left:18px;top:16px;right:18px}.gfc-head h1{font-size:22px}.gfc-tools{gap:6px;bottom:16px}.gfc-tools .gfc-button{padding:8px 10px;font-size:13px}.gfc-hint{bottom:60px}}
 @media (max-width:760px){.gfc{grid-template-columns:minmax(0,1fr);grid-template-rows:38vh minmax(0,1fr)}}
 @media (prefers-reduced-motion:no-preference){.gfc .gfc-button,.gfc .gfc-tile,.gfc .gfc-tab,.gfc .gfc-sticker{transition:background-color .12s}}
+[data-touch] .gfc .gfc-button{min-width:44px;min-height:44px}
+[data-touch] .gfc-field{min-height:44px;font-size:16px}
+[data-touch] .gfc-name{flex-wrap:wrap;padding:6px 10px 0}
+[data-touch] .gfc-name label{flex:none}
+[data-touch] .gfc-reason{min-height:0}
+[data-touch] .gfc-tabs{position:relative;margin:6px 10px 0;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+[data-touch] .gfc .gfc-tab{flex:1 0 auto;min-height:44px;padding:7px 8px}
+[data-touch] .gfc-page{padding:10px 10px 14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+[data-touch] .gfc .gfc-swatch{width:44px;height:44px;border-radius:22px}
+[data-touch] .gfc-slide{min-height:44px}
+[data-touch] .gfc-slide input{height:44px}
+[data-touch] .gfc .gfc-remove{right:0;top:0;width:44px;height:44px;border-radius:0 10px 0 22px;background:${INK}}
+[data-touch] .gfc-hint{bottom:56px}
+[data-touch] .gfc-view[data-turned] .gfc-hint{display:none}
+[data-touch] .gfc-head{top:calc(8px + var(--sa-t))}
+[data-touch] .gfc-tools{bottom:6px;gap:6px}
+[data-touch] .gfc-tools .gfc-button{padding:8px}
+[data-touch] .gfc-foot{padding:8px 10px calc(8px + var(--sa-b))}
+[data-touch] .gfc-foot .gfc-button{flex:1;padding:8px 12px;text-align:center}
+[data-touch] .gfc-foot .gfc-status{position:absolute;z-index:2;left:calc(8px + var(--sa-l));top:calc(6px + var(--sa-t));flex:none;max-width:calc(100% - 16px);padding:6px 10px;border-radius:8px;background:${PAPER};box-shadow:0 0 0 1.5px ${INK};color:${INK}}
+[data-touch] .gfc-status:empty{display:none}
+[data-touch] .gfc-shirt{grid-template-columns:minmax(0,1fr)}
+[data-touch] .gfc-flat{max-width:min(80%,300px);justify-self:center}
+@media (max-width:760px){[data-touch] .gfc{grid-template-rows:min(34vh,280px) minmax(0,1fr)}}
+@media (orientation:landscape) and (max-height:540px){
+[data-touch] .gfc{grid-template-columns:minmax(0,42%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;padding:0 var(--sa-r) 0 var(--sa-l);background:${PAPER}}
+[data-touch] .gfc-side{display:contents}
+[data-touch] .gfc-view{grid-column:1;grid-row:1/4}
+[data-touch] .gfc-foot{grid-column:1;grid-row:4;border-top:0}
+[data-touch] .gfc-name{grid-column:2;grid-row:1}
+[data-touch] .gfc-tabs{grid-column:2;grid-row:2}
+[data-touch] .gfc-page{grid-column:2;grid-row:3/5;padding-bottom:calc(14px + var(--sa-b))}
+[data-touch] .gfc-foot .gfc-status{max-width:calc(42% - 16px)}
+}
 `;
 
 export function installCreatorStyle(): void {
+  // The safe areas a phone's layout keeps clear of are declared there.
+  addPaperStyle();
   if (document.getElementById(STYLE_ID) !== null) {
     return;
   }

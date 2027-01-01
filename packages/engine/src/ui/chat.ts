@@ -35,6 +35,7 @@
  */
 
 import { uiSound } from '../audio/ui-sound.js';
+import { touchMode } from '../input/touch-mode.js';
 import type { Keyboard, MoveIntent } from '../input/keyboard.js';
 import { BRIDGE, INK, PAPER, paperVeil, PARK } from './paper.js';
 
@@ -339,14 +340,15 @@ export function createChat(options: ChatOptions): Chat {
 
   const root = element('div', ROOT_STYLE);
   const log = element('div', LOG_STYLE);
+  log.className = 'gf-log';
   const field = element('input', FIELD_STYLE);
+  field.className = 'gf-say';
   field.type = 'text';
   field.maxLength = MAX_MESSAGE_CHARS;
   field.spellcheck = false;
   field.autocomplete = 'off';
   field.enterKeyHint = 'send';
   field.setAttribute('aria-label', 'Chat');
-  field.placeholder = 'Say something and press Enter';
   root.append(log, field);
   mount.append(root);
 
@@ -409,6 +411,7 @@ export function createChat(options: ChatOptions): Chat {
       document.exitPointerLock();
     }
     field.value = initial;
+    field.placeholder = touchMode().active ? 'Say something' : 'Say something and press Enter';
     field.style.display = 'block';
     field.focus();
     // After `focus`, which some browsers use to select the whole value — a `/` that arrives

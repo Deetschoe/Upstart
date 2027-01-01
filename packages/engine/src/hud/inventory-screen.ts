@@ -52,7 +52,17 @@
 import { CRAFT_SLOTS } from '../gameplay/crafting.js';
 import { INVENTORY_SLOTS, QUICK_SLOTS, type ItemKind } from '../gameplay/inventory.js';
 import { ITEM_TINT, itemPicture } from './item-art.js';
-import { FOCUS, INK, INK_SOFT, inkVeil, PAPER_SHADE, PLATE } from '../ui/paper.js';
+import { touchMode } from '../input/touch-mode.js';
+import {
+  addStyle,
+  closeButton,
+  FOCUS,
+  INK,
+  INK_SOFT,
+  inkVeil,
+  PAPER_SHADE,
+  PLATE,
+} from '../ui/paper.js';
 
 /** Rows of storage above the quick bar. */
 const STORAGE_ROWS = 3;
@@ -445,11 +455,32 @@ const CURSOR_RING = `inset 0 0 0 1.5px ${INK},0 0 0 3.5px ${FOCUS}`;
 // A bar along the bottom, because two rings look like two cursors.
 const SELECTED_RING = `inset 0 -4px 0 ${INK},${PLAIN_RING}`;
 
+/**
+ * On a phone the same parts stand as they fit: on its side the bag is beside the rest, and upright
+ * on the narrowest one the window with the character gives way. The places keep their size.
+ */
+const TOUCH_STYLE = `
+[data-touch] .gfi{touch-action:none}
+@media (orientation:landscape) and (max-height:540px){
+[data-touch] .gfi-panel{display:grid!important;grid-template-columns:auto auto;width:auto!important}
+[data-touch] .gfi-top{grid-row:1/span 2;flex-direction:column}
+[data-touch] .gfi-me{width:auto!important;height:138px!important}
+[data-touch] .gfi-hint{height:44px!important;padding-block:0!important}
+}
+@media (max-width:379px){
+[data-touch] .gfi-panel{width:312px!important}
+[data-touch] .gfi-me{width:110px!important}
+[data-touch] .gfi-bag,[data-touch] .gfi-hint{padding-inline:4px!important}
+}
+`;
+
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   style: string,
+  className = '',
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
+  if (className !== '') node.className = className;
   node.style.cssText = style;
   return node;
 }
@@ -497,12 +528,17 @@ export function createInventoryScreen(
   container: HTMLElement,
   handlers: InventoryScreenHandlers,
 ): InventoryScreen {
-  const root = element('div', ROOT_STYLE);
-  const panel = element('div', PANEL_STYLE);
+  addStyle('upstart-bag-style', TOUCH_STYLE);
+  const root = element('div', ROOT_STYLE, 'gfi');
+  const panel = element('div', PANEL_STYLE, 'gfi-panel');
 
   // Top row: the portrait window, then the crafting block beside it.
-  const topRow = element('div', `display:flex;gap:${String(ROW_GAP_PX)}px;align-items:stretch`);
-  const preview = element('div', PREVIEW_STYLE);
+  const topRow = element(
+    'div',
+    `display:flex;gap:${String(ROW_GAP_PX)}px;align-items:stretch`,
+    'gfi-top',
+  );
+  const preview = element('div', PREVIEW_STYLE, 'gfi-me');
   // Centred vertically, because the block is as tall as the portrait beside it and a 2×2 grid
   // pinned to the top of that would read as an afterthought rather than a pair.
   const craftBlock = element(
@@ -535,13 +571,14 @@ export function createInventoryScreen(
   const bagBlock = element(
     'div',
     BLOCK_STYLE + ';display:flex;flex-direction:column;align-items:center',
+    'gfi-bag',
   );
   const bagLabel = element('div', LABEL_STYLE);
   const grid = element('div', gridStyle(SCREEN_COLUMNS));
   const quickRow = element('div', gridStyle(QUICK_SLOTS) + ';margin-top:10px');
   bagBlock.append(bagLabel, grid, quickRow);
 
-  const hint = element('div', BLOCK_STYLE + ';' + HINT_STYLE);
+  const hint = element('div', BLOCK_STYLE + ';' + HINT_STYLE, 'gfi-hint');
 
   /**
    * The item on the cursor, drawn where the cursor is.
@@ -556,7 +593,17 @@ export function createInventoryScreen(
   );
 
   panel.append(topRow, bagBlock, hint);
-  root.append(panel, chip);
+  root.append(
+    panel,
+    chip,
+    closeButton(
+      () => {
+        show(false);
+      },
+      'screen',
+      'Close the bag',
+    ),
+  );
   container.append(root);
 
   const cells: HTMLDivElement[] = [];
@@ -615,10 +662,9 @@ export function createInventoryScreen(
   }
   resultCell.dataset['cell'] = 'result:0';
 
-  /** The cell under a mouse event, or `null` if the click landed on the panel itself. */
-  const cellUnder = (event: MouseEvent): { region: CellRegion; index: number } | null => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement)) {
+  /** The cell that was hit, or `null` if the click landed on the panel itself. */
+  const cellUnder = (target: EventTarget | null): { region: CellRegion; index: number } | null => {
+    if (!(target instanceof Element)) {
       return null;
     }
     const address = target.closest<HTMLElement>('[data-cell]')?.dataset['cell'];
@@ -668,7 +714,11 @@ export function createInventoryScreen(
     event.stopPropagation();
     // Before it is picked up, or it shows for a frame wherever the last one was put down.
     chipToPointer(event);
-    const hit = cellUnder(event);
+    press(event.target);
+  };
+
+  const press = (target: EventTarget | null): void => {
+    const hit = cellUnder(target);
     pressed = hit === null ? null : `${hit.region}:${String(hit.index)}`;
     if (hit !== null) {
       handlers.onActivate(hit.region, hit.index);
@@ -687,7 +737,11 @@ export function createInventoryScreen(
   const onMouseUp = (event: MouseEvent): void => {
     event.preventDefault();
     event.stopPropagation();
-    const hit = cellUnder(event);
+    letGo(event.target);
+  };
+
+  const letGo = (target: EventTarget | null): void => {
+    const hit = cellUnder(target);
     const from = pressed;
     pressed = null;
     // Releasing on the cell the press started on leaves the item on the cursor — that is a
@@ -701,6 +755,39 @@ export function createInventoryScreen(
     handlers.onActivate(hit.region, hit.index);
   };
 
+  // Fingers: the same press and release. What is carried rides above the finger, which would hide
+  // it, and between two taps it waits at the place it was taken from.
+  root.addEventListener('pointerdown', ({ pointerType, isPrimary, target }) => {
+    if (pointerType !== 'touch' || !isPrimary) return;
+    pointing = false;
+    press(target);
+  });
+  root.addEventListener('pointermove', ({ pointerType, isPrimary, clientX, clientY }) => {
+    if (pointerType !== 'touch' || !isPrimary || pressed === null) return;
+    pointing = true;
+    placeChip(clientX - CELL_PX / 2, clientY - CELL_PX * 1.5);
+  });
+  root.addEventListener('pointerup', ({ pointerType, isPrimary, clientX, clientY }) => {
+    if (pointerType !== 'touch' || !isPrimary) return;
+    // A finger's events all go to where it came down.
+    letGo(document.elementFromPoint(clientX, clientY));
+    pointing = false;
+  });
+  root.addEventListener('pointercancel', () => {
+    pressed = null;
+    pointing = false;
+  });
+  // Or the browser plays the mouse afterwards, and everything happens twice.
+  root.addEventListener(
+    'touchstart',
+    (event) => {
+      if (!(event.target instanceof Element && event.target.closest('button') !== null)) {
+        event.preventDefault();
+      }
+    },
+    { passive: false },
+  );
+
   root.addEventListener('mousedown', onMouseDown);
   root.addEventListener('mouseup', onMouseUp);
   root.addEventListener('mousemove', chipToPointer);
@@ -709,6 +796,22 @@ export function createInventoryScreen(
     event.preventDefault();
   };
   root.addEventListener('contextmenu', onContextMenu);
+
+  const show = (next: boolean): void => {
+    open = next;
+    root.style.display = next ? 'flex' : 'none';
+    // A press that was in progress when the screen closed has no release to match.
+    pressed = null;
+    if (next) {
+      // Opens on the slot the player is holding, which is the one they were just looking at
+      // along the bottom of the screen.
+      cursor = visualForSlot(selected, slotCount, quickSlots);
+      region = 'bag';
+      // And the grid starts at its first cell for the same reason: a recipe learned by thumb
+      // is a fixed run of presses, and it has to work the second time as well.
+      craftCursor = 0;
+    }
+  };
 
   return {
     element: root,
@@ -733,21 +836,7 @@ export function createInventoryScreen(
       };
     },
 
-    setOpen(next: boolean): void {
-      open = next;
-      root.style.display = next ? 'flex' : 'none';
-      // A press that was in progress when the screen closed has no release to match.
-      pressed = null;
-      if (next) {
-        // Opens on the slot the player is holding, which is the one they were just looking at
-        // along the bottom of the screen.
-        cursor = visualForSlot(selected, slotCount, quickSlots);
-        region = 'bag';
-        // And the grid starts at its first cell for the same reason: a recipe learned by thumb
-        // is a fixed run of presses, and it has to work the second time as well.
-        craftCursor = 0;
-      }
-    },
+    setOpen: show,
 
     handleKey(code: string): boolean {
       if (!open) {
@@ -755,7 +844,7 @@ export function createInventoryScreen(
       }
       pointing = false;
       if (code === 'Escape') {
-        this.setOpen(false);
+        show(false);
         return true;
       }
       if (code === 'Tab') {
@@ -829,7 +918,12 @@ export function createInventoryScreen(
       // why the slot they just pressed `Enter` on went empty.
       const pad = state.pad ?? null;
       let line: string;
-      if (pad !== null) {
+      if (touchMode().active) {
+        line =
+          state.carried === null
+            ? 'Tap or drag to move things'
+            : `Holding ${ITEM_LABEL[state.carried]}. Tap where it goes`;
+      } else if (pad !== null) {
         line = padHint(pad, region, state.carried);
       } else {
         line =

@@ -8,6 +8,7 @@
 
 import type { SpeechPace } from '../audio/gibberish.js';
 import type { Haptics } from '../input/haptics.js';
+import { touchMode } from '../input/touch-mode.js';
 import { createMenuPad, type MenuPad } from '../ui/menu-pad.js';
 import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PLATE } from '../ui/paper.js';
 import { drawPortrait, type PortraitMood } from './portrait.js';
@@ -50,6 +51,14 @@ const STYLE = `
 .gft-key{display:inline-block;padding:1px 6px;border-radius:5px;background:${INK};color:${PAPER};font-size:12px;font-weight:700;line-height:1.5}
 @media (max-height:560px){.gft{bottom:14px}}
 @media (prefers-reduced-motion:no-preference){.gft{animation:gft-in .16s ease-out}@keyframes gft-in{from{opacity:0;transform:translate(-50%,10px)}}}
+[data-touch] .gft{bottom:calc(10px + var(--sa-b));width:min(620px,calc(100% - 20px - var(--sa-l) - var(--sa-r)));max-height:calc(100dvh - 20px - var(--sa-t) - var(--sa-b));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px;gap:0 12px}
+[data-touch] .gft-key{display:none}
+[data-touch] .gft-who{flex-wrap:wrap;gap:2px 9px}
+[data-touch] .gft-answers button{min-height:44px}
+[data-touch] .gft-foot{gap:10px;margin-top:6px}
+[data-touch] .gft-foot button{min-width:88px;min-height:44px;justify-content:center;font-size:15px;font-weight:650;background:${PAPER_SHADE}}
+[data-touch] .gft-foot button:first-child{order:2;background:${INK};color:${PAPER}}
+@media (max-width:480px),(max-height:480px){[data-touch] .gft{grid-template-columns:56px 1fr}[data-touch] .gft-face{width:56px;height:56px}[data-touch] .gft-line{font-size:16px;line-height:1.35;min-height:2.7em}}
 `;
 
 export interface Speaker {
@@ -152,6 +161,10 @@ export function createDialoguePanel(container: HTMLElement, haptics: Haptics): D
     finish(false);
   });
   leave.button.setAttribute('data-menu-back', '');
+  // Fingers go on anywhere on the box, as the mouse does anywhere at all.
+  root.addEventListener('click', ({ target }) => {
+    if (touchMode().active && !(target instanceof Element && target.closest('button'))) press();
+  });
   root.append(face, words, answers, foot);
   container.append(style, root);
 

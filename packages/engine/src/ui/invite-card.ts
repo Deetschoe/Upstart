@@ -6,6 +6,7 @@
  * own colours.
  */
 
+import { touchMode } from '../input/touch-mode.js';
 import { icon } from './icons.js';
 import { addStyle, INK, INK_SOFT, PAPER, PARK } from './paper.js';
 
@@ -53,12 +54,32 @@ const STYLE = `
 @keyframes uic-pop{from{transform:scale(.86)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.uic-state{animation:none!important}}
 .gfm[data-still] .uic-state{animation:none!important}
+[data-touch] .uic .uic-new,[data-touch] .uic-state{min-height:44px}
+@media (max-height:480px){[data-touch] .gfm .uic .uic-link{padding:12px;gap:8px}[data-touch] .gfm .uic{gap:6px}}
 `;
 
 /** Where the link leads, and the part of it that is this city's own. */
 export function linkParts(link: string): readonly [where: string, code: string] {
   const at = link.lastIndexOf('=') + 1;
   return [link.slice(0, at).replace(/^https?:\/\//, ''), link.slice(at)];
+}
+
+/**
+ * Hands the link to the phone's own sheet, where the friends are.
+ *
+ * @returns False where there is none or it would not open. Closing it again is no failure.
+ */
+export async function shareLink(
+  link: string,
+  phone: { readonly share?: (what: { readonly url: string }) => Promise<void> },
+): Promise<boolean> {
+  if (phone.share === undefined) return false;
+  try {
+    await phone.share({ url: link });
+    return true;
+  } catch (error: unknown) {
+    return error instanceof Error && error.name === 'AbortError';
+  }
 }
 
 export function createInviteCard({ invite, onSound }: InviteCardOptions): InviteCard {
@@ -91,15 +112,17 @@ export function createInviteCard({ invite, onSound }: InviteCardOptions): Invite
   let isAsking = false;
   let isGone = false;
 
+  const maySend = touchMode().active && 'share' in navigator;
+
   const say = (is: 'copy' | 'copied' | 'failed' | 'closed'): void => {
     state.dataset['is'] = is;
     const words = {
-      copy: 'Copy',
+      copy: maySend ? 'Send' : 'Copy',
       copied: 'Copied',
       failed: 'It is in the address bar too',
       closed: 'This link is closed',
     };
-    const picture = is === 'copied' ? 'check' : is === 'copy' ? 'copy' : 'link';
+    const picture = is === 'copied' ? 'check' : is === 'copy' && !maySend ? 'copy' : 'link';
     state.replaceChildren(icon(picture, 22), words[is]);
   };
 
@@ -121,12 +144,15 @@ export function createInviteCard({ invite, onSound }: InviteCardOptions): Invite
       onSound('denied');
       return;
     }
-    void invite.copy().then((isCopied) => {
+    void (async () => {
+      // The sheet can copy it too, so only where there is none is it copied here.
+      if (maySend && (await shareLink(copied ?? '', navigator))) return;
+      const isCopied = await invite.copy();
       // A new link may have come meanwhile, and that one is on nobody's clipboard.
       if (isGone || shown !== copied) return;
       say(isCopied ? 'copied' : 'failed');
       onSound(isCopied ? 'copied' : 'denied');
-    });
+    })();
   });
   renew.addEventListener('click', () => {
     isAsking = true;

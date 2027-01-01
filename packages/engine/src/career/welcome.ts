@@ -78,6 +78,8 @@ export function welcomeSteps(
   const rent = card?.rent;
   const use = pad?.north ?? 'E';
   const isTouch = isTouchLabels(pad);
+  // A button on the glass is a picture already, and the same one twice says nothing more.
+  const repeated = (name: IconName): string => (isTouch ? '' : picture(name));
   const steps: readonly WelcomeStep[] = [
     {
       icon: 'coin',
@@ -111,7 +113,7 @@ export function welcomeSteps(
       ? {
           icon: 'talk',
           s: 9,
-          keys: `${key(use)}${picture('talk')}Talk to people`,
+          keys: `${key(use)}${repeated('talk')}Talk to people`,
           line: 'Go up to somebody first. Everybody here has something to say.',
         }
       : {
@@ -138,7 +140,7 @@ export function welcomeSteps(
     {
       icon: 'map',
       s: 7,
-      keys: `${key(pad?.create ?? 'M')}${picture('map')}Map`,
+      keys: `${key(pad?.create ?? 'M')}${repeated('map')}Map`,
       line:
         kind === 'career'
           ? 'Pick a place on it, and the way there is drawn in the street.'
@@ -148,7 +150,7 @@ export function welcomeSteps(
     {
       icon: 'bag',
       s: 6,
-      keys: `${key(pad?.east ?? 'Tab')}${picture('bag')}Bag`,
+      keys: `${key(pad?.east ?? 'Tab')}${repeated('bag')}Bag`,
       line: 'What you find and buy. Eat something when you are hurt.',
       opens: 'bag',
     },
@@ -162,7 +164,7 @@ export function welcomeSteps(
           : `${key('P')}Phone ${key('Q')}${key('E')}Next app`,
       line:
         kind === 'career'
-          ? 'Messages, jobs, your bank, maps and a camera. The same key puts it away.'
+          ? `Messages, jobs, your bank, maps and a camera.${isTouch ? '' : ' The same key puts it away.'}`
           : 'Messages, jobs, a camera, and Friends, with the link that brings them here.',
       opens: 'phone',
     },
@@ -216,6 +218,17 @@ const STYLE = `
 .up-welcome[data-unlocked] .up-welcome-face{background:#f0c34e;color:${INK};box-shadow:0 0 0 1.5px ${INK}}
 .up-welcome[data-unlocked] .up-welcome-foot{display:none}
 @media (max-height:560px){.up-welcome{top:64px;zoom:.82}}
+[data-touch] .up-welcome{zoom:1;z-index:1;top:calc(80px + var(--sa-t));left:calc(252px + var(--sa-l));right:calc(86px + var(--sa-r));width:auto;max-width:360px;transform:none;animation:none!important;gap:0 10px;padding:6px 52px 7px 10px;font-size:13px}
+[data-touch] .up-welcome-face{width:42px;height:42px}
+[data-touch] .up-welcome-face svg{width:26px;height:26px}
+[data-touch] .up-welcome .up-welcome-keys{font-size:16px}
+[data-touch] .up-welcome-line{margin-top:1px}
+[data-touch] .up-welcome-foot{margin-top:5px}
+[data-touch] .up-welcome-next{position:absolute;right:0;top:0;bottom:0;width:50px;height:auto;margin:0}
+@media (orientation:landscape) and (max-height:480px){[data-touch] .up-welcome{top:calc(58px + var(--sa-t));left:calc(80px + var(--sa-l))}[data-touch] :has(>.up-welcome:not([hidden])) :is(.gfc-hud,.upc){visibility:hidden}}
+@media (orientation:landscape) and (max-width:640px){[data-touch] .up-welcome{left:calc(10px + var(--sa-l))}}
+@media (orientation:portrait){[data-touch] .up-welcome{top:calc(214px + var(--sa-t));left:10px;right:10px}[data-touch] :has(>.up-welcome:not([hidden]))>.gf-hud>.gf-chat+*{visibility:hidden}}
+@media (orientation:portrait) and (max-width:370px){[data-touch] .up-welcome{top:calc(38px + var(--sa-t));right:66px;padding-right:44px;gap:0 8px;font-size:12px}[data-touch] .up-welcome-face{width:34px;height:34px}[data-touch] .up-welcome .up-welcome-keys{font-size:14px;gap:4px}[data-touch] .up-welcome-next{width:44px}[data-touch] :has(>.up-welcome:not([hidden])) :is(.gfc-hud,.upc){visibility:hidden}}
 @media (prefers-reduced-motion:no-preference){.up-welcome[data-done] .up-welcome-face{animation:up-welcome-pop .32s cubic-bezier(.2,1.6,.5,1)}.up-welcome[data-unlocked]{animation:up-welcome-in .4s cubic-bezier(.2,1.5,.5,1)}}
 @keyframes up-welcome-pop{from{transform:scale(.6)}}
 @keyframes up-welcome-in{from{opacity:0;transform:translateX(-50%) scale(.8)}}

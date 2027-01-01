@@ -3,7 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { MODE_NAMES, entryLook, type MenuProgress } from './main-menu.js';
 import { padLabels } from '../input/gamepad.js';
 import { keyFace } from './key-picture.js';
-import { BRIDGE, FOCUS, FOG, INK, INK_SOFT, PAPER, PAPER_SHADE, PARK, WELL_OVER } from './paper.js';
+import {
+  BRIDGE,
+  FOCUS,
+  FOG,
+  INK,
+  INK_SOFT,
+  PAPER,
+  PAPER_SHADE,
+  PARK,
+  WELL_OVER,
+  keyboardCover,
+} from './paper.js';
 import { pauseLook } from './pause-menu.js';
 
 function luminance(hex: string): number {
@@ -106,5 +117,23 @@ describe('the choices as pictures', () => {
     }
     // One nobody drew anything for is still there, under its own name.
     expect(pauseLook('toString', 'Something new')).toMatchObject({ name: 'Something new' });
+  });
+});
+
+describe('the keyboard of a phone', () => {
+  it('covers nothing while it is down', () => {
+    expect(keyboardCover(660, { height: 660, offsetTop: 0 })).toBe(0);
+  });
+
+  it('covers what the page has and the glass no longer shows', () => {
+    expect(keyboardCover(660, { height: 324.4, offsetTop: 0 })).toBe(336);
+  });
+
+  it('covers less once the browser has pushed the page up to show the field', () => {
+    expect(keyboardCover(660, { height: 324, offsetTop: 120 })).toBe(216);
+  });
+
+  it('is never less than nothing, whatever a browser reports while its bars move', () => {
+    expect(keyboardCover(660, { height: 700, offsetTop: 0 })).toBe(0);
   });
 });
