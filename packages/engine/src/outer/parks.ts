@@ -98,6 +98,24 @@ export const OUTER_PARKS: readonly Park[] = Object.freeze([
 
 export const ALL_PARKS: readonly Park[] = Object.freeze([...PARKS, ...OUTER_PARKS]);
 
+const every = (ring: readonly number[], rest: number): readonly number[] =>
+  ring.filter((_, n) => n % 2 === rest);
+
+/** Asked for everything along every kerb, nearly all of which is nowhere near a park. */
+const BOXES = Object.freeze(
+  ALL_PARKS.flatMap(({ outlines }) => outlines).map((ring) => ({
+    ring,
+    minX: Math.min(...every(ring, 0)),
+    maxX: Math.max(...every(ring, 0)),
+    minZ: Math.min(...every(ring, 1)),
+    maxZ: Math.max(...every(ring, 1)),
+  })),
+);
+
 /** Whether a point is on the lawns or the sand of one of them. */
-export const isInAPark = (x: number, z: number): boolean =>
-  ALL_PARKS.some(({ outlines }) => outlines.some((ring) => isInRing(ring, x, z)));
+export function isInAPark(x: number, z: number): boolean {
+  for (const { ring, minX, maxX, minZ, maxZ } of BOXES) {
+    if (x >= minX && x <= maxX && z >= minZ && z <= maxZ && isInRing(ring, x, z)) return true;
+  }
+  return false;
+}

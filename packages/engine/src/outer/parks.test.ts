@@ -38,6 +38,20 @@ describe('the parks round the model', () => {
     const ids = [...ALL_PARKS, ...LANDMARKS].map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it('are found in the same places by their boxes as by all of their corners', () => {
+    const wrong: string[] = [];
+    let found = 0;
+    for (let x = -9000; x <= 5000; x += 47) {
+      for (let z = -5000; z <= 9000; z += 47) {
+        const is = ALL_PARKS.some(({ outlines }) => outlines.some((ring) => isInRing(ring, x, z)));
+        if (is) found += 1;
+        if (is !== isInAPark(x, z)) wrong.push(`${String(x)},${String(z)}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(found).toBeGreaterThan(1000);
+  });
 });
 
 /** Air that one still sees a street's end through. */

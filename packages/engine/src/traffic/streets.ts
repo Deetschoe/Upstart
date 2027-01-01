@@ -161,6 +161,8 @@ export function withRoadLines(
     let best = -1;
     let bestM = JOIN_M;
     junctions.forEach((junction, index) => {
+      // Nearly all of the city is too far off one way alone, and `hypot` is slow in Safari.
+      if (Math.abs(junction.x - point.x) >= bestM) return;
       const away = Math.hypot(junction.x - point.x, junction.z - point.z);
       if (away < bestM) {
         best = index;
@@ -177,10 +179,13 @@ export function withRoadLines(
     for (const [index, street] of streets.entries()) {
       const { points } = street;
       if (street.lanes !== undefined) continue;
-      const near = points.findIndex((point) => Math.hypot(point.x - x, point.z - z) < MEET_M);
+      const near = points.findIndex(
+        (point) => Math.abs(point.x - x) < MEET_M && Math.hypot(point.x - x, point.z - z) < MEET_M,
+      );
+      if (near < 0) continue;
       const before = points.slice(0, near + 1);
       const after = points.slice(near);
-      if (near < 0 || lengthOf(before) < STUMP_M || lengthOf(after) < STUMP_M) continue;
+      if (lengthOf(before) < STUMP_M || lengthOf(after) < STUMP_M) continue;
       streets[index] = { ...street, to: junctions.length, points: before };
       streets.push({ ...street, from: junctions.length, points: after });
       return true;
