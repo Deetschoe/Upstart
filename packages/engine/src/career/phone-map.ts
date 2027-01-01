@@ -215,6 +215,14 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
     paintedFor = '';
   }
 
+  // An app that is left takes its root off the screen, and a phone is short of memory: what the
+  // two canvases hold goes at once, and `fit` makes them anew.
+  new ResizeObserver(() => {
+    if (root.clientWidth > 0 || wide === 0) return;
+    [wide, high, landOn, signsOn] = [0, 0, null, null];
+    for (const canvas of [landCanvas, stage]) canvas.width = canvas.height = 0;
+  }).observe(root);
+
   /** Over to the nearest of them: at once the first time, for there is nothing to glide from. */
   function goToPins(): void {
     isLost = false;
