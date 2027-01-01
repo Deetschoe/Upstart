@@ -380,7 +380,12 @@ export function createWelcome(options: WelcomeOptions): Welcome {
       if (phase === 'over') return;
       const { deltaS, open = null } = seen.frame;
       // The map and the bag have the screen to themselves, and are what is being learnt.
-      const isHidden = isInTheWay || open === 'map' || open === 'bag';
+      // So does the phone on a phone, and what is told behind it nobody reads.
+      const isHidden =
+        isInTheWay ||
+        open === 'map' ||
+        open === 'bag' ||
+        (seen.isPhoneUp && isTouchLabels(host.padLabels()));
       if (root.hidden !== isHidden) root.hidden = isHidden;
       root.toggleAttribute('data-beside', seen.isPhoneUp);
       const step = phase === 'telling' ? steps[at] : undefined;

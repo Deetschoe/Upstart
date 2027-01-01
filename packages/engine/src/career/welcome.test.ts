@@ -352,6 +352,19 @@ describe('the introduction', () => {
     expect(plate.textContent).toContain('Achievement unlocked');
   });
 
+  it('waits behind a phone that covers the glass, and loses no step to it', () => {
+    const welcome = start();
+    goTo(welcome, 'phone', 'career');
+    pad = TOUCH_LABELS;
+    run(welcome, 60, false, { isPhoneUp: true });
+    expect(plate.hidden).toBe(true);
+    run(welcome, 0.9);
+    expect(plate.hidden).toBe(false);
+    expect(isDoneNow()).toBe(true);
+    run(welcome, DONE_S + 0.25);
+    expect(plate.textContent).toContain('Your bed ends it');
+  });
+
   it('changes over to a controller that is picked up', () => {
     const welcome = start();
     run(welcome, 0.25);
