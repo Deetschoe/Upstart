@@ -24,7 +24,7 @@
 
 import { createFaceTracker } from '../face/face-tracker.js';
 import type { FaceTracker } from '../face/face-tracker.js';
-import { BRIDGE, INK, PAPER, PARK, WELL_OVER } from './paper.js';
+import { addStyle, BRIDGE, INK, PAPER, PARK, WELL_OVER } from './paper.js';
 
 const STORAGE_KEY = 'upstart.media';
 
@@ -108,6 +108,13 @@ export interface MediaPanel {
   onTransmit(listener: (on: boolean) => void): void;
   dispose(): void;
 }
+
+/** The corner it stands in belongs to the right thumb on a phone, so there it is under the health bar. */
+const TOUCH_STYLE = `
+[data-touch] .up-media-chip{right:auto!important;bottom:auto!important;left:calc(10px + var(--sa-l));top:calc(50px + var(--sa-t));min-height:44px}
+[data-touch] .up-media-panel{right:auto!important;bottom:auto!important;left:calc(10px + var(--sa-l));top:calc(100px + var(--sa-t));box-sizing:border-box;max-width:calc(100vw - 20px - var(--sa-l) - var(--sa-r));max-height:calc(100dvh - 110px - var(--sa-t) - var(--sa-b));overflow-y:auto;z-index:1}
+[data-touch] .up-media-panel :is(label,button){min-height:44px}
+`;
 
 export function createMediaPanel(container: HTMLElement): MediaPanel {
   const preferences = readPreferences();
@@ -205,6 +212,7 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
     ].join(';'),
   );
   affordance.type = 'button';
+  affordance.className = 'up-media-chip';
   affordance.textContent = 'Face & voice…';
 
   const panel = element(
@@ -224,6 +232,9 @@ export function createMediaPanel(container: HTMLElement): MediaPanel {
       'gap:10px',
     ].join(';'),
   );
+
+  panel.className = 'up-media-panel';
+  addStyle('upstart-media-style', TOUCH_STYLE);
 
   const paragraph = (text: string): HTMLParagraphElement => {
     const node = element('p', 'margin:0;opacity:0.8');
