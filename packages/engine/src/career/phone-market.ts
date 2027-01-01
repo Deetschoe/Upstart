@@ -76,6 +76,16 @@ const STYLE = `
 .gfp .gmk-do .gfc-do{flex:1 1 0;padding:0 6px;font-size:16.5px;font-weight:700;white-space:nowrap}
 .gfp.gph .gmk-do [data-sure]{background:${ALERT};color:#fff}
 .gfp .gmk-do [data-wide]{flex-basis:100%}
+[data-touch] .gfp .gmk-turn{display:grid;place-items:center;width:44px;height:44px;padding:0}
+[data-touch] .gmk-one>*{flex:none}
+[data-touch] .gmk-stage{touch-action:pan-y}
+@media (max-height:560px){
+[data-touch] .gmk .gfc-top h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-touch] .gmk-do{flex-wrap:nowrap;gap:5px;padding:4px 10px 8px}
+[data-touch] .gfp .gmk-do .gfc-do{flex:1 1 auto;min-width:0;padding:0 5px;font-size:15px}
+[data-touch] .gfp .gmk-do [data-wide]{flex-grow:2}
+}
+[data-touch] .gfp .gmk-do .gfc-do{min-height:44px}
 @media (max-height:640px){.gmk-stage{height:150px}}
 `;
 

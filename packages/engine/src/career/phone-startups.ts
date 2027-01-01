@@ -62,6 +62,14 @@ const STYLE = `
 .gpa-here{position:absolute;left:8px;right:8px;bottom:8px;max-height:60%;overflow-y:auto;border-radius:13px;background:${SCREEN};box-shadow:0 4px 18px rgba(10,20,40,.3);padding:4px}
 .gpa-here .gpa-none{padding:10px 0;gap:8px}
 .gpa-none{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;color:${TEXT_SOFT}}
+[data-touch] .gfp :is(.gpa-by,.gpa-chips) button{height:44px;border-radius:22px}
+[data-touch] .gpa-by{border-radius:25px}
+[data-touch] .gpa:has(input:focus)>:is(.gfc-top,.gpa-by,.gpa-chips){display:none}
+@media (max-height:560px){
+[data-touch] .gpa:has(>.gpa-by){overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+[data-touch] .gpa>.gpa{flex:1 0 200px}
+[data-touch] .gpa>.gfc-rows{flex:none;overflow:visible}
+}
 @media (max-height:640px){.gfp .gpa-row{min-height:54px;padding:5px 9px}.gpa-by{margin-top:6px}.gpa-chips{margin-top:4px}}
 `;
 

@@ -102,6 +102,12 @@ const STYLE = `
 .gfp .gms-invite{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 24px;border-radius:25px;background:${GO};color:${SCREEN};font-size:16.5px;font-weight:700}
 .gfp .gms-invite:hover{filter:brightness(1.07)}
 .gms-invite .up-icon{line-height:0}
+[data-touch] .gph .gms-head{grid-template-columns:44px 44px minmax(0,1fr) 44px}
+[data-touch] .gph .gms-pick.gms-head{grid-template-columns:44px minmax(0,1fr)}
+[data-touch] .gfp .gms-quick button{height:44px;border-radius:22px}
+[data-touch] .gfp .gms-write :is(input,.gpa-round){height:44px}
+[data-touch] .gfp .gms-write .gpa-round{width:44px}
+@media (max-height:560px){[data-touch] .gms-page:has(input:focus) :is(.gms-head,.gms-quick){display:none}}
 @media (max-height:640px){.gfp .gms-talk{min-height:60px;padding:5px 8px}.gms-answers{max-height:54%}.gms-map{height:72px}}
 @media (prefers-reduced-motion:no-preference){
 .gms-list[data-new] .gms-talk{animation:gph-row .24s cubic-bezier(.2,.85,.25,1) backwards}

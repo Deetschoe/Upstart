@@ -87,6 +87,18 @@ const STYLE = `
 .gfp .gpc :is(.gpc-key,.gpc-last,.gpc-zoom button):focus-visible{outline:3px solid ${SCREEN};outline-offset:2px}
 .gfp .gpc-shoot:focus-visible{outline:3px solid ${ALERT};outline-offset:7px}
 .gpc-view .gpz{position:absolute;right:26px;top:22px;width:124px;height:124px}
+[data-touch] .gpc-bar{padding:34px 0 12px}
+[data-touch] .gfp .gpc-shoot{flex:none}
+[data-touch] .gpc-zoom{bottom:44px;border-radius:25px}
+[data-touch] .gfp .gpc-zoom button{width:44px;height:44px}
+@media (orientation:portrait) and (max-width:640px){
+[data-touch] .gpc{flex-direction:column}
+[data-touch] .gpc-bar{flex:1;width:auto;flex-direction:row;justify-content:space-evenly;padding:0 8px}
+[data-touch] .gpc-bar:first-child{padding:34px 8px 0}
+[data-touch] .gpc-bar:last-child{padding-bottom:36px}
+[data-touch] .gpc-view{flex:none;aspect-ratio:3/2}
+[data-touch] .gpc-zoom{bottom:8px}
+}
 @media (prefers-reduced-motion:no-preference){
 .gpc-seen{animation:gpc-seen .18s ease-out}
 .gpc-view .gpz{animation:gpc-stamp .22s cubic-bezier(.3,0,.4,1)}

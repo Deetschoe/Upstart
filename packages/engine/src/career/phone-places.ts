@@ -79,6 +79,12 @@ const STYLE = `
 .gfp .gpm-icons .gpa-round{width:42px;height:42px}
 .gfp .gpm-icons .gpa-round[aria-pressed=true]{background:${PIN_COLOURS.home};color:#fff}
 @media (max-height:640px){.gpm-sheet{padding:8px 0 48px}.gpm-do,.gpm-icons{margin-top:8px}.gfp .gpm-do .gpa-round,.gfp .gpm-go{height:42px}.gfp .gpm-do .gpa-round{width:42px}.gfp .gpm-icons .gpa-round{width:36px;height:36px}.gpm-to i{width:44px;height:44px}.gfp .gpa-tools .gpm-zoom{display:none}}
+[data-touch] .gfp .gpm .gpa-search button{width:44px;height:44px;margin-right:-8px;background:none}
+[data-touch] .gpm-name{grid-template-columns:48px minmax(0,1fr) 44px}
+[data-touch] .gfp .gpm :is(.gpm-do,.gpm-icons) .gpa-round{width:44px;height:44px}
+[data-touch] .gfp .gpm-go{height:44px}
+[data-touch] .gfp .gpa-tools .gpm-zoom{display:grid}
+@media (max-height:560px){[data-touch] .gpm .gpa-tools{flex-direction:row}}
 @media (prefers-reduced-motion:no-preference){
 .gpm-sheet[data-new]{animation:gpm-up .28s cubic-bezier(.2,.9,.25,1)}
 .gpm-found[data-new] .gpm-hit{animation:gph-row .22s cubic-bezier(.2,.85,.25,1) backwards}
