@@ -224,6 +224,14 @@ const CAR_AHEAD_M = 2.5;
 const PLAYER_ROOM_M = 1;
 const CAR_HALF_LENGTH_M = 2.6;
 
+function hasShoulderRoom(field: SfHeightfield, x: number, z: number, y: number): boolean {
+  return [-1, 1].every(
+    (way) =>
+      Math.abs(field.heightAt(x + way * PLAYER_ROOM_M, z) - y) <= CLEAR_RISE_M &&
+      Math.abs(field.heightAt(x, z + way * PLAYER_ROOM_M) - y) <= CLEAR_RISE_M,
+  );
+}
+
 /**
  * Moves an arrival out of the traffic: onto the pavement, with the car parked at the kerb.
  *
@@ -259,11 +267,7 @@ export function findSfKerbside(
       if (
         isRoad(x, z) ||
         Math.abs(field.heightAt(kerb.x, kerb.z) - y) > CLEAR_RISE_M ||
-        [-1, 1].some(
-          (way) =>
-            Math.abs(field.heightAt(x + way * PLAYER_ROOM_M, z) - y) > CLEAR_RISE_M ||
-            Math.abs(field.heightAt(x, z + way * PLAYER_ROOM_M) - y) > CLEAR_RISE_M,
-        ) ||
+        !hasShoulderRoom(field, x, z, y) ||
         !hasCameraRoom(field, x, z, y, headingRad) ||
         openRunM(field, x, z, y, headingRad) < CAMERA_ROOM_M
       ) {
@@ -342,6 +346,21 @@ export function findSfKerbPark(
     if (fits) return { x, z, headingRad };
   }
   return null;
+}
+
+/**
+ * Leaves somebody who comes back where they stood, with the car at the nearest kerb. Null when
+ * that is in the road, on a roof, against a wall or away from every street: look for a street then.
+ */
+export function keepSfSpot(
+  field: SfHeightfield,
+  player: SfArrival,
+  isRoad: SfRoadTest,
+): SfKerbside | null {
+  const { x, z } = player;
+  if (isRoad(x, z) || !hasShoulderRoom(field, x, z, field.heightAt(x, z))) return null;
+  const car = findSfKerbPark(field, player, isRoad);
+  return car === null ? null : { player, car };
 }
 
 const PAVEMENT_REACH_M = 4;

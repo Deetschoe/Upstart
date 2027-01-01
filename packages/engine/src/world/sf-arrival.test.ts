@@ -3,6 +3,7 @@ import {
   findSfArrival,
   findSfKerbPark,
   findSfKerbside,
+  keepSfSpot,
   resolveSfDrive,
   sfSurfaceAt,
 } from './sf-arrival.js';
@@ -198,5 +199,27 @@ describe('findSfKerbPark', () => {
     expect(findSfKerbPark(flat, { x: 40, z: 0, headingRad: 0 }, isRoad)).toBeNull();
     const walled = { ...flat, heightAt: (x: number) => (x > 7 && x < 8 ? 12 : 5) };
     expect(findSfKerbPark(walled, { x: 10, z: 0, headingRad: 0 }, isRoad)).toBeNull();
+  });
+});
+
+describe('keepSfSpot', () => {
+  const isRoad = (x: number): boolean => Math.abs(x) < 6;
+  const flat = field(() => 5);
+
+  it('leaves somebody on a pavement where they were, looking where they looked', () => {
+    const at = { x: 12, z: 3, headingRad: 2.1 };
+    const kept = keepSfSpot(flat, at, isRoad);
+    expect(kept?.player).toEqual(at);
+    expect(isRoad(kept?.car.x ?? 99)).toBe(true);
+  });
+
+  it('has them look for a street from the road, a roof, a wall and a field', () => {
+    const at = { x: 9, z: 0, headingRad: 0 };
+    expect(keepSfSpot(flat, { ...at, x: 2 }, isRoad)).toBeNull();
+    expect(keepSfSpot(flat, { ...at, x: 60 }, isRoad)).toBeNull();
+    const housed = field((x) => (x > 7.5 ? 15 : 5));
+    expect(keepSfSpot(housed, at, isRoad)).toBeNull();
+    const walled = field((x) => (x > 9.5 ? 15 : 5));
+    expect(keepSfSpot(walled, at, isRoad)).toBeNull();
   });
 });
