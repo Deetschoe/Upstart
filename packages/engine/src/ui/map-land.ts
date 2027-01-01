@@ -16,6 +16,10 @@
  * whole world, one of the city, and a sharp one of whatever is being looked at. Moving and zooming
  * only draw those bitmaps somewhere else, so the map can be thrown about at 60 fps while the sharp
  * one catches up, and a map left open costs nothing.
+ *
+ * None of them is shown before it is whole: half of one is land that ends in a straight line. Until
+ * the first is, there is the plain shape of the city (`./coast.ts`). And once nobody looks, all but
+ * what the next look starts from is given back.
  */
 
 import { mapArt, type MapArt } from '../airport/map-art.js';
@@ -31,6 +35,7 @@ import { deviceProfile } from '../render/device-profile.js';
 import type { Blocker } from '../world/blockers.js';
 import type { LandSurface } from '../world/sf-landing.js';
 import { ALL_PARKS } from '../outer/parks.js';
+import { paintCoast } from './coast.js';
 import { LAND } from './map-look.js';
 import { INK_SOFT } from './paper.js';
 import {
@@ -142,6 +147,10 @@ const SPARE_MS = 5;
 const WAITED_FOR_MS = 11;
 /** Kept back from it, for the frame that comes after. */
 const SPARE_KEPT_MS = 2;
+/** What a frame is taken to have left where the browser cannot say, as Safari cannot. */
+const SPARE_UNKNOWN_PART = 1 / 4;
+/** After this long without a look at it the map is shut. */
+const SHUT_MS = 1000;
 /** The coarse picture of a whole world, in samples along its longer side. */
 const COARSE = 420;
 /** The city on its own, which is where everybody is most of the time. */
@@ -150,6 +159,8 @@ const cityM = (): number => deviceProfile().mapM;
 const CITY_WILL_DO_M = 4;
 /** The first look at a new place is this much rougher than the one that follows. */
 const ROUGH = 5;
+/** Coarser than this it says less than the plain shape of the city does. */
+const ROUGH_MOST_M = 40;
 /** Samples across the sharp picture. More would be finer than the city's own grid of heights. */
 const SHARP_MAX = 1500;
 /** How long the map has to hold still before a sharp picture of it is worth starting. */
@@ -263,9 +274,14 @@ function sample(target: Picture, source: MapSource, untilMs: number): boolean {
   return target.row >= high;
 }
 
-/** Work for whatever time a frame has left. A browser that cannot tell does without. */
+/** Work for whatever time a frame has left, or for a little after it where nobody can tell. */
 function inSpareTime(mostMs: number, work: (untilMs: number) => void): void {
-  if (!('requestIdleCallback' in globalThis)) return;
+  if (!('requestIdleCallback' in globalThis)) {
+    setTimeout(() => {
+      work(performance.now() + mostMs * SPARE_UNKNOWN_PART);
+    });
+    return;
+  }
   requestIdleCallback((left) => {
     const forMs = Math.min(mostMs, left.timeRemaining() - SPARE_KEPT_MS);
     if (forMs > 0) work(performance.now() + forMs);
@@ -273,13 +289,12 @@ function inSpareTime(mostMs: number, work: (untilMs: number) => void): void {
 }
 
 function paste(ctx: CanvasRenderingContext2D, from: Picture, projection: MapView): void {
-  const { bounds, canvas, row, high } = from;
-  if (row === 0) return;
+  const { bounds, canvas } = from;
   const left = mapScreenX(projection, bounds.minX);
   const top = mapScreenY(projection, bounds.minZ);
   const wide = (bounds.maxX - bounds.minX) * projection.scale;
-  const tall = ((bounds.maxZ - bounds.minZ) * projection.scale * row) / high;
-  ctx.drawImage(canvas, 0, 0, canvas.width, row, left, top, wide, tall);
+  const tall = (bounds.maxZ - bounds.minZ) * projection.scale;
+  ctx.drawImage(canvas, left, top, wide, tall);
 }
 
 export interface MapCanvas {
@@ -291,7 +306,10 @@ export interface MapCanvas {
 }
 
 export interface MapLand {
-  /** Samples the city ahead of time, a little at every frame that the map is shut. */
+  /**
+   * Samples the city ahead of time, a little at every frame that the map is shut, and gives back
+   * what only an open one needs.
+   */
   prepare(source: MapSource): void;
   /**
    * Samples more of what is being looked at, for `forMs` of this frame. True when there is more to
@@ -314,6 +332,14 @@ export interface MapLand {
   ): void;
 }
 
+const isWhole = (each: Picture | null): each is Picture => each !== null && each.row >= each.high;
+
+/** Safari keeps the pixels of a canvas that is only forgotten until it finds the time. */
+function giveBack(each: Picture | null): null {
+  if (each !== null) each.canvas.width = each.canvas.height = 0;
+  return null;
+}
+
 export function createMapLand(): MapLand {
   let key = '';
   let world: Picture | null = null;
@@ -321,75 +347,120 @@ export function createMapLand(): MapLand {
   let rough: Picture | null = null;
   let sharp: Picture | null = null;
   let growing: Picture | null = null;
+  let lookedAtMs = -Infinity;
+  /** Whose names are written on it. They are fetched as well, and may come after the land. */
+  let written: ReturnType<typeof streetBook> = null;
 
-  const isWhole = (each: Picture | null): boolean => each !== null && each.row >= each.high;
+  function forget(): void {
+    rough = giveBack(rough);
+    sharp = giveBack(sharp);
+    growing = giveBack(growing);
+  }
 
-  /** The two pictures that serve every look at this world. True while they are being made. */
-  function growWorld(source: MapSource, bounds: MapBounds, untilMs: number): boolean {
-    if (world === null || key !== source.key) {
-      ({ key } = source);
-      const longM = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
-      world = picture(bounds, longM / COARSE);
-      city = rough = sharp = growing = null;
+  /** The coarse one of all there is. */
+  function worldOf(source: MapSource, bounds: MapBounds): Picture {
+    if (world !== null && key === source.key) return world;
+    ({ key } = source);
+    forget();
+    city = giveBack(city);
+    giveBack(world);
+    const longM = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
+    return (world = picture(bounds, longM / COARSE));
+  }
+
+  /** The two pictures that serve every look at this world. */
+  function growWorld(
+    source: MapSource,
+    bounds: MapBounds,
+    untilMs: number,
+    withCity: boolean,
+  ): void {
+    const all = worldOf(source, bounds);
+    if (!isWhole(all)) {
+      sample(all, source, untilMs);
+      return;
     }
-    if (!isWhole(world)) return !sample(world, source, untilMs);
+    if (!withCity) return;
     city ??= picture({ ...bounds, maxZ: Math.min(bounds.maxZ, FOOT_Z) }, cityM());
-    return !isWhole(city) && !sample(city, source, untilMs);
+    if (!isWhole(city)) sample(city, source, untilMs);
   }
 
   /** The same, and more of it out of what the frame has left over. */
-  function growOn(source: MapSource, bounds: MapBounds, forMs: number, spareMs: number): void {
-    growWorld(source, bounds, performance.now() + forMs);
+  function growOn(
+    source: MapSource,
+    bounds: MapBounds,
+    forMs: number,
+    spareMs: number,
+    withCity: boolean,
+  ): void {
+    growWorld(source, bounds, performance.now() + forMs, withCity);
     inSpareTime(spareMs, (untilMs) => {
-      if (key === source.key) growWorld(source, bounds, untilMs);
+      if (key === source.key) growWorld(source, bounds, untilMs, withCity);
     });
   }
 
   return {
     prepare(source): void {
       const { bounds, heightAt } = source;
+      // A phone has no eleven megabytes for a map in a pocket.
+      const { isPhone } = deviceProfile();
+      if (performance.now() - lookedAtMs > SHUT_MS) {
+        forget();
+        if (isPhone) city = giveBack(city);
+      }
       if (heightAt === null || bounds === null || source.isHere?.() === false) return;
-      if (key === source.key && isWhole(city)) return;
-      growOn(source, bounds, AHEAD_MS, SPARE_MS);
+      if (key === source.key && isWhole(isPhone ? world : city)) return;
+      growOn(source, bounds, AHEAD_MS, SPARE_MS, !isPhone);
     },
 
     grow(source, look, { wide, high }, stillMs, forMs): boolean {
       const { bounds, heightAt } = source;
-      if (heightAt === null || bounds === null) return false;
-      if (source.isHere?.() === false) return true;
-      const untilMs = performance.now() + forMs;
-      if (key !== source.key || !isWhole(world)) {
-        growWorld(source, bounds, untilMs);
-        return true;
-      }
+      lookedAtMs = performance.now();
+      const isBookNew = streetBook() !== written;
+      if (heightAt === null || bounds === null || source.isHere?.() === false) return isBookNew;
+      const untilMs = lookedAtMs + forMs;
+      const all = worldOf(source, bounds);
       const wants = windowOf(look, wide / high);
-      if (stillMs >= SETTLE_MS && (sharp === null || !same(sharp.bounds, wants))) {
-        const perM = look.spanM / Math.min(wide, SHARP_MAX);
+      const perM = look.spanM / Math.min(wide, SHARP_MAX);
+      const isRoughGood = perM * ROUGH < ROUGH_MOST_M;
+      // Close to, what is looked at goes first: the world is a blur from there.
+      const isStill = stillMs >= SETTLE_MS;
+      if (!isWhole(all) && !(isStill && isRoughGood)) {
+        return sample(all, source, untilMs) || isBookNew;
+      }
+      if (isStill && (sharp === null || !same(sharp.bounds, wants))) {
         const isInCity = wants.maxZ <= FOOT_Z || bounds.maxZ <= FOOT_Z;
-        if (perM >= CITY_WILL_DO_M && isInCity && isWhole(city)) return false;
+        if (perM >= CITY_WILL_DO_M && isInCity && isWhole(city)) return isBookNew;
         // Something quick first, unless what is there already is as good.
-        const isWorthIt = !isWhole(city) || perM * ROUGH < cityM();
+        const isWorthIt = isRoughGood && (!isWhole(city) || perM * ROUGH < cityM());
         if (isWorthIt && (rough === null || !same(rough.bounds, wants))) {
+          giveBack(rough);
           rough = picture(wants, perM * ROUGH);
-          growing = null;
+          growing = giveBack(growing);
         }
-        if (isWorthIt && rough !== null && !isWhole(rough)) return sample(rough, source, untilMs);
-        if (growing === null || !same(growing.bounds, wants)) growing = picture(wants, perM);
+        if (isWorthIt && rough !== null && !isWhole(rough)) {
+          return sample(rough, source, untilMs) || isBookNew;
+        }
+        if (growing === null || !same(growing.bounds, wants)) {
+          giveBack(growing);
+          growing = picture(wants, perM);
+        }
         if (!sample(growing, source, untilMs)) {
           const more = growing;
           inSpareTime(WAITED_FOR_MS, (spareMs) => {
             if (more === growing) sample(more, source, spareMs);
           });
-          return false;
+          return isBookNew;
         }
+        giveBack(sharp);
         sharp = growing;
-        rough = growing = null;
+        growing = null;
+        rough = giveBack(rough);
         return true;
       }
-      if (stillMs < SETTLE_MS || isWhole(city)) return false;
       // Under the sharp one, so there is nothing new to see until the map moves.
-      growOn(source, bounds, forMs, WAITED_FOR_MS);
-      return false;
+      if (isStill && !isWhole(city)) growOn(source, bounds, forMs, WAITED_FOR_MS, true);
+      return isBookNew;
     },
 
     paint(source, look, view, canvas, kept = []): void {
@@ -397,11 +468,10 @@ export function createMapLand(): MapLand {
       ctx.fillStyle = cssColour(source.heightAt === null ? LAND.road : LAND.nothing);
       ctx.fillRect(0, 0, wide, high);
       const pasteAll = (): void => {
-        if (source.heightAt === null || key !== source.key) return;
-        if (world !== null) paste(ctx, world, view);
-        if (city !== null && isWhole(city)) paste(ctx, city, view);
-        if (rough !== null && isWhole(rough)) paste(ctx, rough, view);
-        if (sharp !== null) paste(ctx, sharp, view);
+        const isOurs = source.heightAt !== null && key === source.key;
+        if (source.key === 'sf' && !(isOurs && isWhole(world))) paintCoast(ctx, view);
+        if (!isOurs) return;
+        for (const each of [world, city, rough, sharp]) if (isWhole(each)) paste(ctx, each, view);
       };
       if (source.around === null) pasteAll();
       else {
@@ -410,7 +480,7 @@ export function createMapLand(): MapLand {
       }
       if (source.gridM > 0 && source.boxes !== null) paintGrid(canvas, source.gridM, view);
       if (source.boxes !== null) paintBoxes(ctx, source, source.boxes(), view);
-      const book = streetBook();
+      const book = (written = streetBook());
       const here = currentStreet();
       const taken = kept.map((each): MapBox => ({
         left: mapScreenX(view, each.minX),

@@ -834,6 +834,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     const { activeElement } = document;
     if (activeElement instanceof HTMLElement && root.contains(activeElement)) activeElement.blur();
     back.style.display = 'none';
+    // A canvas that nobody sees is paid for all the same.
+    for (const canvas of [landCanvas, signCanvas]) canvas.width = canvas.height = 0;
   }
 
   const NO_PUSH = Object.freeze({ x: 0, z: 0 });
