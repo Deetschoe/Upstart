@@ -618,7 +618,8 @@ The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` li
 
 **The freeways on the ground** are baked like streets. `outer/freeways.ts` finds them again by the map of the lanes and
 sets a bit at their corners as a square lands (`ROAD_FLAG.freeway`), by which `sfFreeway` in `render/sf-shader.ts` paints
-lanes and a low wall there instead of pavements. Whatever stands or walks along streets asks `isByFreeway` first.
+lanes and a low wall there instead of pavements. Whatever stands or walks along streets asks `isByFreeway` first, and the
+carts of `gameplay/trash.ts` ask `isOffTheRound`, which also keeps them off the open land beyond the county line.
 
 **Two more things are put right as a square lands**, in `withWalls` of `outer/city.ts`: `outer/tanks.ts` lists the round
 buildings that are tanks and takes their windows away, and `outer/hoops.ts` reads the basketball courts out of the
