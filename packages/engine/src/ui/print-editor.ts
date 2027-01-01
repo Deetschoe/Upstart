@@ -15,6 +15,7 @@ import {
   type PrintArea,
   type PrintLayer,
 } from '../character/look.js';
+import { touchMode } from '../input/touch-mode.js';
 import {
   freshId,
   markChosen,
@@ -276,8 +277,10 @@ export function createPrintEditor(options: PrintEditorOptions): PrintEditor {
   const help = menuElement('p', 'gfc-note');
   help.id = freshId('help');
   flat.setAttribute('aria-describedby', help.id);
-  help.textContent =
-    'Drag to move, corners to resize, the round handle to turn. Or use the arrow keys, + and −, [ and ], Enter for the next picture and Delete.';
+  const byHand = 'Drag to move, corners to resize, the round handle to turn.';
+  help.textContent = touchMode().active
+    ? byHand
+    : `${byHand} Or use the arrow keys, + and −, [ and ], Enter for the next picture and Delete.`;
   const canvas = menuElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   flat.append(canvas);
