@@ -131,6 +131,7 @@ const STYLE = `
 .gfc-ticket{color:${PAPER};text-shadow:${ON_STREET_SHADOW};transition:opacity .6s}
 .gfc-ticket svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.7))}
 .gfc-hud[data-read=true] .gfc-ticket{opacity:.72}
+[data-touch] .gfc-hud[data-read=true] .gfc-ticket{opacity:.92}
 @media (prefers-contrast:more){.gfc-hud[data-read=true] .gfc-ticket{opacity:1}}
 .gfc-today{display:flex;align-items:center;gap:12px;min-height:44px}
 .gfc-stub{display:flex;flex-direction:column;align-items:center;width:36px}

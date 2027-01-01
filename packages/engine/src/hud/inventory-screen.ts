@@ -461,6 +461,7 @@ const SELECTED_RING = `inset 0 -4px 0 ${INK},${PLAIN_RING}`;
  */
 const TOUCH_STYLE = `
 [data-touch] .gfi{touch-action:none}
+[data-touch] body:has(.gfi[data-open],.gph) :is(.gfc-hud,.gf-story,.upc,.gf-hud){visibility:hidden}
 @media (orientation:landscape) and (max-height:540px){
 [data-touch] .gfi-panel{display:grid!important;grid-template-columns:auto auto;width:auto!important}
 [data-touch] .gfi-top{grid-row:1/span 2;flex-direction:column}
@@ -800,6 +801,7 @@ export function createInventoryScreen(
   const show = (next: boolean): void => {
     open = next;
     root.style.display = next ? 'flex' : 'none';
+    root.toggleAttribute('data-open', next);
     // A press that was in progress when the screen closed has no release to match.
     pressed = null;
     if (next) {
