@@ -828,6 +828,9 @@ screen reader hears. Nothing is taken away from whoever is listening.
 - **One set of drawings** (`ui/icons.ts`). Inline SVG on a 24-unit grid with one stroke width. No font,
   no library, no emoji, no logos.
 - **Keys are drawn** (`ui/key-picture.ts`), and a pad's four symbols have their own colors.
+- **Everything opens, plays and closes with a finger.** Shops, the phone, the laptop and every small game
+  have a cross of 44 px in the corner instead of `Esc`, scroll inside themselves, and never name a key on
+  a phone. The in-game phone is as wide as the glass upright and lies on its side in landscape.
 
 ## HUD
 

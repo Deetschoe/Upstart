@@ -108,6 +108,9 @@ separate chunks, asked for when they are needed.
   address skips it.
 - Menus, cards and panels share one material and one set of drawings: `ui/paper.ts`, `ui/icons.ts` and
   `ui/key-picture.ts`. `hud/prompt-text.ts` turns the prompt line's string into keys and pictures.
+- `openPanel` (`places/panel.ts`) is every panel a place opens. Give it `onBack` and under a finger it has
+  the cross in the corner and keeps clear of the notch and the home bar. What a panel does by key alone
+  needs a button too, with the class `gfp-finger` if nobody else should see it. `gfp-hint` is the reverse.
 - `createRuntime({ session })` takes `mission`, `story` or `free`. The world is built **held**:
   it loads behind the menu's loading screen and `setHeld(false)` starts it.
 - `startMultiplayer` is called for the Mission only, and `startFriends` (`src/friends.ts`) for Free Roam
