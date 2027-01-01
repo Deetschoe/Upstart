@@ -20,7 +20,7 @@ import { buildVisitor, JOINTS, PARTS } from '../wharf/folk.js';
 import type { Blocker } from '../world/blockers.js';
 import type { Ring, Spot2 } from './park-plan.js';
 import { paint, turnBetween, WOOD } from './parts.js';
-import { createPuppets, type Body, type Puppet, type Puppets } from './puppets.js';
+import { raisePuppets, type Body, type Puppet, type Puppets } from './puppets.js';
 
 export type Doing =
   | 'stand'
@@ -213,7 +213,7 @@ export function* createFolk(
   const clothes: ExtraClothes[] = [];
   const bodies = shapes.map((shape) => bodyOf(shape, roll, (wears) => clothes.push(wears)));
   yield;
-  const puppets = createPuppets(host, name, bodies);
+  const puppets = yield* raisePuppets(host, name, bodies);
   yield;
   const people = shapes.map((shape, i): Somebody => {
     const gait = shape === 'rider' ? 'ride' : i % 8 < 4 ? 'walk' : i % 8 < 6 ? 'jog' : 'skate';
