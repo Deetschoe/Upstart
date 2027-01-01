@@ -17,6 +17,9 @@ const DEEP_M = 160;
 const STEP_M = 4;
 /** Lower is the beach. */
 const DRY_M = 1;
+/** It begins a little under the ground before it: where it was above, one saw the sky between. */
+const UNDER_M = 0.3;
+const BEGINS_Z = FOOT_Z - 2;
 
 /** Goes on from the last of a square's ground, level and in kind. Null where there is nothing to. */
 export function createVerge(
@@ -29,14 +32,17 @@ export function createVerge(
   const paint: number[] = [];
   const kinds: number[] = [];
   const index: number[] = [];
-  const heightAt = (x: number): number => field.heightAt(x, FOOT_Z - 0.1);
+  // A cell of the ground is as high as its highest corner, so on a slope the lower one is right.
+  const heightAt = (x: number): number =>
+    Math.min(...[-2, 0, 2].map((aside) => field.heightAt(x + aside, FOOT_Z - 0.1))) - UNDER_M;
   for (let x = minX; x < maxX; x += STEP_M) {
     const [west, east] = [heightAt(x), heightAt(x + STEP_M)];
     if (Math.min(west, east) < DRY_M) continue;
     const street = isRoad(x + STEP_M / 2, FOOT_Z - 1);
     const first = at.length / 3;
     const south = FOOT_Z + DEEP_M;
-    at.push(x, west, FOOT_Z, x, west, south, x + STEP_M, east, FOOT_Z, x + STEP_M, east, south);
+    const to = x + STEP_M;
+    at.push(x, west, BEGINS_Z, x, west, south, to, east, BEGINS_Z, to, east, south);
     for (let corner = 0; corner < 4; corner += 1) {
       paint.push(...(street ? [0.145, 0.145, 0.15] : [0.2, 0.255, 0.075]));
       kinds.push(street ? SF_SURFACE.parking : SF_SURFACE.grass, 0, 0, 0);

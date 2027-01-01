@@ -22,13 +22,15 @@ const ground = (baseM: number) => ({
 });
 
 describe('the verge beyond the county line', () => {
-  it('goes on from the edge of the ground, as high and as steep, facing up', () => {
+  it('goes on from the edge of the ground, as steep and never above it, facing up', () => {
     const mesh = createVerge(boxOf({ col: -9, row: ROW }), ground(40), MATERIALS)!;
     const at = mesh.geometry.getAttribute('position');
     const up = mesh.geometry.getAttribute('normal');
     for (let corner = 0; corner < at.count; corner += 1) {
-      expect(at.getY(corner)).toBeCloseTo(40 + (at.getX(corner) + 4500) / 50, 3);
-      expect(at.getZ(corner)).toBeGreaterThanOrEqual(FOOT_Z);
+      const underM = 40 + (at.getX(corner) + 4500) / 50 - at.getY(corner);
+      expect(underM).toBeGreaterThan(0);
+      expect(underM).toBeLessThan(0.5);
+      expect(at.getZ(corner)).toBeGreaterThan(FOOT_Z - 3);
       expect(up.getY(corner)).toBeGreaterThan(0.99);
     }
   });
