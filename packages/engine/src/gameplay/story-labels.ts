@@ -115,6 +115,34 @@ export function padStoryLabels(pad: StoryPadLabels): StoryLabels {
   });
 }
 
+/** The buttons on the glass, see `ui/touch-labels.ts`. Most have a name of their own there. */
+export const TOUCH_STORY_LABELS: StoryLabels = Object.freeze({
+  move: 'touch:stick',
+  jump: 'touch:jump',
+  use: 'touch:item',
+  inventory: 'touch:bag',
+  section: 'touch:',
+  vehicle: 'touch:use',
+  interact: 'touch:use',
+  punch: 'touch:hit',
+  sprint: 'touch:stick',
+  slotPrevious: 'touch:',
+  slotNext: 'touch:',
+  place: 'touch:build',
+  buildPrevious: 'touch:buildPrevious',
+  buildNext: 'touch:buildNext',
+  turn: 'touch:buildRotate',
+  remove: 'touch:buildRemove',
+  map: 'touch:map',
+  accelerate: 'touch:gas',
+  brake: 'touch:brake',
+  boost: 'touch:boost',
+  handbrake: 'touch:handbrake',
+  message: 'touch:',
+  slots: 'touch:',
+  pause: 'touch:pause',
+});
+
 const TOKEN = /\{(\w+)\}/g;
 
 function isAction(name: string): name is StoryAction {

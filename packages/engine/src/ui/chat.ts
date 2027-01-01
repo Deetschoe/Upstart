@@ -127,6 +127,11 @@ export type SayHandler = (text: string) => boolean;
 export interface Chat {
   readonly open: boolean;
   /**
+   * Opens the field at once, from inside the tap that asked for it. A phone shows its keyboard
+   * for nothing else, and by the next frame that tap is over.
+   */
+  openNow(initial?: string): void;
+  /**
    * Installs (or, with `null`, removes) the {@link SayHandler}. A setter rather than a
    * construction option because the network comes and goes across one chat's lifetime:
    * the shell installs it on every (re)join and clears it when the connection drops.
@@ -339,6 +344,7 @@ export function createChat(options: ChatOptions): Chat {
   field.maxLength = MAX_MESSAGE_CHARS;
   field.spellcheck = false;
   field.autocomplete = 'off';
+  field.enterKeyHint = 'send';
   field.setAttribute('aria-label', 'Chat');
   field.placeholder = 'Say something and press Enter';
   root.append(log, field);
@@ -467,7 +473,8 @@ export function createChat(options: ChatOptions): Chat {
   const onFieldKeyDown = (event: KeyboardEvent): void => {
     // Point 2 of the header comment. Every key typed into the field dies here.
     event.stopPropagation();
-    if (event.code === 'Enter' || event.code === 'NumpadEnter') {
+    // A keyboard on the glass has names for its keys and no codes.
+    if (event.key === 'Enter' || event.code === 'Enter' || event.code === 'NumpadEnter') {
       event.preventDefault();
       submit();
       return;
@@ -494,6 +501,8 @@ export function createChat(options: ChatOptions): Chat {
     get open(): boolean {
       return open;
     },
+
+    openNow: openField,
 
     setSayHandler(handler: SayHandler | null): void {
       sayHandler = handler;

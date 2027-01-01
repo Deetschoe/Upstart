@@ -18,6 +18,7 @@ import type { PhoneHost, PhoneOut } from '../runtime/world-layer.js';
 import { develop, FILM_LOOKS } from '../ui/film-looks.js';
 import { icon, type IconName } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
+import { isTouchLabels } from '../ui/touch-labels.js';
 import { addStyle } from '../ui/paper.js';
 import { SNAPSHOT_HEIGHT, SNAPSHOT_WIDTH, type SnapshotAlbum } from '../ui/snapshot-album.js';
 import type { PhoneAppView } from './phone-app.js';
@@ -237,7 +238,9 @@ export function createPhoneCamera(options: PhoneCameraOptions): PhoneAppView {
     name(poseName, labels === null ? 'V' : null, SELFIE_POSES[out.pose] ?? '');
     poseKey.hidden = !isSelfie();
     shootKey.replaceChildren(...(labels === null ? [] : [keyPicture(labels.rightTrigger)]));
-    zoomPull.replaceChildren(...(labels === null ? [] : [keyPicture(labels.leftTrigger, true)]));
+    zoomPull.replaceChildren(
+      ...(labels === null || isTouchLabels(labels) ? [] : [keyPicture(labels.leftTrigger, true)]),
+    );
   }
 
   function flip(): void {

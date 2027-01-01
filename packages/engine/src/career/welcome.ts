@@ -11,6 +11,7 @@
 
 import { key, picture, promptNodes } from '../hud/prompt-text.js';
 import type { PadLabels } from '../input/gamepad.js';
+import { isTouchLabels } from '../ui/touch-labels.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import { icon, iconMarkup, type IconName } from '../ui/icons.js';
 import {
@@ -76,6 +77,7 @@ export function welcomeSteps(
 ): readonly WelcomeStep[] {
   const rent = card?.rent;
   const use = pad?.north ?? 'E';
+  const isTouch = isTouchLabels(pad);
   const steps: readonly WelcomeStep[] = [
     {
       icon: 'coin',
@@ -96,9 +98,11 @@ export function welcomeSteps(
     {
       icon: 'run',
       s: 6,
-      keys: pad
-        ? `${key(pad.leftStickPress)}Run ${key(pad.south)}Jump`
-        : `${key('Shift')}Run ${key('Space')}Jump`,
+      keys: isTouch
+        ? `${key('touch:stick')}All the way: run ${key('touch:jump')}Jump`
+        : pad
+          ? `${key(pad.leftStickPress)}Run ${key(pad.south)}Jump`
+          : `${key('Shift')}Run ${key('Space')}Jump`,
       line: 'The hills are steep. You will get used to them.',
       isDone: ({ frame: { player } }) =>
         player.mode === 'onFoot' && (player.speedMps > RUNNING_MPS || player.jumping === true),
@@ -126,8 +130,8 @@ export function welcomeSteps(
       keys: `${key(use)}${picture('door', 'doors')}${picture('drink', 'food')}${picture('car', 'cars')}`,
       line:
         kind === 'career'
-          ? 'One key for all of it, when you are close. The police may mind the car.'
-          : "One key for all of it, when you are close. In a friend's car you ride along.",
+          ? `One ${isTouch ? 'button' : 'key'} for all of it, when you are close. The police may mind the car.`
+          : `One ${isTouch ? 'button' : 'key'} for all of it, when you are close. In a friend's car you ride along.`,
       isDone: ({ frame }) => frame.ride !== null,
       opens: 'door',
     },
@@ -151,9 +155,11 @@ export function welcomeSteps(
     {
       icon: 'phone',
       s: 9,
-      keys: pad
-        ? `${key(`Hold ${pad.create}`)}Phone ${key(pad.leftShoulder)}${key(pad.rightShoulder)}Next app`
-        : `${key('P')}Phone ${key('Q')}${key('E')}Next app`,
+      keys: isTouch
+        ? `${key('touch:phone')}Phone`
+        : pad
+          ? `${key(`Hold ${pad.create}`)}Phone ${key(pad.leftShoulder)}${key(pad.rightShoulder)}Next app`
+          : `${key('P')}Phone ${key('Q')}${key('E')}Next app`,
       line:
         kind === 'career'
           ? 'Messages, jobs, your bank, maps and a camera. The same key puts it away.'
@@ -197,6 +203,7 @@ const STYLE = `
 .up-welcome[data-done] .up-welcome-face{background:${PARK}}
 .up-welcome[data-done] .up-welcome-keys{color:${PARK};font-size:23px}
 .up-welcome[data-done] .up-welcome-foot>span{visibility:hidden}
+.up-welcome-next{display:grid;place-items:center;width:44px;height:44px;margin:-12px -10px -12px 0;pointer-events:auto;cursor:pointer}
 .up-welcome-keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;min-height:30px;font-size:19px;font-weight:760}
 .up-welcome-keys .up-icon{color:${BRIDGE}}
 .up-welcome-line{margin-top:4px;color:${INK_SOFT}}
@@ -271,7 +278,9 @@ export function createWelcome(options: WelcomeOptions): Welcome {
   const pip = steps.map(() => document.createElement('i'));
   pips.append(...pip);
   const next = document.createElement('span');
-  next.style.display = 'contents';
+  next.onclick = (): void => {
+    if (isTouchLabels(pad)) goOn();
+  };
   foot.append(pips, next);
   root.append(face, keys, line, foot);
   host.container.append(root);
@@ -284,8 +293,15 @@ export function createWelcome(options: WelcomeOptions): Welcome {
     else keys.replaceChildren(...promptNodes(step.keys));
     line.textContent = step.line;
     // A controller has no key to spare for it, and the steps go on by themselves.
+    const isTouch = isTouchLabels(pad);
+    next.className = isTouch ? 'up-welcome-next' : '';
+    next.style.display = isTouch ? '' : 'contents';
     next.replaceChildren(
-      ...(pad === null ? [...promptNodes(key(NEXT_CODE)), icon('skip', 18), spoken('next')] : []),
+      ...(isTouch
+        ? [icon('skip', 22), spoken('next')]
+        : pad === null
+          ? [...promptNodes(key(NEXT_CODE)), icon('skip', 18), spoken('next')]
+          : []),
     );
     root.toggleAttribute('data-done', isTicked);
     pip.forEach((one, i) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { padLabels } from '../input/gamepad.js';
+import { TOUCH_LABELS, touchKey } from '../ui/touch-labels.js';
 import { createControlHints, HINTS_KEY } from './control-hints.js';
 import { gauge, key, picture, pressTo, promptParts, promptSpeech } from './prompt-text.js';
 
@@ -99,6 +100,17 @@ describe('createControlHints', () => {
     expect(promptSpeech(createControlHints(null).take('lookBack', null) ?? '')).toBe(
       'Hold Z look behind',
     );
+  });
+
+  it('names a button on the glass to fingers, and never the same drawing twice', () => {
+    const hints = createControlHints(null);
+    for (const hint of ['fly', 'flying', 'lookBack', 'slowTime'] as const) {
+      const parts = promptParts(hints.take(hint, TOUCH_LABELS) ?? '');
+      const keys = parts.filter((part) => part.kind === 'key');
+      expect(keys.length).toBeGreaterThan(0);
+      for (const { name } of keys) expect(touchKey(name)?.button, hint).toBeTruthy();
+      expect(parts.some(({ kind }) => kind === 'icon')).toBe(false);
+    }
   });
 
   it('works without storage, with blocked storage, and with nonsense in it', () => {

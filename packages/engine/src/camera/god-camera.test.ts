@@ -163,6 +163,20 @@ describe('createGodCamera', () => {
     expect(Math.abs(god.focus.z)).toBeGreaterThanOrEqual(5);
   });
 
+  it('turns round its spot when asked, and not while somebody else has the view', () => {
+    god.focusOn(0, 0, 0);
+    const before = camera.position.toArray();
+    god.turn(0.5, 0);
+    expect(camera.position.toArray()).toEqual(before);
+
+    god.setEnabled(true);
+    const far = camera.position.length();
+    const { x } = camera.position;
+    god.turn(0.5, 0);
+    expect(Math.abs(camera.position.x - x)).toBeGreaterThan(1);
+    expect(camera.position.length()).toBeCloseTo(far, 3);
+  });
+
   it('clamps the zoom range at both ends', () => {
     expect(god.setDistance(1)).toBe(6);
     expect(god.setDistance(999_999)).toBe(4000);

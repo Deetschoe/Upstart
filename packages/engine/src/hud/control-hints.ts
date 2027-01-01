@@ -9,6 +9,7 @@
  */
 
 import type { PadLabels } from '../input/gamepad.js';
+import { isTouchLabels } from '../ui/touch-labels.js';
 import { key, picture } from './prompt-text.js';
 
 export type ControlHint = 'fly' | 'flying' | 'lookBack' | 'slowTime';
@@ -30,7 +31,16 @@ export interface ControlHints {
   learnt(hint: ControlHint): void;
 }
 
+/** The cap is the very picture on the button, so a second drawing of it would say nothing. */
+const TOUCH_HINTS: Readonly<Record<ControlHint, string>> = Object.freeze({
+  fly: `${key('touch:fly')}Fly`,
+  flying: `${key('touch:descend')}Come down ${key('touch:dash')}Go fast`,
+  lookBack: `Hold ${key('touch:lookBack')}Look behind`,
+  slowTime: `${key('touch:slowTime')}Slow time`,
+});
+
 function drawHint(hint: ControlHint, pad: PadLabels | null): string {
+  if (isTouchLabels(pad)) return TOUCH_HINTS[hint];
   switch (hint) {
     case 'fly': {
       const jump = key(pad?.south ?? 'Space');

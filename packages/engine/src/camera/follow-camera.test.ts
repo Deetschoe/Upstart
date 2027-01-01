@@ -149,6 +149,17 @@ describe('createFollowCamera', () => {
     });
   });
 
+  it('asks a phone for no lock, which it would never give, and turns without one', () => {
+    follow.dispose();
+    follow = createFollowCamera({ camera, domElement, isByTouch: () => true });
+    follow.requestLock();
+    fire(element, 'click');
+    expect(requestPointerLock).not.toHaveBeenCalled();
+    const before = follow.yawRad;
+    follow.look(0.4, 0);
+    expect(follow.yawRad).not.toBe(before);
+  });
+
   it('comes in front of a wall behind the player', () => {
     const target = new Vector3(0, 0, 0);
     const closeness = (clear: number): number => {

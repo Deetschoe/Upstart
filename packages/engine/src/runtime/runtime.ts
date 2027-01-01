@@ -123,6 +123,7 @@ import { STORY_POSTS, type Spot } from '../gameplay/story-script.js';
 import type { Pose } from '../gameplay/story-script.js';
 import {
   KEYBOARD_STORY_LABELS,
+  TOUCH_STORY_LABELS,
   padStoryLabels,
   type StoryLabels,
 } from '../gameplay/story-labels.js';
@@ -151,6 +152,8 @@ import {
   type PadLabels,
 } from '../input/gamepad.js';
 import { createHold } from '../input/hold.js';
+import type { TouchFrame, TouchPlace } from '../input/touch.js';
+import { touchMode } from '../input/touch-mode.js';
 import { createHaptics, type Haptics, type HapticSources } from '../input/haptics.js';
 import {
   createKeyboard,
@@ -193,6 +196,9 @@ import {
   type ChatTone,
 } from '../ui/chat.js';
 import { COVER_FADE_MS, createTravelCover } from '../ui/travel-cover.js';
+import { createTouchControls, type TouchControls } from '../ui/touch-controls.js';
+import { TOUCH_LABELS } from '../ui/touch-labels.js';
+import { lineLeft } from '../ui/touch-layout.js';
 import { createMapLand } from '../ui/map-land.js';
 import { createMapPanel, type MapPanel, type MapSound, type MapSource } from '../ui/map.js';
 import { besideTheMap, phoneAsMap, type MapPin } from '../ui/map-pins.js';
@@ -1196,6 +1202,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     padInUse = false;
   };
   window.addEventListener('keydown', onAnyKey);
+  const stopHearingTouch = touchMode().onChange(() => {
+    if (touchMode().active) padInUse = false;
+  });
+  /** What the controls are called for whoever plays, or `null` for a keyboard. */
+  const handLabels = (): PadLabels | null =>
+    padInUse ? gamepad.labels : touchMode().active ? TOUCH_LABELS : null;
 
   /** Everything the player feels. One mixer, because a pad plays one effect at a time. */
   const vibration: Haptics = createHaptics({
@@ -1215,6 +1227,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     camera,
     domElement: renderer.domElement,
     clearance: (from, to) => cameraClearance(from, to),
+    isByTouch: () => touchMode().active,
   });
 
   /**
@@ -1924,7 +1937,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   function hintOnce(hint: ControlHint): void {
     if (hinted.has(hint)) return;
     hinted.add(hint);
-    const shown = controlHints.take(hint, padInUse ? gamepad.labels : null);
+    const shown = controlHints.take(hint, handLabels());
     if (shown === null) return;
     hud.note(shown, CONTROL_HINT_MS);
     hintUntilS = elapsedS + CONTROL_HINT_MS / 1000;
@@ -2731,6 +2744,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // arrow on screen, because every editor gesture is a place on the canvas.
     relock: (): void => {
       follow.requestLock();
+    },
+  });
+  const touch: TouchControls = createTouchControls({
+    container,
+    canvas: renderer.domElement,
+    openChat: (initial) => {
+      chat.openNow(initial);
     },
   });
   /** To friends, while there are any. */
@@ -4176,6 +4196,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       keyboard.setCaptured(open);
       gamepad.release();
+      touch.letGo();
       mixer.cue(open ? 'uiPause' : 'uiResume');
       if (open) {
         haptics.stop();
@@ -4313,10 +4334,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** Rebuilt only when the controller changes, because this is asked for every frame. */
   function currentStoryLabels(): StoryLabels {
-    const from = padInUse ? gamepad.labels : null;
+    const from = handLabels();
     if (from !== labelledFrom) {
       labelledFrom = from;
-      storyLabels = from === null ? KEYBOARD_STORY_LABELS : padStoryLabels(from);
+      storyLabels =
+        from === null
+          ? KEYBOARD_STORY_LABELS
+          : from === TOUCH_LABELS
+            ? TOUCH_STORY_LABELS
+            : padStoryLabels(from);
     }
     return storyLabels;
   }
@@ -4477,6 +4503,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       follow.setYaw(spot.headingRad + Math.PI);
       follow.snap();
       gamepad.release();
+      touch.letGo();
       const sinceMs = performance.now();
       await pause(SKIP_COVER_MS);
       while (!isBuilt() && performance.now() - sinceMs < SKIP_LONGEST_MS) await pause(50);
@@ -4624,7 +4651,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     lessMotion: () => accessibility.reduceMotion,
     bagWithinM: (x, z, headingRad) => trash.nearestBagDistanceM(x, z, headingRad),
-    padLabels: () => (padInUse ? gamepad.labels : null),
+    padLabels: handLabels,
     sit: (seated) => animator?.hold(seated ? 'driving' : null) ?? false,
     wear: (look) => {
       wornLook = look;
@@ -5160,8 +5187,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       still: isStill,
     });
     slowSign.update(slowTime.amount, slowTime.worldS, isStill);
-    seatPicture.show(sharedRide?.shown ?? null, padInUse ? gamepad.labels.dpadRight : 'V');
+    seatPicture.show(sharedRide?.shown ?? null, seatKey());
   }
+
+  const seatKey = (): string =>
+    padInUse ? gamepad.labels.dpadRight : touchMode().active ? 'touch:swapSeat' : 'V';
 
   /** Once the player has been moved, so a car is looked back from where it is now. */
   function aimLookBack(): void {
@@ -5194,12 +5224,71 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return (layers?.room ?? null) !== null || health <= 0 ? 'indoors' : 'onFoot';
   }
 
+  /** The same for fingers, for whom a map or a line being typed is a panel like any other. */
+  function touchPlace(isPhoneInUse: boolean): TouchPlace {
+    if (map.open || chat.open || inventoryScreen.open || pauseMenu.open || held) return 'menu';
+    if (builder.active) return 'builder';
+    // The one thing that can be open and leaves the legs something to do.
+    if (isPhoneInUse) return mode === 'onFoot' ? 'indoors' : 'driving';
+    return padContext();
+  }
+
+  /** Flight, by the mode or by the model of the city, and never under a roof. */
+  function mayFlyHere(): boolean {
+    return (
+      (layers?.room ?? null) === null &&
+      // A courier who can fly has no round to drive, so a career stays on the ground.
+      (gamemode.rules.mayFly || (sfPreview !== null && session !== 'career'))
+    );
+  }
+
+  /** What there is for a thumb to press now. @returns what is left for the HUD's own line. */
+  function drawTouch(prompt: string | null, isPhoneInUse: boolean): string | null {
+    if (!touchMode().active) {
+      touch.view.place = 'menu';
+      touch.draw();
+      return prompt;
+    }
+    const { view } = touch;
+    const isWalking = mode === 'onFoot';
+    const shortcut = mode === 'driving' && riding === 'car' ? shortcutHere() : null;
+    const inHand = quickBar.held;
+    const isBuilding = isWalking && (gamemode.mode === 'creative' || inHand === 'building');
+    view.place = touchPlace(isPhoneInUse);
+    view.seat = isWalking ? 'foot' : mode === 'passenger' ? 'passenger' : riding === 'bike' ? 'bike' : 'car'; // prettier-ignore
+    view.isDead = health <= 0;
+    view.mayStartAgain = mayRespawn();
+    view.isStill = layers?.isSittingDown === true || layers?.isSteering === true;
+    view.prompt = prompt;
+    view.item = inHand === 'building' ? null : inHand;
+    view.mayFly = isWalking && mayFlyHere();
+    view.isFocusing = focusControl.prompt(null) !== null;
+    view.builds =
+      isBuilding && (layers?.room ?? null) === null
+        ? (BUILDING_KINDS[buildingChoice]?.label ?? 'Building')
+        : null;
+    view.skipTo = shortcut === null ? null : SHORTCUT_NAMES[shortcut.to];
+    view.hasPhone = hasPhone;
+    view.isPhoneOut = isPhoneInUse;
+    view.hasNews = layers?.phoneHasNews === true;
+    view.maySlow = isStorySession;
+    view.isSounding = mode === 'driving' && horn.isSounding;
+    touch.draw();
+    const isAtWheel = mode === 'driving' && riding === 'car';
+    const left = boost.remainingS / (boost.recharging ? BOOST_REARM_S : BOOST_CAPACITY_S);
+    // A full one is not news.
+    touch.gauge('boost', isAtWheel && left < 1 ? left : null);
+    touch.gauge('skip', shortcut !== null && skipHold.share > 0 ? skipHold.share : null);
+    return view.place === 'menu' ? prompt : lineLeft(prompt);
+  }
+
   /** The parts of a pad frame that are not an intent: whose turn it is, and the menus. */
   function readPad(): PadFrame {
     const sampled = gamepad.sample(padContext());
     padLookBack = sampled.intent.lookBackHeld;
     if (sampled.active && !padInUse) {
       padInUse = true;
+      touchMode().set(false);
       // A pad button is not a gesture the mixer can listen for.
       mixer.wake();
     }
@@ -5241,15 +5330,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   }
 
   /** Right stick to camera, and the camera's own drift back behind a moving vehicle. */
-  function updatePadCamera(pad: PadFrame, deltaS: number): void {
+  function updatePadCamera(pad: PadFrame, finger: TouchFrame, deltaS: number): void {
+    if (finger.yawRad !== 0 || finger.pitchRad !== 0) {
+      lookIdleS = 0;
+      follow.look(finger.yawRad, finger.pitchRad);
+      return;
+    }
     if (pad.lookX !== 0 || pad.lookY !== 0) {
       lookIdleS = 0;
       follow.look(pad.lookX * PAD_YAW_RAD_S * deltaS, pad.lookY * PAD_PITCH_RAD_S * deltaS);
       return;
     }
     lookIdleS += deltaS;
-    // Only for a pad. A mouse stays where it was put; a thumb has to leave the stick to brake.
-    if (!padInUse || mode !== 'driving' || accessibility.reduceMotion) {
+    // Only for thumbs. A mouse stays where it was put; they have to leave the view to brake.
+    if (!(padInUse || touchMode().active) || mode !== 'driving' || accessibility.reduceMotion) {
       return;
     }
     const ridden = (drivenBike() ?? drivenCar()).state;
@@ -5267,12 +5361,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
     const pad = readPad();
     const keys = keyboard.sample();
+    // A layer's phone holds the picture only as long as the layer is not also the driver.
+    const phoneOut = layers?.inSeat === true || builder.active ? null : (layers?.phoneOut ?? null);
+    const isPhoneInUse = phoneOut !== null && health > 0 && !travelling && !mapTrip.busy;
+    const fingers = touch.sample(touchPlace(isPhoneInUse), timestampMs);
+    if (fingers.pause) pauseMenu.setOpen(true);
+    if (fingers.leavesBuilder) builder.set(false);
     if (pauseMenu.open && pauseStopsWorld()) {
       // Nothing below runs, so nothing below has to know. The picture is still drawn, because
       // the window can be resized and the menu is see-through.
       const wasLookingBack = isLookingBack;
       updateLookBack(keys.lookBackHeld || padLookBack);
       updateSlowTime(false);
+      drawTouch(null, false);
       // It has just ended, and is not left standing behind the menu.
       if (slowTime.amount > 0) slowTime.step(deltaS);
       drawSlowTime(deltaS);
@@ -5286,17 +5387,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return;
     }
     elapsedS += deltaS;
-    updateLookBack(keys.lookBackHeld || padLookBack);
-    const merged = mergeIntents(keys, hasPhone ? pad.intent : phoneAsMap(pad.intent));
+    updateLookBack(keys.lookBackHeld || padLookBack || fingers.intent.lookBackHeld);
+    const merged = mergeIntents(
+      mergeIntents(keys, hasPhone ? pad.intent : phoneAsMap(pad.intent)),
+      fingers.intent,
+    );
     updateSlowTime(merged.edges.slowTime);
     slowTime.step(deltaS);
     // Whatever moves in here takes one of these two. `deltaS` itself is for what only looks on:
     // the camera, the menus, and friends, whose own computers say where they are.
     const { worldDeltaS, playerDeltaS } = slowTime;
     stepS = playerDeltaS;
-    // A layer's phone holds the picture only as long as the layer is not also the driver.
-    const phoneOut = layers?.inSeat === true || builder.active ? null : (layers?.phoneOut ?? null);
-    const isPhoneInUse = phoneOut !== null && health > 0 && !travelling && !mapTrip.busy;
     // The controller's own map button is the one that brought the phone out, so only the keys.
     const past = isPhoneInUse && !held && !pauseMenu.open ? pastThePhone(keys) : null;
     if (past !== null) layers?.closePhone();
@@ -5387,7 +5488,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       respawn();
     }
     if (!detached && !inventoryScreen.open && !map.open && !layersBusy()) {
-      updatePadCamera(pad, deltaS);
+      updatePadCamera(pad, fingers, deltaS);
     }
     focusControl.update({
       deltaS: playerDeltaS,
@@ -5589,9 +5690,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // grants flight for as long as it is up, whatever the mode says — which is what makes
       // `/sf` in survival "fly to where you want to be, then walk around there".
       const indoors = (layers?.room ?? null) !== null;
-      // A courier who can fly has no round to drive, so a career stays on the ground.
-      const mayFly =
-        !indoors && (gamemode.rules.mayFly || (sfPreview !== null && session !== 'career'));
+      const mayFly = mayFlyHere();
       const friendsCarId = intent.edges.vehicle ? friendsCarNear() : null;
       if (friendsCarId !== null) {
         sharedRide?.getIn(friendsCarId, player.position);
@@ -5763,7 +5862,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         } else if (health > 0) {
           hud.note(
             kind === 'building'
-              ? `${key(padInUse ? gamepad.labels.dpadUp : 'B')}${picture('company', 'place')}`
+              ? `${key(handLabels()?.dpadUp ?? 'B')}${picture('company', 'place')}`
               : pictured('cross', 'Empty slot'),
           );
         }
@@ -5919,6 +6018,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       // across the city behind the panel. The keyboard is already reporting still to the
       // character for the same reason; this is the camera's half of it.
       const panning = !inventoryScreen.open;
+      god.turn(fingers.yawRad, fingers.pitchRad);
+      if (fingers.spread !== 1) god.setDistance(god.distanceM / fingers.spread);
       god.update(deltaS, {
         x: panning ? typed.x : 0,
         z: panning ? typed.z : 0,
@@ -6169,8 +6270,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       drunk: drunkenness.level,
       slots: quickView,
       selected: quickBar.position,
-      phone: hasPhone ? phoneTile : null,
-      prompt: currentPrompt(),
+      // Under a thumb it is one of the small buttons at the top.
+      phone: hasPhone && !touchMode().active ? phoneTile : null,
+      prompt: drawTouch(currentPrompt(), isPhoneInUse),
       dollars: wallet.dollars,
     });
     // Closed as well: it opens with the cursor on the slot in hand, so it has to know which one
@@ -6580,7 +6682,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   function currentPrompt(): string | null {
     // Named as they are printed on whatever the player is holding.
-    const held = padInUse ? gamepad.labels : null;
+    const held = handLabels();
+    const isTouch = held === TOUCH_LABELS;
     const useKey = held?.north ?? 'E';
     if (health <= 0) {
       // Two deaths, two truths: a server-sequenced death ends in a respawn the server has
@@ -6590,9 +6693,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       }
       return vehicleNet === null
         ? // Not offered before it works: the button does nothing until the fall is over.
-          `You died.${mayRespawn() ? `${key(held?.south ?? 'Space')}Start again` : ''}`
+          `You died.${!isTouch && mayRespawn() ? `${key(held?.south ?? 'Space')}Start again` : ''}`
         : 'You died. Reload the page to start again.';
     }
+    // The buttons under the thumb say all of it by themselves.
+    if (isTouch && (chat.open || builder.active || mode !== 'onFoot')) return null;
     if (chat.open) {
       // The keys are captured, so nothing else on screen works and there is no way out that
       // the player can guess: `T` opened this and `T` cannot close it, because it is a
@@ -6697,8 +6802,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The batch is a fixed allocation and `place` returns null past it. Without this, `B`
         // stops working and looks broken rather than full — which is the same discoverability
         // failure the prompt line exists to prevent.
-        return `${String(MAX_PLACED_BUILDINGS)} is the most. ${key(held?.rightStickPress ?? 'X')}Remove the nearest`;
+        return `${String(MAX_PLACED_BUILDINGS)} is the most. ${key(isTouch ? 'touch:buildRemove' : (held?.rightStickPress ?? 'X'))}Remove the nearest`;
       }
+      if (isTouch) return null;
       const kind = BUILDING_KINDS[buildingChoice];
       const label = kind === undefined ? 'building' : kind.label;
       return held === null
@@ -7070,6 +7176,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onInventoryKey);
       window.removeEventListener('keydown', onAnyKey);
+      stopHearingTouch();
+      touch.dispose();
       unwatchPauseKey();
       layers?.dispose();
       travelCover.dispose();

@@ -6,11 +6,15 @@
  */
 
 import { keyPicture } from '../ui/key-picture.js';
+import { touchKey } from '../ui/touch-labels.js';
 import { addStyle, BRIDGE, INK, PAPER, spoken } from '../ui/paper.js';
 
 const STYLE = `
 .up-seats{position:absolute;right:26px;bottom:184px;width:92px;height:128px;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(8,12,20,.5))}
 .up-seats[hidden]{display:none}
+[data-touch] .up-seats{right:calc(248px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:3}
+@media (orientation:portrait){[data-touch] .up-seats{right:94px;bottom:258px}}
+.up-seats i .up-key[data-touch]{width:24px;min-width:24px;height:24px}
 .up-seats svg{display:block;position:absolute;inset:0}
 .up-seats i{position:absolute;box-sizing:border-box;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:9px 9px 11px 11px;border:1.5px dashed ${INK}66;display:grid;place-items:center;font:700 15px/1 system-ui,sans-serif;font-style:normal;color:${INK}}
 .up-seats i[data-who=friend]{border:1.5px solid ${INK};background:${INK};color:${PAPER}}
@@ -78,7 +82,7 @@ export function seatsDrawn(picture: SeatsPicture, keyName: string): readonly Sea
       who: 'nobody',
       letter: '',
       isNext,
-      says: `${isNext ? `${keyName} to the free seat` : 'free'} ${where}`,
+      says: `${isNext ? `${touchKey(keyName) === null ? keyName : 'Tap'} to the free seat` : 'free'} ${where}`,
     };
   });
 }
@@ -98,6 +102,10 @@ export function createSeatPicture(container: HTMLElement): SeatPicture {
       drawn = next;
       root.hidden = picture === null;
       if (picture === null) return;
+      // A seat is smaller than a fingertip, so for fingers it is the whole car that is pressed.
+      const does = picture.next === null ? undefined : touchKey(keyName)?.button;
+      if (does == null) delete root.dataset['do'];
+      else root.dataset['do'] = does;
       root.innerHTML = SHELL;
       const drawnSeats = seatsDrawn(picture, keyName);
       drawnSeats.forEach(({ who, letter, isNext }, seat) => {

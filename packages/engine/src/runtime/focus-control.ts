@@ -13,6 +13,7 @@ import type { Situation } from '../audio/voice-lines.js';
 import { key, picture } from '../hud/prompt-text.js';
 import type { PadLabels } from '../input/gamepad.js';
 import type { Tone } from '../people/greeting.js';
+import { isTouchLabels } from '../ui/touch-labels.js';
 import type { FocusTarget, LayerStack } from './world-layer.js';
 
 /** How long a tap of a greeting key focuses for, with nothing held down. */
@@ -205,6 +206,11 @@ export function createFocusControl(options: FocusControlOptions): FocusControl {
 
     prompt(pad) {
       if (!active) return null;
+      if (isTouchLabels(pad)) {
+        const who = target?.name ?? null;
+        const words = `${key('touch:greet')}Hello ${key('touch:tease')}Cheeky`;
+        return target === null ? 'Nobody near' : who === null ? words : `${who} ${words}`;
+      }
       if (target === null) {
         return pad === null
           ? 'Nobody near'

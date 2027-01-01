@@ -10,6 +10,7 @@
 import { icon, isIconName, type IconName } from '../ui/icons.js';
 import { keyPicture } from '../ui/key-picture.js';
 import { spoken } from '../ui/paper.js';
+import { touchKey } from '../ui/touch-labels.js';
 
 export type PromptPart =
   | { readonly kind: 'key'; readonly name: string }
@@ -55,6 +56,12 @@ export function promptParts(prompt: string): readonly PromptPart[] {
   return parts;
 }
 
+/** A button on the glass has no name to read out, only what it does, which comes next. */
+function keySpeech(name: string): string {
+  const touch = touchKey(name);
+  return touch === null ? name : touch.icon === null ? '' : 'Tap';
+}
+
 /** The whole of it in words: "Space boost 60%, F get out". */
 export function promptSpeech(prompt: string): string {
   let speech = '';
@@ -63,7 +70,7 @@ export function promptSpeech(prompt: string): string {
   for (const part of promptParts(prompt)) {
     const said =
       part.kind === 'key'
-        ? part.name
+        ? keySpeech(part.name)
         : part.kind === 'icon'
           ? part.says
           : part.kind === 'gauge'
@@ -82,29 +89,38 @@ export function promptSpeech(prompt: string): string {
 
 /** The same as elements: pictures nobody hears, and a sentence nobody sees. */
 export function promptNodes(prompt: string): readonly HTMLElement[] {
+  let does: string | undefined;
   const nodes = promptParts(prompt).map((part): HTMLElement => {
-    switch (part.kind) {
-      case 'key':
-        return keyPicture(part.name);
-      case 'icon':
-        return icon(part.name, 22, SOUNDING.has(part.name) ? 'up-icon up-sounding' : 'up-icon');
-      case 'gauge': {
-        const track = document.createElement('span');
-        track.className = 'up-gauge';
-        const fill = document.createElement('i');
-        fill.style.transform = `scaleX(${String(part.percent / 100)})`;
-        track.append(fill);
-        return track;
-      }
-      case 'words': {
-        const words = document.createElement('span');
-        words.textContent = part.text;
-        return words;
-      }
-    }
+    const node = partNode(part);
+    // What a button does can be pressed as well as the button: it is the larger of the two.
+    if (part.kind === 'key') does = node.dataset['do'];
+    else if (does !== undefined) node.dataset['do'] = does;
+    return node;
   });
   for (const node of nodes) node.setAttribute('aria-hidden', 'true');
   return [...nodes, spoken(promptSpeech(prompt))];
+}
+
+function partNode(part: PromptPart): HTMLElement {
+  switch (part.kind) {
+    case 'key':
+      return keyPicture(part.name);
+    case 'icon':
+      return icon(part.name, 22, SOUNDING.has(part.name) ? 'up-icon up-sounding' : 'up-icon');
+    case 'gauge': {
+      const track = document.createElement('span');
+      track.className = 'up-gauge';
+      const fill = document.createElement('i');
+      fill.style.transform = `scaleX(${String(part.percent / 100)})`;
+      track.append(fill);
+      return track;
+    }
+    case 'words': {
+      const words = document.createElement('span');
+      words.textContent = part.text;
+      return words;
+    }
+  }
 }
 
 /** How the things a button does are said by the layers, and what is drawn for each. */
