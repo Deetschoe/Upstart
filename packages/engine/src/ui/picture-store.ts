@@ -15,6 +15,7 @@
  */
 
 import type { PictureSource } from '../character/look.js';
+import { keptOpen } from './kept-open.js';
 import type { PictureBox } from './print-geometry.js';
 import { STICKER_PREFIX, STICKER_PX, stickerById, stickerUrl } from './stickers.js';
 import { drawPrintText, printTextOf } from './text-print.js';
@@ -463,18 +464,31 @@ async function openDatabase(): Promise<IDBDatabase> {
   return answered(opening);
 }
 
-async function databaseShelf(): Promise<PictureShelf> {
+async function openShared(): Promise<IDBDatabase> {
   const database = await openDatabase();
   // Lets another tab with a newer version of the game go ahead.
   database.onversionchange = () => {
     database.close();
   };
-  const table = (mode: IDBTransactionMode): IDBObjectStore =>
-    database.transaction(TABLE, mode).objectStore(TABLE);
+  return database;
+}
+
+async function databaseShelf(): Promise<PictureShelf> {
+  const withDatabase = await keptOpen(openShared);
+  const ask = <T>(request: (table: IDBObjectStore) => IDBRequest<T>): Promise<T> =>
+    withDatabase(async (database) =>
+      answered(request(database.transaction(TABLE, 'readonly').objectStore(TABLE))),
+    );
+  const change = (write: (table: IDBObjectStore) => void): Promise<void> =>
+    withDatabase(async (database) => {
+      const store = database.transaction(TABLE, 'readwrite').objectStore(TABLE);
+      write(store);
+      await committed(store.transaction);
+    });
   return {
     lasting: true,
     async read(id) {
-      const found: unknown = await answered<unknown>(table('readonly').get(id));
+      const found: unknown = await ask<unknown>((table) => table.get(id));
       if (typeof found !== 'object' || found === null) {
         return null;
       }
@@ -482,17 +496,15 @@ async function databaseShelf(): Promise<PictureShelf> {
       return readPixels(width, height, data);
     },
     async write(id, pixels) {
-      const store = table('readwrite');
-      store.put(pixels, id);
-      await committed(store.transaction);
+      await change((table) => table.put(pixels, id));
     },
     async ids() {
-      return (await answered(table('readonly').getAllKeys())).map(String);
+      return (await ask((table) => table.getAllKeys())).map(String);
     },
     async remove(id) {
-      const store = table('readwrite');
-      store.delete(id);
-      await committed(store.transaction);
+      await change((table) => {
+        table.delete(id);
+      });
     },
   };
 }
