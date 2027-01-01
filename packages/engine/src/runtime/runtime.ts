@@ -2300,7 +2300,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   function arriveInSf(at: Start): void {
     const { player: spot, car: kerb } = streetInSf(at);
-    placePlayer(spot);
+    placePlayer({ ...spot, headingRad: at.headingRad ?? spot.headingRad });
     flight.cancel();
     animator?.hold(null);
     if (kerb === null) {
