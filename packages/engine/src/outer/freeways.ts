@@ -8,6 +8,7 @@
 import { loadStreetMap } from '../traffic/street-maps.js';
 import type { Street } from '../traffic/streets.js';
 import { FLAG_CM, ROAD_FLAG } from '../world/sf-roads.js';
+import { FOOT_Z } from './ground.js';
 
 /** The ones north of here stand on columns and are `freeway/`'s. */
 export const FREEWAYS_FROM_Z = 1800;
@@ -76,6 +77,11 @@ export function askFreeways(): Promise<Freeways | null> {
 export function isByFreeway(x: number, z: number, besideM = 3.5): boolean {
   if (here === null || z < FREEWAYS_FROM_Z) return false;
   return here.some(x, z, (awayM, halfM) => awayM < halfM + SHOULDER_M + besideM);
+}
+
+/** Where nobody puts a bin out: along a freeway, and on the open land south of the city. */
+export function isOffTheRound(x: number, z: number): boolean {
+  return z > FOOT_Z || isByFreeway(x, z);
 }
 
 /**

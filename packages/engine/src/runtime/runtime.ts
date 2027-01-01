@@ -207,6 +207,7 @@ import { createDoorFade } from '../places/door-fade.js';
 import { PLACE_PINS } from '../places/place-pins.js';
 import { landingFor } from '../world/map-landing.js';
 import { SIGHT_PINS } from '../world/sight-pins.js';
+import { isOffTheRound } from '../outer/freeways.js';
 import { MODEL_BOX } from '../outer/ground.js';
 import { isInAPark } from '../outer/parks.js';
 import { onBridge } from '../bridge/bridge-plan.js';
@@ -1891,9 +1892,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const trash: TrashField = createTrashField({
     centreX: spawnX,
     centreZ: spawnZ,
-    // Nobody wheels his cart onto the footpaths of a park, the rails of the T or over the bridge.
+    // Nobody wheels his cart onto the footpaths of a park, the rails of the T, over the bridge
+    // or along a freeway.
     surfaceAt: (x, z) =>
-      sfPreview !== null && (isInAPark(x, z) || isOnTramway(x, z) || onBridge(x, z) !== null)
+      sfPreview !== null &&
+      (isInAPark(x, z) || isOnTramway(x, z) || onBridge(x, z) !== null || isOffTheRound(x, z))
         ? 'yard'
         : surfaceAt(x, z),
     keepFree: [...STORY_POSTS, ...stairSpots()],

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Street } from '../traffic/streets.js';
 import { FLAG_CM, ROAD_FLAG } from '../world/sf-roads.js';
-import { createFreeways, markFreeways } from './freeways.js';
+import { askFreeways, createFreeways, isOffTheRound, markFreeways } from './freeways.js';
+import { FOOT_Z } from './ground.js';
 
 const street = (x: number, widthM: number, isHighway: boolean, fromZ = 5000): Street =>
   ({
@@ -9,6 +10,11 @@ const street = (x: number, widthM: number, isHighway: boolean, fromZ = 5000): St
     widthM,
     ...(isHighway && { lanes: { each: 3, widthM: widthM / 3, speedMps: 20, isHighway } }),
   }) as unknown as Street;
+
+vi.mock('../traffic/street-maps.js', () => ({
+  loadStreetMap: () =>
+    Promise.resolve({ streets: [street(0, 10.6, true), street(30, 10.6, false)] }),
+}));
 
 const FREEWAYS = createFreeways([
   street(0, 10.6, true),
@@ -42,5 +48,13 @@ describe('the freeways of the city', () => {
     expect(marked(5, 5, 5, 5, ROAD_FLAG.divided)).toBe(ROAD_FLAG.divided);
     expect(marked(5, 7.6, 7.6, 7.6, 0)).toBe(0);
     expect(marked(5, 30, 0, 7.6, ROAD_FLAG.divided)).toBe(ROAD_FLAG.divided);
+  });
+
+  it('have no bins put out beside them, nor has the land south of the city', async () => {
+    expect(isOffTheRound(0, FOOT_Z + 1)).toBe(true);
+    await askFreeways();
+    expect(isOffTheRound(0, 5100)).toBe(true);
+    expect(isOffTheRound(9, 5100)).toBe(true);
+    expect(isOffTheRound(30, 5100)).toBe(false);
   });
 });
