@@ -360,6 +360,8 @@ export function dressCharacter(
       clothMaterial?.dispose();
       faceMap?.dispose();
       clothMap?.dispose();
+      face?.dispose();
+      cloth?.dispose();
       for (const { mesh, layers } of replaced) {
         mesh.visible = true;
         mesh.layers.mask = layers;

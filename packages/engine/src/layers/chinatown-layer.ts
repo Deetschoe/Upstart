@@ -100,6 +100,7 @@ export function createChinatownLayer(host: WorldHost): WorldLayer {
     do {
       if (at.paint.next().done === true) {
         at.paint = null;
+        at.picture.finish();
         return true;
       }
     } while (performance.now() < until);
