@@ -6,40 +6,35 @@
  */
 
 import { readRound } from '../bay/round-land.js';
-import { FOOT_Z, OUTER_BOX } from '../outer/ground.js';
+import { FOOT_Z } from '../outer/ground.js';
 import { COAST } from './map-coast.js';
 import { LAND } from './map-look.js';
 import { isInRing, mapScreenX, mapScreenY, type MapView } from './map-view.js';
 
+/** Of the steps the other shapes are kept in: it is rougher than they are, and shorter for it. */
+export const COAST_STEPS = 2;
+
 let known: readonly (readonly number[])[] | null = null;
 const rings = (): readonly (readonly number[])[] =>
-  (known ??= Object.freeze(readRound(COAST).map(({ points }) => points)));
+  (known ??= Object.freeze(
+    readRound(COAST).map(({ points }) => points.map((m) => m * COAST_STEPS)),
+  ));
 
 /** Whether the plain shape has land there. A ring inside another is a lake. */
 export const isOnCoast = (x: number, z: number): boolean =>
   rings().filter((ring) => isInRing(ring, x, z)).length % 2 === 1;
 
-const css = (packed: number): string => `#${packed.toString(16).padStart(6, '0')}`;
+export const cssColour = (packed: number): string => `#${packed.toString(16).padStart(6, '0')}`;
 
 /** To be cut to where one can go, like the pictures that come over it: south of it is all land. */
 export function paintCoast(ctx: CanvasRenderingContext2D, view: MapView): void {
   const { width, height } = ctx.canvas;
   const footY = mapScreenY(view, FOOT_Z);
-  ctx.fillStyle = css(LAND.sea);
-  ctx.fillRect(0, 0, width, Math.max(0, Math.min(height, footY)));
-  ctx.fillStyle = css(LAND.yard);
+  ctx.fillStyle = cssColour(LAND.sea);
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = cssColour(LAND.yard);
   // A little over the shape, or there is a hair of water between the two.
-  const southY = Math.max(0, footY - 1);
-  if (southY < height) ctx.fillRect(0, southY, width, height - southY);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(
-    mapScreenX(view, OUTER_BOX.minX),
-    mapScreenY(view, OUTER_BOX.minZ),
-    (OUTER_BOX.maxX - OUTER_BOX.minX) * view.scale,
-    (FOOT_Z - OUTER_BOX.minZ) * view.scale,
-  );
-  ctx.clip();
+  if (footY < height) ctx.fillRect(0, footY - 1, width, height - footY + 1);
   ctx.beginPath();
   for (const ring of rings()) {
     for (let at = 0; at < ring.length; at += 2) {
@@ -50,5 +45,4 @@ export function paintCoast(ctx: CanvasRenderingContext2D, view: MapView): void {
     ctx.closePath();
   }
   ctx.fill('evenodd');
-  ctx.restore();
 }

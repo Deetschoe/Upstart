@@ -7,12 +7,11 @@
  */
 
 import { BAY } from '../freeway/plan.js';
+import { cssColour } from '../ui/coast.js';
 import { LAND } from '../ui/map-look.js';
 import type { MapView } from '../ui/map-view.js';
 import { ROUND_BOUNDS } from './map-data.js';
 import { REACH, REACH_FADES, readRound, type RoundKind } from './round-land.js';
-
-const css = (packed: number): string => `#${packed.toString(16).padStart(6, '0')}`;
 
 /** Quieter than the city's yards and parks, and a little nearer to the colour of the air. */
 const QUIET = Object.freeze({
@@ -184,11 +183,11 @@ export function paintRound(ctx: CanvasRenderingContext2D, view: MapView, ratio: 
   ctx.lineWidth = px(2.6);
   ctx.stroke(by.water);
   ctx.stroke(by.pond);
-  ctx.fillStyle = css(LAND.sea);
+  ctx.fillStyle = cssColour(LAND.sea);
   ctx.fill(by.water, 'evenodd');
   ctx.fill(by.pond);
   // Each county has its own piece of the water, and no line on it where two of them meet.
-  ctx.strokeStyle = css(LAND.sea);
+  ctx.strokeStyle = cssColour(LAND.sea);
   ctx.lineWidth = px(0.8);
   ctx.stroke(by.water);
   ctx.fill(by.ocean);

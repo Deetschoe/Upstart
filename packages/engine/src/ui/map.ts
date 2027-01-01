@@ -19,7 +19,6 @@ import { BARE_SPOT, placeOf, type SavedPlaces } from '../gameplay/saved-places.j
 import { uiSound } from '../audio/ui-sound.js';
 import type { MoveIntent } from '../input/keyboard.js';
 import { reachableNear } from '../bay/round-land.js';
-import { namesWithRoom } from '../bay/round-names.js';
 import { stopAt, stopBoxes, stopPin } from '../bay/transit.js';
 import type { PlaceFinder, PlaceHit } from '../world/place-search.js';
 import { ALL_PARKS } from '../outer/parks.js';
@@ -42,20 +41,13 @@ import {
 import { groupingScale, groupPins, placesIn, type PinGroup } from './map-groups.js';
 import { createMapHand, edgePush, SAME_SPOT_PX } from './map-hand.js';
 import { createMapKeys, type MapAction, type MapInput } from './map-keys.js';
-import {
-  createMapLand,
-  landNames,
-  type MapCanvas,
-  type MapLand,
-  type MapSource,
-} from './map-land.js';
+import { createMapLand, type MapCanvas, type MapLand, type MapSource } from './map-land.js';
 import { addMapStyle, make } from './map-look.js';
 import { createMapSearch } from './map-search.js';
 import {
   nextPin,
   paintCar,
   paintGoal,
-  boxAround,
   coveredBy,
   coveredKey,
   paintPins,
@@ -67,7 +59,7 @@ import {
   type MapPin,
   type Sign,
 } from './map-pins.js';
-import { isSmallMap, PLAYER_PX, SMALL_APART_PX } from './map-room.js';
+import { arrowBox, isSmallMap, SMALL_APART_PX } from './map-room.js';
 import {
   glide,
   isInRing,
@@ -702,10 +694,8 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
           bottom: (bottom - from.top) * ratio,
         }));
     }
-    const around = ({ x, z }: { readonly x: number; readonly z: number }): Box =>
-      boxAround(mapScreenX(view, x), mapScreenY(view, z), PLAYER_PX * ratio, PLAYER_PX * ratio);
-    const player = around({ x: now.playerX, z: now.playerZ });
-    return [...buttons, player, ...(now.goal === null ? [] : [around(now.goal)])];
+    const { playerX: x, playerZ: z, goal } = now;
+    return [...buttons, ...[{ x, z }, goal ?? { x, z }].map((at) => arrowBox(view, ratio, at))];
   }
 
   function paintSigns(now: MapFrame): void {
@@ -734,9 +724,7 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
     }
     // The names of the city were there before the signs, and the land is painted with them.
     const names =
-      firm === undefined || source === null
-        ? []
-        : namesWithRoom(ctx, view, ratio, look.spanM, landNames(source), firm);
+      firm === undefined || source === null ? [] : land.names(source, look, view, signsOn, firm);
     const stops = source?.around ? stopBoxes(ctx, view, look.spanM, ratio) : [];
     signs = paintPins(signsOn, view, {
       groups,
@@ -744,13 +732,10 @@ export function createMapPanel(options: MapPanelOptions): MapPanel {
       hovered: hovered?.group ?? null,
       waypoint: now.waypoint,
       written: [...stops, ...names.map(({ box }) => box)],
-      ...(firm === undefined ? {} : { firm }),
+      firm,
     });
     covered = coveredBy(signs, view, ratio);
-    const covers = [
-      coveredKey(covered, view.scale / ratio),
-      ...names.map(({ name }) => name.text),
-    ].join();
+    const covers = coveredKey(covered, view.scale / ratio, names);
     if (covers !== coveredFor) isLandDirty = true;
     coveredFor = covers;
     if (now.goal !== null) paintGoal(signsOn, view, now.goal);

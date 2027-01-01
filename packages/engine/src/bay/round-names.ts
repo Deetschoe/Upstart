@@ -3,7 +3,7 @@
 import type { MapName } from '../airport/map-art.js';
 import type { MapBox } from '../names/map-names.js';
 import { FONT } from '../ui/map-look.js';
-import { mapScreenX, mapScreenY, type MapView } from '../ui/map-view.js';
+import { isOver, mapScreenX, mapScreenY, type MapView } from '../ui/map-view.js';
 import { INK, INK_SOFT } from '../ui/paper.js';
 
 /** Of water, of land, or of a stop on the way. */
@@ -60,7 +60,7 @@ export const ROUND_NAMES: readonly RoundName[] = Object.freeze([
 ]);
 
 /** A name that has its place. Canvas pixels, and the box round it with a little air. */
-interface StandingName {
+export interface StandingName {
   readonly name: RoundName;
   readonly size: number;
   readonly left: number;
@@ -102,13 +102,7 @@ export function namesWithRoom(
       top: py - size * 0.75,
       bottom: py + size * 0.75,
     };
-    const isInTheWay = taken.some(
-      (other) =>
-        box.left < other.right &&
-        box.right > other.left &&
-        box.top < other.bottom &&
-        box.bottom > other.top,
-    );
+    const isInTheWay = taken.some((other) => isOver(other, box));
     if (isInTheWay) continue;
     taken.push(box);
     standing.push({ name: each, size, left, py, box });

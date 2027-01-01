@@ -5,15 +5,13 @@
  * phone is in the pocket, so its picture of the land is lent rather than sampled a second time.
  */
 
-import { namesWithRoom } from '../bay/round-names.js';
 import { stopBoxes } from '../bay/transit.js';
 import type { PhoneHost } from '../runtime/world-layer.js';
 import type { MenuSticks } from '../ui/menu-pad.js';
 import { groupingScale, groupPins, type PinGroup } from '../ui/map-groups.js';
 import { createMapHand } from '../ui/map-hand.js';
-import { landNames, type MapCanvas } from '../ui/map-land.js';
+import type { MapCanvas } from '../ui/map-land.js';
 import {
-  boxAround,
   coveredBy,
   coveredKey,
   paintPins,
@@ -24,12 +22,10 @@ import {
   type MapPin,
   type Sign,
 } from '../ui/map-pins.js';
-import { PLAYER_PX, SMALL_APART_PX } from '../ui/map-room.js';
+import { arrowBox, SMALL_APART_PX } from '../ui/map-room.js';
 import {
   glide,
   keepInside,
-  mapScreenX,
-  mapScreenY,
   mapViewFor,
   windowOf,
   zoomAbout,
@@ -348,8 +344,7 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       arrange(waypoint);
       const at = player();
       // It is a small map on any screen: one sign to a place, and none on a name or the player.
-      const wideAt = PLAYER_PX * ratio;
-      const firm = [boxAround(mapScreenX(view, at.x), mapScreenY(view, at.z), wideAt, wideAt)];
+      const firm = [arrowBox(view, ratio, at)];
       if (source !== null && landOn !== null) {
         const part = deltaS * 1000 * SAMPLE_PART;
         const forMs = Math.min(SAMPLE_MAX_MS, Math.max(SAMPLE_MIN_MS, part));
@@ -371,18 +366,12 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       paintedFor = is;
       signsOn.ctx.clearRect(0, 0, signsOn.wide, signsOn.high);
       if (leads !== null) paintRoute(signsOn, view, leads);
-      const names =
-        source === null
-          ? []
-          : namesWithRoom(signsOn.ctx, view, ratio, look.spanM, landNames(source), firm);
+      const names = source === null ? [] : land.names(source, look, view, signsOn, firm);
       const stops = source?.around ? stopBoxes(signsOn.ctx, view, look.spanM, ratio) : [];
       const written = [...stops, ...names.map(({ box }) => box)];
       signs = paintPins(signsOn, view, { groups, picked, hovered: null, waypoint, written, firm });
       covered = coveredBy(signs, view, ratio);
-      const covers = [
-        coveredKey(covered, view.scale / ratio),
-        ...names.map(({ name }) => name.text),
-      ].join();
+      const covers = coveredKey(covered, view.scale / ratio, names);
       if (covers !== coveredFor) isLandDirty = true;
       coveredFor = covers;
       paintPlayer(signsOn, view, at);

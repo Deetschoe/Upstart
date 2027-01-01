@@ -5,6 +5,7 @@
  * nearest the middle, so what moves the map is also what points.
  */
 
+import type { StandingName } from '../bay/round-names.js';
 import type { CompanyType } from '../career/company-types.js';
 import type { PlaceIcon } from '../gameplay/saved-places.js';
 import { STILL_INTENT, type MoveIntent } from '../input/keyboard.js';
@@ -24,6 +25,7 @@ import type { IconName } from './icons.js';
 import { INK, INK_SOFT, PAPER, paperVeil } from './paper.js';
 import {
   clampToEdge,
+  isOver,
   mapScreenX,
   mapScreenY,
   mapWorldX,
@@ -203,7 +205,7 @@ export interface PinsNow {
   /** What stands on the land already and has to stay readable. */
   readonly written?: readonly Box[];
   /** On a small map: the buttons and the player, which no sign may lie under or on. */
-  readonly firm?: readonly Box[];
+  readonly firm?: readonly Box[] | undefined;
 }
 
 /** A sign as it was drawn, for whoever asks what is under the pointer. */
@@ -235,13 +237,18 @@ export function coveredBy(
     }));
 }
 
-/** Changes when the names of the streets have to make way somewhere else. */
-export const coveredKey = (covered: readonly MapBounds[], pxPerM: number): string =>
-  covered
-    .map(({ minX, minZ, maxX }) =>
+/** Changes when names have to make way somewhere else, or another name of a place is written. */
+export const coveredKey = (
+  covered: readonly MapBounds[],
+  pxPerM: number,
+  names: readonly StandingName[],
+): string =>
+  [
+    ...covered.map(({ minX, minZ, maxX }) =>
       [minX, minZ, maxX].map((m) => Math.round((m * pxPerM) / COVER_STEP_PX)).join(),
-    )
-    .join(' ');
+    ),
+    ...names.map(({ name }) => name.text),
+  ].join(' ');
 /** A friend on the map walks about, and the land is not painted again for every step. */
 const COVER_STEP_PX = 14;
 
@@ -298,14 +305,14 @@ export function paintPins(
     const half = text === '' ? 12 : firm === undefined ? 21 : 15 + text.length * 4;
     placed.push({ group, first, px, py, half: half * ratio, isKept });
   }
+  const blocked = [...(firm ?? []), ...(written ?? [])];
   if (firm === undefined) spread(placed, 22 * ratio, written);
   else {
     placed.sort(
       (a, b) => Number(b.isKept) - Number(a.isKept) || worthOf(b.group) - worthOf(a.group),
     );
-    placed = settle(placed, 26 * ratio, [...firm, ...(written ?? [])]);
+    placed = settle(placed, 26 * ratio, blocked);
   }
-  const blocked = firm === undefined ? [] : [...firm, ...(written ?? [])];
   for (const { group, first, px, py } of quiet) {
     // Beside a sign that has its place, or not at all: they are here to help with reading.
     const step = 20 * ratio;
@@ -313,13 +320,7 @@ export function paintPins(
       ![...placed, ...signs].some(
         (other) => Math.abs(other.px - px) < step * 1.15 && Math.abs(other.py - y) < step,
       ) &&
-      !blocked.some(
-        ({ left, right, top, bottom }) =>
-          left < px + step / 2 &&
-          right > px - step / 2 &&
-          top < y + step / 2 &&
-          bottom > y - step / 2,
-      );
+      (firm === undefined || !blocked.some((other) => isOver(other, boxAround(px, y, step, step))));
     const y = [py, py - step, py + step].find(isFree);
     if (y === undefined) continue;
     ctx.save();
@@ -345,8 +346,7 @@ export function paintPins(
   // Signs first, so that no name is under one, and the names that matter most get their place.
   const taken = [
     ...signs.map(({ px, py }) => boxAround(px, py, 24 * ratio, 24 * ratio)),
-    ...(written ?? []),
-    ...(firm ?? []),
+    ...blocked,
   ];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -483,13 +483,7 @@ export function nameHeight(
 ): number | null {
   for (const y of [py + away, py - away]) {
     const box = boxAround(px, y, width, height);
-    const isFree = !taken.some(
-      (other) =>
-        other.left < box.right &&
-        other.right > box.left &&
-        other.top < box.bottom &&
-        other.bottom > box.top,
-    );
+    const isFree = !taken.some((other) => isOver(other, box));
     if (isFree) return y;
   }
   return null;

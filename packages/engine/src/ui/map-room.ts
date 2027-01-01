@@ -9,6 +9,7 @@
 import type { PinGroup } from './map-groups.js';
 import { placesIn } from './map-groups.js';
 import { boxAround, type Box, type MapPin } from './map-pins.js';
+import { isOver, mapScreenX, mapScreenY, type MapView } from './map-view.js';
 
 /** The short side of a map that is small, in CSS pixels: a phone, held either way. */
 const SMALL_PX = 560;
@@ -18,7 +19,13 @@ export const isSmallMap = (wide: number, high: number): boolean => Math.min(wide
 export const SMALL_APART_PX = 54;
 
 /** The arrow of the player, with the ring round it. */
-export const PLAYER_PX = 30;
+const PLAYER_PX = 30;
+/** What the player covers on it, or the goal, which is as large. */
+export const arrowBox = (
+  view: MapView,
+  ratio: number,
+  { x, z }: { readonly x: number; readonly z: number },
+): Box => boxAround(mapScreenX(view, x), mapScreenY(view, z), PLAYER_PX * ratio, PLAYER_PX * ratio);
 
 /** What everybody looks for counts for more than one more park. */
 const WORTH: Readonly<Partial<Record<MapPin['kind'], number>>> = Object.freeze({
@@ -46,9 +53,6 @@ export interface Standing {
   /** It is shown whatever lies there. */
   readonly isKept: boolean;
 }
-
-const isOver = (a: Box, b: Box): boolean =>
-  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /**
  * The signs that find a free place, at most their own height from where they belong, in the order

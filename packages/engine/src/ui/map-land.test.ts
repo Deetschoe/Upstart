@@ -33,10 +33,15 @@ function sheet(): Sheet & { getContext: () => unknown } {
 
 /** The pictures of the land that were laid on the map, in this one painting of it. */
 let laid: Sheet[] = [];
+/** How far down the map the finished part of each of them goes, in canvas pixels. */
+let feet: number[] = [];
 const ctx = {
   canvas: { width: 300, height: 600 },
   fillRect: () => undefined,
-  drawImage: (from: Sheet) => laid.push(from),
+  drawImage: (from: Sheet, _left: number, top: number, _wide: number, tall: number) => {
+    laid.push(from);
+    feet.push(from.rows === from.height ? Infinity : top + (tall * from.rows) / from.height);
+  },
 };
 const canvas = { ctx, wide: 300, high: 600, ratio: 1 } as unknown as MapCanvas;
 
@@ -58,7 +63,7 @@ const look = Object.freeze({ x: 0, z: 2000, spanM: 3000 });
 const view = mapViewFor(windowOf(look, 0.5), 300, 600);
 
 beforeEach(() => {
-  [sheets, laid, nowMs] = [[], [], 0];
+  [sheets, laid, feet, nowMs] = [[], [], [], 0];
   vi.stubGlobal('document', { createElement: sheet });
   vi.useFakeTimers();
   vi.spyOn(performance, 'now').mockImplementation(() => nowMs);
@@ -77,9 +82,9 @@ describe('the land of the map', () => {
     for (let frame = 0; frame < 4000; frame += 1) {
       // It is moved about for a while, and then left alone.
       land.grow(source, look, canvas, frame < 40 ? 0 : 1000, 3);
-      laid = [];
+      [laid, feet] = [[], []];
       land.paint(source, look, view, canvas);
-      for (const each of laid) expect(each.rows).toBe(each.height);
+      for (const foot of feet) expect(foot).toBeGreaterThanOrEqual(canvas.high - 0.01);
     }
     expect(laid.length).toBeGreaterThanOrEqual(2);
   });

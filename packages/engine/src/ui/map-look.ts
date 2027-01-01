@@ -251,7 +251,7 @@ const STYLE = `
 [data-touch] .upm{inset:calc(10px + var(--sa-t)) calc(10px + var(--sa-r)) calc(10px + var(--sa-b)) calc(10px + var(--sa-l))}
 [data-touch] .upm-keys{display:none!important}
 [data-touch] .upm-bars{left:0;right:66px;top:8px;gap:4px}
-[data-touch] .upm-bar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;pointer-events:auto;scrollbar-width:none;padding:3px 34px 3px 10px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+[data-touch] .upm-bar{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;pointer-events:auto;scrollbar-width:none;padding:3px 34px 3px 10px;mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
 [data-touch] .upm-bar::-webkit-scrollbar{display:none}
 [data-touch] .upm-bar button,[data-touch] .upm-bar.upm-types button{flex:none;height:44px}
 [data-touch] .upm-tools{right:10px;top:10px;gap:7px}
