@@ -47,9 +47,12 @@ describe('the baskets of a court', () => {
 
   it('are drawn once where two squares share a court, and go with their square', () => {
     const { mesh, put } = createHoops([new MeshBasicMaterial()]);
+    // A shader is linked for every material of a mesh, whether or not it has a corner.
+    expect(mesh.material).toHaveLength(0);
     put('a', court(26, 15));
     const corners = mesh.geometry.getAttribute('position').count;
     expect(mesh.visible).toBe(true);
+    expect(mesh.material).toHaveLength(1);
     put('b', court(26, 15));
     expect(mesh.geometry.getAttribute('position').count).toBe(corners);
     expect(mesh.geometry.groups).toHaveLength(1);

@@ -198,7 +198,11 @@ export class SkylineBlock extends LOD {
         view: HIDDEN,
       });
       mesh.layers.disableAll();
-      if (deviceProfile().forgets && !isAskedFor(box)) mesh.geometry = husk(geometry);
+      if (deviceProfile().forgets && !isAskedFor(box)) {
+        mesh.geometry = husk(geometry);
+        // Or three links every material once more, for a shape without corners.
+        mesh.material = [];
+      }
     }
     forgetOnceSent(corners);
     corners.setIndex(new BufferAttribute(this.list, 1).setUsage(DynamicDrawUsage));
