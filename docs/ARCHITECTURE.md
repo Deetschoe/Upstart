@@ -1079,12 +1079,15 @@ Built since Phase 0, and therefore no longer deferred:
   on the graphics card, canvases and decoded sound all count. So a phone lets go of vertices once
   they are sent (`render/let-go.ts`), but for the squares in `world/sf-asked.ts` that a bridge, a
   hole or a mirror reads later: **a layer that reads the city's vertices in play adds its square
-  there.** On every device `render/give-back.ts` frees an unpacked file at once, which is the
-  difference between the highest point while loading and what is kept.
+  there.** Squares of true houses farther off stay packed as they came (`world/sf-packed.ts`), and
+  whoever reads their corners calls `openPacked` first; they are shut again 2 s later. On every
+  device `render/give-back.ts` frees an unpacked file at once, which is the difference between the
+  highest point while loading and what is kept.
 - **A page a phone puts away.** `src/page-life.ts` saves when the page is hidden and keeps the place
   for this tab (`src/come-back.ts`), and the game goes on there if the browser threw the page away.
   A lost graphics context gets a cover, never a black picture: a computer waits four seconds for
-  three to send everything again, a phone has let go of it and loads anew at the same place. After
+  three to send everything again, a phone has let go of it and loads anew at the same place, or the
+  nearest pavement (`keepSfSpot` in `world/sf-arrival.ts`). After
   three losses in a row the menu opens. `audio/awake.ts` rests the sound in the background.
   `src/on-phone.ts` has full screen, landscape and the wake lock, where the browser allows them.
 - **Building collision.** `stream/tile-mesh.ts` emits one footprint per building and
