@@ -216,6 +216,15 @@ const STYLE = `
 .up-welcome[data-unlocked] .up-welcome-face{background:#f0c34e;color:${INK};box-shadow:0 0 0 1.5px ${INK}}
 .up-welcome[data-unlocked] .up-welcome-foot{display:none}
 @media (max-height:560px){.up-welcome{top:64px;zoom:.82}}
+[data-touch] .up-welcome{zoom:1;z-index:1;top:calc(84px + var(--sa-t));left:calc(252px + var(--sa-l));right:calc(86px + var(--sa-r));width:auto;max-width:360px;transform:none;animation:none!important;gap:0 10px;padding:8px 52px 9px 10px;font-size:13px}
+[data-touch] .up-welcome-face{width:42px;height:42px}
+[data-touch] .up-welcome-face svg{width:26px;height:26px}
+[data-touch] .up-welcome .up-welcome-keys{font-size:16px}
+[data-touch] .up-welcome-line{margin-top:1px}
+[data-touch] .up-welcome-foot{margin-top:7px}
+[data-touch] .up-welcome-next{position:absolute;right:0;top:0;bottom:0;width:50px;height:auto;margin:0}
+@media (orientation:landscape) and (max-width:640px){[data-touch] .up-welcome{top:calc(106px + var(--sa-t))}}
+@media (orientation:portrait){[data-touch] .up-welcome{top:calc(214px + var(--sa-t));left:10px;right:10px}}
 @media (prefers-reduced-motion:no-preference){.up-welcome[data-done] .up-welcome-face{animation:up-welcome-pop .32s cubic-bezier(.2,1.6,.5,1)}.up-welcome[data-unlocked]{animation:up-welcome-in .4s cubic-bezier(.2,1.5,.5,1)}}
 @keyframes up-welcome-pop{from{transform:scale(.6)}}
 @keyframes up-welcome-in{from{opacity:0;transform:translateX(-50%) scale(.8)}}

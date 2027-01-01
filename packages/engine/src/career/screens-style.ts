@@ -124,6 +124,7 @@ const STYLE = `
 .gfc-foot>b{font-weight:700}
 
 .gfc-hud{position:absolute;top:16px;left:16px;width:min(272px,calc(100% - 96px));display:flex;flex-direction:column;gap:10px;font:600 14px/1.3 ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;color:${INK};pointer-events:none}
+[data-touch] .gfc-hud{top:calc(32px + var(--hud-l,0px) + var(--sa-t));left:calc(12px + var(--sa-l));transform:scale(.85);transform-origin:0 0}
 .gfc-hud[hidden],.gfc-hud [hidden]{display:none!important}
 .gfc-panel{${PLATE}}
 .gfc-ticket{color:${PAPER};text-shadow:${ON_STREET_SHADOW};transition:opacity .6s}

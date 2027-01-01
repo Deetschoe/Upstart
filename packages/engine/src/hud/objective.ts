@@ -35,6 +35,7 @@ const CSS = `
 .gf-story[data-read=true]{opacity:.68}
 @media (prefers-contrast:more){.gf-story[data-read=true]{opacity:1}}
 .gf-story[hidden],.gf-story [hidden]{display:none}
+[data-touch] .gf-story{top:calc(32px + var(--hud-l,0px) + var(--sa-t));left:calc(12px + var(--sa-l));width:min(272px,calc(100% - 96px));transform:scale(.85);transform-origin:0 0}
 .gf-story-small{font-size:11.5px;opacity:.85}
 .gf-story-row{display:flex;gap:14px;font-variant-numeric:tabular-nums}
 .gf-story-goal{font-size:14px;font-weight:700;margin:1px 0 3px}

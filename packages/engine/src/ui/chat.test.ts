@@ -226,6 +226,9 @@ describe('createChat', () => {
       exitPointerLock: (): void => undefined,
     });
     vi.stubGlobal('window', {
+      document: { documentElement: { toggleAttribute: (): boolean => false } },
+      addEventListener: (): void => undefined,
+      matchMedia: () => ({ matches: false }),
       setTimeout: (): number => 0,
       clearTimeout: (): void => undefined,
     });
