@@ -194,9 +194,10 @@ const STYLE = `
 [data-touch] .gfp .gfc-answer{flex:none;padding:7px 12px;font-size:14px;line-height:1.3}
 [data-touch] .gfc-foot{grid-column:1/3;min-height:0}
 [data-touch] .gfc-round{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center;padding:5px 11px}
+[data-touch] .gfc-round>div:nth-child(2){grid-area:2/1/3/3}
 [data-touch] .gfc-round .gfc-drop{padding:0;border:0}
 [data-touch] .gfc-round .gfc-drop:not([data-next]),[data-touch] .gfc-round small{display:none}
-[data-touch] .gfc-round .gfc-note{grid-column:1/3;margin:0}
+[data-touch] .gfc-round .gfc-note{grid-area:1/2;margin:0}
 }
 @media (orientation:portrait) and (max-width:760px){
 [data-touch] .gfc-talk{padding:10px 12px;gap:9px}
