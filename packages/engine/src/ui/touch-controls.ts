@@ -181,10 +181,9 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
     const holder = holders.get(id);
     if (holder !== undefined) {
       holders.delete(id);
-      delete holder.node.dataset['on'];
-      if (![...holders.values()].some(({ name }) => name === holder.name)) {
-        hands.release(holder.name);
-      }
+      const rest = [...holders.values()];
+      if (!rest.some(({ node }) => node === holder.node)) delete holder.node.dataset['on'];
+      if (!rest.some(({ name }) => name === holder.name)) hands.release(holder.name);
     }
     if (onGlass.delete(id)) hands.lift(id, performance.now());
   };
