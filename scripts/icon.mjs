@@ -19,8 +19,6 @@ const FILES = [
 ];
 /** The drawing below is laid out on so many units. */
 const UNITS = 512;
-/** Points a pixel is asked at, along each side. Four look no smoother and weigh half as much again. */
-const FINE = 2;
 
 const PAPER = [252, 250, 245];
 const INK = [23, 35, 58];
@@ -72,13 +70,8 @@ function draw(size) {
   const rows = Buffer.alloc((size + 1) * size);
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
-      const sum = [0, 0, 0];
-      for (let n = 0; n < FINE * FINE; n += 1) {
-        const [right, down] = [(n % FINE) + 0.5, Math.floor(n / FINE) + 0.5];
-        const at = colourAt(...[x + right / FINE, y + down / FINE].map((v) => (v * UNITS) / size));
-        for (const part of [0, 1, 2]) sum[part] += at[part] / (FINE * FINE);
-      }
-      const colour = key(sum.map(Math.round));
+      // No smoothing: the pixels are finer than the eye, and mixed colours are half the file.
+      const colour = key(colourAt(...[x, y].map((v) => ((v + 0.5) * UNITS) / size)));
       if (!palette.has(colour)) palette.set(colour, palette.size);
       rows[y * (size + 1) + 1 + x] = palette.get(colour);
     }
