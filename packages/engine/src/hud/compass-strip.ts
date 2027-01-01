@@ -125,9 +125,9 @@ const STYLE = `
 @keyframes upc-stamp{from{transform:scale(2.3) rotate(-16deg);opacity:0}to{transform:rotate(-7deg)}}
 @keyframes upc-there{0%,82%{opacity:1}to{opacity:0;transform:translateY(-10px)}}
 [data-touch] .upc[data-size=narrow]{top:calc(14px + var(--sa-t));right:calc(232px + var(--sa-r))}
-@media (orientation:landscape) and (max-height:480px){[data-touch] .upc[data-size=narrow]{zoom:.9;right:calc(294px + var(--sa-r))}}
+@media (orientation:landscape) and (max-height:480px){[data-touch] .upc[data-size=narrow]{zoom:.9;right:calc(294px + var(--sa-r))}[data-touch] :has(>.up-touch [data-do=buildRemove]:not([hidden])) .upc-tab{display:none}}
 @media (orientation:portrait){[data-touch] .upc[data-size=narrow]{right:calc(74px + var(--sa-r))}[data-touch] .upc[data-size=stack]{left:calc(50% - 31px);top:calc(150px + var(--sa-t))}}
-@media (orientation:portrait) and (max-width:370px){[data-touch] .upc[data-size=stack]{zoom:.8;top:calc(162px + var(--sa-t))}}
+@media (orientation:portrait) and (max-width:370px){[data-touch] .upc[data-size=stack]{zoom:.8;top:calc(168px + var(--sa-t))}}
 @media (orientation:landscape){[data-touch] .upc[data-size=stack]{left:auto;right:calc(184px + var(--sa-r));top:calc(80px + var(--sa-t));margin:0;zoom:.75}}
 @media (prefers-reduced-motion:reduce){.upc,.upc *{animation-duration:.01s!important;transition:none!important}.upc[data-there=true]{animation:none}}
 `;

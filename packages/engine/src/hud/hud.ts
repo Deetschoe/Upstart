@@ -121,6 +121,7 @@ const HEART_STYLE = `
 [data-touch] .gf-bar{flex-wrap:nowrap;max-width:100%;margin-top:calc(53vh - 62px)}
 [data-touch] .gf-bar>*{flex:0 1 auto;min-width:0}
 [data-touch] .gf-chat{bottom:max(260px + var(--sa-b),var(--kb) + 62px);max-width:calc(100vw - 86px)!important}
+[data-touch] .gf-hud:has(~.up-touch [data-do=horn]:not([hidden])) .gf-chat{max-width:calc(100vw - 160px)!important}
 [data-touch] .gf-log{max-height:36dvh}
 }
 @media (orientation:portrait) and (max-width:370px){[data-touch] .gf-chat+*{zoom:.8}[data-touch] .gf-bar{margin-top:calc(53vh - 44px)}[data-touch] .gf-chat{bottom:max(250px + var(--sa-b),var(--kb) + 62px)}}
