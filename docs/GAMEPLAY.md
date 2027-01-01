@@ -169,7 +169,7 @@ the next finger brings them back. `input/touch.ts` turns fingers into the same `
 
 The cross on the phone puts it away from any app in one tap. The introduction waits while the phone
 covers the glass. The first time at the wheel the hint shows the two pedals; "look behind" comes the
-time after. In Story Mode the arrow goes on leading indoors: to the elevator, the person, the desk.
+time after.
 
 Every control, and where it is by touch:
 
