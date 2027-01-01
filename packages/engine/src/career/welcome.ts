@@ -228,6 +228,7 @@ const STYLE = `
 @media (orientation:landscape) and (max-height:480px){[data-touch] .up-welcome{top:calc(58px + var(--sa-t));left:calc(80px + var(--sa-l))}[data-touch] :has(>.up-welcome:not([hidden])) :is(.gfc-hud,.upc){visibility:hidden}}
 @media (orientation:landscape) and (max-width:640px){[data-touch] .up-welcome{left:calc(10px + var(--sa-l))}}
 @media (orientation:portrait){[data-touch] .up-welcome{top:calc(214px + var(--sa-t));left:10px;right:10px}}
+@media (orientation:portrait) and (max-width:370px){[data-touch] .up-welcome{padding:5px 44px 6px 8px;gap:0 8px;font-size:12px}[data-touch] .up-welcome-face{width:34px;height:34px}[data-touch] .up-welcome .up-welcome-keys{font-size:14px;gap:4px}[data-touch] .up-welcome-next{width:44px}}
 @media (prefers-reduced-motion:no-preference){.up-welcome[data-done] .up-welcome-face{animation:up-welcome-pop .32s cubic-bezier(.2,1.6,.5,1)}.up-welcome[data-unlocked]{animation:up-welcome-in .4s cubic-bezier(.2,1.5,.5,1)}}
 @keyframes up-welcome-pop{from{transform:scale(.6)}}
 @keyframes up-welcome-in{from{opacity:0;transform:translateX(-50%) scale(.8)}}
