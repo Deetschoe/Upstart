@@ -54,10 +54,21 @@ const SIDE_RAD = (2 * Math.PI) / SIDES;
  */
 const FURTHER = 2;
 const OVER_ROOFS_M = Object.freeze({ from: 35, to: 80 });
+/**
+ * But never from nearer than this to the middle. A square is 500 m wide, its corners are 354 m off,
+ * and the true copy is back a little later than it went: whoever stood on a slope inside would see
+ * the rough ground of the simple copy lie over the street.
+ */
+const INSIDE_M = 390;
 
-/** How many times farther off a square is taken to be by an eye this high above the middle of it. */
-export function furtherFrom(aboveM: number): number {
-  return 1 + (FURTHER - 1) * MathUtils.smoothstep(aboveM, OVER_ROOFS_M.from, OVER_ROOFS_M.to);
+/**
+ * How many times farther off a square is taken to be by an eye this high above the middle of it.
+ *
+ * @param takesOverM From how far off the first of its simpler copies is drawn.
+ */
+export function furtherFrom(aboveM: number, takesOverM = Infinity): number {
+  const most = MathUtils.clamp(takesOverM / INSIDE_M, 1, FURTHER);
+  return 1 + (most - 1) * MathUtils.smoothstep(aboveM, OVER_ROOFS_M.from, OVER_ROOFS_M.to);
 }
 
 /** Which list `eye` needs, counted ring by ring, or `null` where only the whole square will do. */
@@ -336,7 +347,7 @@ export class CitySquare extends LOD {
       return;
     }
     const { zoom } = camera;
-    camera.zoom = zoom / furtherFrom(eye.y - this.groundY());
+    camera.zoom = zoom / furtherFrom(eye.y - this.groundY(), this.levels[1]?.distance);
     super.update(camera);
     camera.zoom = zoom;
   }

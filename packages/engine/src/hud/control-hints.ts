@@ -12,12 +12,13 @@ import type { PadLabels } from '../input/gamepad.js';
 import { isTouchLabels } from '../ui/touch-labels.js';
 import { key, picture } from './prompt-text.js';
 
-export type ControlHint = 'fly' | 'flying' | 'lookBack' | 'slowTime';
+export type ControlHint = 'fly' | 'flying' | 'drive' | 'lookBack' | 'slowTime';
 
 export const HINTS_KEY = 'upstart.hints';
 const TIMES: Readonly<Record<ControlHint, number>> = Object.freeze({
   fly: 2,
   flying: 2,
+  drive: 1,
   lookBack: 2,
   slowTime: 1,
 });
@@ -35,6 +36,7 @@ export interface ControlHints {
 const TOUCH_HINTS: Readonly<Record<ControlHint, string>> = Object.freeze({
   fly: `${key('touch:fly')}Fly`,
   flying: `${key('touch:descend')}Come down ${key('touch:dash')}Go fast`,
+  drive: `Hold ${key('touch:gas')}Drive ${key('touch:brake')}Stop, go back`,
   lookBack: `Hold ${key('touch:lookBack')}Look behind`,
   slowTime: `${key('touch:slowTime')}Slow time`,
 });
@@ -50,6 +52,11 @@ export function drawHint(hint: ControlHint, pad: PadLabels | null): string {
       const ahead = pad === null ? key('W') : key(pad.leftStick);
       return `${key(pad?.leftTrigger ?? 'Shift')}${picture('land', 'come down')}${ahead}${ahead}${picture('boost', 'go fast')}`;
     }
+    // Only fingers are told, see the runtime: this is for a keyboard picked up while it is shown.
+    case 'drive':
+      return pad === null
+        ? `Hold${key('W')}Drive ${key('S')}Stop, go back`
+        : `Hold${key(pad.rightTrigger)}Drive ${key(pad.leftTrigger)}Stop, go back`;
     case 'lookBack':
       return `Hold${key(pad?.rightStickPress ?? 'Z')}${picture('behind', 'look behind')}`;
     case 'slowTime': {

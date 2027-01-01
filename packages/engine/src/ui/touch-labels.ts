@@ -30,7 +30,7 @@ export const TOUCH_ICONS: Readonly<Record<TouchButton, IconName>> = Object.freez
   pause: 'pause',
   bag: 'bag',
   gas: 'pedal',
-  brake: 'slow',
+  brake: 'reverse',
   handbrake: 'brake',
   boost: 'boost',
   horn: 'carHorn',

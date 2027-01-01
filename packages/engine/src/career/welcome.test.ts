@@ -10,6 +10,7 @@ import {
   createWelcome,
   DONE_S,
   END_S,
+  paired,
   welcomeSteps,
   type Welcome,
   type WelcomeStep,
@@ -118,6 +119,20 @@ describe('what the introduction says', () => {
         .join(' ');
     expect(said('free')).toMatch(/friends/i);
     expect(said('career')).not.toMatch(/friends/i);
+  });
+
+  it('keeps a button with its word, and leaves what is no button alone', () => {
+    vi.stubGlobal('document', { createElement: () => new FakeElement() });
+    const node = (className: string): HTMLElement =>
+      Object.assign(new FakeElement(), { className }) as unknown as HTMLElement;
+    const [walk, look, door] = [node('up-key'), node('up-key'), node('up-icon')];
+    const [walkWord, lookWord] = [node(''), node('')];
+    const rows = paired([walk, walkWord, look, lookWord, door]);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]?.children).toEqual([walk, walkWord]);
+    expect(rows[1]?.children).toEqual([look, lookWord]);
+    expect(rows[2]).toBe(door);
+    vi.unstubAllGlobals();
   });
 
   it('tells only what is new to somebody who had the keys in Online Mode', () => {
@@ -350,6 +365,19 @@ describe('the introduction', () => {
     expect(isDoneNow()).toBe(true);
     run(welcome, DONE_S + 0.25);
     expect(plate.textContent).toContain('Achievement unlocked');
+  });
+
+  it('waits behind a phone that covers the glass, and loses no step to it', () => {
+    const welcome = start();
+    goTo(welcome, 'phone', 'career');
+    pad = TOUCH_LABELS;
+    run(welcome, 60, false, { isPhoneUp: true });
+    expect(plate.hidden).toBe(true);
+    run(welcome, 0.9);
+    expect(plate.hidden).toBe(false);
+    expect(isDoneNow()).toBe(true);
+    run(welcome, DONE_S + 0.25);
+    expect(plate.textContent).toContain('Your bed ends it');
   });
 
   it('changes over to a controller that is picked up', () => {

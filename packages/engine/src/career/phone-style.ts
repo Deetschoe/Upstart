@@ -147,10 +147,10 @@ ${smooth('.gph-tile>i', 14)}
 [data-touch] .gph-now{padding:0 0 8px}
 [data-touch] .gph-now b{font-size:30px}
 [data-touch] .gph-now span{margin:0;font-size:14px}
-[data-touch] .gph-tiles{grid-template-columns:repeat(6,minmax(0,1fr));min-height:0;overflow-y:auto;padding-top:7px;overscroll-behavior:contain;touch-action:pan-y}
+[data-touch] .gph-tiles{grid-template-columns:repeat(6,minmax(0,1fr));min-height:0;overflow-y:auto;padding:7px 3px 0;overscroll-behavior:contain;touch-action:pan-y}
 [data-touch] .gph-dock{padding-top:7px}
 [data-touch] :is(.gph-tile>i,.gph-picture){width:44px;height:44px}
-[data-touch] .gfp .gph-tile{gap:2px;font-size:12px}
+[data-touch] .gfp .gph-tile{gap:2px;font-size:12px;letter-spacing:-.03em}
 }
 @media (orientation:portrait) and (max-width:640px){
 [data-touch]:has(.gph) .up-touch{visibility:hidden}

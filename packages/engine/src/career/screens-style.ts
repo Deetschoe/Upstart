@@ -131,6 +131,8 @@ const STYLE = `
 .gfc-ticket{color:${PAPER};text-shadow:${ON_STREET_SHADOW};transition:opacity .6s}
 .gfc-ticket svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.7))}
 .gfc-hud[data-read=true] .gfc-ticket{opacity:.72}
+[data-touch] .gfc-hud[data-read=true] .gfc-ticket{opacity:.92}
+[data-touch] .gfc-ticket{border-radius:8px;background:${inkVeil(0.62)};box-shadow:0 0 0 6px ${inkVeil(0.62)}}
 @media (prefers-contrast:more){.gfc-hud[data-read=true] .gfc-ticket{opacity:1}}
 .gfc-today{display:flex;align-items:center;gap:12px;min-height:44px}
 .gfc-stub{display:flex;flex-direction:column;align-items:center;width:36px}
@@ -193,9 +195,10 @@ const STYLE = `
 [data-touch] .gfp .gfc-answer{flex:none;padding:7px 12px;font-size:14px;line-height:1.3}
 [data-touch] .gfc-foot{grid-column:1/3;min-height:0}
 [data-touch] .gfc-round{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center;padding:5px 11px}
+[data-touch] .gfc-round>div:nth-child(2){grid-area:2/1/3/3}
 [data-touch] .gfc-round .gfc-drop{padding:0;border:0}
 [data-touch] .gfc-round .gfc-drop:not([data-next]),[data-touch] .gfc-round small{display:none}
-[data-touch] .gfc-round .gfc-note{grid-column:1/3;margin:0}
+[data-touch] .gfc-round .gfc-note{grid-area:1/2;margin:0}
 }
 @media (orientation:portrait) and (max-width:760px){
 [data-touch] .gfc-talk{padding:10px 12px;gap:9px}
