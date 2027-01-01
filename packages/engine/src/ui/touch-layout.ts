@@ -220,7 +220,14 @@ export function thumbSpots(view: TouchView, isUpright: boolean): readonly TouchS
     const row = { bottom: isUpright ? 241 : 198, size: 44 };
     const from = isUpright ? 16 : 86;
     spots.push(
-      { name: 'build', icon: 'company', says: view.builds, told: 'inside', ...(isUpright ? far : outside), size: 56 },
+      {
+        name: 'build',
+        icon: 'company',
+        says: view.builds,
+        told: 'inside',
+        ...(isUpright ? far : outside),
+        size: 56,
+      },
       { name: 'buildRemove', icon: 'cross', says: 'Remove', right: from, ...row },
       { name: 'buildBigger', icon: 'plus', says: 'Bigger', right: from + 50, ...row },
       { name: 'buildSmaller', icon: 'minus', says: 'Smaller', right: from + 100, ...row },

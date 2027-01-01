@@ -84,7 +84,8 @@ export interface TouchKey {
 }
 
 /** Whether these are the names of what is on the glass, and not of a controller. */
-export const isTouchLabels = (labels: Partial<PadLabels> | null): boolean => labels === TOUCH_LABELS;
+export const isTouchLabels = (labels: Partial<PadLabels> | null): boolean =>
+  labels === TOUCH_LABELS;
 
 /** What to draw for the name of a control, or `null` when it is a key on something real. */
 export function touchKey(name: string): TouchKey | null {

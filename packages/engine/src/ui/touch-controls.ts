@@ -304,7 +304,17 @@ export function createTouchControls(options: TouchControlsOptions): TouchControl
     node.toggleAttribute('data-new', spot.isNew === true);
     const { name, icon, says, told, size, turned = 0 } = spot;
     const picture = name === 'item' && view.item !== null ? view.item : null;
-    const face = JSON.stringify([icon, says, spot.label, told, size, turned, picture, spot.right, spot.bottom]);
+    const face = JSON.stringify([
+      icon,
+      says,
+      spot.label,
+      told,
+      size,
+      turned,
+      picture,
+      spot.right,
+      spot.bottom,
+    ]);
     if (drawn.get(node) === face) return node;
     drawn.set(node, face);
     node.setAttribute('aria-label', spot.label ?? says);
