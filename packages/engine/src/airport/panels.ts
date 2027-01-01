@@ -13,6 +13,7 @@ import {
 import { BAG, createSearch, type BagThing } from './journey.js';
 import { hexOf } from './pass-card.js';
 import { postcard } from './postcards.js';
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import { terminalOf } from './terminals.js';
 
 const STYLE_ID = 'upstart-airport-style';
@@ -159,8 +160,8 @@ function openSheet(
   const said = el('p', 'gfa-said');
   said.setAttribute('role', 'status');
   const keys = el('div', 'gfa-keys');
-  const captured = document.pointerLockElement;
-  if (captured !== null) document.exitPointerLock();
+  const captured = pointerHolder();
+  releasePointer();
 
   function nameKeys(from: MenuPad): void {
     const onPad = from.device === 'pad';

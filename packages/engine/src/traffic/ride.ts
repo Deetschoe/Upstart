@@ -16,6 +16,7 @@ import { faresFrom, type Fare } from './fares.js';
 import type { LaneGraph } from './lanes.js';
 import { findRoute } from './routes.js';
 import { FOCUS, INK, INK_SOFT, inkVeil, PAPER, paperVeil, PARK } from '../ui/paper.js';
+import { releasePointer } from '../input/pointer-lock.js';
 import { isTouchLabels } from '../ui/touch-labels.js';
 
 const FADE_S = 0.3;
@@ -287,7 +288,7 @@ export function createRide({ host, streets, onArrive }: RideOptions): Ride {
 
     offer(car, frame): void {
       if (panel !== null || trip !== null) return;
-      document.exitPointerLock();
+      releasePointer();
       const fares = faresFrom(frame.world, frame.player.x, frame.player.z, host.isFreeRoam);
       const shell = createMenuShell({
         container: host.container,

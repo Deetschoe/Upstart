@@ -13,6 +13,7 @@ import { createMenuPad, type MenuPad } from '../ui/menu-pad.js';
 import { BRIDGE, INK, INK_SOFT, PAPER, PAPER_SHADE, PLATE } from '../ui/paper.js';
 import { drawPortrait, type PortraitMood } from './portrait.js';
 import type { CharacterLook } from '../character/look.js';
+import { pointerHolder } from '../input/pointer-lock.js';
 import type { Talk } from './talk.js';
 
 const LETTERS_PER_S = 52;
@@ -296,11 +297,11 @@ export function createDialoguePanel(container: HTMLElement, haptics: Haptics): D
   // With the mouse captured the browser keeps Escape for itself, and the freed pointer is the
   // only sign of it.
   const onLockChange = (): void => {
-    if (document.pointerLockElement === null) finish(false);
+    if (pointerHolder() === null) finish(false);
   };
   // And a click goes to the world, where there is nothing to click while somebody is talking.
   const onMouseDown = (event: MouseEvent): void => {
-    if (session !== null && document.pointerLockElement !== null && event.button === 0) press();
+    if (session !== null && pointerHolder() !== null && event.button === 0) press();
   };
   document.addEventListener('pointerlockchange', onLockChange);
   document.addEventListener('mousedown', onMouseDown);

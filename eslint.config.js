@@ -116,6 +116,22 @@ export default tseslint.config(
     rules: forbidImports('this package', ['@upstart/engine', '@upstart/game', '@upstart/editor']),
   },
   {
+    // Safari on an iPhone has neither, whatever the DOM types say.
+    files: ['packages/*/src/**/*.ts', 'src/**/*.ts'],
+    ignores: ['**/*.test.ts', 'packages/engine/src/input/pointer-lock.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...['pointerLockElement', 'exitPointerLock'].map((property) => ({
+          object: 'document',
+          property,
+          message:
+            'Throws on an iPhone. Use pointerHolder and releasePointer from input/pointer-lock.',
+        })),
+      ],
+    },
+  },
+  {
     files: ['packages/engine/src/**/*.ts'],
     rules: forbidImports('@upstart/engine', ['@upstart/game', '@upstart/editor', '@upstart/rules']),
   },

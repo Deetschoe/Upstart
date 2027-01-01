@@ -320,6 +320,7 @@ import {
 import { CLIMB_M, createStuckWatch, isShutIn } from '../world/shut-in.js';
 import { isSfPond } from '../world/sf-ponds.js';
 import { withSfSea } from '../world/sf-sea.js';
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import { loadSfPreview, type SfPreview } from '../world/sf-preview.js';
 
 /**
@@ -2147,8 +2148,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * intermittently dead camera is not a thing to leave resting on one call site's ordering.
    */
   const onPointerLockChange = (): void => {
-    if (builder.active && document.pointerLockElement === renderer.domElement) {
-      document.exitPointerLock();
+    if (builder.active && pointerHolder() === renderer.domElement) {
+      releasePointer();
     }
   };
   document.addEventListener('pointerlockchange', onPointerLockChange);
@@ -5490,7 +5491,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         // The mouse comes back to the player, exactly as chat does it: a locked pointer has no
         // position to click a slot with. Unconditional — this is a no-op when nothing is
         // locked, which is every frame of builder mode: that camera never takes one.
-        document.exitPointerLock();
+        releasePointer();
       } else {
         clearCraft();
         // Asked for, not assumed: the browser refuses a lock with no gesture behind it or one

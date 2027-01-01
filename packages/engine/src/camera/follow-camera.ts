@@ -9,6 +9,7 @@
 
 import { Vector3, type PerspectiveCamera } from 'three';
 
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import { NO_SWAY, type DizzySway } from './dizzy.js';
 
 const DEFAULT_DISTANCE_M = 4.5;
@@ -227,8 +228,8 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
 
   const letPointerGo = (): void => {
     locked = false;
-    if (document.pointerLockElement === domElement) {
-      document.exitPointerLock();
+    if (pointerHolder() === domElement) {
+      releasePointer();
     }
   };
 
@@ -237,7 +238,7 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       letPointerGo();
       return;
     }
-    locked = enabled && document.pointerLockElement === domElement;
+    locked = enabled && pointerHolder() === domElement;
   };
 
   const requestLock = (): void => {
@@ -430,8 +431,8 @@ export function createFollowCamera(options: FollowCameraOptions): FollowCamera {
       domElement.removeEventListener('click', requestLock);
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('pointerlockchange', onPointerLockChange);
-      if (document.pointerLockElement === domElement) {
-        document.exitPointerLock();
+      if (pointerHolder() === domElement) {
+        releasePointer();
       }
     },
   };

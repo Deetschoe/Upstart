@@ -37,6 +37,7 @@
 import { uiSound } from '../audio/ui-sound.js';
 import { touchMode } from '../input/touch-mode.js';
 import type { Keyboard, MoveIntent } from '../input/keyboard.js';
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import { BRIDGE, INK, PAPER, paperVeil, PARK } from './paper.js';
 
 /** How a printed line reads: what the player said, what the game answered, what went wrong. */
@@ -406,10 +407,8 @@ export function createChat(options: ChatOptions): Chat {
     // pointer means every twitch while typing swings the camera — and no way to click into
     // the field at all. Releasing it also means the next canvas click re-locks and closes
     // chat, which is the gesture that already means "back to the game".
-    heldLock = document.pointerLockElement !== null;
-    if (heldLock) {
-      document.exitPointerLock();
-    }
+    heldLock = pointerHolder() !== null;
+    releasePointer();
     field.value = initial;
     field.placeholder = touchMode().active ? 'Say something' : 'Say something and press Enter';
     field.style.display = 'block';

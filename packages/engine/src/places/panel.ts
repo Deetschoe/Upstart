@@ -3,6 +3,7 @@
 import { faceSymbolColour } from '../input/gamepad.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMenuPad, type MenuPad, type MenuPadOptions } from '../ui/menu-pad.js';
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import {
   addStyle,
   BRIDGE,
@@ -151,8 +152,8 @@ export function openPanel(
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', label);
   host.container.append(root);
-  const captured = document.pointerLockElement;
-  if (captured !== null) document.exitPointerLock();
+  const captured = pointerHolder();
+  releasePointer();
   const pad = createMenuPad({
     root,
     hoverFocus: true,
