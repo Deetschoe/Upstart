@@ -11,6 +11,7 @@
  */
 
 import { PARK_RING } from '../alamo/trees.js';
+import { FOOT_Z } from '../outer/ground.js';
 
 /**
  * What a piece of land is, in the `surface` of its corners. Over every other number in use there,
@@ -80,7 +81,7 @@ float sfMeadow(vec2 at) {
   float ragged = 70.0 * (cityNoise(at * 0.021) - 0.5);
   float park = smoothstep(1690.0, 1868.0, at.y + ragged) * step(at.y, 1880.0)
     * (1.0 - smoothstep(470.0, 520.0, abs(at.x + 500.0)));
-  return max(park, smoothstep(3380.0, 3490.0, at.y + ragged));
+  return max(park, smoothstep(${(FOOT_Z - 110).toFixed(1)}, ${FOOT_Z.toFixed(1)}, at.y + ragged));
 }
 `;
 
