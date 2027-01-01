@@ -134,6 +134,8 @@ export function openPacked(geometry: BufferGeometry, nowMs = performance.now()):
   packed.usedMs = nowMs;
   if (!packed.isShut) return;
   packed.isShut = false;
+  // Had it been drawn while it was shut, three would hold on to corners of no bytes for good.
+  geometry.dispose();
   for (const { name, view, bytes } of packed.columns) {
     const held = heldBy(geometry, name);
     if (held === null) continue;
