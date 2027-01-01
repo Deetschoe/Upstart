@@ -620,6 +620,10 @@ The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` li
 sets a bit at their corners as a square lands (`ROAD_FLAG.freeway`), by which `sfFreeway` in `render/sf-shader.ts` paints
 lanes and a low wall there instead of pavements. Whatever stands or walks along streets asks `isByFreeway` first.
 
+**Two more things are put right as a square lands**, in `withWalls` of `outer/city.ts`: `outer/tanks.ts` lists the round
+buildings that are tanks and takes their windows away, and `outer/hoops.ts` reads the basketball courts out of the
+square's lawns and stands baskets on them, all in one mesh with the materials of the city.
+
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
 `coast`, `south`, `east`, `grove`, `quarters` and `stations`. It is lists of outlines in the game's metres:
 
