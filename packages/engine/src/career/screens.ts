@@ -59,6 +59,8 @@ export interface CareerScreensOptions {
   readonly director: CareerDirector;
   /** Where a target's street door is, or `null` while that is not known. Cheap: every frame. */
   readonly locate: (target: CareerTarget) => TargetPlace | null;
+  /** The next few steps towards it in the room the player is in, or `null` in the street. */
+  readonly indoors?: (target: CareerTarget) => { readonly x: number; readonly z: number } | null;
   /** Whether something else has the screen: an elevator's buttons, or the dark between rooms. */
   readonly isCovered?: () => boolean;
   /** "Show me" on the phone. Left out, the phone does not offer it. */
@@ -140,15 +142,15 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
     after = null;
   };
 
-  const distanceTo = (target: CareerTarget): number | null => {
-    const place = locate(target);
+  const metresTo = (place: { readonly x: number; readonly z: number } | null): number | null => {
     if (place === null || frameNow === null) return null;
     const { x, z } = frameNow.player;
     return Math.hypot(place.x - x, place.z - z);
   };
+  const distanceTo = (target: CareerTarget): number | null => metresTo(locate(target));
   /** Which way to turn to face it, on screen. */
   const turnTo = (target: CareerTarget): number | null => {
-    const place = locate(target);
+    const place = options.indoors?.(target) ?? locate(target);
     if (place === null || frameNow === null) return null;
     const { player, forwardX, forwardZ } = frameNow;
     if (!Number.isFinite(forwardX + forwardZ)) return null;
@@ -389,7 +391,7 @@ export function createCareerScreens(options: CareerScreensOptions): CareerScreen
       const said = round === null || shown === null ? shown : (roundCard?.card ?? shown);
       card.update(
         frame.detached || isCovered ? null : said,
-        at === null ? null : distanceTo(at),
+        at === null ? null : metresTo(options.indoors?.(at) ?? locate(at)),
         at === null ? null : turnTo(at),
       );
     },

@@ -138,6 +138,7 @@ describe('the career on the screen', () => {
   let screens: CareerScreens;
   let shown: string[];
   let covered: boolean;
+  let elevator: { x: number; z: number } | null;
   /** What the runtime lends a hand with a phone in it. */
   let lens: { mayBeOut: boolean; look(): void; push(): void };
 
@@ -179,6 +180,7 @@ describe('the career on the screen', () => {
     told = [];
     shown = [];
     covered = false;
+    elevator = null;
     lens = { mayBeOut: true, look: () => undefined, push: () => undefined };
     page = null;
     revision = 0;
@@ -264,6 +266,7 @@ describe('the career on the screen', () => {
       } as unknown as WorldHost,
       director,
       locate: (target) => (target.kind === 'spot' ? target : null),
+      indoors: () => elevator,
       isCovered: () => covered,
       onTarget: (target) => shown.push(target.kind),
     });
@@ -384,6 +387,14 @@ describe('the career on the screen', () => {
     expect(results).toHaveLength(1);
     expect([screens.busy, screens.working]).toEqual([false, false]);
     expect(told).toHaveLength(2);
+  });
+
+  it('shows the way out of a room, and how far the door itself still is', () => {
+    screens.play(ROUND);
+    elevator = { x: 7, z: 0 };
+    screens.update(frame({ x: 0 }));
+    expect(text()).toContain('7 m');
+    expect(text()).toContain('100 m');
   });
 
   it('keeps a round waiting while the phone is out', () => {

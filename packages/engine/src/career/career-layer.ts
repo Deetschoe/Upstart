@@ -134,6 +134,7 @@ export function createCareerLayer(options: CareerLayerOptions): WorldLayerFactor
       host,
       director,
       locate,
+      indoors: (target) => companies.stepTo(target.kind === 'company' ? target.companyId : null),
       isCovered: () => companies.busy === true || home.busy === true,
       onTarget,
       phoneLife: life,

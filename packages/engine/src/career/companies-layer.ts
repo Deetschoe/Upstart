@@ -24,7 +24,6 @@ import type {
   WorldFrame,
   WorldHost,
   WorldLayer,
-  WorldLayerFactory,
 } from '../runtime/world-layer.js';
 import { setOfficeDoorways } from '../world/doorways.js';
 import type { CareerDoor, CompaniesOptions, WorkJob } from './contract.js';
@@ -102,6 +101,10 @@ type Offer =
 /** Into (-pi, pi]. */
 const turned = (rad: number): number => Math.atan2(Math.sin(rad), Math.cos(rad));
 
+/** In the room's own metres. */
+const STREET_DOOR = Object.freeze({ x: 0, z: 0 });
+const OFFICE_ELEVATOR = Object.freeze({ x: 0, z: 0.6 });
+
 /** Where to put the rooms of one entrance. */
 export function roomOrigin(foot: { readonly x: number; readonly z: number }): Origin {
   const steps = [0, 60, -60, 120, -120];
@@ -121,11 +124,21 @@ export function roomOrigin(foot: { readonly x: number; readonly z: number }): Or
   return { x: foot.x, y: ROOM_Y, z: foot.z };
 }
 
-export function createCompaniesLayer(options: CompaniesOptions): WorldLayerFactory {
+export interface CompaniesLayer extends WorldLayer {
+  /**
+   * Where to go next in the room the player is in, on the way to a company or, with `null`, to
+   * anywhere outside: the elevator, the street door, whoever is waiting, the desk. `null` outside.
+   */
+  stepTo(companyId: string | null): { readonly x: number; readonly z: number } | null;
+}
+
+export function createCompaniesLayer(
+  options: CompaniesOptions,
+): (host: WorldHost) => CompaniesLayer {
   return (host) => createLayer(host, options);
 }
 
-function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
+function createLayer(host: WorldHost, options: CompaniesOptions): CompaniesLayer {
   const { director } = options;
   const { budget, materials, mixer } = host;
   const signs = createSigns();
@@ -161,6 +174,8 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
   /** What the people on stage were put there for. */
   let stagedFor: string | null = null;
   let hasStaged = false;
+  /** Whoever the director has waiting in this office. */
+  let waiting: Readonly<{ x: number; z: number }> | null = null;
 
   const isNight = (): boolean => CITY_UNIFORMS.night.value > 0.5;
   /** Nobody works at night, whatever the sky does by then. */
@@ -345,6 +360,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
     const key = `${place} ${String(director?.revision ?? 0)} ${String(isClosed())}`;
     if (key === stagedFor) return;
     let people: readonly StagedPerson[] = [];
+    const here = inside?.where.kind === 'office' ? inside.where.company : null;
     if (inside === null) {
       if (isCity && director !== null) {
         people = director.outdoors().map((person) => stagePerson(person, person, director));
@@ -355,6 +371,8 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       people = staffOffice(inside.where.company, inside.office, inside.origin, director, talk);
     }
     stagedFor = key;
+    const first = here === null ? undefined : director?.office(here.id).people[0]?.id;
+    waiting = people.find(({ id }) => id === first)?.at ?? null;
     if (people.length === 0 && !hasStaged) return;
     hasStaged = people.length > 0;
     host.stage(OWNER, people);
@@ -491,7 +509,7 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
         deskM = DESK_FIRST * Math.hypot(pad.x - x, pad.z - z);
         return { kind: 'play' };
       }
-      return isNear({ x: 0, z: 0.6 }, 1.4) ? { kind: 'elevator' } : null;
+      return isNear(OFFICE_ELEVATOR, 1.4) ? { kind: 'elevator' } : null;
     }
     if (Math.abs(x) < DOOR_W && z < REACH_M) {
       const isWalkingOut =
@@ -591,6 +609,24 @@ function createLayer(host: WorldHost, options: CompaniesOptions): WorldLayer {
       if (inside === null) doors.collectBlockers(x, z, radiusM, out);
     },
     landAt: (x, z) => (inside === null ? doors.landAt(x, z) : null),
+
+    stepTo(companyId) {
+      if (inside === null) return null;
+      const { where, origin, office } = inside;
+      const inWorld = (spot: { readonly x: number; readonly z: number }) => ({
+        x: origin.x + spot.x,
+        z: origin.z + spot.z,
+      });
+      if (where.kind === 'lobby') {
+        const isUpstairs = (tenants.get(where.building.id) ?? []).some(
+          ({ id }) => id === companyId,
+        );
+        return inWorld(isUpstairs ? LOBBY_ELEVATOR : STREET_DOOR);
+      }
+      if (where.company.id !== companyId || office === null) return inWorld(OFFICE_ELEVATOR);
+      const hasWork = director !== null && director.office(companyId).work !== null;
+      return hasWork || waiting === null ? inWorld(office.workDesk) : waiting;
+    },
 
     get room() {
       return inside?.room ?? null;

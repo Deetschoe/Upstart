@@ -7,6 +7,7 @@ import type { PlacePanel } from '../places/panel.js';
 import { HINGE } from '../places/shopfronts.js';
 import type { StagedPerson, WorldFrame, WorldHost, WorldPose } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
+import { LOBBY_ELEVATOR } from './lobby.js';
 import { createCompaniesLayer, roomOrigin } from './companies-layer.js';
 import type { CareerDirector, OfficeState, WorkJob } from './contract.js';
 import type * as ElevatorPanel from './elevator-panel.js';
@@ -290,6 +291,12 @@ describe('the companies of the city', () => {
     step(40);
     expect(player.y).toBe(-120);
     expect(layer.room?.id).toBe('building a');
+    const { x, z } = roomOrigin({ x: 0, z: 0 });
+    expect(layer.stepTo('open-co')).toEqual({
+      x: x + LOBBY_ELEVATOR.x,
+      z: z + LOBBY_ELEVATOR.z,
+    });
+    expect(layer.stepTo(null)).toEqual({ x, z });
     expect(Math.abs(player.headingRad)).toBeLessThan(0.01);
     Object.assign(player, { z: roomOrigin({ x: 0, z: 0 }).z + 0.5, headingRad: Math.PI });
     step(40);
@@ -413,7 +420,11 @@ describe('the companies of the city', () => {
     const people = staged.get('companies') ?? [];
     expect(people.find(({ id }) => id === 'mara')?.name).toBe('Mara Ellison');
     expect(people.some(({ replies }) => replies?.length === 3)).toBe(true);
-    people.find(({ id }) => id === 'mara')?.onHeard?.(0);
+    const mara = people.find(({ id }) => id === 'mara');
+    // The arrow goes to her, and for anywhere else to the elevator.
+    expect(layer.stepTo('open-co')).toEqual(mara?.at);
+    expect(layer.stepTo(null)).toEqual({ x: origin.x, z: origin.z + 0.6 });
+    mara?.onHeard?.(0);
     expect(heard).toHaveBeenCalledWith('mara-hello', 0);
 
     // Nobody starts his day again until something has changed.
@@ -430,6 +441,10 @@ describe('the companies of the city', () => {
     state.revision += 1;
     step();
     expect(layer.prompt?.()).toBe('to start: Answer the phones');
+    expect(layer.stepTo('open-co')).toEqual({
+      x: origin.x + workDesk.x,
+      z: origin.z + workDesk.z,
+    });
     press();
     expect(onWork).toHaveBeenCalledExactlyOnceWith(JOB);
     expect(staged.get('companies')).not.toBe(people);
