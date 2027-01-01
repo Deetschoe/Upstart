@@ -521,6 +521,7 @@ export { chaseMenuRows } from './ui/chase-menu.js';
 export { createVoiceSettings } from './audio/voice-settings.js';
 export { voiceLineUrl } from './audio/voice-lines.js';
 export { CUE_BANK } from './audio/cue-bank.js';
+export { useOriginalCity } from './world/sf-preview.js';
 export { useOwnChaseMusic } from './audio/chase-music.js';
 export { warmSfPreview } from './world/sf-files.js';
 export { pictureLook } from './ui/picture-look.js';

@@ -21,6 +21,7 @@ import {
   voiceLineUrl,
   voiceMenuRows,
   chaseMenuRows,
+  useOriginalCity,
   useOwnChaseMusic,
   warmSfPreview,
   type LoadProgress,
@@ -47,6 +48,8 @@ if (import.meta.env['VITE_SOUNDS'] === 'public') CUE_BANK.publishedOnly();
 // Music for the chase that somebody put into `local/wanted-music`, which is not in the repository.
 // A build has it only if `pnpm build:static:own-music` made it.
 if (import.meta.env.DEV || import.meta.env['VITE_CHASE_MUSIC'] === 'own') useOwnChaseMusic();
+// Only the development server has the 88 MB model that the city can be built again from.
+if (import.meta.env.DEV) useOriginalCity();
 
 /**
  * The Upstart client shell.
