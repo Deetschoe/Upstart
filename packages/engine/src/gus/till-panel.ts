@@ -48,6 +48,7 @@ const STYLE = `
 .gus-pay svg{width:32px;height:32px}
 .gus-till[data-paid] .gfp-box{background:none;box-shadow:none;margin-top:0;max-height:100%;height:100%;width:min(360px,100%)}
 @media (max-height:560px){.gus-lcd b{font-size:38px}.gus-till .gfp-box{margin-top:60px;max-height:calc(100% - 60px)}.gus-next{height:60px}}
+@media (max-height:400px){[data-touch] .gus-till:not([data-paid]) .gfp-box{margin-top:44px;max-height:calc(100% - 44px)}[data-touch] .gus-next{height:44px}[data-touch] .gus-lcd{display:flex;align-items:center;justify-content:space-between;margin:8px 12px 2px;padding:4px 14px}[data-touch] .gus-lcd b{font-size:28px}[data-touch] .gus-pay{margin-bottom:0}[data-touch] .gfp .gus-pay button{min-height:46px}}
 @media (prefers-reduced-motion:no-preference){
 .gus-next svg{transition:transform .28s cubic-bezier(.2,1.5,.5,1)}
 .gus-next .gus-brows,.gus-next .gus-hands{transition:transform .16s,opacity .12s}
