@@ -29,6 +29,9 @@ const STYLE = `
 .upbp-need svg{width:58px;height:40px;flex:none}
 @media (max-width:900px){.upbp{bottom:132px}}
 @media (max-height:560px){.upbp-bars{display:none}}
+[data-touch] .upbp{left:0;right:0;bottom:84px;margin:0 auto}
+@media (max-height:560px){[data-touch] .upbp{width:290px;right:90px}[data-touch] .upbp-art{display:none}[data-touch] .upbp-row b{font-size:17px;white-space:nowrap}}
+@media (orientation:portrait){[data-touch] .upbp{bottom:300px}}
 @media (prefers-reduced-motion:no-preference){.upbp{animation:upbp-in .22s ease-out}}
 @keyframes upbp-in{from{opacity:0;transform:translateY(16px)}}
 `;

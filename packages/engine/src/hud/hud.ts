@@ -104,6 +104,27 @@ const LOW_HEALTH = 0.3;
 const HEART_STYLE = `
 .gf-heart[data-low=true]{animation:gf-heart-low 1s ease-in-out infinite}
 @keyframes gf-heart-low{0%,45%,100%{transform:none}15%{transform:scale(1.22)}30%{transform:scale(1.04)}}
+[data-touch] .gf-hud{left:calc(184px + var(--sa-l))!important;right:calc(236px + var(--sa-r))!important;padding:0 0 calc(12px + var(--sa-b))!important;gap:6px!important;align-items:center!important}
+[data-touch] .gf-meter{position:fixed;left:calc(12px + var(--sa-l));top:calc(10px + var(--sa-t))}
+[data-touch] .gf-meter~.gf-meter{top:calc(30px + var(--sa-t))}
+[data-touch] .gf-meter>:last-child{width:70px!important}
+[data-touch] .gf-chat{position:fixed;left:calc(12px + var(--sa-l));bottom:max(186px + var(--sa-b),var(--kb) + 62px);z-index:6;max-width:42vw!important}
+[data-touch] .gf-log{max-height:calc(100dvh - 224px - var(--sa-t) - var(--sa-b) - var(--kb)*.3);overflow:hidden;justify-content:flex-end}
+[data-touch] .gf-say{position:fixed;z-index:6;left:calc(10px + var(--sa-l));right:calc(10px + var(--sa-r));bottom:calc(8px + max(var(--kb),var(--sa-b)));width:auto!important;height:46px;font-size:16px!important}
+[data-touch] .gf-bar{flex-wrap:wrap-reverse;justify-content:center}
+[data-touch] .gf-bar>button,[data-touch] .gf-bar [data-paint=empty]:not([data-on=true])~[data-paint=empty]:not([data-on=true]){display:none}
+[data-touch] .gf-wallet{position:fixed;left:calc(112px + var(--sa-l));top:calc(3px + var(--sa-t));margin:0!important;padding:3px 9px!important;font-size:14px!important}
+:has(>.up-touch[data-builds])>.gf-hud>:not(.gf-chat){display:none!important}
+@media (orientation:landscape) and (max-width:640px){[data-touch] .gf-hud:not(:has(~.up-touch [data-do=horn]:not([hidden]))){right:calc(176px + var(--sa-r))!important}[data-touch] .gf-chat+*{zoom:.84}}
+@media (orientation:portrait){
+[data-touch] .gf-hud{left:8px!important;right:8px!important}
+[data-touch] .gf-bar{flex-wrap:nowrap;max-width:100%;margin-top:calc(53vh - 62px)}
+[data-touch] .gf-bar>*{flex:0 1 auto;min-width:0}
+[data-touch] .gf-chat{bottom:max(260px + var(--sa-b),var(--kb) + 62px);max-width:calc(100vw - 86px)!important}
+[data-touch] .gf-hud:has(~.up-touch [data-do=horn]:not([hidden])) .gf-chat{max-width:calc(100vw - 160px)!important}
+[data-touch] .gf-log{max-height:36dvh}
+}
+@media (orientation:portrait) and (max-width:370px){[data-touch] .gf-chat+*{zoom:.8}[data-touch] .gf-bar{margin-top:calc(53vh - 44px)}[data-touch] .gf-chat{bottom:max(250px + var(--sa-b),var(--kb) + 62px)}}
 `;
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -181,12 +202,14 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
   }
 
   const root = element('div', ROOT_STYLE);
+  root.className = 'gf-hud';
 
   // First child, so it is the top of a column that flows upward from the bottom edge.
   const chatMount = element(
     'div',
     'display:flex;flex-direction:column;align-items:flex-start;max-width:100%',
   );
+  chatMount.className = 'gf-chat';
   root.append(chatMount);
 
   addPaperStyle();
@@ -200,6 +223,7 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
     colour: string,
   ): { readonly row: HTMLElement; readonly mark: HTMLElement; readonly fill: HTMLElement } => {
     const row = element('div', BAR_STYLE);
+    row.className = 'gf-meter';
     row.setAttribute('role', 'img');
     row.setAttribute('aria-label', says);
     const mark = element('span', `color:${PAPER};filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))`);
@@ -232,6 +256,7 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
   let noteTimer: ReturnType<typeof setTimeout> | null = null;
 
   const slotRow = element('div', 'display:flex;gap:8px;align-items:center');
+  slotRow.className = 'gf-bar';
   const slotNodes: HTMLDivElement[] = [];
   root.append(slotRow);
   // Made with the first phone there is, so that a world without one has nothing of it.
@@ -253,6 +278,7 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
       'opacity:0',
     ].join(';'),
   );
+  wallet.className = 'gf-wallet';
   slotRow.append(wallet);
   let dollarsShown: number | null = null;
   /** Several sales in a row are one change to read, not three. */
@@ -357,6 +383,8 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
       if (drunkPercent !== drunkDrawn) {
         drunkDrawn = drunkPercent;
         drunk.row.style.display = drunkPercent > 0 ? 'flex' : 'none';
+        // On a phone both lie at the top left, and the card under them makes room.
+        container.style.setProperty('--hud-l', drunkPercent > 0 ? '20px' : '0px');
         drunk.fill.style.width = `${String(drunkPercent)}%`;
       }
 
@@ -377,6 +405,7 @@ export function createHud(container: HTMLElement, options: HudOptions = {}): Hud
         const kind = state.slots[index] ?? null;
         if (isSelectedNew) {
           node.style.boxShadow = index === state.selected ? SLOT_IN_HAND : SLOT_WAITING;
+          node.dataset['on'] = String(index === state.selected);
         }
         const paint = kind ?? 'empty';
         if (node.dataset['paint'] !== paint) {

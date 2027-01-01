@@ -1,8 +1,9 @@
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
-import { BufferAttribute, BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, Mesh, PerspectiveCamera } from 'three'; // prettier-ignore
+import { BufferAttribute, BufferGeometry, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh, PerspectiveCamera } from 'three'; // prettier-ignore
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { oneOfEach, showOnly } from '../render/warm-up.js';
 import { CitySquare } from './sf-facing.js';
 import { keepPacked, OPEN_MS, openPacked, shutPacked, stayOpen } from './sf-packed.js';
 
@@ -72,6 +73,28 @@ describe('the corners of a square far off', () => {
     geometry.addEventListener('dispose', () => freed.push(...Object.keys(geometry.attributes)));
     shutPacked(geometry, drawn);
     expect(freed).toEqual(['position', 'position', 'surface']);
+  });
+
+  it('leave nothing empty on the graphics card, should they be drawn while shut', () => {
+    const { geometry } = unpacked();
+    shutPacked(geometry);
+    const bytes: number[] = [];
+    geometry.addEventListener('dispose', () => {
+      bytes.push(geometry.getAttribute('surface').array.byteLength);
+    });
+    openPacked(geometry);
+    expect(bytes).toEqual([0]);
+    openPacked(geometry);
+    expect(bytes).toHaveLength(1);
+  });
+
+  it('are there when the warm-up draws the square', () => {
+    const mesh = unpacked();
+    shutPacked(mesh.geometry);
+    const root = new Group().add(mesh);
+    const restore = showOnly(root, oneOfEach(root));
+    expect(arrays(mesh.geometry)).toEqual([places, kinds]);
+    restore();
   });
 
   it('stay for a while after they were used', () => {

@@ -181,12 +181,13 @@ Every control, and where it is by touch:
 | Drive                               | Stick to steer, pedals for gas and reverse, handbrake, boost with its meter, horn, get out      |
 | Burnout, drift                      | Both pedals; at speed also the handbrake                                                        |
 | Bicycle                             | Pedal, brake, bell, hop off, look behind                                                        |
-| Boats, and models that are steered  | The stick. The big button gets in and out                                                       |
+| Boats, skates, models you steer     | The stick, and pushed sideways it also turns the view. The big button gets in and out           |
 | A seat on a plane or a cable car    | The big button, whenever there is something to do                                               |
-| Passenger, Waymore                  | Get out and look behind, and drag to look round                                                 |
+| Passenger of a friend               | Get out and look behind, and drag to look round                                                 |
+| Waymore                             | Look behind, held. _Skip_ is on the card of the ride                                            |
 | Change seats                        | Tap the drawing of the seats                                                                    |
 | Skip the rest of the freeway        | A button beside _get out_, held, when it is offered                                             |
-| Trains                              | The big button on the platform and at the doors                                                 |
+| Trains                              | Walk in and out by the doors. The big button for the ticket machine and for a seat              |
 | Telescope                           | Drag to aim. The button in the hint puts it down                                                |
 | Look behind                         | Held at the wheel. On foot from the three dots, for two seconds                                 |
 | Slow time                           | The three dots, in the stories only                                                             |
@@ -197,7 +198,8 @@ Every control, and where it is by touch:
 | Debug overlay, quick settings       | Settings. There is no button for `F3` and `F4`                                                  |
 
 The buttons are at least 44 px and those under the thumb 48 to 76. Losing the window, a menu or a
-call lets go of everything.
+call lets go of everything. Two fingers on one button are one press, which ends with the last of them. A
+hint that comes up where the stick is leaves that place to the stick.
 
 ### Looking behind
 
@@ -828,6 +830,9 @@ screen reader hears. Nothing is taken away from whoever is listening.
 - **One set of drawings** (`ui/icons.ts`). Inline SVG on a 24-unit grid with one stroke width. No font,
   no library, no emoji, no logos.
 - **Keys are drawn** (`ui/key-picture.ts`), and a pad's four symbols have their own colors.
+- **Everything opens, plays and closes with a finger.** Shops, the phone, the laptop and every small game
+  have a cross of 44 px in the corner instead of `Esc`, scroll inside themselves, and never name a key on
+  a phone. The in-game phone is as wide as the glass upright and lies on its side in landscape.
 
 ## HUD
 
@@ -836,6 +841,12 @@ a developer tool with a different owner and lifetime. It draws the health bar, t
 meter (hidden at zero), the quick-bar strip with the phone at its end — the quick bar only,
 never the whole bag; see _Inventory_ — and a one-line context prompt that is almost always empty.
 While the police are after you there are also four stars in the top right: see _Being wanted_.
+
+**On a phone the HUD stands in the middle and along the top**, because both lower corners belong to the
+thumbs: health top left, the street sign beside the buttons, the item bar between stick and jump, and in
+portrait the item bar along the bottom with empty slots left out. The introduction shows the button's own
+picture, and no step of it waits for a key. All of it is `html[data-touch]` in the style of each part, so a
+mouse sees nothing of it.
 
 **The street you are on is a street sign** in the bottom right corner (`names/corner-post.ts`): the street on
 the large plate, the next one that crosses it on the small one, turned the other way. A plate flips with a

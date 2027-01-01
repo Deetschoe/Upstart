@@ -3,7 +3,8 @@
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMenuPad, type MenuPad } from '../ui/menu-pad.js';
 import {
-  BRIDGE, FOCUS, INK, INK_SOFT, MIST, PAPER, PAPER_SHADE, PARK, PLATE, WELL, WELL_OVER,
+  addPaperStyle, BRIDGE, closeButton, FOCUS, INK, INK_SOFT, MIST, PAPER, PAPER_SHADE, PARK, PLATE,
+  WELL, WELL_OVER,
 } from '../ui/paper.js'; // prettier-ignore
 
 import {
@@ -12,6 +13,7 @@ import {
 import { BAG, createSearch, type BagThing } from './journey.js';
 import { hexOf } from './pass-card.js';
 import { postcard } from './postcards.js';
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import { terminalOf } from './terminals.js';
 
 const STYLE_ID = 'upstart-airport-style';
@@ -68,6 +70,37 @@ const STYLE = `
 @media (max-width:700px){.gfa-choice{grid-template-columns:1fr}.gfa-view{min-height:120px}.gfa-tag{font-size:14px;padding:24px 9px 7px}}
 @media (max-width:560px){.gfa-thing svg{width:64px;height:42px}}
 @media (max-height:560px){.gfa{padding:8px}.gfa-head{padding:12px 18px 8px}.gfa-foot{padding:6px 18px 10px}.gfa-thing svg{height:38px}}
+[data-touch] .gfa{touch-action:manipulation}
+[data-touch] .gfa-keys,[data-touch] .gfa-said:empty{display:none}
+[data-touch] .gfa-said{min-height:0;margin:0}
+[data-touch] .gfa-foot:has(.gfa-said:empty){padding:0 0 6px}
+[data-touch] :is(.gfa-places,.gfa-flights,.gfa-ray){overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+[data-touch] .gfa-ray{min-height:0}
+[data-touch] .gfa .gfa-do{min-height:46px}
+@media (orientation:portrait){
+[data-touch] .gfa.up-safe{padding-top:calc(60px + var(--sa-t))}
+[data-touch] .gfa-places{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (orientation:portrait) and (max-width:700px){
+[data-touch] .gfa-head{padding:14px 16px 10px}
+[data-touch] .gfa-choice{grid-template:110px minmax(0,1fr)/minmax(0,1fr);padding:0 12px 8px;gap:8px}
+[data-touch] .gfa-view{min-height:0}
+[data-touch] .gfa .gfa-fly{flex:none;grid-template-columns:40px minmax(0,1fr) auto;gap:0 10px;padding:10px}
+[data-touch] .gfa-fly svg{width:40px}
+[data-touch] .gfa-ray{margin:0 12px 6px;padding:8px;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+[data-touch] .gfa-does{grid-auto-flow:row;padding:2px 12px 6px;gap:8px}
+}
+@media (orientation:landscape){[data-touch] .gfa.up-safe{padding-right:calc(62px + var(--sa-r))}}
+@media (orientation:landscape) and (max-height:560px){
+[data-touch] .gfa-head{padding:9px 16px 6px}
+[data-touch] .gfa-head h2{font-size:18px}
+[data-touch] .gfa-view{min-height:0}
+[data-touch] .gfa .gfa-fly{flex:none;padding:8px 10px;gap:0 10px}
+[data-touch] .gfa-ray{margin:0 14px 4px;padding:8px;gap:7px}
+[data-touch] .gfa-thing svg{height:34px}
+[data-touch] .gfa .gfa-thing{padding:4px}
+[data-touch] .gfa-does{padding:2px 14px 4px}
+}
 @media (prefers-reduced-motion:no-preference){.gfa-box{animation:gfa-in .18s ease-out}}
 @keyframes gfa-in{from{opacity:0;transform:translateY(10px)}}
 `;
@@ -110,7 +143,8 @@ function openSheet(
     style.id = STYLE_ID;
     document.head.append(style);
   }
-  const root = el('div', 'gfa');
+  addPaperStyle();
+  const root = el('div', 'gfa up-safe');
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', title);
@@ -121,13 +155,13 @@ function openSheet(
   head.append(words);
   if (aside !== '') head.append(el('div', 'gfa-money', aside));
   box.append(head);
-  root.append(box);
+  root.append(box, closeButton(onBack, 'screen'));
   host.container.append(root);
   const said = el('p', 'gfa-said');
   said.setAttribute('role', 'status');
   const keys = el('div', 'gfa-keys');
-  const captured = document.pointerLockElement;
-  if (captured !== null) document.exitPointerLock();
+  const captured = pointerHolder();
+  releasePointer();
 
   function nameKeys(from: MenuPad): void {
     const onPad = from.device === 'pad';

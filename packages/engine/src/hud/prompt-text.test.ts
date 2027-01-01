@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { padLabels } from '../input/gamepad.js';
 import { TOUCH_LABELS, touchKey } from '../ui/touch-labels.js';
-import { createControlHints, HINTS_KEY } from './control-hints.js';
+import { createControlHints, drawHint, HINTS_KEY } from './control-hints.js';
 import { gauge, key, picture, pressTo, promptParts, promptSpeech } from './prompt-text.js';
 
 describe('a prompt in pictures', () => {
@@ -111,6 +111,13 @@ describe('createControlHints', () => {
       for (const { name } of keys) expect(touchKey(name)?.button, hint).toBeTruthy();
       expect(parts.some(({ kind }) => kind === 'icon')).toBe(false);
     }
+  });
+
+  it('can be drawn again for other buttons without counting as another showing', () => {
+    const hints = createControlHints(storage());
+    expect(hints.take('fly', TOUCH_LABELS)).toBe(drawHint('fly', TOUCH_LABELS));
+    expect(drawHint('fly', null)).toContain('Space');
+    expect(hints.take('fly', null)).not.toBeNull();
   });
 
   it('works without storage, with blocked storage, and with nonsense in it', () => {

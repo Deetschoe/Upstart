@@ -39,7 +39,7 @@ const TOUCH_HINTS: Readonly<Record<ControlHint, string>> = Object.freeze({
   slowTime: `${key('touch:slowTime')}Slow time`,
 });
 
-function drawHint(hint: ControlHint, pad: PadLabels | null): string {
+export function drawHint(hint: ControlHint, pad: PadLabels | null): string {
   if (isTouchLabels(pad)) return TOUCH_HINTS[hint];
   switch (hint) {
     case 'fly': {

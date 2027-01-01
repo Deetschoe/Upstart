@@ -1,5 +1,6 @@
 /** The Photos app: the last twelve pictures on contact paper, and one of them held up large. */
 
+import { touchMode } from '../input/touch-mode.js';
 import { el } from '../places/panel.js';
 import { icon, type IconName } from '../ui/icons.js';
 import { addStyle } from '../ui/paper.js';
@@ -33,6 +34,17 @@ const STYLE = `
 .gpp-sheet p span:last-child{margin-left:auto;font-weight:500}
 .gpp-sheet .gpz{position:absolute;right:52px;top:26px;width:124px;height:124px}
 .gpp-sheet .gpz+.gpz{top:158px;transform:rotate(9deg)}
+[data-touch] .gpp-grid{overscroll-behavior:contain;touch-action:pan-y}
+@media (orientation:portrait) and (max-width:640px){
+[data-touch] .gpp-large{flex-direction:column}
+[data-touch] .gpp-side{flex:1;width:auto;flex-direction:row}
+[data-touch] .gpp-side:first-child{padding:34px 0 0}
+[data-touch] .gpp-side:last-child{padding-bottom:36px}
+[data-touch] .gpp-sheet{flex:none;margin:0 8px;aspect-ratio:1.28}
+[data-touch] .gpp-sheet p{font-size:14px}
+[data-touch] .gpp-sheet .gpz{right:20px;top:20px;width:92px;height:92px}
+[data-touch] .gpp-sheet .gpz+.gpz{top:112px}
+}
 `;
 
 /** More would cover what they are about. */
@@ -96,7 +108,7 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
     // There is no getting one back, and a cross is also what closes things.
     if (bin.dataset['sure'] === undefined) {
       bin.dataset['sure'] = '';
-      hint.textContent = 'Press again to throw it away';
+      hint.textContent = touchMode().active ? 'Tap again' : 'Press again to throw it away';
       feedback('move');
       return;
     }
@@ -129,7 +141,8 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
     older.setAttribute('aria-disabled', String(at === album.pictures.length - 1));
     const caption = el('p');
     // The browser can put a canvas away as a file, and the game never has to turn one into one.
-    hint.textContent = 'Right-click to save';
+    // A finger has no right button, and a photo of the glass does as well.
+    hint.textContent = touchMode().active ? '' : 'Right-click to save';
     delete bin.dataset['sure'];
     caption.append(el('span', '', picture.when), hint);
     const stamps = picture.marks.slice(0, MOST_STAMPS).map(stampOf);

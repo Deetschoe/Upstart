@@ -155,10 +155,21 @@ await writeFile(
 );
 
 const AN_HOUR = 'public, max-age=3600, stale-while-revalidate=86400';
+/**
+ * For what the code reads by its place in the file, or what has to fit another file. An hour-old copy
+ * beside new code drew the map of the city as stripes of water. The host answers "the same" in a
+ * few bytes. No folder may be named twice: the host would join the two headers.
+ */
+const ASK_FIRST = 'public, no-cache';
 const HEADERS = {
   '/assets/*': { 'Cache-Control': 'public, max-age=31536000, immutable' },
-  '/bake/*': { 'Cache-Control': AN_HOUR },
-  '/content/*': { 'Cache-Control': AN_HOUR },
+  '/bake/*': { 'Cache-Control': ASK_FIRST },
+  '/content/sf/*': { 'Cache-Control': ASK_FIRST },
+  '/content/georef/*': { 'Cache-Control': ASK_FIRST },
+  '/content/companies/*': { 'Cache-Control': ASK_FIRST },
+  '/content/models/*': { 'Cache-Control': AN_HOUR },
+  '/content/sounds/*': { 'Cache-Control': AN_HOUR },
+  '/content/voice/*': { 'Cache-Control': AN_HOUR },
   '/models/*': { 'Cache-Control': AN_HOUR },
   '/sfx/*': { 'Cache-Control': AN_HOUR },
   // They have no ending to tell it by.

@@ -88,7 +88,10 @@ export function parseBuilderToggle(word: string | undefined, current: boolean): 
   }
 }
 
-export function builderCommand(state: BuilderState): ChatCommand {
+export function builderCommand(
+  state: BuilderState,
+  isTouch: () => boolean = () => false,
+): ChatCommand {
   const usage = 'Usage: /build [on|off]';
   return {
     name: 'build',
@@ -113,7 +116,9 @@ export function builderCommand(state: BuilderState): ChatCommand {
             // The camera's three gestures, then the way out. There is no mode to explain any
             // more — the cursor is on screen for the whole of builder mode, so everything the
             // hint bar in the corner lists is live from this moment.
-            text: 'Builder mode on — an overhead view of where you were standing. WASD moves it, the wheel zooms, right-drag turns. /time scrubs the sky, /build off puts you back in your body.',
+            text: isTouch()
+              ? 'Builder mode on. One finger picks and drags, two turn and zoom, the stick moves. The door at the top leaves.'
+              : 'Builder mode on — an overhead view of where you were standing. WASD moves it, the wheel zooms, right-drag turns. /time scrubs the sky, /build off puts you back in your body.',
           }
         : { tone: 'system', text: 'Builder mode off. Back in your body.' };
     },

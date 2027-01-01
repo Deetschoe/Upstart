@@ -58,6 +58,16 @@ const STYLE = `
 .up-post-arm[data-none=true]{visibility:hidden}
 .up-post[data-still=true] .up-post-plate{transition:none}
 @media (max-width:900px),(max-height:560px){.up-post{right:30px;transform:scale(.74)}.up-post[data-out=true]{transform:scale(.74) translateY(176px)}}
+[data-touch] .up-post{display:flex;align-items:center;gap:5px;top:calc(58px + var(--sa-t));right:calc(10px + var(--sa-r));bottom:auto;width:auto;height:auto;perspective:none;transform:none;font-size:14px}
+[data-touch] .up-post-pole,[data-touch] .up-post-arm::after,[data-touch] .up-post-arm[data-none=true],.up-touch[data-builds]~.up-post{display:none}
+[data-touch] .up-post .up-post-arm{position:static;transform:none}
+[data-touch] .up-post-plate{height:24px;padding:0 9px;border-radius:5px;${plate(1.5)}}
+[data-touch] .up-post-cross{font-size:11px}
+[data-touch] .up-post-cross .up-post-plate{height:19px;padding:0 6px;${plate(1)}}
+[data-touch] .up-post svg{width:36px;height:36px}
+@media (orientation:portrait){[data-touch] .up-post{top:calc(184px + var(--sa-t));right:calc(66px + var(--sa-r))}}
+@media (orientation:portrait) and (min-width:371px){[data-touch] .upc[data-size=stack]:not([hidden]):has(.upc-tab:not([hidden]))~.up-post{top:calc(217px + var(--sa-t))}}
+@media (orientation:landscape) and (max-width:640px){[data-touch] .up-post-cross{display:none}}
 @media (prefers-reduced-motion:reduce){.up-post,.up-post-plate{transition:none!important}}
 `;
 

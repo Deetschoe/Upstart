@@ -1,6 +1,7 @@
 /** The end of the jet bridge: black, three lines, and the only way is back. */
 
 import type { WorldHost } from '../runtime/world-layer.js';
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import { createMenuPad } from '../ui/menu-pad.js';
 
 const STYLE_ID = 'upstart-escape-style';
@@ -50,8 +51,8 @@ export function openEscape(host: WorldHost, goHome: () => void): Escape {
   soon.textContent = 'Actual locations coming soon';
   root.append(first, second, button, soon);
   host.container.append(root);
-  const captured = document.pointerLockElement;
-  if (captured !== null) document.exitPointerLock();
+  const captured = pointerHolder();
+  releasePointer();
   // Asked for once, so that the transition has a beginning.
   void root.offsetWidth;
   root.dataset['dark'] = '';

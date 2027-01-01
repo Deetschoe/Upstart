@@ -43,6 +43,8 @@ const STYLE = `
 .ghc-do svg{width:26px;height:26px}
 .ghc-hand{transform-box:view-box;transform-origin:160px 110px}
 @media (max-height:620px){.ghc .gfp-box{zoom:.8}}
+[data-touch] .ghc .gfp-box{overflow-y:auto;overscroll-behavior:contain}
+@media (orientation:landscape) and (max-height:560px){[data-touch] .ghc .gfp-box{zoom:1;padding:10px 14px}[data-touch] .ghc .gfp-box:has(.ghc-menu){width:min(600px,100%)}[data-touch] .ghc h2{margin-bottom:8px}[data-touch] .ghc-menu{grid-template-columns:repeat(4,1fr)}[data-touch] .ghc-dish svg{width:88px;height:88px}}
 @media (prefers-reduced-motion:no-preference){
 .ghc[data-moves] .ghc-turn,.ghc[data-moves] .ghc-upright{transition:transform .3s ease-out}
 .ghc[data-moves] .ghc-knife{animation:ghc-cut .14s ease-out}

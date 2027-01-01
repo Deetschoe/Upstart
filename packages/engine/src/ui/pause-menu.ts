@@ -13,6 +13,7 @@ import { createInviteCard, type InviteLink } from './invite-card.js';
 import { dressMenu, type EntryLook } from './menu-dress.js';
 import type { MenuDevice, MenuFeedback } from './menu-pad.js';
 import { MODE_NAMES, type GameMode } from './main-menu.js';
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import {
   createMenuShell,
   menuButton,
@@ -175,10 +176,8 @@ export function createPauseMenu(options: PauseMenuOptions): PauseMenu {
     if (shell !== null) {
       return;
     }
-    if (document.pointerLockElement !== null) {
-      // A locked pointer cannot point at a menu.
-      document.exitPointerLock();
-    }
+    // A locked pointer cannot point at a menu.
+    releasePointer();
     const reduceMotion = options.reduceMotion?.();
     const opened = createMenuShell({
       container: options.container ?? document.body,
@@ -249,11 +248,11 @@ export interface PauseKeyOptions {
  */
 export function watchPauseKey(options: PauseKeyOptions): () => void {
   const { canvas, canPause, onPause } = options;
-  let locked = document.pointerLockElement === canvas;
+  let locked = pointerHolder() === canvas;
 
   const onLockChange = (): void => {
     const was = locked;
-    locked = document.pointerLockElement === canvas;
+    locked = pointerHolder() === canvas;
     if (was && !locked && canPause()) {
       onPause();
     }
@@ -264,7 +263,7 @@ export function watchPauseKey(options: PauseKeyOptions): () => void {
       !event.repeat &&
       // Something else has already closed itself on this press.
       !event.defaultPrevented &&
-      document.pointerLockElement === null &&
+      pointerHolder() === null &&
       canPause()
     ) {
       event.preventDefault();

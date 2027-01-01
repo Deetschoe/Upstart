@@ -26,6 +26,8 @@ import {
   type Scene,
 } from 'three';
 
+import { openPacked } from '../world/sf-packed.js';
+
 /** Something three draws. */
 type Drawn = Mesh | Points;
 
@@ -105,6 +107,8 @@ export function showOnly(root: Object3D, chosen: ReadonlySet<Object3D>): () => v
         object.layers.mask = 0;
         return;
       }
+      // Safari refuses to draw what has no corners, and then its shader is not warm either.
+      openPacked(object.geometry);
       showSome(object, undo);
     }
     if (object instanceof LOD) {

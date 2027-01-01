@@ -49,6 +49,7 @@ import {
   type Tiles,
 } from './creator-controls.js';
 import { installCreatorStyle } from './creator-style.js';
+import { touchMode } from '../input/touch-mode.js';
 import { createHistory } from './look-history.js';
 import { skylineLight } from './menu-backdrop.js';
 import { createMenuPad, type MenuDevice, type MenuFeedback, type MenuPad } from './menu-pad.js';
@@ -827,6 +828,11 @@ export function showCreator(
       button.setAttribute('aria-selected', String(on));
       button.tabIndex = on ? 0 : -1;
     });
+    // On a phone the row is longer than the glass.
+    const chosen = tabButtons[TABS.indexOf(id)];
+    if (chosen !== undefined) {
+      tabRow.scrollLeft = chosen.offsetLeft - (tabRow.clientWidth - chosen.offsetWidth) / 2;
+    }
     panel.setAttribute('aria-labelledby', `upstart-tab-${id}`);
     page = PAGES[id]();
     panel.replaceChildren(page.node);
@@ -936,11 +942,24 @@ export function showCreator(
 
   type Turning = { readonly kind: 'turn'; x: number; y: number } | { readonly kind: 'carry' };
   let turning: Turning | null = null;
+  /** Every finger on the picture. Two of them are a pinch, and then nothing turns. */
+  const fingers = new Map<number, { x: number; y: number }>();
+  const spread = (): number => {
+    const [one, two] = [...fingers.values()];
+    return one === undefined || two === undefined ? 0 : Math.hypot(one.x - two.x, one.y - two.y);
+  };
   view.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || (event.target instanceof Element && tools.contains(event.target))) {
       return;
     }
     view.setPointerCapture(event.pointerId);
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    // Said once. On a phone the words lie on the character, and are in the way from then on.
+    view.dataset['turned'] = '';
+    if (fingers.size > 1) {
+      turning = null;
+      return;
+    }
     const spot = tab === 'print' ? stage.spotAt(event.clientX, event.clientY) : null;
     if (spot !== null && editor.pick(spot)) {
       turning = { kind: 'carry' };
@@ -950,6 +969,17 @@ export function showCreator(
     view.dataset['turning'] = '';
   });
   view.addEventListener('pointermove', (event) => {
+    const finger = fingers.get(event.pointerId);
+    if (finger !== undefined && fingers.size > 1) {
+      const before = spread();
+      finger.x = event.clientX;
+      finger.y = event.clientY;
+      const after = spread();
+      if (before > 0 && after > 0) {
+        stage.zoom(before / after);
+      }
+      return;
+    }
     if (turning?.kind === 'turn') {
       stage.turn((event.clientX - turning.x) * 0.009, (event.clientY - turning.y) * 0.004);
       turning.x = event.clientX;
@@ -961,7 +991,8 @@ export function showCreator(
       }
     }
   });
-  const stopTurning = (): void => {
+  const stopTurning = (event: PointerEvent): void => {
+    fingers.delete(event.pointerId);
     turning = null;
     delete view.dataset['turning'];
   };
@@ -1106,6 +1137,10 @@ export function showCreator(
     if (pad === null) {
       return;
     }
+    if (touchMode().active) {
+      hint.textContent = 'Drag to turn, pinch to zoom';
+      return;
+    }
     if (pad.device !== 'pad') {
       hint.textContent = pad.connected
         ? 'Drag to turn, scroll to zoom'
@@ -1160,6 +1195,7 @@ export function showCreator(
   // A controller already awake when the screen opened is not a change, so nothing said so.
   suggestName(opened);
   root.addEventListener('focusin', paintHint);
+  const stopTouchWatch = touchMode().onChange(paintHint);
 
   function finish(identity: PlayerIdentity): void {
     if (closed) {
@@ -1167,6 +1203,7 @@ export function showCreator(
     }
     closed = true;
     opened.dispose();
+    stopTouchWatch();
     window.removeEventListener('dragover', onDragOver);
     window.removeEventListener('drop', onDrop);
     window.removeEventListener('paste', onPaste);
@@ -1211,7 +1248,8 @@ export function showCreator(
         askForPortraits();
       }
     });
-  if (prefill === null) {
+  // A field in focus brings up the keyboard of a phone, over half of what this screen is for.
+  if (prefill === null && !touchMode().active) {
     nameInput.focus();
   } else {
     opened.focus(tabButtons[TABS.indexOf(tab)] ?? null);

@@ -3,9 +3,11 @@
 import { faceSymbolColour } from '../input/gamepad.js';
 import type { WorldHost } from '../runtime/world-layer.js';
 import { createMenuPad, type MenuPad, type MenuPadOptions } from '../ui/menu-pad.js';
+import { pointerHolder, releasePointer } from '../input/pointer-lock.js';
 import {
   addStyle,
   BRIDGE,
+  closeButton,
   FOCUS,
   HAIR,
   INK,
@@ -71,6 +73,19 @@ const STYLE = `
 .gfp-box,.gfp-lid{animation:gfp-in .18s ease-out}
 }
 @keyframes gfp-in{from{opacity:0;transform:translateY(10px)}}
+[data-touch] .gfp{touch-action:manipulation}
+[data-touch] .gfp-hint,[data-touch] .gfp-key{display:none}
+.gfp-finger{display:none}
+[data-touch] .gfp-finger{display:revert}
+[data-touch] .gfp [data-menu-scroll]{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+[data-touch] .gfp-shop .gfp-box{max-height:100%}
+[data-touch] .gfp-head{padding:12px 16px 8px}
+[data-touch] .gfp-foot{padding:6px 16px 10px}
+[data-touch] .gfp-status{margin-bottom:0}
+[data-touch] .gfp-status:empty{display:none}
+[data-touch] .gfp .gfp-ware{flex:none;min-height:56px}
+@media (orientation:landscape){[data-touch] .gfp[data-out]{padding-right:calc(62px + var(--sa-r))}}
+@media (orientation:portrait){[data-touch] .gfp[data-out]{padding-top:calc(60px + var(--sa-t))}}
 `;
 
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -97,7 +112,7 @@ export function keyCap(key: string): HTMLElement {
 
 /** A button's name and what it does, e.g. a keycap reading `A` and then "Refuse". */
 export function keyHint(key: string, what: string): HTMLElement {
-  const hint = el('span');
+  const hint = el('span', 'gfp-hint');
   hint.append(keyCap(key), what);
   return hint;
 }
@@ -118,7 +133,13 @@ export function addPanelStyle(): void {
   addStyle(STYLE_ID, STYLE);
 }
 
-/** Puts a panel over the game, frees the mouse for it, and gives the mouse back afterwards. */
+/**
+ * Puts a panel over the game, frees the mouse for it, and gives the mouse back afterwards.
+ *
+ * Under a finger (`ui/paper.ts`, "A panel under a finger") it keeps clear of the notch and the
+ * home bar, and whatever `Esc` would do is a cross in the corner of the glass, with a strip of its
+ * own beside the panel or above it so that nothing of the panel is ever under it.
+ */
 export function openPanel(
   host: WorldHost,
   label: string,
@@ -126,13 +147,13 @@ export function openPanel(
   options: Omit<MenuPadOptions, 'root'>,
 ): PanelFrame {
   addPanelStyle();
-  const root = el('div', `gfp ${className}`);
+  const root = el('div', `gfp up-safe ${className}`);
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', label);
   host.container.append(root);
-  const captured = document.pointerLockElement;
-  if (captured !== null) document.exitPointerLock();
+  const captured = pointerHolder();
+  releasePointer();
   const pad = createMenuPad({
     root,
     hoverFocus: true,
@@ -141,6 +162,15 @@ export function openPanel(
     },
     ...options,
   });
+  const { onBack } = options;
+  if (onBack !== undefined) {
+    root.dataset['out'] = '';
+    const out = closeButton(onBack, 'screen');
+    // After whatever the panel puts into itself, so that it is never where a highlight starts.
+    queueMicrotask(() => {
+      root.append(out);
+    });
+  }
   return {
     root,
     pad,

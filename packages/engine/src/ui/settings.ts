@@ -43,6 +43,7 @@ import {
 import { INK, INK_SOFT, PAPER, PAPER_SHADE, PLATE } from './paper.js';
 import type { SoundOutput } from '../audio/controller-speaker.js';
 import type { ControllerSettings, VibrationStrength } from '../input/controller-settings.js';
+import { releasePointer } from '../input/pointer-lock.js';
 import {
   DEFAULT_CLOCK_MINUTES,
   clockMinutesToUtcMs,
@@ -446,7 +447,7 @@ export function createSettingsPanel(options: SettingsPanelOptions): SettingsPane
     open = next;
     if (opening && typeof document !== 'undefined') {
       // `F4` works with the mouse captured, and a captured mouse has no cursor to click with.
-      document.exitPointerLock();
+      releasePointer();
     }
     panel.style.display = next ? 'flex' : 'none';
   }
