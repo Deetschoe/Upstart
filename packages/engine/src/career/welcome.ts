@@ -225,7 +225,8 @@ const STYLE = `
 [data-touch] .up-welcome-line{margin-top:1px}
 [data-touch] .up-welcome-foot{margin-top:5px}
 [data-touch] .up-welcome-next{position:absolute;right:0;top:0;bottom:0;width:50px;height:auto;margin:0}
-@media (orientation:landscape) and (max-width:640px){[data-touch] .up-welcome{top:calc(94px + var(--sa-t));left:calc(10px + var(--sa-l))}[data-touch] .gfc-hud:has(~.up-welcome:not([hidden])){visibility:hidden}}
+@media (orientation:landscape) and (max-height:480px){[data-touch] .up-welcome{top:calc(58px + var(--sa-t));left:calc(80px + var(--sa-l))}[data-touch] :has(>.up-welcome:not([hidden])) :is(.gfc-hud,.upc){visibility:hidden}}
+@media (orientation:landscape) and (max-width:640px){[data-touch] .up-welcome{left:calc(10px + var(--sa-l))}}
 @media (orientation:portrait){[data-touch] .up-welcome{top:calc(214px + var(--sa-t));left:10px;right:10px}}
 @media (prefers-reduced-motion:no-preference){.up-welcome[data-done] .up-welcome-face{animation:up-welcome-pop .32s cubic-bezier(.2,1.6,.5,1)}.up-welcome[data-unlocked]{animation:up-welcome-in .4s cubic-bezier(.2,1.5,.5,1)}}
 @keyframes up-welcome-pop{from{transform:scale(.6)}}
