@@ -2681,7 +2681,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
             city.tile(tileIdFromCoord(tileCoordFromLocal({ x, y: 0, z }))) !== null),
       },
     }),
-    builderCommand(builder),
+    builderCommand(builder, () => touchMode().active),
     timeCommand({ state: timeOfDay }),
     remotesCommand(remotePlayers),
     summonCarCommand({
