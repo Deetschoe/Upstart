@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { readHouses } from '../outer/bake/houses.js';
-import { LANES } from '../traffic/lanes-city.js';
+import { LANES } from '../traffic/lanes-on-disk.js';
 import { createLaneGraph, pointAlong } from '../traffic/lanes.js';
 import { decodeStreets } from '../traffic/streets.js';
 import { decodeSfGround } from '../world/sf-ground.js';

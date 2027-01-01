@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { canRam, honkEveryS, MOST_DEFEATS, standOffM, temperOf, type Blocking } from './anger.js';
 import { gapBetween, type Touch } from './contact.js';
 import { createDrive, type Car, type Obstacle } from './driving.js';
-import { LANES as CITY } from './lanes-city.js';
+import { LANES as CITY } from './lanes-on-disk.js';
 import { createLaneGraph, pointAlong } from './lanes.js';
 import { decodeStreets } from './streets.js';
 import { VEHICLES, type VehicleKind } from './vehicles.js';

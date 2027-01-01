@@ -15,7 +15,7 @@ import {
 } from './contact.js';
 import { createDrive, type Car } from './driving.js';
 import { faresFrom } from './fares.js';
-import { LANES as CITY } from './lanes-city.js';
+import { LANES as CITY } from './lanes-on-disk.js';
 import { LANES as MISSION } from './lanes-mission.js';
 import { createLaneGraph, type Lane } from './lanes.js';
 import { findRoute, nearestLane } from './routes.js';

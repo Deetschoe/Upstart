@@ -548,12 +548,13 @@ looks down on all the roofs at once there.
 
 `world/sf-files.ts` downloads them, starting from the menu when Online Mode is chosen, and
 `world/sf-preview.ts` puts them in the scene. If they are missing or were made for another
-calibration, `world/sf-source.ts` loads the original GLB and does the same work in the browser. The
+calibration, `world/sf-source.ts` loads the original GLB and does the same work in the browser, in development
+only (`useOriginalCity`): no published game carries the GLB. The
 Mission never asks for any of this.
 
 Traffic lanes come from `scripts/traffic/bake-lanes.mjs`, which writes `traffic/lanes-mission.ts` (from
-OpenStreetMap) and `traffic/lanes-city.ts` (from the plan the city's streets are drawn by). Each is its own chunk and only the
-one for the world on screen is loaded. The streets round the model are in `content/sf/outer/lanes.txt` with
+OpenStreetMap) and `content/sf/lanes.txt` (from the plan the city's streets are drawn by). The first is its own chunk, the
+second is only fetched when the next one does not come. The streets round the model are in `content/sf/outer/lanes.txt` with
 the model's own, joined into one net, and take its place when the city's outer files are there. `traffic/lanes-city.test.ts` holds the lanes against `city.bin`
 itself: at least 99.5% of their length on drawn tar for the whole width of a car, none of it in a
 house, and every junction reachable. It fails when one script is run without the other. South of the model the freeways lie on

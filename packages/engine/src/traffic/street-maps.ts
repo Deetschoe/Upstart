@@ -11,14 +11,23 @@ const unpacked = new Map<WorldKind, Promise<StreetMap>>();
 
 /** The model's streets and all that lie round it, as one map. Too much to be in the game's code. */
 export const WHOLE_CITY_URL = '/content/sf/outer/lanes.txt';
+/** Those of the model alone, for when the other file is not there. */
+export const MODEL_CITY_URL = '/content/sf/lanes.txt';
 
-async function wholeCity(): Promise<StreetMap | null> {
+/** One lost request on the way is asked for again at once; a server that says no has said it. */
+async function textAt(url: string): Promise<string> {
+  const response = await fetch(url).catch(() => fetch(url));
+  if (!response.ok) throw new Error(`${url}: ${String(response.status)}`);
+  return response.text();
+}
+
+async function city(): Promise<StreetMap> {
   try {
-    const response = await fetch(WHOLE_CITY_URL);
     // A server without the file may well answer with a page, and that does not unpack.
-    return response.ok ? decodeStreets(await response.text()) : null;
+    return decodeStreets(await textAt(WHOLE_CITY_URL));
   } catch {
-    return null;
+    // The streets of the model alone are better than none.
+    return decodeStreets(await textAt(MODEL_CITY_URL));
   }
 }
 
@@ -26,8 +35,7 @@ async function unpack(world: WorldKind): Promise<StreetMap> {
   if (world === 'mission') {
     return decodeStreets((await import('./lanes-mission.js')).LANES);
   }
-  // The streets of the model alone are better than none.
-  return overTheBay((await wholeCity()) ?? decodeStreets((await import('./lanes-city.js')).LANES));
+  return overTheBay(await city());
 }
 
 export function loadStreetMap(world: WorldKind): Promise<StreetMap> {

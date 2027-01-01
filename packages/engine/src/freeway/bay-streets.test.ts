@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { LANES } from '../traffic/lanes-city.js';
+import { LANES } from '../traffic/lanes-on-disk.js';
 import { decodeStreets, type Street } from '../traffic/streets.js';
 import { overTheBay } from './bay-streets.js';
 import { BAY, isDeck, withoutDecks } from './plan.js';

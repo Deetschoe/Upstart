@@ -4,7 +4,7 @@ import type { Honk } from '../vehicle/horn.js';
 import { patienceOf, isCalmOne } from './anger.js';
 import { createCar, type Car } from './driving.js';
 import { createHonked, MOST_ANGERED, meantBy } from './honked.js';
-import { LANES as CITY } from './lanes-city.js';
+import { LANES as CITY } from './lanes-on-disk.js';
 import { createLaneGraph } from './lanes.js';
 import { decodeStreets } from './streets.js';
 import type { VehicleKind } from './vehicles.js';

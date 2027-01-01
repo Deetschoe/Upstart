@@ -19,7 +19,7 @@ import { isUnderTerminal } from '../world/landmarks/terminal-plan.js';
 import { decodeSfGround, type SfGround } from '../world/sf-ground.js';
 import { withoutDecks } from '../freeway/plan.js';
 import { createLaneGraph } from './lanes.js';
-import { LANES } from './lanes-city.js';
+import { LANES } from './lanes-on-disk.js';
 import { decodeStreets, withRoadLines, type StreetMap } from './streets.js';
 
 const CITY = new URL('../../../../content/sf/city.bin', import.meta.url);
