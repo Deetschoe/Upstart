@@ -35,6 +35,7 @@ import { dressCharacter, type DressedCharacter, type Expression } from '../chara
 import { loadCharacter, type LoadedCharacter } from '../character/loader.js';
 import type { CharacterLook, PictureSource } from '../character/look.js';
 import { LOADED_BONE_PREFIX } from '../character/rig.js';
+import { drawnOut } from '../render/drawn-out.js';
 import type { SkylineLight } from './menu-backdrop.js';
 import type { Figure } from './player-identity.js';
 
@@ -375,6 +376,7 @@ export function createCharacterStage(options: CharacterStageOptions): CharacterS
     body.loaded.root.visible = false;
     portrait.canvas.width = portrait.canvas.height = side;
     // Read back in the same task that drew it, before the browser takes the buffer away.
+    drawnOut(renderer);
     context.drawImage(canvas, 0, canvas.height - side, side, side, 0, 0, side, side);
   };
 
