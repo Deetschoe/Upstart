@@ -175,6 +175,13 @@ clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px)
 [data-touch] .gfl-foot{gap:10px}
 [data-touch] .gfp .gfl-foot button{padding:6px 8px;font-size:14px;line-height:1.2}
 }
+@media (orientation:landscape) and (max-width:600px){
+[data-touch] .gfl-flag{font-size:0}
+[data-touch] .gfl-card header{display:none}
+[data-touch] .gfl-run{grid-template-columns:minmax(0,1fr) 104px}
+[data-touch] .gfl-desk{grid-template-columns:68px minmax(0,1fr) 68px;gap:6px}
+[data-touch] .gfl-card p{font-size:15px}
+}
 @media (max-width:350px){
 [data-touch] .gfl-flag{font-size:0}
 [data-touch] .gfl-card :is(header,h3){display:none}

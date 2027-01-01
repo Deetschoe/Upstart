@@ -46,7 +46,7 @@ const STYLE = `
 @media (max-width:760px){.ghk-note{width:164px;min-height:0;padding:14px 13px;font-size:15px}.ghk-note b{font-size:34px}.ghk-note .ghk-rent{margin-top:8px;padding-top:7px;font-size:14px}}
 @media (max-height:560px){.ghk-plate{zoom:.72}.ghk-note{zoom:.8}}
 @media (orientation:landscape) and (max-height:560px){[data-touch] .ghk-plate{zoom:.8;padding:16px 28px 20px}[data-touch] .ghk-window{height:34px;margin-bottom:12px}[data-touch] .ghk-keys{gap:11px 15px}[data-touch] .ghk-home{margin:-4px 0 9px}}
-@media (orientation:portrait) and (max-width:600px){[data-touch] .ghk{flex-direction:column;gap:18px}[data-touch] .ghk-note{position:relative;order:-1;right:auto;bottom:auto}}
+@media (orientation:portrait) and (max-width:600px){[data-touch] .ghk{flex-direction:column;gap:12px}[data-touch] .ghk-note{position:relative;order:-1;flex:none;right:auto;bottom:auto;width:226px;padding:9px 16px 10px}[data-touch] .ghk-note .ghk-rent{margin-top:4px;padding-top:4px}}
 @media (orientation:portrait) and (max-height:620px){[data-touch] .ghk-plate{zoom:.84}}
 @media (prefers-reduced-motion:no-preference){
 .ghk-plate{animation:ghk-in .16s ease-out}
