@@ -5,6 +5,18 @@
  * `+x` is screen-right with no flip anywhere: the frame was already in map order.
  */
 
+/** A piece of a map that is taken, in canvas pixels. */
+interface Taken {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** Whether one lies over the other. To touch is not enough. */
+export const isOver = (a: Taken, b: Taken): boolean =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
 export interface MapBounds {
   readonly minX: number;
   readonly maxX: number;

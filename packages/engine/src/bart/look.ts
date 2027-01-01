@@ -456,9 +456,11 @@ function paintPlatformSign(c: Brush, w: number, h: number): void {
 export const LETTERS_FROM = 32;
 const PER_ROW = 32;
 const CELL = 32;
-function paintLetters(c: Brush, w: number, h: number): void {
-  fill(c, '#000', 0, 0, w, h);
-  for (let n = 0; n < 96; n += 1) {
+/** One row at a time: a browser may look long for a letter it has not drawn before. */
+function paintLetters(c: Brush, w: number, row: number): void {
+  fill(c, '#000', 0, row * 42, w, 42);
+  // The last place of the last row stays black. Its code is no letter, and no font has it.
+  for (let n = row * PER_ROW; n < min(95, (row + 1) * PER_ROW); n += 1) {
     const text = String.fromCharCode(LETTERS_FROM + n);
     write(c, text, (n % PER_ROW) * CELL + CELL / 2, floorOf(n / PER_ROW) * 42 + 21, 27, '#fff', '700', 'center', 99, 'Menlo, Consolas, monospace'); // prettier-ignore
   }
@@ -510,7 +512,10 @@ export function* paintStation(picture: Picture, station: Station): Generator<und
     fill(c, '#2c5f9a', 0, 0, w, h);
     write(c, 'BART', w / 2, h / 2 + 2, 34, '#fff', '800', 'center');
   });
-  put('letters', paintLetters);
+  for (const row of [0, 1, 2]) {
+    yield;
+    put('letters', (c, w) => { paintLetters(c, w, row); }); // prettier-ignore
+  }
 }
 
 // -- Boards ----------------------------------------------------------------------------------------

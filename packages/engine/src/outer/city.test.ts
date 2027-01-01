@@ -4,10 +4,10 @@ import { gzipSync } from 'node:zlib';
 import { LOD, Mesh, PerspectiveCamera, type BufferGeometry } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createOuterCity, type OuterIndex } from './city.js';
+import { createOuterCity, openOuterCity, type OuterIndex } from './city.js';
 import { boxOf } from './ground.js';
 import type { CoarseGround, HeightTiles } from './height-tiles.js';
-import { MAP_COLS, MAP_ROWS } from './map-land.js';
+import { MAP_BYTES } from './map-land.js';
 
 const SQUARES = ['0_-7', '1_-7', '3_-7'];
 
@@ -17,21 +17,29 @@ const index: OuterIndex = {
   coarse: { x0: 0, z0: 0, stepX: 1, stepZ: 1, cols: 2 },
 };
 
-function bench(): { city: ReturnType<typeof createOuterCity>; asked: string[] } {
+/** @param maps How many bytes each answer to the question for the map has, or null for none. */
+function bench(maps: (number | null)[] = []): {
+  city: ReturnType<typeof createOuterCity>;
+  asked: string[];
+} {
   const asked: string[] = [];
   const coarse: CoarseGround = { ...index.coarse, heights: new Int16Array(4) };
   const tiles = { use: () => false, put: () => undefined } as unknown as HeightTiles;
   const city = createOuterCity(index, tiles, coarse, [], (name) => {
     asked.push(name);
     if (name !== 'map.bin') return new Promise(() => undefined);
-    const cells = new Uint8Array(Math.ceil((MAP_COLS * MAP_ROWS) / 4));
-    return Promise.resolve(new Response(gzipSync(cells)));
+    const long = maps.length > 0 ? maps.shift()! : MAP_BYTES;
+    if (long === null) return Promise.reject(new Error('no network'));
+    return Promise.resolve(new Response(gzipSync(new Uint8Array(long))));
   });
   return { city, asked };
 }
 
 const { minX, maxX, maxZ } = boxOf({ col: 0, row: -7 });
 const [x, z] = [(minX + maxX) / 2, maxZ + 40];
+
+/** Out of reach of every square, so that nothing else is on its way. */
+const FAR = 90_000;
 
 describe('the city round the model', () => {
   it('keeps the simple copies whole for its blocks, whoever looks at them first', async () => {
@@ -97,5 +105,41 @@ describe('the city round the model', () => {
     });
     expect(city.map?.surfaceAt(x, z)).toBe('sea');
     city.dispose();
+  });
+
+  it.each([
+    ['is of the release before, narrower and shorter', 3_471_534],
+    ['did not come', null],
+  ])('has no map while the file %s, and asks again soon', async (_, long) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { city, asked } = bench([long]);
+    const times = (): number => asked.filter((name) => name === 'map.bin').length;
+    city.step(FAR, FAR);
+    await vi.waitFor(() => {
+      expect(warn).toHaveBeenCalled();
+    });
+    expect(city.isMapHere).toBe(false);
+    expect(city.map).toBe(null);
+    clock.mockReturnValue(2000);
+    city.step(FAR, FAR);
+    expect(times()).toBe(1);
+    clock.mockReturnValue(4100);
+    city.step(FAR, FAR);
+    expect(times()).toBe(2);
+    await vi.waitFor(() => {
+      expect(city.isMapHere).toBe(true);
+    });
+    city.dispose();
+    vi.restoreAllMocks();
+  });
+
+  it('never takes a copy that the browser kept without asking whether it is still the one', async () => {
+    const ask = vi.fn<typeof fetch>(() => Promise.resolve(new Response(null, { status: 404 })));
+    vi.stubGlobal('fetch', ask);
+    await openOuterCity({} as Parameters<typeof openOuterCity>[0], []);
+    expect(ask).toHaveBeenCalledTimes(2);
+    for (const [, init] of ask.mock.calls) expect(init?.cache).toBe('no-cache');
+    vi.unstubAllGlobals();
   });
 });

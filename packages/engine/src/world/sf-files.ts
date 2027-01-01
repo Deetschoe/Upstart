@@ -38,7 +38,8 @@ function download(url: string, init: RequestInit): Download {
   let listener: Progress | null = null;
 
   async function run(): Promise<ArrayBuffer | null> {
-    const response = await fetch(url, init);
+    // Asks whether the browser's own copy is still the one: it has to fit the city round it.
+    const response = await fetch(url, { cache: 'no-cache', ...init });
     if (!response.ok) {
       return null;
     }
