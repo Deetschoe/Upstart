@@ -104,6 +104,8 @@ loading, play. The menu is all that loads first: the game (`src/game.ts`), the c
 (`src/creator.ts`), the relay client (`src/multiplayer.ts`) and the test scene (`src/phase0.ts`) are
 separate chunks, asked for when they are needed.
 
+- `ui/paper.ts` also holds what every panel needs under a finger: `closeButton`, the classes `up-scroll`,
+  `up-fit`, `up-safe` and `up-tap`, and `--kb`, how much of the page the phone's keyboard covers.
 - `showMainMenu` (`ui/main-menu.ts`) returns a choice. `?mode=` answers it in advance, and any test
   address skips it.
 - Menus, cards and panels share one material and one set of drawings: `ui/paper.ts`, `ui/icons.ts` and
