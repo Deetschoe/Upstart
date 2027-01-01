@@ -172,6 +172,17 @@ export function* cowPalace(site: Site, { hang, host }: SquareTools): Building<Sq
   yield;
   // The forecourt, one half in either county.
   court(site, front, yaw, [[[-60, -2, 50, COW.yard], CONCRETE]], 0.15, 2);
+  // It lies at a slant to the line, and the corner between the two would be lawn.
+  const wedge = [-4, 0, 5, 10, 15, 20, 23].map((more) => {
+    const x = COW.wedge[0] + more;
+    const edge = (at: number): Point => [x, ground(x, at) + 0.15, at];
+    // Under the line too, where the pavement of the city stops a hand short of it.
+    return [edge(COW.line[2] - 0.6), edge(COW.line[2] + Math.max(0, more) * COW.wedge[1])] as const;
+  });
+  for (const [i, [low, high]] of wedge.slice(0, -1).entries()) {
+    const [lowNext, highNext] = wedge[i + 1]!;
+    b.quad(high, highNext, lowNext, low, CONCRETE);
+  }
   const { derby } = COW;
   const [cx, cz] = spot(...derby);
   const ring = (r: number, wide: number, wears: Paint, lift: number): void => {

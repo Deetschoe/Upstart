@@ -152,8 +152,9 @@ void sfFreeway(inout vec3 colour, float across, float along, float half_, vec2 w
     colour = mix(wild, wall, band(out_, -1.0, 0.45, w.x));
     return;
   }
-  // Ribbed concrete, paler than the tar of the streets.
-  colour = mix(cityAsphalt(at, px), vec3(0.205, 0.2, 0.19), 0.6);
+  // Ribbed concrete, paler than the tar of the streets, and than that beyond the county line.
+  float ribbed = 0.6 * smoothstep(0.0, 120.0, ${FOOT_Z.toFixed(1)} - at.y);
+  colour = mix(cityAsphalt(at, px), vec3(0.205, 0.2, 0.19), ribbed);
   float inner = half_ - (half_ > 5.0 ? 2.3 : 0.25);
   float lane = 2.0 * inner / max(1.0, floor(inner / 1.7 + 0.05));
   float worn = 0.75 + 0.25 * cityNoise(at * 4.0);

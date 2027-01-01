@@ -267,7 +267,9 @@ export const COW = Object.freeze({
   derby: [35, 8.8] as const,
   bull: [-32, 9] as const,
   /** Where the county line crosses the forecourt: from x to x, on z. */
-  line: [-98, -62, 7872] as const,
+  line: [-98, -50, 7872] as const,
+  /** Where the edge of the forecourt leaves that line, and how far it goes south for each metre east. */
+  wedge: [-72.1, 0.366] as const,
 });
 
 export const EAST_PLACES: readonly SouthPlace[] = Object.freeze([
