@@ -15,9 +15,9 @@ const ROOT = new URL('../../', import.meta.url);
 const SF = new URL('content/sf/', ROOT);
 /** Between two looks at the ground, and how far the line may be from what was seen. */
 const STEP_M = 16;
-const SLACK_M = 15;
+const SLACK_M = 60;
 /** A pond or a rock smaller than this is not missed in the time it takes to look properly. */
-const LEAST_M2 = 90_000;
+const LEAST_M2 = 150_000;
 
 const vite = await createServer({
   configFile: false,
@@ -32,6 +32,7 @@ const { createOuterMapLand } = await load('outer/map-land.ts');
 const { decodeSfGround } = await load('world/sf-ground.ts');
 const { withSfSea } = await load('world/sf-sea.ts');
 const { ROUND_STEP_M } = await load('bay/map-data.ts');
+const { COAST_STEPS } = await load('ui/coast.ts');
 
 const bare = (file) => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
 const index = JSON.parse(await readFile(new URL('outer/index.json', SF), 'utf8'));
@@ -132,7 +133,7 @@ for (const ring of kept) {
   number(ring.length);
   let [beforeX, beforeZ] = [0, 0];
   for (const point of ring) {
-    const [x, z] = point.map((each) => Math.round(each / ROUND_STEP_M));
+    const [x, z] = point.map((each) => Math.round(each / ROUND_STEP_M / COAST_STEPS));
     number(x - beforeX);
     number(z - beforeZ);
     [beforeX, beforeZ] = [x, z];

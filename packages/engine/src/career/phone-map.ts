@@ -22,6 +22,7 @@ import {
   type MapPin,
   type Sign,
 } from '../ui/map-pins.js';
+import { arrowBox, SMALL_APART_PX } from '../ui/map-room.js';
 import {
   glide,
   keepInside,
@@ -210,6 +211,14 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
     paintedFor = '';
   }
 
+  // An app that is left takes its root off the screen, and a phone is short of memory: what the
+  // two canvases hold goes at once, and `fit` makes them anew.
+  new ResizeObserver(() => {
+    if (root.clientWidth > 0 || wide === 0) return;
+    [wide, high, landOn, signsOn] = [0, 0, null, null];
+    for (const canvas of [landCanvas, stage]) canvas.width = canvas.height = 0;
+  }).observe(root);
+
   /** Over to the nearest of them: at once the first time, for there is nothing to glide from. */
   function goToPins(): void {
     isLost = false;
@@ -231,6 +240,7 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       ...groupPins(
         pins.filter(({ id }) => !ids.has(id)),
         scale,
+        SMALL_APART_PX,
       ),
       ...alone
         .filter((pin, at) => alone.findIndex(({ id }) => id === pin.id) === at)
@@ -332,17 +342,19 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       root.dataset['hand'] = hand.isDragging ? 'drag' : isAimed ? 'aim' : '';
       const { waypoint, landSource: source, land } = lens;
       arrange(waypoint);
+      const at = player();
+      // It is a small map on any screen: one sign to a place, and none on a name or the player.
+      const firm = [arrowBox(view, ratio, at)];
       if (source !== null && landOn !== null) {
         const part = deltaS * 1000 * SAMPLE_PART;
         const forMs = Math.min(SAMPLE_MAX_MS, Math.max(SAMPLE_MIN_MS, part));
         if (land.grow(source, look, landOn, stillMs, forMs)) isLandDirty = true;
         if (isLandDirty) {
           isLandDirty = false;
-          land.paint(source, look, view, landOn, covered);
+          land.paint(source, look, view, landOn, covered, firm);
         }
       }
       if (signsOn === null) return;
-      const at = player();
       const px = (value: number): string => (value * view.scale).toFixed(0);
       const leads = way();
       if (leads !== paintedWay) {
@@ -354,12 +366,12 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       paintedFor = is;
       signsOn.ctx.clearRect(0, 0, signsOn.wide, signsOn.high);
       if (leads !== null) paintRoute(signsOn, view, leads);
-      const written = lens.landSource?.around
-        ? stopBoxes(signsOn.ctx, view, look.spanM, ratio)
-        : [];
-      signs = paintPins(signsOn, view, { groups, picked, hovered: null, waypoint, written });
+      const names = source === null ? [] : land.names(source, look, view, signsOn, firm);
+      const stops = source?.around ? stopBoxes(signsOn.ctx, view, look.spanM, ratio) : [];
+      const written = [...stops, ...names.map(({ box }) => box)];
+      signs = paintPins(signsOn, view, { groups, picked, hovered: null, waypoint, written, firm });
       covered = coveredBy(signs, view, ratio);
-      const covers = coveredKey(covered, view.scale / ratio);
+      const covers = coveredKey(covered, view.scale / ratio, names);
       if (covers !== coveredFor) isLandDirty = true;
       coveredFor = covers;
       paintPlayer(signsOn, view, at);
