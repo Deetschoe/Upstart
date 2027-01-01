@@ -98,6 +98,9 @@ export const ROAD_FLAG = Object.freeze({
   startRight: 8,
   endLeft: 16,
   endRight: 32,
+  /** A bit that tar and pavements have no other use for: see `outer/freeways.ts`. */
+  freeway: 2,
+  freewaySide: 4,
 });
 
 const GROUND_CELLS = 128;

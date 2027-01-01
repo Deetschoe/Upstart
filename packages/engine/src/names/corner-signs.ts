@@ -16,6 +16,7 @@ import {
 
 import { BAKE_SHIFT } from '../district/plan.js';
 import { isOnTramway } from '../missionbay/tramway.js';
+import { isByFreeway } from '../outer/freeways.js';
 import { CITY_UNIFORMS } from '../render/city-shader.js';
 import type { WorldFrame, WorldHost } from '../runtime/world-layer.js';
 import type { Blocker } from '../world/blockers.js';
@@ -131,7 +132,7 @@ export function createCornerSigns(host: WorldHost, book: () => StreetBook | null
       return host.pavementAt(x, z, near);
     },
     isTaken: (x, z) => {
-      if (world === 'city' && isOnTramway(x, z)) return true;
+      if (world === 'city' && (isOnTramway(x, z) || isByFreeway(x, z))) return true;
       const away = (box: Blocker): number =>
         Math.hypot(
           Math.max(box.minX - x, 0, x - box.maxX),

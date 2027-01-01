@@ -617,6 +617,18 @@ bake the lanes, the cafes, the companies, the Victorians and the furniture again
 The outer city's survey is of 2010 to 2015, so `scripts/outer/new-houses.mjs` lists what was built since in
 `content/osm/new-houses.txt`, from an Overpass answer, and `scripts/outer/source.mjs` reads it with the rest.
 
+**The freeways on the ground** are baked like streets. `outer/freeways.ts` finds them again by the map of the lanes and
+sets a bit at their corners as a square lands (`ROAD_FLAG.freeway`), by which `sfFreeway` in `render/sf-shader.ts` paints
+lanes and a low wall there instead of pavements. Whatever stands or walks along streets asks `isByFreeway` first, and the
+carts of `gameplay/trash.ts` ask `isOffTheRound`, which also keeps them off the open land beyond the county line.
+
+**Two more things are put right as a square lands**, in `withWalls` of `outer/city.ts`: `outer/tanks.ts` lists the round
+buildings that are tanks and takes their windows away, and `outer/hoops.ts` reads the basketball courts out of the
+square's lawns and stands baskets on them, all in one mesh with the materials of the city.
+
+West of x -4000 there is no land of `airport/` beyond the county line, so `outer/verge.ts` lets the ground of the last
+squares run on level for 160 m, into the fog. Nobody can walk on it; the cars of the last streets turn round there.
+
 **To build a place by hand out there**, each area has a file in `outer/areas/`: `pier`, `fortmason`, `bridge`, `park`,
 `coast`, `south`, `east`, `grove`, `quarters` and `stations`. It is lists of outlines in the game's metres:
 

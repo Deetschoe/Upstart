@@ -7,7 +7,8 @@
  */
 
 import type { KnockKind } from '../gameplay/knock.js';
-import { SF_FURNITURE, type SfFurniture } from './sf-furniture.js';
+import { askFreeways, isByFreeway } from '../outer/freeways.js';
+import { SF_FURNITURE, slotOf, type SfFurniture } from './sf-furniture.js';
 
 /** What breaks, by the kind it has in the file. Trees do not. */
 export const BREAKABLE: Readonly<Record<number, KnockKind>> = Object.freeze({
@@ -40,6 +41,21 @@ export function reportFurniture(loaded: SfFurniture | null): void {
     const z = loaded.z[index] ?? 0;
     const isOver = BUILT_OVER.some(([ox, oz]) => Math.abs(ox - x) < OVER_M && Math.abs(oz - z) < OVER_M); // prettier-ignore
     if (isOver) away.set(index, false);
+  });
+  // Both halves of the city are in it: the first alone has no freeway on the ground.
+  if (loaded !== null && loaded.minZ + loaded.rows * loaded.squareM > 5000)
+    void clearFreeways(loaded);
+}
+
+/** Nobody plants a street tree beside a freeway, or waits for a bus there. Its lamps stay. */
+async function clearFreeways(loaded: SfFurniture): Promise<void> {
+  await askFreeways();
+  if (furniture !== loaded) return;
+  const { first, x, z } = loaded;
+  const lamps = first[slotOf(loaded, SF_FURNITURE.lamp, 0, 0)] ?? 0;
+  const benches = first[slotOf(loaded, SF_FURNITURE.bench, 0, 0)] ?? 0;
+  x.forEach((at, index) => {
+    if ((index < lamps || index >= benches) && isByFreeway(at, z[index] ?? 0)) takeAway(index);
   });
 }
 

@@ -23,6 +23,7 @@ import {
 import { SkylineBlock } from '../world/sf-skyline.js';
 import { SF_GRID_M } from '../world/sf-chunks.js';
 import { seatWalls } from '../world/sf-seat.js';
+import { FREEWAYS_FROM_Z, askFreeways, markFreeways, type Freeways } from './freeways.js';
 import { SQUARE_M, boxOf, type Box, type Square } from './ground.js';
 import {
   coarseHeight,
@@ -30,7 +31,10 @@ import {
   type CoarseGround,
   type HeightTiles,
 } from './height-tiles.js';
+import { createHoops, hoopsOf, type Hoop } from './hoops.js';
 import { createOuterMapLand, type OuterMapLand } from './map-land.js';
+import { paintTanks } from './tanks.js';
+import { createVerge } from './verge.js';
 import { measureWalls } from './walls.js';
 
 const FOLDER = '/content/sf/outer/';
@@ -116,12 +120,17 @@ const outside = ({ minX, maxX, minZ, maxZ }: Box, x: number, z: number): number 
   Math.hypot(Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ));
 
 /** The painter's measurements of the walls, which are not in the file. */
-function withWalls(geometry: BufferGeometry): void {
+function withWalls(
+  geometry: BufferGeometry,
+  box: Box,
+  { position: at, scale }: Object3D,
+  freeways: Freeways | null,
+): readonly Hoop[] {
   const facade = geometry.getAttribute('facade');
   const surface = geometry.getAttribute('surface');
   const position = geometry.getAttribute('position');
   const index = geometry.getIndex();
-  if (index === null || !geometry.hasAttribute('facade')) return;
+  if (index === null || !geometry.hasAttribute('facade')) return [];
   const measured = new Uint16Array(facade.count * 4);
   const kinds = new Uint8Array(facade.count * 4);
   const points = new Int16Array(facade.count * 3);
@@ -131,6 +140,7 @@ function withWalls(geometry: BufferGeometry): void {
     measured[vertex * 4 + 2] = facade.getZ(vertex);
     measured[vertex * 4 + 3] = facade.getW(vertex);
     kinds[vertex * 4] = surface.getX(vertex);
+    kinds[vertex * 4 + 1] = surface.getY(vertex);
     points[vertex * 3] = position.getX(vertex);
     points[vertex * 3 + 1] = position.getY(vertex);
     points[vertex * 3 + 2] = position.getZ(vertex);
@@ -138,8 +148,28 @@ function withWalls(geometry: BufferGeometry): void {
   const mesh = { indices: index.array, positions: points, stepM: SF_GRID_M, surface: kinds };
   measureWalls({ ...mesh, facade: measured });
   seatWalls(mesh, measured);
+  const placeOf = (corner: number): readonly [number, number] => [
+    at.x + position.getX(corner) * scale.x,
+    at.z + position.getZ(corner) * scale.z,
+  ];
+  if (freeways !== null) markFreeways(freeways, kinds, measured, placeOf);
+  const colour = geometry.getAttribute('color');
+  paintTanks(box, surface as BufferAttribute, colour as BufferAttribute, measured, placeOf);
   geometry.setAttribute('facade', new BufferAttribute(measured, 4));
+  return hoopsOf({
+    indices: index.array,
+    surface: kinds,
+    facade: measured,
+    placeOf: (corner) => {
+      const [x, z] = placeOf(corner);
+      return [x, at.y + position.getY(corner) * scale.y, z];
+    },
+  });
 }
+
+/** Only where there are any does a square wait for the map. */
+const freewaysOf = async (...places: readonly Place[]): Promise<Freeways | null> =>
+  places.some(({ box }) => box.maxZ > FREEWAYS_FROM_Z) ? askFreeways() : null;
 
 const unpacked = async ({ body }: Response): Promise<ArrayBuffer> =>
   body === null
@@ -182,7 +212,10 @@ export function createOuterCity(
   const standing = new Object3D();
   // After the squares: it asks which of them would have been drawn from afar.
   const skyline = new Object3D();
-  root.add(standing, skyline);
+  const hoops = createHoops(materials);
+  /** They stay: there are a handful, of one draw call each. */
+  const verges = new Map<string, Mesh | null>();
+  root.add(standing, skyline, hoops.mesh);
   const landAt = (x: number, z: number): number => coarseHeight(coarse, x, z);
   const near = { meshes: new Set<Mesh>(), version: 0 };
   const closing = new AbortController();
@@ -297,6 +330,10 @@ export function createOuterCity(
     async land(bytes) {
       if (!isSfGround(bytes)) throw new Error('That is no ground.');
       tiles.put(place.name, await decodeSfGround(bytes));
+      if (verges.has(place.name) || closing.signal.aborted) return null;
+      const verge = createVerge(place.box, tiles, materials);
+      verges.set(place.name, verge);
+      if (verge !== null) root.add(verge);
       return null;
     },
   });
@@ -306,9 +343,13 @@ export function createOuterCity(
     awayM,
     async land(bytes) {
       const file = await unpackCity(bytes);
+      const freeways = await freewaysOf(place);
       return () => {
         for (const { mesh, node } of meshesOf(file)) {
-          withWalls(mesh.geometry as BufferGeometry);
+          hoops.put(
+            place.name,
+            withWalls(mesh.geometry as BufferGeometry, place.box, node, freeways),
+          );
           restyle(mesh, materials);
           hang(place, mesh, node);
           place.near = mesh;
@@ -324,13 +365,14 @@ export function createOuterCity(
     awayM,
     async land(bytes) {
       const parts = meshesOf(await unpackCity(bytes));
+      const freeways = await freewaysOf(...far.places);
       return () => {
         far.meshes = parts.map(({ mesh }) => mesh);
         // Nine of them, and a few in each frame is soon enough for what is on the horizon.
         for (const { place, mesh, node } of parts) {
           landed.push(() => {
             if (far.meshes === null) return;
-            withWalls(mesh.geometry as BufferGeometry);
+            withWalls(mesh.geometry as BufferGeometry, place.box, node, freeways);
             restyle(mesh, materials);
             hang(place, mesh, node);
           });
@@ -369,6 +411,7 @@ export function createOuterCity(
         near.meshes.delete(place.near);
         near.version += 1;
         unhang(place, place.near);
+        hoops.put(place.name, []);
         place.near = null;
       }
     }
@@ -440,6 +483,8 @@ export function createOuterCity(
       }
       near.meshes.clear();
       near.version += 1;
+      hoops.mesh.geometry.dispose();
+      for (const verge of verges.values()) verge?.geometry.dispose();
       root.removeFromParent();
     },
   };
