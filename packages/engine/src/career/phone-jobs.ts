@@ -77,6 +77,7 @@ const STYLE = `
 .gfp .gpj-sorts button[aria-pressed=true]{background:${TINT};color:#fff}
 .gpj-sorts svg{display:block}
 .gpj-none{margin:auto;color:${TEXT_SOFT};opacity:.45}
+[data-touch] .gfp .gpj-sorts button{width:44px;height:44px;border-radius:22px}
 @media (max-height:640px){.gfp .gpj-top{min-height:64px;padding-top:7px;padding-bottom:7px}.gpj-list{gap:10px;padding-top:12px}}
 @media (prefers-reduced-motion:no-preference){.gpj-list[data-new] .gpj-card{animation:gph-row .26s cubic-bezier(.2,.85,.25,1) backwards}
 .gpj-step[data-state=now] i{animation:gpj-lit 1.8s ease-in-out infinite}}

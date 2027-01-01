@@ -129,24 +129,31 @@ ${smooth('.gph-tile>i', 14)}
 @media (max-height:640px){.gph-wall svg{overflow:visible;transform:translateY(60px)}.gph-now{padding:2px 0 12px}.gph-now b{font-size:44px}.gph-now span{font-size:14.500px}.gph-tiles{gap:8px 0}.gph-dock{padding:8px 1px 5px;border-radius:26px}.gph-tile>i,.gph-picture{width:52px;height:52px}.gph-away{top:46px}.gph .gph-band{padding-bottom:6px}.gph-keys i{translate:0 -34px}}
 @media (max-width:640px){.gfp.gph{justify-content:center;padding:0}.gph-away{right:8px;top:-54px;flex-direction:row}}
 [data-touch] .gfp.gph{cursor:auto}
+[data-touch] .gph canvas{touch-action:inherit}
 [data-touch] .gph-hold{--gph-foot:44px}
 [data-touch] .gfp .gpa-round{width:44px;height:44px}
-[data-touch] .gpa-search{height:44px}
+[data-touch] .gpa-search{flex:none;height:44px}
 [data-touch] .gph-away{display:none}
-[data-touch] .gfp.gph[data-wide] .gph-home{flex:none;width:200px;margin:auto;pointer-events:auto}
+[data-touch] .gfp.gph[data-wide] .gph-home{flex:none;width:200px;height:44px;margin:0 auto;pointer-events:auto}
+[data-touch] .gfp.gph:has(input:focus){padding-bottom:var(--kb)}
+[data-touch] .gph:has(input:focus) .gph-hold{--gph-foot:10px}
+[data-touch] .gph:has(input:focus) .gph-home{visibility:hidden}
 [data-touch]:has(.gph[data-wide]) .up-touch{visibility:hidden}
 @media (max-height:560px){
 [data-touch] .gph-hold{height:calc(100% - 14px)}
 [data-touch] .gph-hold:not([data-wide]){--gph-top:34px}
+[data-touch] .gph:has(input:focus) .gph-hold:not([data-wide]){--gph-top:6px}
+[data-touch] .gph:has(input:focus) .gph-status{visibility:hidden}
 [data-touch] .gph-now{padding:0 0 8px}
 [data-touch] .gph-now b{font-size:30px}
 [data-touch] .gph-now span{margin:0;font-size:14px}
-[data-touch] .gph-tiles{grid-template-columns:repeat(5,minmax(0,1fr));min-height:0;overflow-y:auto;padding-top:7px;overscroll-behavior:contain;touch-action:pan-y}
+[data-touch] .gph-tiles{grid-template-columns:repeat(6,minmax(0,1fr));min-height:0;overflow-y:auto;padding-top:7px;overscroll-behavior:contain;touch-action:pan-y}
 [data-touch] .gph-dock{padding-top:7px}
 [data-touch] :is(.gph-tile>i,.gph-picture){width:44px;height:44px}
 [data-touch] .gfp .gph-tile{gap:2px;font-size:12px}
 }
 @media (orientation:portrait) and (max-width:640px){
+[data-touch]:has(.gph) .up-touch{visibility:hidden}
 [data-touch] .gph-hold[data-wide]{width:min(420px,calc(100vw - 20px));height:min(560px,calc(100% - 20px))}
 [data-touch] .gph-hold[data-wide] .gph-hand{display:none}
 [data-touch] .gph-hold[data-wide] .gph-status::after{top:9px;left:50%;width:88px;height:25px;margin:0 0 0 -44px;background:#000}

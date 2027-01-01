@@ -111,7 +111,7 @@ export function createPhonePhotos(options: PhonePhotosOptions): PhoneAppView {
     // There is no getting one back, and a cross is also what closes things.
     if (bin.dataset['sure'] === undefined) {
       bin.dataset['sure'] = '';
-      hint.textContent = `${touchMode().active ? 'Tap' : 'Press'} again to throw it away`;
+      hint.textContent = touchMode().active ? 'Tap again' : 'Press again to throw it away';
       feedback('move');
       return;
     }
