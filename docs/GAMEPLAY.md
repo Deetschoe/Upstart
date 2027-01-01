@@ -181,12 +181,13 @@ Every control, and where it is by touch:
 | Drive                               | Stick to steer, pedals for gas and reverse, handbrake, boost with its meter, horn, get out      |
 | Burnout, drift                      | Both pedals; at speed also the handbrake                                                        |
 | Bicycle                             | Pedal, brake, bell, hop off, look behind                                                        |
-| Boats, and models that are steered  | The stick. The big button gets in and out                                                       |
+| Boats, skates, models you steer     | The stick, and pushed sideways it also turns the view. The big button gets in and out           |
 | A seat on a plane or a cable car    | The big button, whenever there is something to do                                               |
-| Passenger, Waymore                  | Get out and look behind, and drag to look round                                                 |
+| Passenger of a friend               | Get out and look behind, and drag to look round                                                 |
+| Waymore                             | Look behind, held. _Skip_ is on the card of the ride                                            |
 | Change seats                        | Tap the drawing of the seats                                                                    |
 | Skip the rest of the freeway        | A button beside _get out_, held, when it is offered                                             |
-| Trains                              | The big button on the platform and at the doors                                                 |
+| Trains                              | Walk in and out by the doors. The big button for the ticket machine and for a seat              |
 | Telescope                           | Drag to aim. The button in the hint puts it down                                                |
 | Look behind                         | Held at the wheel. On foot from the three dots, for two seconds                                 |
 | Slow time                           | The three dots, in the stories only                                                             |
@@ -197,7 +198,8 @@ Every control, and where it is by touch:
 | Debug overlay, quick settings       | Settings. There is no button for `F3` and `F4`                                                  |
 
 The buttons are at least 44 px and those under the thumb 48 to 76. Losing the window, a menu or a
-call lets go of everything.
+call lets go of everything. Two fingers on one button are one press, which ends with the last of them. A
+hint that comes up where the stick is leaves that place to the stick.
 
 ### Looking behind
 
