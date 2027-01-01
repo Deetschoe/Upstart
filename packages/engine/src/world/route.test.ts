@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANES } from '../traffic/lanes-city.js';
+import { LANES } from '../traffic/lanes-on-disk.js';
 import { decodeStreets, type StreetMap } from '../traffic/streets.js';
 import { alongWay, createStreetGraph, pointOn, type Way, type WayWanted } from './route.js';
 

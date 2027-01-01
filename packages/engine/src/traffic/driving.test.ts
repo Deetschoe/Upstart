@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createDrive, wrap, type Car, type Drive, type Obstacle } from './driving.js';
-import { LANES as CITY } from './lanes-city.js';
+import { LANES as CITY } from './lanes-on-disk.js';
 import { LANES as MISSION } from './lanes-mission.js';
 import { createLaneGraph, type Lane, type LaneGraph } from './lanes.js';
 import { decodeStreets } from './streets.js';

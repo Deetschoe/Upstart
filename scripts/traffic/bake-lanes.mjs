@@ -9,8 +9,8 @@
  * Heights are read off the ground meshes here rather than in the game. There a street height in
  * the Mission is a raycast, and thirty cars would want sixty of them a frame.
  *
- * The city's come twice: the model's alone, which is in the game's own code, and with all the
- * streets round it, which is `content/sf/outer/lanes.txt` and fetched. After a bake of the squares
+ * The city's come twice, and both are fetched: the model's alone, `content/sf/lanes.txt`, and with
+ * all the streets round it, `content/sf/outer/lanes.txt`. After a bake of the squares
  * round the model only `whole` has to be done again.
  *
  *   node scripts/traffic/bake-lanes.mjs [mission] [city] [whole]
@@ -27,7 +27,8 @@ import { ROOT, withCity } from '../sf-city.mjs';
 import { addDecks } from './deck-lanes.mjs';
 
 const OUT = join(ROOT, 'packages/engine/src/traffic');
-const OUTER = join(ROOT, 'content/sf/outer');
+const CITY = join(ROOT, 'content/sf');
+const OUTER = join(CITY, 'outer');
 const EXTRACT = join(ROOT, 'pipeline/.cache/mission16th/osm-overpass.json');
 const TILES = join(ROOT, 'pipeline/out/mission16th/bake/tiles');
 
@@ -414,6 +415,8 @@ const inCode = (name, about) => ({
     `/**\n * ${about}\n *\n * Written by \`scripts/traffic/bake-lanes.mjs\`. Read by \`decodeStreets\` in \`streets.ts\`.\n */\nexport const LANES =\n  '${text}';\n`,
 });
 
+const inContent = (folder) => ({ file: join(folder, 'lanes.txt'), wrap: (text) => text });
+
 async function write(name, { file, wrap }, graph) {
   const text = encode(graph);
   const km = graph.edges.reduce(
@@ -662,7 +665,7 @@ async function city() {
       );
       edge.points = thin(points, 0.25, 0.14);
     }
-    await write('city', inCode('city', 'The streets of the San Francisco model.'), graph);
+    await write('city', inContent(CITY), graph);
   });
 }
 
@@ -915,7 +918,7 @@ async function whole() {
     for (const edge of graph.edges) edge.isFreeway = isFreeway(edge);
     const found = graph.edges.filter((edge) => edge.isFreeway).length;
     console.log(`whole: ${found} streets are freeways`);
-    await write('whole', { file: join(OUTER, 'lanes.txt'), wrap: (text) => text }, graph);
+    await write('whole', inContent(OUTER), graph);
   });
 }
 

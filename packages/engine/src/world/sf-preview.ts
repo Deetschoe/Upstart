@@ -15,7 +15,8 @@
  * is further off than `AWAY_M` is drawn from a copy.
  *
  * If either is missing, or was made for another calibration than the one in `content/georef/`,
- * the original is fetched and prepared on the spot by `sf-source.ts`: slow, but always right.
+ * the development server has the original, and `sf-source.ts` prepares it on the spot: slow, but
+ * always right. No published game carries the original, so none carries what would prepare it.
  *
  * ## It never ships in the bundle
  *
@@ -41,6 +42,7 @@ import { CITY_URL, GROUND_URL, LAND_USE_URL, WAYS_URL, fetchBytes } from './sf-f
 import { decodeSfGround, isSfGround } from './sf-ground.js';
 import type { SfHeightfield } from './sf-heightfield.js';
 import { raiseSkyline } from './sf-skyline.js';
+import type * as SfSource from './sf-source.js';
 import {
   cityMaterials,
   disposeOf,
@@ -240,25 +242,33 @@ function sameGeoref(made: unknown, georef: SfGeoref): boolean {
   );
 }
 
+let builder: (() => Promise<typeof SfSource>) | null = null;
+
+/** Said once by whoever is served by a server that has the original: the development build. */
+export function useOriginalCity(): void {
+  builder = () => import('./sf-source.js');
+}
+
 /** The original, prepared here and now. See `sf-source.ts`. */
 async function loadOriginal(georef: SfGeoref, options: LoadSfPreviewOptions): Promise<City> {
   const { modelUrl, onProgress, signal } = options;
+  const missing = (): SfPreviewError =>
+    new SfPreviewError(
+      `No city at ${CITY_URL} and no model at ${modelUrl}, or no map at ${WAYS_URL} ` +
+        `and ${LAND_USE_URL}. ` +
+        'Run: node scripts/optimise-sf.mjs. The original model is only served by the dev ' +
+        'server; a production build does not carry it.',
+    );
+  if (builder === null) throw missing();
   const [bytes, ways, landUse, { prepareSfSource }] = await Promise.all([
     fetchBytes(modelUrl, signal, (received, total) => {
       onProgress?.(total === null ? null : Math.min(1, received / total));
     }),
     fetchBytes(WAYS_URL, signal, () => undefined),
     fetchBytes(LAND_USE_URL, signal, () => undefined),
-    import('./sf-source.js'),
+    builder(),
   ]);
-  if (bytes === null || ways === null || landUse === null) {
-    throw new SfPreviewError(
-      `No city at ${CITY_URL} and no model at ${modelUrl}, or no map at ${WAYS_URL} ` +
-        `and ${LAND_USE_URL}. ` +
-        'Run: node scripts/optimise-sf.mjs. The original model is only served by the dev ' +
-        'server; a production build does not carry it.',
-    );
-  }
+  if (bytes === null || ways === null || landUse === null) throw missing();
   assertBinaryGltf(bytes, modelUrl);
   const text = new TextDecoder();
   return prepareSfSource(bytes, text.decode(ways), text.decode(landUse), georef);

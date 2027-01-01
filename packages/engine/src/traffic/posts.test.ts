@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LANES } from './lanes-city.js';
+import { LANES } from './lanes-on-disk.js';
 import { createLaneGraph } from './lanes.js';
 import { createPosts, type Posts } from './posts.js';
 import { decodeStreets } from './streets.js';

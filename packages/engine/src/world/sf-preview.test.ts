@@ -11,7 +11,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchSfGeoref, loadSfPreview, SfPreviewError } from './sf-preview.js';
+import { fetchSfGeoref, loadSfPreview, SfPreviewError, useOriginalCity } from './sf-preview.js';
 
 /** The shape `scripts/fit-sf-georef.mjs --write` produces, reduced to what is read. */
 const DOCUMENT = {
@@ -97,6 +97,7 @@ describe('loadSfPreview', () => {
   });
 
   it('recognises a git-lfs pointer instead of parsing it as a model', async () => {
+    useOriginalCity();
     // Exactly what a clone made without `git lfs install` puts on disk under this name. It
     // is the first thing a second person to run this repository will hit, and Three.js's own
     // message for it sends them looking for an exporter bug that does not exist.

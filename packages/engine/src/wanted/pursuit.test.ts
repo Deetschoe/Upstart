@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createCar } from '../traffic/driving.js';
-import { LANES } from '../traffic/lanes-city.js';
+import { LANES } from '../traffic/lanes-on-disk.js';
 import { createLaneGraph, pointAlong, type Lane } from '../traffic/lanes.js';
 import { nearestLane } from '../traffic/routes.js';
 import { decodeStreets } from '../traffic/streets.js';
