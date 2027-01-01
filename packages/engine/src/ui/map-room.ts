@@ -6,14 +6,16 @@
  * does, or it is not shown until the map is closer; the ones that matter most come first.
  */
 
+import { deviceProfile } from '../render/device-profile.js';
 import type { PinGroup } from './map-groups.js';
 import { placesIn } from './map-groups.js';
 import { boxAround, type Box, type MapPin } from './map-pins.js';
 import { isOver, mapScreenX, mapScreenY, type MapView } from './map-view.js';
 
-/** The short side of a map that is small, in CSS pixels: a phone, held either way. */
+/** The short side of a map that is small, in CSS pixels. A small window on a computer is none. */
 const SMALL_PX = 560;
-export const isSmallMap = (wide: number, high: number): boolean => Math.min(wide, high) < SMALL_PX;
+export const isSmallMap = (wide: number, high: number, { isPhone } = deviceProfile()): boolean =>
+  isPhone && Math.min(wide, high) < SMALL_PX;
 
 /** CSS pixels between two signs of a kind before they are one, on such a map. */
 export const SMALL_APART_PX = 54;

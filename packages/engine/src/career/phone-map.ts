@@ -22,7 +22,7 @@ import {
   type MapPin,
   type Sign,
 } from '../ui/map-pins.js';
-import { arrowBox, SMALL_APART_PX } from '../ui/map-room.js';
+import { arrowBox, isSmallMap, SMALL_APART_PX } from '../ui/map-room.js';
 import {
   glide,
   keepInside,
@@ -240,7 +240,7 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       ...groupPins(
         pins.filter(({ id }) => !ids.has(id)),
         scale,
-        SMALL_APART_PX,
+        isSmallMap(wide, high) ? SMALL_APART_PX : undefined,
       ),
       ...alone
         .filter((pin, at) => alone.findIndex(({ id }) => id === pin.id) === at)
@@ -343,8 +343,8 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       const { waypoint, landSource: source, land } = lens;
       arrange(waypoint);
       const at = player();
-      // It is a small map on any screen: one sign to a place, and none on a name or the player.
-      const firm = [arrowBox(view, ratio, at)];
+      // Where fingers play: one sign to a place, and none on a name or the player.
+      const firm = isSmallMap(wide, high) ? [arrowBox(view, ratio, at)] : undefined;
       if (source !== null && landOn !== null) {
         const part = deltaS * 1000 * SAMPLE_PART;
         const forMs = Math.min(SAMPLE_MAX_MS, Math.max(SAMPLE_MIN_MS, part));
@@ -366,7 +366,8 @@ export function createPhoneMap(options: PhoneMapOptions): PhoneMap {
       paintedFor = is;
       signsOn.ctx.clearRect(0, 0, signsOn.wide, signsOn.high);
       if (leads !== null) paintRoute(signsOn, view, leads);
-      const names = source === null ? [] : land.names(source, look, view, signsOn, firm);
+      const names =
+        firm === undefined || source === null ? [] : land.names(source, look, view, signsOn, firm);
       const stops = source?.around ? stopBoxes(signsOn.ctx, view, look.spanM, ratio) : [];
       const written = [...stops, ...names.map(({ box }) => box)];
       signs = paintPins(signsOn, view, { groups, picked, hovered: null, waypoint, written, firm });

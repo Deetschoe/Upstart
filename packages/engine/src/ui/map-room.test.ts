@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { profileFor } from '../render/device-profile.js';
 import { groupPins } from './map-groups.js';
 import { boxAround, type Box, type MapPin } from './map-pins.js';
 import { isSmallMap, settle, worthOf, type Standing } from './map-room.js';
@@ -10,10 +11,16 @@ const isApart = (a: Box, b: Box): boolean =>
   a.left >= b.right || a.right <= b.left || a.top >= b.bottom || a.bottom <= b.top;
 
 describe('signs on a small map', () => {
-  it('is small on a phone held either way, and not on a computer', () => {
-    expect([isSmallMap(393, 852), isSmallMap(852, 393), isSmallMap(1440, 900)]).toEqual([
-      true,
-      true,
+  it('is small on a phone held either way, and never on a computer', () => {
+    const touch = { isTouch: true, memoryGb: undefined };
+    const phone = profileFor({ ...touch, shortSide: 393 });
+    const computer = profileFor({ ...touch, isTouch: false, shortSide: 900 });
+    expect([isSmallMap(393, 852, phone), isSmallMap(852, 393, phone)]).toEqual([true, true]);
+    expect(isSmallMap(744, 1133, phone)).toBe(false);
+    // Neither the whole window, nor a small one, nor the map inside the phone of the game.
+    expect([1440, 500, 340].map((wide) => isSmallMap(wide, 700, computer))).toEqual([
+      false,
+      false,
       false,
     ]);
   });
