@@ -167,6 +167,10 @@ the next finger brings them back. `input/touch.ts` turns fingers into the same `
 | Item bar              | Tap a place to hold it                                                                                       |
 | A picture in a hint   | It is the button. Tapping it does what the hint says                                                         |
 
+The cross on the phone puts it away from any app in one tap. The introduction waits while the phone
+covers the glass. The first time at the wheel the hint shows the two pedals; "look behind" comes the
+time after. In Story Mode the arrow goes on leading indoors: to the elevator, the person, the desk.
+
 Every control, and where it is by touch:
 
 | Control                             | By touch                                                                                        |
